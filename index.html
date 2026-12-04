@@ -104,20 +104,17 @@
 
   <div class="group">
     <h3>数据源</h3>
-    <label><span>自动刷新（分钟）</span><input type="range" id="dbg-interval" min="1" max="60" step="1"><em class="val" id="dbg-interval-val"></em></label>
-    <label><span>连接方式</span>
-      <select class="select" id="dbg-api">
-        <option value="auto">自动（代理 → 直连 → 快照）</option>
-        <option value="proxy">本地代理 /api</option>
-        <option value="direct">直连 api.evxl.app</option>
-      </select>
-    </label>
-    <label><span>自定义代理</span><input type="text" id="dbg-proxy" placeholder="https://你的代理.workers.dev" spellcheck="false"></label>
     <div class="note" id="dbg-api-note">—</div>
+    <div class="note">自动选最快最安全的通道（代理 → 直连 → 内置快照），每 5 分钟自动同步一次，不用管。</div>
     <div class="actions">
       <button id="dbg-sync">立即同步</button>
       <button id="dbg-snapshot">记录快照</button>
     </div>
+    <details class="adv">
+      <summary>高级：自定义代理</summary>
+      <label><span>代理地址</span><input type="text" id="dbg-proxy" placeholder="https://你的代理.workers.dev" spellcheck="false"></label>
+      <div class="note">只有想看全部 153 个 benchmark 的实时档位才需要填（见 README「实时数据」）。留空就用内置快照。</div>
+    </details>
   </div>
 
   <div class="group">
@@ -130,14 +127,17 @@
         <button data-accent="lime" style="background:#d8ff5a" title="荧光"></button>
       </span>
     </label>
-    <label><span>胶片颗粒</span><input type="checkbox" id="fx-grain"></label>
-    <label><span>掠光</span><input type="checkbox" id="fx-sweep"></label>
-    <label><span>光球</span><input type="checkbox" id="fx-orbs"></label>
-    <label><span>网格漂移</span><input type="checkbox" id="fx-grid"></label>
-    <label><span>扫描线</span><input type="checkbox" id="fx-scan"></label>
-    <label><span>取景框角标</span><input type="checkbox" id="fx-frame"></label>
-    <label><span>竖排标签</span><input type="checkbox" id="fx-vertical"></label>
-    <label><span>底部状态栏</span><input type="checkbox" id="fx-letterbox"></label>
+    <details class="adv">
+      <summary>高级：背景动效</summary>
+      <label><span>胶片颗粒</span><input type="checkbox" id="fx-grain"></label>
+      <label><span>掠光</span><input type="checkbox" id="fx-sweep"></label>
+      <label><span>光球</span><input type="checkbox" id="fx-orbs"></label>
+      <label><span>网格漂移</span><input type="checkbox" id="fx-grid"></label>
+      <label><span>扫描线</span><input type="checkbox" id="fx-scan"></label>
+      <label><span>取景框角标</span><input type="checkbox" id="fx-frame"></label>
+      <label><span>竖排标签</span><input type="checkbox" id="fx-vertical"></label>
+      <label><span>底部状态栏</span><input type="checkbox" id="fx-letterbox"></label>
+    </details>
   </div>
 
   <div class="group">

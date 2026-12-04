@@ -28,12 +28,18 @@
   const DEFAULT_CFG = {
     playerId: '76561198204010675',
     game: 'kovaaks',
-    intervalMin: 5,
-    apiMode: 'auto',
     proxyUrl: '',
     accent: 'ice',
     fx: { grain: true, sweep: true, orbs: true, grid: true, scan: true, frame: true, vertical: true, letterbox: true }
   };
+
+  /**
+   * 同步策略：不让用户选。
+   * - 通道固定走"自动"（自定义代理 → 本地代理 → 直连 → 内置快照），哪条通走哪条，最快且最稳。
+   * - 间隔固定 5 分钟：evxl 本身每天才发布一次新版本，5 分钟轮询既不会漏数据，
+   *   也不会给上游造成压力（一次同步只有几个请求）。
+   */
+  const SYNC_INTERVAL_MIN = 5;
 
   const SKILL_CN = {
     static_clicking: '静态点击', dynamic_clicking: '动态点击', reactive_tracking: '反应跟踪',
@@ -204,7 +210,7 @@
   }
 
   async function resolveApi() {
-    const want = state.cfg.apiMode;
+    const want = 'auto'; // 固定自动：自定义代理 → 本地代理 → 直连 → 静态快照
     const probe = async (base) => {
       try {
         const ctl = new AbortController();
@@ -522,8 +528,7 @@
   }
 
   function scheduleNext() {
-    const mins = Math.max(1, Number(state.cfg.intervalMin) || 5);
-    state.nextSyncAt = Date.now() + mins * 60000;
+    state.nextSyncAt = Date.now() + SYNC_INTERVAL_MIN * 60000;
     updateFoot();
   }
 
@@ -751,25 +756,49 @@
     return (list || []).slice(0, 2).map((b) => `<span class="tag">${esc(b)}</span>`).join('');
   }
 
-  function trainRowPlayed(r) {
-    const gain = r.gainTop1;
-    return `<div class="tr-row">
-      ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
-      <div class="nm" title="${esc(r.name)}">${esc(r.name)}<span class="tags">${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
-      <div class="c">#${C.fmtInt(r.position)}<small>/ ${C.fmtInt(r.players)} · Top ${C.fmtPct(r.topPercent)}</small></div>
-      <div class="c">${r.score == null ? '—' : C.fmtNum(r.score)}<small>分数</small></div>
-      <div class="c">${C.fmtNum(r.careerPoints)}<small>积分</small></div>
-      <div class="c ${gain > 0 ? 'is-gain' : ''}">${gain == null ? '—' : (gain > 0 ? '+' : '') + C.fmtNum(gain)}<small>冲 Top 1%</small></div>
+  /**
+   * 提升空间分档：相对当前列表的最大值 —— 大 ≥66% · 中 33–66% · 小 <33%。
+   * 用相对值而不是绝对阈值，是因为不同领域、不同玩家的积分量级差很多，
+   * 相对值永远能告诉你"这一批里先练哪个"。
+   */
+  const GAIN_TIERS = [
+    { id: 'big', cn: '大', min: 0.66 },
+    { id: 'mid', cn: '中', min: 0.33 },
+    { id: 'small', cn: '小', min: -Infinity }
+  ];
+  function gainTier(v, max) {
+    const n = Number(v);
+    if (v == null || !isFinite(n) || !(max > 0)) return { id: 'none', cn: '—', w: 0 };
+    const r = n / max;
+    const t = GAIN_TIERS.find((x) => r >= x.min) || GAIN_TIERS[GAIN_TIERS.length - 1];
+    return { id: t.id, cn: t.cn, w: Math.max(0, Math.min(1, r)) };
+  }
+  function gainCell(v, max, label) {
+    const t = gainTier(v, max);
+    const num = v == null ? '—' : (v > 0 ? '+' : '') + C.fmtNum(v);
+    return `<div class="c gain is-${t.id}" title="${esc(label)}：${num}（相对本列表最大值 ${(t.w * 100).toFixed(0)}%）">
+      <span class="gbar"><i style="width:${(t.w * 100).toFixed(1)}%"></i></span><b>${num}</b><em>${t.cn}</em>
     </div>`;
   }
 
-  function trainRowUnplayed(r) {
+  function trainRowPlayed(r, gainMax) {
+    return `<div class="tr-row">
+      ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
+      <div class="nm" title="${esc(r.name)}"><span class="n">${esc(r.name)}</span><span class="tags">${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
+      <div class="c">#${C.fmtInt(r.position)}<small>/ ${C.fmtInt(r.players)} · Top ${C.fmtPct(r.topPercent)}</small></div>
+      <div class="c">${r.score == null ? '—' : C.fmtNum(r.score)}</div>
+      <div class="c">${C.fmtNum(r.careerPoints)}</div>
+      ${gainCell(r.gainTop1, gainMax, '打到 Top 1% 能多拿的积分')}
+    </div>`;
+  }
+
+  function trainRowUnplayed(r, gainMax) {
     return `<div class="tr-row is-unplayed">
       ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
-      <div class="nm" title="${esc(r.name)}">${esc(r.name)}<span class="tags">${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
+      <div class="nm" title="${esc(r.name)}"><span class="n">${esc(r.name)}</span><span class="tags">${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
       <div class="c">${C.fmtInt(r.players)}<small>人打过</small></div>
-      <div class="c">${C.fmtNum(r.pointsForFirst)}<small>第一名分值</small></div>
-      <div class="c is-gain">${r.estPoints == null ? '—' : '+' + C.fmtNum(r.estPoints)}<small>打进 Top 1% 约得</small></div>
+      <div class="c">${C.fmtNum(r.pointsForFirst)}</div>
+      ${gainCell(r.estPoints, gainMax, '打进 Top 1% 约得的积分')}
     </div>`;
   }
 
@@ -837,8 +866,11 @@
 
     /** 场景列表的表头：已打/未打分列不同，所以表头跟着变 */
     const headRow = listMode === 'played'
-      ? `<div class="tr-head"><span></span><span>场景</span><span>名次</span><span>分数</span><span>积分</span><span>冲 Top 1%</span></div>`
-      : `<div class="tr-head is-unplayed"><span></span><span>场景</span><span>人数</span><span>第一名分值</span><span>预估收益</span></div>`;
+      ? `<div class="tr-head"><span></span><span>场景</span><span>名次</span><span>分数</span><span>积分</span><span>提升空间</span></div>`
+      : `<div class="tr-head is-unplayed"><span></span><span>场景</span><span>人数</span><span>第一名分值</span><span>提升空间</span></div>`;
+    const gainLegend = `<span class="prof-legend" title="相对本列表最大值：≥66% 大 · 33–66% 中 · &lt;33% 小"><i class="sw is-big"></i>大<i class="sw is-mid"></i>中<i class="sw is-small"></i>小</span>`;
+    const gainKey = listMode === 'played' ? 'gainTop1' : 'estPoints';
+    const gainMax = Math.max(0, ...list.slice(0, 200).map((r) => Number(r[gainKey]) || 0));
 
     return `
       <div class="section-head">
@@ -895,16 +927,17 @@
               <select class="select" data-filter="train-sort" style="width:auto">
                 ${listMode === 'played'
                   ? `<option value="gain"${sort === 'gain' ? ' selected' : ''}>按提升空间</option><option value="points"${sort === 'points' ? ' selected' : ''}>按积分</option><option value="position"${sort === 'position' ? ' selected' : ''}>按名次</option>`
-                  : `<option value="est"${sort === 'est' ? ' selected' : ''}>按预估收益</option><option value="players"${sort === 'players' ? ' selected' : ''}>按人数</option><option value="first"${sort === 'first' ? ' selected' : ''}>按第一名分值</option>`}
+                  : `<option value="est"${sort === 'est' ? ' selected' : ''}>按提升空间</option><option value="players"${sort === 'players' ? ' selected' : ''}>按人数</option><option value="first"${sort === 'first' ? ' selected' : ''}>按第一名分值</option>`}
               </select>
-              <input class="input" id="train-q" data-filter="train-q" placeholder="搜索场景…" value="${esc(ui.q)}" style="width:160px">
+              ${gainLegend}
+              <input class="input" id="train-q" data-filter="train-q" placeholder="搜索场景…" value="${esc(ui.q)}" style="width:150px">
             </div>
           </div>
           ${headRow}
           <div class="tr-list" data-scroll="train-list">
-            ${list.slice(0, 200).map(listMode === 'played' ? trainRowPlayed : trainRowUnplayed).join('') || '<div class="empty">没有匹配的场景</div>'}
+            ${list.slice(0, 200).map((r) => (listMode === 'played' ? trainRowPlayed : trainRowUnplayed)(r, gainMax)).join('') || '<div class="empty">没有匹配的场景</div>'}
           </div>
-          <div class="hint" style="margin-top:10px">未打场景只列 ≥300 人打过的 · 预估收益 = 场景积分锚点 × 你的校准系数 ${C.fmtNum(state.cal.k, 3)} · 点 ▶ 直接开打</div>
+          <div class="hint" style="margin-top:10px">提升空间 = ${listMode === 'played' ? '打到 Top 1% 能多拿的积分' : '打进 Top 1% 约得的积分'}（未打场景只列 ≥300 人打过的 · 预估收益 = 场景积分锚点 × 你的校准系数 ${C.fmtNum(state.cal.k, 3)}）· 点 ▶ 直接开打</div>
         </div>
       </div>`;
   }
@@ -2187,8 +2220,6 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     const dbg = $('debug');
     dbg.addEventListener('change', (e) => {
       const id = e.target.id;
-      if (id === 'dbg-interval') { state.cfg.intervalMin = Number(e.target.value); saveCfg(); $('dbg-interval-val').textContent = state.cfg.intervalMin + ' 分钟'; scheduleNext(); }
-      if (id === 'dbg-api') { state.cfg.apiMode = e.target.value; saveCfg(); state.api = { base: null, mode: 'unknown', note: '' }; sync({ manual: true }); }
       if (id === 'dbg-proxy') {
         state.cfg.proxyUrl = e.target.value.trim();
         saveCfg();
@@ -2201,9 +2232,6 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
         state.cfg.fx[k] = e.target.checked;
         saveCfg(); applyFx();
       }
-    });
-    dbg.addEventListener('input', (e) => {
-      if (e.target.id === 'dbg-interval') { $('dbg-interval-val').textContent = e.target.value + ' 分钟'; }
     });
     dbg.addEventListener('click', (e) => {
       const t = e.target.closest('[data-act]');
@@ -2324,9 +2352,6 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
   }
 
   function syncDebugPanel() {
-    const iv = $('dbg-interval'); if (iv) iv.value = state.cfg.intervalMin;
-    const ivv = $('dbg-interval-val'); if (ivv) ivv.textContent = state.cfg.intervalMin + ' 分钟';
-    const api = $('dbg-api'); if (api) api.value = state.cfg.apiMode;
     const px = $('dbg-proxy'); if (px && document.activeElement !== px) px.value = state.cfg.proxyUrl || '';
     const gm = $('dbg-game'); if (gm) gm.value = state.cfg.game;
     const note = $('dbg-api-note'); if (note) note.textContent = '当前：' + (state.api.note || '未连接');
