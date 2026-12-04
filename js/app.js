@@ -766,7 +766,10 @@
   }
 
   function labelName(id) {
-    const d = state.meta && state.meta.labels && state.meta.labels[id];
+    const raw = state.meta && state.meta.labels;
+    if (!raw) return id;
+    // meta.labels 是数组
+    const d = Array.isArray(raw) ? raw.find((x) => x && x.id === id) : raw[id];
     return d && d.name ? d.name : id;
   }
 
@@ -780,48 +783,83 @@
   }
 
   /**
-   * 提升空间分档：相对当前列表的最大值 —— 大 ≥66% · 中 33–66% · 小 <33%。
-   * 用相对值而不是绝对阈值，是因为不同领域、不同玩家的积分量级差很多，
-   * 相对值永远能告诉你"这一批里先练哪个"。
+   * 提升空间分档 —— 按"当前分数水平"判断，而不是按"能多拿多少积分"。
+   *
+   * 大 = 分数不够，还得加强练          （Top% > 5%）
+   * 中 = 分数及格中上，加把劲可以冲分   （1% < Top% ≤ 5%）
+   * 小 = 分数足够高，不用花大把时间练   （Top% ≤ 1%）
+   *
+   * 例外：Top% 已经 ≤1%（分数够高了），但名次还在前 10 之外 —— 这就是"冲前十"，
+   * 想进前十仍然要练，所以单独标出来，不算进"小"。
+   *
+   * 为什么不用"能多拿的积分"：那衡量的是收益，而用户要看的是"我现在练得够不够"。
+   * 一个场景分值再高，你已经打到 Top 0.3% 了，就不该再花时间。
    */
-  const GAIN_TIERS = [
-    { id: 'big', cn: '大', min: 0.66 },
-    { id: 'mid', cn: '中', min: 0.33 },
-    { id: 'small', cn: '小', min: -Infinity }
-  ];
-  function gainTier(v, max) {
-    const n = Number(v);
-    if (v == null || !isFinite(n) || !(max > 0)) return { id: 'none', cn: '—', w: 0 };
-    const r = n / max;
-    const t = GAIN_TIERS.find((x) => r >= x.min) || GAIN_TIERS[GAIN_TIERS.length - 1];
-    return { id: t.id, cn: t.cn, w: Math.max(0, Math.min(1, r)) };
+  const GAIN_TIERS = {
+    big: { id: 'big', cn: '大', tip: '分数不够，还得加强练' },
+    mid: { id: 'mid', cn: '中', tip: '分数及格中上，加把劲可以冲分' },
+    small: { id: 'small', cn: '小', tip: '分数足够高，不用花大把时间练' },
+    top10: { id: 'top10', cn: '冲前十', tip: '分数够了但名次还在前十外，想进前十仍要练' },
+    none: { id: 'none', cn: '—', tip: '没有数据' }
+  };
+  /** Top% 分档阈值：> 5% 算不够，≤ 1% 算足够高 */
+  const GAIN_TOP_BIG = 5;
+  const GAIN_TOP_SMALL = 1;
+  const GAIN_TOP10_RANK = 10;
+
+  /**
+   * @param topPercent 当前 Top%（越低越强）
+   * @param position   当前名次
+   * @param played     是否已打过（未打过的场景一律算"大" —— 完全没练过）
+   */
+  function gainTier(topPercent, position, played) {
+    if (played === false) return Object.assign({ w: 1 }, GAIN_TIERS.big);
+    const tp = Number(topPercent);
+    if (topPercent == null || !isFinite(tp)) return Object.assign({ w: 0 }, GAIN_TIERS.none);
+    const pos = Number(position);
+    // 分数已经够高：不用花大把时间 —— 除非名次还在前十外（冲前十例外）
+    if (tp <= GAIN_TOP_SMALL) {
+      if (isFinite(pos) && pos > GAIN_TOP10_RANK) return Object.assign({ w: 1 }, GAIN_TIERS.top10);
+      return Object.assign({ w: 0.18 }, GAIN_TIERS.small);
+    }
+    if (tp <= GAIN_TOP_BIG) {
+      // 1%~5%：越接近 1% 条越短
+      const w = (tp - GAIN_TOP_SMALL) / (GAIN_TOP_BIG - GAIN_TOP_SMALL);
+      return Object.assign({ w: 0.4 + 0.4 * w }, GAIN_TIERS.mid);
+    }
+    // >5%：越差条越长
+    const w = Math.min(1, 0.8 + (tp - GAIN_TOP_BIG) / 20);
+    return Object.assign({ w }, GAIN_TIERS.big);
   }
-  function gainCell(v, max, label) {
-    const t = gainTier(v, max);
-    const num = v == null ? '—' : (v > 0 ? '+' : '') + C.fmtNum(v);
-    return `<div class="c gain is-${t.id}" title="${esc(label)}：${num}（相对本列表最大值 ${(t.w * 100).toFixed(0)}%）">
-      <span class="gbar"><i style="width:${(t.w * 100).toFixed(1)}%"></i></span><b>${num}</b><em>${t.cn}</em>
+
+  function gainCell(topPercent, position, played, detail) {
+    const t = gainTier(topPercent, position, played);
+    const head = played === false
+      ? '还没打过'
+      : topPercent == null ? '—' : 'Top ' + C.fmtPct(topPercent);
+    return `<div class="c gain is-${t.id}" title="${esc(t.tip)}${detail ? ' · ' + esc(detail) : ''}">
+      <span class="gbar"><i style="width:${(t.w * 100).toFixed(1)}%"></i></span><b>${head}</b><em>${t.cn}</em>
     </div>`;
   }
 
-  function trainRowPlayed(r, gainMax) {
+  function trainRowPlayed(r) {
     return `<div class="tr-row">
       ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
       <div class="nm" title="${esc(r.name)}"><span class="n">${esc(r.name)}</span><span class="tags">${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
-      <div class="c">#${C.fmtInt(r.position)}<small>/ ${C.fmtInt(r.players)} · Top ${C.fmtPct(r.topPercent)}</small></div>
+      <div class="c">#${C.fmtInt(r.position)}<small>/ ${C.fmtInt(r.players)}</small></div>
       <div class="c">${r.score == null ? '—' : C.fmtNum(r.score)}</div>
       <div class="c">${C.fmtNum(r.careerPoints)}</div>
-      ${gainCell(r.gainTop1, gainMax, '打到 Top 1% 能多拿的积分')}
+      ${gainCell(r.topPercent, r.position, true, '打到 Top 1% 还能多拿 ' + (r.gainTop1 > 0 ? '+' + C.fmtNum(r.gainTop1) : '0') + ' 分')}
     </div>`;
   }
 
-  function trainRowUnplayed(r, gainMax) {
+  function trainRowUnplayed(r) {
     return `<div class="tr-row is-unplayed">
       ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
       <div class="nm" title="${esc(r.name)}"><span class="n">${esc(r.name)}</span><span class="tags">${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
       <div class="c">${C.fmtInt(r.players)}<small>人打过</small></div>
       <div class="c">${C.fmtNum(r.pointsForFirst)}</div>
-      ${gainCell(r.estPoints, gainMax, '打进 Top 1% 约得的积分')}
+      ${gainCell(null, null, false, '打进 Top 1% 约得 +' + C.fmtNum(r.estPoints) + ' 分')}
     </div>`;
   }
 
@@ -853,7 +891,8 @@
       if (listMode === 'played') {
         if (sort === 'position') return (a.position || 1e9) - (b.position || 1e9);
         if (sort === 'points') return (b.careerPoints || 0) - (a.careerPoints || 0);
-        return (b.gainTop1 == null ? -1 : b.gainTop1) - (a.gainTop1 == null ? -1 : a.gainTop1);
+        // 默认「按提升空间」：最该练的排最前 —— Top% 越差越靠前（分数不够的优先）
+        return (b.topPercent ?? -1) - (a.topPercent ?? -1);
       }
       if (sort === 'players') return (b.players || 0) - (a.players || 0);
       if (sort === 'first') return (b.pointsForFirst || 0) - (a.pointsForFirst || 0);
@@ -891,9 +930,7 @@
     const headRow = listMode === 'played'
       ? `<div class="tr-head"><span></span><span>场景</span><span>名次</span><span>分数</span><span>积分</span><span>提升空间</span></div>`
       : `<div class="tr-head is-unplayed"><span></span><span>场景</span><span>人数</span><span>第一名分值</span><span>提升空间</span></div>`;
-    const gainLegend = `<span class="prof-legend" title="相对本列表最大值：≥66% 大 · 33–66% 中 · &lt;33% 小"><i class="sw is-big"></i>大<i class="sw is-mid"></i>中<i class="sw is-small"></i>小</span>`;
-    const gainKey = listMode === 'played' ? 'gainTop1' : 'estPoints';
-    const gainMax = Math.max(0, ...list.slice(0, 200).map((r) => Number(r[gainKey]) || 0));
+    const gainLegend = `<span class="prof-legend" title="按当前分数水平分档：大 = 分数不够还得加强练（Top% &gt; 5%）· 中 = 及格中上加把劲能冲分（1%–5%）· 小 = 分数足够高不用花大把时间（≤1%）· 冲前十 = 分数够了但名次还在前十外"><i class="sw is-big"></i>大<i class="sw is-mid"></i>中<i class="sw is-small"></i>小<i class="sw is-top10"></i>冲前十</span>`;
 
     return `
       <div class="section-head">
@@ -949,8 +986,8 @@
               </div>
               <select class="select" data-filter="train-sort" style="width:auto">
                 ${listMode === 'played'
-                  ? `<option value="gain"${sort === 'gain' ? ' selected' : ''}>按提升空间</option><option value="points"${sort === 'points' ? ' selected' : ''}>按积分</option><option value="position"${sort === 'position' ? ' selected' : ''}>按名次</option>`
-                  : `<option value="est"${sort === 'est' ? ' selected' : ''}>按提升空间</option><option value="players"${sort === 'players' ? ' selected' : ''}>按人数</option><option value="first"${sort === 'first' ? ' selected' : ''}>按第一名分值</option>`}
+                  ? `<option value="gain"${sort === 'gain' ? ' selected' : ''}>按提升空间（最该练的在前）</option><option value="points"${sort === 'points' ? ' selected' : ''}>按积分</option><option value="position"${sort === 'position' ? ' selected' : ''}>按名次</option>`
+                  : `<option value="est"${sort === 'est' ? ' selected' : ''}>按预估收益</option><option value="players"${sort === 'players' ? ' selected' : ''}>按人数</option><option value="first"${sort === 'first' ? ' selected' : ''}>按第一名分值</option>`}
               </select>
               ${gainLegend}
               <input class="input" id="train-q" data-filter="train-q" placeholder="搜索场景…" value="${esc(ui.q)}" style="width:150px">
@@ -958,9 +995,9 @@
           </div>
           ${headRow}
           <div class="tr-list" data-scroll="train-list">
-            ${list.slice(0, 200).map((r) => (listMode === 'played' ? trainRowPlayed : trainRowUnplayed)(r, gainMax)).join('') || '<div class="empty">没有匹配的场景</div>'}
+            ${list.slice(0, 200).map((r) => (listMode === 'played' ? trainRowPlayed : trainRowUnplayed)(r)).join('') || '<div class="empty">没有匹配的场景</div>'}
           </div>
-          <div class="hint" style="margin-top:10px">提升空间 = ${listMode === 'played' ? '打到 Top 1% 能多拿的积分' : '打进 Top 1% 约得的积分'}（未打场景只列 ≥300 人打过的 · 预估收益 = 场景积分锚点 × 你的校准系数 ${C.fmtNum(state.cal.k, 3)}）· 点 ▶ 直接开打</div>
+          <div class="hint" style="margin-top:var(--sp-1)"><b>大</b> = 分数不够还得加强练（Top% &gt; 5%）· <b>中</b> = 及格中上加把劲能冲分（1%–5%）· <b>小</b> = 分数足够高不用花大把时间（≤1%）· <b>冲前十</b> = 分数够了但名次还在前十外 · 点 ▶ 直接开打</div>
         </div>
       </div>`;
   }
@@ -998,7 +1035,7 @@
       </div>
       <div class="section-note" style="margin:-6px 0 12px">KovaaK 官方分类 · 每档位线来自 benchmark 自身 · 点 ▶ 直接在 KovaaK's 里打开该场景</div>
 
-      <div class="panel" style="margin-bottom:14px">
+      <div class="panel" style="margin-bottom:var(--sp-3)">
         <div class="panel-head">
           <div class="panel-title"><b>01</b> 选择 Benchmark</div>
           <div class="panel-tools">
@@ -1032,7 +1069,7 @@
     const st = tree.stats;
 
     const overall = `
-      <div class="panel" style="margin-bottom:14px">
+      <div class="panel" style="margin-bottom:var(--sp-3)">
         <div class="bm-head">
           <div class="bm-rank">
             <div class="gem" style="background:${esc(tree.overall.color)};color:${esc(tree.overall.color)}">${tree.overall.idx}</div>
@@ -1098,7 +1135,7 @@
     }).join('');
 
     const modeBar = `
-      <div class="panel" style="margin-bottom:14px">
+      <div class="panel" style="margin-bottom:var(--sp-3)">
         <div class="panel-head">
           <div class="panel-title"><b>03</b> ${mode === 'weak' ? '最弱分类 · 优先补齐' : '最强分类 · 巩固拉满'}</div>
           <div class="panel-tools">
@@ -1121,7 +1158,7 @@
       </div>`;
 
     const quickPanel = `
-      <div class="panel" style="margin-bottom:14px">
+      <div class="panel" style="margin-bottom:var(--sp-3)">
         <div class="panel-head">
           <div class="panel-title"><b>04</b> 最划算的提升 · 离下一档最近</div>
           <div class="panel-tools"><span class="hint">按"还差多少比例"排序 · 打一把就能升档</span></div>
@@ -1165,7 +1202,7 @@
             <input class="input" id="bm-q" data-filter="bm-q" placeholder="搜索场景 / 分类…" value="${esc(ui.q)}" style="width:200px">
           </div>
         </div>
-        <div class="hint" style="margin-bottom:10px">色块 = 档位（从左到右递增）· 亮起的格数 = 你当前所在档位 · 最后一格半亮 = 距下一档的进度 · 右上角下拉可给该子分类设「目标档位」</div>
+        <div class="hint" style="margin-bottom:var(--sp-1)">色块 = 档位（从左到右递增）· 亮起的格数 = 你当前所在档位 · 最后一格半亮 = 距下一档的进度 · 右上角下拉可给该子分类设「目标档位」</div>
         ${treeHtml || '<div class="empty">没有匹配的场景</div>'}
       </div>`;
 
@@ -1205,7 +1242,7 @@
     const rows = G.rows(tree, goals);
     const sum = G.summary(rows);
     const head = `
-      <div class="panel" style="margin-bottom:14px">
+      <div class="panel" style="margin-bottom:var(--sp-3)">
         <div class="panel-head">
           <div class="panel-title"><b>02</b> 目标档位 · 还差多少分</div>
           <div class="panel-tools">
@@ -1237,7 +1274,7 @@
       </div>`;
     }).join('');
     const nearest = sum.nearest
-      ? `<div class="hint" style="margin-top:10px">最近的一个：<b>${esc(sum.nearest.cat)} · ${esc(sum.nearest.sub)}</b> 只差 <b style="color:var(--accent)">${fmtScore(sum.nearest.gap)}</b> 分就能到 ${esc(sum.nearest.targetName)}</div>`
+      ? `<div class="hint" style="margin-top:var(--sp-1)">最近的一个：<b>${esc(sum.nearest.cat)} · ${esc(sum.nearest.sub)}</b> 只差 <b style="color:var(--accent)">${fmtScore(sum.nearest.gap)}</b> 分就能到 ${esc(sum.nearest.targetName)}</div>`
       : '';
     return head + body + nearest + '</div>';
   }
@@ -1403,7 +1440,7 @@
         </div>
         ${bands ? bandCols(bands) : '<div class="empty">暂无数据</div>'}
         ${bands && bands.share.length ? `
-          <div style="margin-top:16px">
+          <div style="margin-top:var(--sp-2)">
             <div class="hint" style="margin-bottom:6px">按 Top% 分布</div>
             <div class="stack">${bands.share.map((b, i) => `<i style="width:${b.share.toFixed(2)}%;background:${SHARE_COLORS[i % SHARE_COLORS.length]}" title="${esc(b.label)} · ${b.count} 条"></i>`).join('')}</div>
             <div class="stack-legend">${bands.share.map((b, i) => `<span><i style="background:${SHARE_COLORS[i % SHARE_COLORS.length]}"></i>${esc(b.label)} ${b.count}</span>`).join('')}</div>
@@ -1418,7 +1455,7 @@
         </div>
         ${stats ? CH.cumulativeChart(stats.cumulative, { width: 620, height: 196 }) : '<div class="empty">暂无成绩明细</div>'}
         ${stats ? `
-          <div class="stat-row" style="margin-top:12px">
+          <div class="stat-row" style="margin-top:var(--sp-2)">
             <div class="stat"><span class="k">前 5 条</span><span class="v">${C.fmtNum(stats.shareTop5, 1)}<small>%</small></span></div>
             <div class="stat"><span class="k">前 10 条</span><span class="v">${C.fmtNum(stats.shareTop10, 1)}<small>%</small></span></div>
             <div class="stat"><span class="k">前 30 条</span><span class="v">${C.fmtNum(stats.shareTop30, 1)}<small>%</small></span></div>
@@ -1466,7 +1503,7 @@
           <div class="stat"><span class="k">最佳家族</span><span class="v" style="font-size:14px">${esc(family ? family.name : '—')}</span><span class="sub">${family ? `${family.played} 个场景 · 最好 #${C.fmtInt(family.bestPosition)}` : ''}</span></div>
           <div class="stat"><span class="k">细分标签数</span><span class="v">${labels.length}<small>个</small></span><span class="sub">已建立排名</span></div>
         </div>
-        <div style="margin-top:14px">
+        <div style="margin-top:var(--sp-3)">
           <div class="hint" style="margin-bottom:8px">最强 4 个细分（Top%）</div>
           <div class="bars">
             ${labels.slice(0, 4).map((l) => barRow(l.name, `${l.parent ? SKILL_CN[l.parent] || l.parent : ''} · #${C.fmtInt(l.rank)}`, Math.max(2, 100 - Math.min(100, l.topPercent * 4)), `Top ${C.fmtPct(l.topPercent)}`, '')).join('')}
@@ -1482,8 +1519,8 @@
         <div class="section-note">${delta ? `上次快照以来：${C.fmtDate(delta.since, true)}` : '首次同步 · 之后每次同步都会记入趋势'} · 数据版本 ${esc(p.publication || '—')}</div>
       </div>
       <div class="grid g-hero">${radarPanel}${ladderPanel}</div>
-      <div class="grid g-2" style="margin-top:14px">${bandPanel}${concPanel}</div>
-      <div class="grid g-2" style="margin-top:14px">${topPanel}${specPanel}</div>
+      <div class="grid g-2" style="margin-top:var(--sp-3)">${bandPanel}${concPanel}</div>
+      <div class="grid g-2" style="margin-top:var(--sp-3)">${topPanel}${specPanel}</div>
     `;
   }
 
@@ -1581,9 +1618,11 @@
       return l.name.toLowerCase().includes(q) || (l.id || '').toLowerCase().includes(q) || (SKILL_CN[l.parent] || '').includes(q);
     });
     const sorted = [...filtered].sort((a, b) => {
-      const k = ui.sort;
+      const k = ui.sort || 'topPercent';
       const va = a[k] == null ? Infinity : a[k], vb = b[k] == null ? Infinity : b[k];
-      return ui.dir === 'asc' ? (va > vb ? 1 : va < vb ? -1 : 0) : (va < vb ? 1 : va > vb ? -1 : 0);
+      // Top% / 名次：小的在前（强的在前）；分数 / 占榜首 / 人数：大的在前
+      const asc = k === 'topPercent' || k === 'rank';
+      return asc ? (va > vb ? 1 : va < vb ? -1 : 0) : (va < vb ? 1 : va > vb ? -1 : 0);
     });
 
     const best = radar ? radar.axes.reduce((m, a) => (!m || a.topPercent < m.topPercent ? a : m), null) : null;
@@ -1595,7 +1634,7 @@
         <div class="section-note">全面性 = 6 个瞄准领域 Top% 的平均 · 至少 ${C.fmtInt(p.ratings.versatility ? p.ratings.versatility.minAreas : 4)} 个领域 · 点雷达顶点或表格行直达训练</div>
       </div>
 
-      <div class="wb">
+      <div class="wb wb-skills">
         <div class="wb-side">
           <div class="panel">
             <div class="panel-head"><div class="panel-title">实力雷达</div><div class="panel-tools"><span class="hint">点顶点直达训练</span></div></div>
@@ -1612,16 +1651,16 @@
             <div class="bars">
               ${skillKinds.map((k) => barRow(k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, k.pctOfLeader || 0, `${C.fmtNum(k.pctOfLeader, 1)}<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-weak' : k.topPercent > 0.5 ? 'is-warn' : '')).join('')}
             </div>
-            <div class="panel-head" style="margin-top:14px"><div class="panel-title">3 个动作</div></div>
+            <div class="panel-head" style="margin-top:var(--sp-3)"><div class="panel-title">3 个动作</div></div>
             <div class="bars">
               ${actionKinds.map((k) => barRow(k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, k.pctOfLeader || 0, `${C.fmtNum(k.pctOfLeader, 1)}<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-weak' : k.topPercent > 0.5 ? 'is-warn' : '')).join('')}
             </div>
-            <div class="hint" style="margin-top:10px">颜色：青 = Top 0.5% 以内 · 琥珀 = 0.5–1.5% · 红 = 超过 1.5%</div>
+            <div class="hint" style="margin-top:var(--sp-1)">颜色：青 = Top 0.5% 以内 · 琥珀 = 0.5–1.5% · 红 = 超过 1.5%</div>
           </div>
         </div>
 
-        <div class="wb-main" style="display:grid;gap:14px;align-content:start">
-          <div class="panel">
+        <div class="wb-main" style="display:grid;gap:12px;align-content:start">
+          <div class="panel is-tight">
             <div class="panel-head">
               <div class="panel-title">领域明细</div>
               <div class="panel-tools">
@@ -1641,33 +1680,39 @@
               <div class="panel-title">细分标签 · ${labels.length}</div>
               <div class="panel-tools">
                 <input class="input" type="search" id="label-q" placeholder="搜索标签 / 技能…" value="${esc(ui.q)}" data-filter="labels-q" style="width:170px">
-                <span class="hint">${sorted.length} 条 · 点表头排序</span>
+                <select class="select" data-filter="labels-sort" style="width:auto">
+                  <option value="topPercent"${ui.sort === 'topPercent' ? ' selected' : ''}>按 Top%（强的在前）</option>
+                  <option value="pctOfLeader"${ui.sort === 'pctOfLeader' ? ' selected' : ''}>按占榜首</option>
+                  <option value="value"${ui.sort === 'value' ? ' selected' : ''}>按分数</option>
+                  <option value="rank"${ui.sort === 'rank' ? ' selected' : ''}>按名次</option>
+                  <option value="population"${ui.sort === 'population' ? ' selected' : ''}>按人数</option>
+                </select>
+                <span class="prof-legend" title="按 Top% 分档：较好 ≤0.5% · 中等 0.5–1.5% · 不足 &gt;1.5%"><i class="sw is-good"></i>较好<i class="sw is-mid"></i>中等<i class="sw is-low"></i>不足</span>
               </div>
             </div>
-            <div class="table-wrap" data-scroll="label-table" style="max-height:calc(100vh - 810px);min-height:110px;overflow:auto">
-              <table class="tbl">
-                <thead><tr>
-                  ${th('labels', 'name', '标签')}
-                  ${th('labels', 'parent', '所属技能')}
-                  ${th('labels', 'value', '分数', true)}
-                  ${th('labels', 'pctOfLeader', '占榜首', true)}
-                  ${th('labels', 'rank', '名次', true)}
-                  ${th('labels', 'topPercent', 'Top%', true)}
-                  ${th('labels', 'population', '人数', true)}
-                </tr></thead>
-                <tbody>
-                  ${sorted.map((l) => `
-                    <tr>
-                      <td class="name">${esc(l.name)}</td>
-                      <td>${l.parent ? skillTags([l.parent]) : '<span class="tag is-ghost">—</span>'}</td>
-                      <td class="n">${C.fmtNum(l.value)}</td>
-                      <td class="n"><span class="mini-bar"><i style="width:${Math.min(100, l.pctOfLeader || 0).toFixed(1)}%"></i></span>${C.fmtNum(l.pctOfLeader, 1)}%</td>
-                      <td class="n">#${C.fmtInt(l.rank)}</td>
-                      <td class="n">${C.fmtPct(l.topPercent)}</td>
-                      <td class="n">${C.fmtInt(l.population)}</td>
-                    </tr>`).join('') || '<tr><td colspan="7" class="muted">没有匹配的标签</td></tr>'}
-                </tbody>
-              </table>
+            <div class="lab-grid" data-scroll="label-table">
+              ${sorted.map((l) => {
+                const pf = S.proficiency(l.topPercent, true);
+                const sk = l.skill || l.parent;
+                return `
+                <div class="lab-cell is-${pf.id}" data-act="goto-train-label" data-label="${esc(l.id)}" data-kind="${esc(sk || '')}" title="点这一格 → 去训练页看这个标签该练什么">
+                  <div class="lc-top">
+                    <span class="lc-name">${esc(l.name)}</span>
+                    <span class="prof is-${pf.id}">${pf.cn}</span>
+                  </div>
+                  <div class="lc-skill">${sk ? skillTags([sk]) : '<span class="tag is-ghost">—</span>'}<span class="lc-sc">${C.fmtInt(l.scenarios)} 场景</span></div>
+                  <div class="lc-main">
+                    <div class="lc-kv"><span class="k">分数</span><span class="v">${C.fmtNum(l.value)}</span></div>
+                    <div class="lc-kv"><span class="k">Top%</span><span class="v">${C.fmtPct(l.topPercent)}</span></div>
+                    <div class="lc-kv"><span class="k">名次</span><span class="v">#${C.fmtInt(l.rank)}</span></div>
+                  </div>
+                  <div class="lc-bar" title="占榜首 ${C.fmtNum(l.pctOfLeader, 1)}% · 共 ${C.fmtInt(l.population)} 人">
+                    <span class="k">占榜首</span>
+                    <span class="mini-bar is-${pf.id}"><i style="width:${Math.min(100, l.pctOfLeader || 0).toFixed(1)}%"></i></span>
+                    <span class="v">${C.fmtNum(l.pctOfLeader, 1)}%</span>
+                  </div>
+                </div>`;
+              }).join('') || '<div class="empty">没有匹配的标签</div>'}
             </div>
           </div>
         </div>
@@ -1720,7 +1765,7 @@
         <div class="section-note">${state.scenarios ? '已载入场景价值表' : '场景价值表加载中…'} · ${state.scoresLoaded ? '分数已同步' : '分数同步中…'}</div>
       </div>
 
-      <div class="stat-row is-compact is-6" style="margin-bottom:12px">
+      <div class="stat-row is-compact is-6" style="margin-bottom:var(--sp-2)">
         <div class="stat"><span class="k">成绩条数</span><span class="v">${C.fmtInt(stats.count)}</span><span class="sub">门槛 ${C.fmtInt(p.minScenarios)}</span></div>
         <div class="stat"><span class="k">经验总分</span><span class="v">${C.fmtNum(stats.totalCareer)}</span><span class="sub">= Experience</span></div>
         <div class="stat"><span class="k">Peak 总分</span><span class="v">${C.fmtNum(stats.totalSkill)}</span><span class="sub">加权后</span></div>
@@ -1773,7 +1818,7 @@
             </tbody>
           </table>
         </div>
-        <div class="hint" style="margin-top:10px">权重 = 0.86^名次序（按积分降序）· Peak 分 = 积分 × 100 × 权重 · 点击表头排序</div>
+        <div class="hint" style="margin-top:var(--sp-1)">权重 = 0.86^名次序（按积分降序）· Peak 分 = 积分 × 100 × 权重 · 点击表头排序</div>
       </div>`;
   }
 
@@ -1865,7 +1910,7 @@
         <div class="section-title"><h2>提升计划</h2><span class="en">PLANNER</span></div>
         <div class="section-note">勾选场景 → 实时预估四项总评变化 · 估算基于场景积分锚点 × 你的校准系数 ${C.fmtNum(state.cal.k, 3)}（${state.cal.samples} 条样本）</div>
       </div>
-      <div class="panel" style="margin-bottom:14px">
+      <div class="panel" style="margin-bottom:var(--sp-3)">
         <div class="panel-head">
           <div class="panel-title"><b>01</b> 目标档位</div>
           <div class="panel-tools">
@@ -1876,7 +1921,7 @@
           </div>
         </div>
         ${state.plan.length ? projHtml : `<div class="empty" style="min-height:120px">还没有选场景 · 在下面勾选后，这里会预估 Peak / Experience / 平均表现 的变化<br>当前目标档位：<b style="color:var(--accent)">${esc(tLabel)}</b></div>`}
-        <div class="hint" style="margin-top:12px">估算方法：场景自带"中位 / Top10% / Top1% / 第一名"四个积分锚点，按 log-log 插值出目标名次的积分，再乘以你自身成绩反推的校准系数。versatility（全面性）由模型按领域重算，无法离线模拟。</div>
+        <div class="hint" style="margin-top:var(--sp-2)">估算方法：场景自带"中位 / Top10% / Top1% / 第一名"四个积分锚点，按 log-log 插值出目标名次的积分，再乘以你自身成绩反推的校准系数。versatility（全面性）由模型按领域重算，无法离线模拟。</div>
       </div>
 
       <div class="grid g-2">
@@ -1906,43 +1951,83 @@
     const host = $('scr-history');
     const hs = C.historySeries(state.history);
     const delta = C.historyDelta(state.history);
+    const single = hs.count < 2;
 
     const kinds = [
-      { id: 'skill', label: 'Peak 峰值实力', invert: false },
-      { id: 'career', label: 'Experience 经验总量', invert: false },
-      { id: 'consistency', label: 'Average Performance 平均表现', invert: false },
-      { id: 'versatility', label: 'Versatility 全面性', invert: true }
+      { id: 'skill', label: 'Peak 峰值实力', cn: '峰值实力', invert: false, what: '你最强领域的水平有多高' },
+      { id: 'career', label: 'Experience 经验总量', cn: '经验总量', invert: false, what: '你一共打过多少场景、积累了多少' },
+      { id: 'consistency', label: 'Average Performance 平均表现', cn: '平均表现', invert: false, what: '你所有场景的平均水平' },
+      { id: 'versatility', label: 'Versatility 全面性', cn: '全面性', invert: true, what: '你在多少个领域都不差（越低越强）' }
     ];
 
+    // 单快照时没有曲线可画 —— 改成"当前值 + 距上次变化"的大数字卡，至少能看懂现在是什么水平
     const cards = kinds.map((k) => {
       const s = hs.series[k.id] || [];
       const last = s[s.length - 1];
-      return `
-        <div class="panel">
+      const prev = s.length > 1 ? s[s.length - 2] : null;
+      const dV = last && prev && last.value != null && prev.value != null ? last.value - prev.value : null;
+      const dR = last && prev && last.rank != null && prev.rank != null ? last.rank - prev.rank : null;
+      if (single) {
+        return `
+        <div class="panel hist-card">
           <div class="panel-head">
-            <div class="panel-title"><b>${esc(k.label)}</b></div>
-            <div class="panel-tools"><span class="hint">${s.length} 个快照${last ? ` · 最新 ${C.fmtNum(last.value)}` : ''}</span></div>
+            <div class="panel-title"><b>${esc(k.cn)}</b></div>
+            <div class="panel-tools"><span class="hint">${esc(k.label.split(' ')[0])}</span></div>
           </div>
-          <div class="hint" style="margin-bottom:4px">分数</div>
-          ${CH.lineChart(s.map((x) => ({ t: x.t, value: x.value })), { width: 620, height: 100, invert: k.invert, label: k.label + ' 分数' })}
-          <div class="hint" style="margin:12px 0 4px">名次（越低越好）</div>
-          ${CH.lineChart(s.map((x) => ({ t: x.t, value: x.rank })), { width: 620, height: 100, invert: true, label: k.label + ' 名次' })}
+          <div class="hc-val">${last && last.value != null ? C.fmtNum(last.value) : '—'}</div>
+          <div class="hc-meta">
+            <span>名次 <b>${last && last.rank != null ? '#' + C.fmtInt(last.rank) : '—'}</b></span>
+            <span class="hc-when">${last ? C.fmtDate(last.t, true) : '—'}</span>
+          </div>
+          <div class="hc-what">${esc(k.what)}</div>
+        </div>`;
+      }
+      return `
+        <div class="panel hist-card">
+          <div class="panel-head">
+            <div class="panel-title"><b>${esc(k.cn)}</b></div>
+            <div class="panel-tools"><span class="hint">${s.length} 个快照</span></div>
+          </div>
+          <div class="hc-row">
+            <div class="hc-val">${last && last.value != null ? C.fmtNum(last.value) : '—'}</div>
+            <div class="hc-delta">
+              <span class="d ${dV == null ? 'is-none' : dV > 0 ? 'is-up' : dV < 0 ? 'is-down' : 'is-flat'}">${dV == null ? '—' : C.fmtSigned(dV)}</span>
+              <small>${dR == null ? '名次 —' : dR === 0 ? '名次持平' : (dR < 0 ? '名次 ▲ ' : '名次 ▼ ') + Math.abs(dR)}</small>
+            </div>
+          </div>
+          <div class="hc-chart">
+            <div class="hint">分数走势</div>
+            ${CH.lineChart(s.map((x) => ({ t: x.t, value: x.value })), { width: 620, height: 96, invert: k.invert, label: k.label + ' 分数' })}
+          </div>
+          <div class="hc-chart">
+            <div class="hint">名次走势（越低越好）</div>
+            ${CH.lineChart(s.map((x) => ({ t: x.t, value: x.rank })), { width: 620, height: 96, invert: true, label: k.label + ' 名次' })}
+          </div>
+          <div class="hc-what">${esc(k.what)}</div>
         </div>`;
     }).join('');
 
-    const rows = hs.points.slice().reverse().slice(0, 40).map((h) => {
+    const rows = hs.points.slice().reverse().slice(0, 40).map((h, i, arr) => {
       const r = (id) => (h.ratings && h.ratings[id] ? `${C.fmtNum(h.ratings[id].value)} / #${C.fmtInt(h.ratings[id].rank)}` : '—');
       const gs = h.goals ? Object.values(h.goals) : [];
       const reached = gs.filter((g) => g && g.r).length;
+      // 与上一条快照相比的名次变化
+      const older = arr[i + 1];
+      const dRank = (id) => {
+        const a = older && older.ratings && older.ratings[id], b = h.ratings && h.ratings[id];
+        if (!a || !b || a.rank == null || b.rank == null) return '';
+        const d = b.rank - a.rank;
+        if (d === 0) return '<span class="rk is-flat">—</span>';
+        return d < 0 ? `<span class="rk is-up">▲ ${Math.abs(d)}</span>` : `<span class="rk is-down">▼ ${d}</span>`;
+      };
       return `
         <tr>
           <td class="n" style="text-align:left">${C.fmtDate(h.t, true)}</td>
-          <td class="n" style="text-align:left">${esc(h.publication || '—')}</td>
           <td class="n">${C.fmtInt(h.scenarios)}</td>
-          <td class="n">${r('skill')}</td>
-          <td class="n">${r('versatility')}</td>
-          <td class="n">${r('career')}</td>
-          <td class="n">${r('consistency')}</td>
+          <td class="n">${r('skill')}${dRank('skill')}</td>
+          <td class="n">${r('versatility')}${dRank('versatility')}</td>
+          <td class="n">${r('career')}${dRank('career')}</td>
+          <td class="n">${r('consistency')}${dRank('consistency')}</td>
           <td class="n">${gs.length ? `${reached}/${gs.length}` : '—'}</td>
         </tr>`;
     }).join('');
@@ -1970,10 +2055,20 @@
     host.innerHTML = `
       <div class="section-head">
         <div class="section-title"><h2>历史趋势</h2><span class="en">HISTORY · ${hs.count}</span></div>
-        <div class="section-note">每次同步自动记录快照（数值变化或超过 6 小时）· ${state.api.mode === 'proxy' ? '保存在本地 data/history.json' : '保存在浏览器本地（localStorage）'}</div>
+        <div class="section-note">这页回答一个问题：<b>你这段时间到底变强了没有</b> · 每次同步自动记一个快照（数值变了或超过 6 小时）· ${state.api.mode === 'proxy' ? '存在本地 data/history.json' : '存在浏览器本地（localStorage）'}</div>
       </div>
+
+      ${single ? `
+        <div class="hist-guide">
+          <div class="hg-icon">◷</div>
+          <div class="hg-body">
+            <b>现在只有 1 个快照，所以还看不出趋势</b>
+            <p>趋势要靠时间积累 —— 网站每 6 小时自动记一次，<b>明天再来看</b>这里就会长出曲线：能看出你的峰值实力、名次是在涨还是在跌，以及目标档位还差多少分。</p>
+            <p class="hg-tip">想立刻多一个点：点右上角「立即记录快照」。但 evxl 每天只发布一次新版本，所以同一天内连点几次数字不会变。</p>
+          </div>
+        </div>` : ''}
       ${delta ? `
-        <div class="panel" style="margin-bottom:14px">
+        <div class="panel" style="margin-bottom:var(--sp-3)">
           <div class="panel-head"><div class="panel-title">最近一次变化</div><div class="panel-tools"><span class="hint">${C.fmtDate(delta.since, true)} → ${C.fmtDate(delta.to, true)}</span></div></div>
           <div class="stat-row is-compact is-5">
             ${['skill', 'versatility', 'career', 'consistency'].map((k) => {
@@ -1986,7 +2081,7 @@
           </div>
         </div>` : ''}
 
-      <div class="wb">
+      <div class="wb wb-history">
         <div class="wb-main" style="display:grid;gap:14px;align-content:start">
           <div class="grid g-2">${cards}</div>
           ${goalCards ? `
@@ -2001,16 +2096,16 @@
 
         <div class="panel wb-side" style="align-self:start">
           <div class="panel-head">
-            <div class="panel-title">快照记录</div>
+            <div class="panel-title">快照记录 · ${hs.count} 条</div>
             <div class="panel-tools"><button class="chip" data-act="snapshot">立即记录快照</button></div>
           </div>
           <div class="table-wrap" style="max-height:calc(100vh - 330px);min-height:180px;overflow:auto">
             <table class="tbl">
-              <thead><tr><th>时间</th><th style="text-align:right">场景数</th><th style="text-align:right">Peak</th><th style="text-align:right">Versatility</th><th style="text-align:right">Experience</th><th style="text-align:right">Avg Perf</th><th style="text-align:right">目标</th></tr></thead>
+              <thead><tr><th>时间</th><th style="text-align:right">场景数</th><th style="text-align:right">峰值实力</th><th style="text-align:right">全面性</th><th style="text-align:right">经验总量</th><th style="text-align:right">平均表现</th><th style="text-align:right">目标</th></tr></thead>
               <tbody>${rows || '<tr><td colspan="7" class="muted">还没有快照 · 同步一次即可生成</td></tr>'}</tbody>
             </table>
           </div>
-          <div class="hint" style="margin-top:10px">趋势需要时间积累：网站本身只在每次发布新版本时更新数据，所以曲线会呈阶梯状。</div>
+          <div class="hint" style="margin-top:var(--sp-1)">每行 = 一次快照。<b>▲ / ▼</b> 是这一行比上一行的名次变化（▲ 变好）。网站每天只发布一次新版本，所以曲线会呈阶梯状，不是你练得慢。</div>
         </div>
       </div>`;
   }
@@ -2028,14 +2123,14 @@
         <div class="section-note">以下参数直接读自 evxl 当前发布版本的 meta 接口 · 版本 ${esc(meta ? meta.publication : '—')}</div>
       </div>
 
-      <div class="panel" style="margin-bottom:14px">
+      <div class="panel" style="margin-bottom:var(--sp-3)">
         <div class="panel-head"><div class="panel-title"><b>00</b> 核心公式</div></div>
         <div class="formula">每条成绩积分   careerPoints ≈ pointsForFirst × 名次^(-0.32)   （再叠加玩家/场景强度互相修正）
 Experience     = Σ careerPoints
 Peak           = Σ careerPoints × 100 × 0.86^(排序序号)      ← 最好的成绩权重最大
 Avg Performance= Experience ÷ 已打场景数
 Versatility    = 六领域 Top% 的平均                        ← 越低越强，未打领域按 100% 计</div>
-        <div class="hint" style="margin-top:10px">名次指数 0.32 是用你 237 条成绩反推拟合出来的（实测 0.314–0.328），官方模型里由迭代评分决定，所以每条会有小幅偏差。</div>
+        <div class="hint" style="margin-top:var(--sp-1)">名次指数 0.32 是用你 237 条成绩反推拟合出来的（实测 0.314–0.328），官方模型里由迭代评分决定，所以每条会有小幅偏差。</div>
       </div>
 
       <div class="method">
@@ -2107,6 +2202,15 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     renderTrain();
   }
 
+  /** 从技能页的细分标签格子直接跳到训练页，并带上这个标签 */
+  function gotoTrainLabel(kindId, labelId) {
+    state.ui.train.view = 'skills';
+    state.ui.train.kind = kindId || '';
+    state.ui.train.label = labelId || '';
+    switchTab('train', { keepScroll: false });
+    renderTrain();
+  }
+
   function toggleSettings() {
     document.body.classList.toggle('debug-open');
     if (document.body.classList.contains('debug-open') && !window.EVXL_SNAPSHOT) {
@@ -2175,6 +2279,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       }
       if (act === 'train-kind') { gotoTrainKind(t.dataset.kind); return; }
       if (act === 'goto-train-skills') { gotoTrainKind(''); return; }
+      if (act === 'goto-train-label') { gotoTrainLabel(t.dataset.kind, t.dataset.label); return; }
       if (act === 'goto-train-bench') { state.ui.train.view = 'bench'; switchTab('train'); if (!state.benchTree && !state.benchLoading) loadBench(false); else renderTrain(); return; }
       if (act === 'train-label') { state.ui.train.label = t.dataset.label || ''; renderTrain(); return; }
       if (act === 'train-list') { state.ui.train.list = t.dataset.list === 'unplayed' ? 'unplayed' : 'played'; state.ui.train.sort = state.ui.train.list === 'played' ? 'gain' : 'est'; renderTrain(); return; }
@@ -2237,6 +2342,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       if (f === 'results-skill') { state.ui.results.skill = e.target.value; renderResults(); }
       if (f === 'results-action') { state.ui.results.action = e.target.value; renderResults(); }
       if (f === 'train-sort') { state.ui.train.sort = e.target.value; renderTrain(); }
+      if (f === 'labels-sort') { state.ui.labels.sort = e.target.value; renderSkills(); }
       if (f === 'bm-select') { state.ui.bench.name = e.target.value; state.ui.bench.diff = ''; saveBenchPref(); loadBench(false); }
     });
 

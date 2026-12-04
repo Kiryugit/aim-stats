@@ -351,9 +351,22 @@
 
   function labelRows(player, meta) {
     if (!player) return [];
-    const defs = (meta && meta.labels) || {};
-    return player.labels.map((l) => {
+    // meta.labels 是**数组**（[{id,name,parent,skill,leader,...}]），不是对象。
+    // 之前按 defs[l.id] 取永远是 undefined，导致「所属技能 / 占榜首 / Top%」三列全是空的。
+    // 注意：normalizeMeta 之后它已经是对象，两种都要兼容。
+    const raw = (meta && meta.labels) || [];
+    const defs = {};
+    if (Array.isArray(raw)) {
+      for (const d of raw) if (d && d.id) defs[d.id] = d;
+    } else if (raw && typeof raw === 'object') {
+      Object.assign(defs, raw);
+    }
+
+    return (player.labels || []).map((l) => {
       const d = defs[l.id] || {};
+      const value = num(l.value);
+      const population = num(l.population);
+      const leader = num(d.leader);
       return {
         id: l.id,
         name: d.name || l.id,
@@ -362,12 +375,14 @@
         skill: d.skill || null,
         scenarios: num(d.scenarios),
         players: num(d.players),
-        leader: num(d.leader),
-        value: l.value,
-        rank: l.rank,
-        population: l.population,
-        topPercent: l.topPercent,
-        pctOfLeader: d.leader > 0 ? (l.value / d.leader) * 100 : null
+        leader,
+        value,
+        rank: num(l.rank),
+        population,
+        // 玩家标签里没有 topPercent，用 名次 / 人数 算出来
+        topPercent: l.topPercent != null ? num(l.topPercent)
+          : (l.rank > 0 && population > 0 ? (l.rank / population) * 100 : null),
+        pctOfLeader: leader > 0 && value != null ? (value / leader) * 100 : null
       };
     }).sort((a, b) => (a.topPercent ?? 999) - (b.topPercent ?? 999));
   }

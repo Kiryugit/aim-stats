@@ -90,12 +90,22 @@
    * 玩家没建立排名的标签 ranked=false。
    */
   function labelsFor(meta, player, kindId) {
-    const defs = (meta && meta.labels) || {};
+    // meta.labels 是**数组**，不是对象 —— 按数组处理（旧的 Object.keys(defs) 会把所有下标当 id，
+    // 导致这里一只返回空，训练页的细分标签芯片一直不显示）
+    const raw = (meta && meta.labels) || [];
+    const defs = {};
+    if (Array.isArray(raw)) {
+      for (const d of raw) if (d && d.id) defs[d.id] = d;
+    } else if (raw && typeof raw === 'object') {
+      Object.assign(defs, raw);
+    }
+
     const mine = new Map(((player && player.labels) || []).map((l) => [l.id, l]));
     const rows = Object.keys(defs).filter((id) => defs[id] && defs[id].skill === kindId).map((id) => {
       const d = defs[id];
       const p = mine.get(id);
       const parentDef = d.parent && defs[d.parent] ? defs[d.parent] : null;
+      const population = p ? p.population : null;
       return {
         id,
         name: d.name || id,
@@ -107,8 +117,10 @@
         leader: d.leader == null ? null : d.leader,
         value: p ? p.value : null,
         rank: p ? p.rank : null,
-        population: p ? p.population : null,
-        topPercent: p ? p.topPercent : null,
+        population,
+        // 玩家标签里没有 topPercent，用 名次 / 人数 算
+        topPercent: p ? (p.topPercent != null ? p.topPercent
+          : (p.rank > 0 && population > 0 ? (p.rank / population) * 100 : null)) : null,
         ranked: !!p,
         pctOfLeader: p && d.leader > 0 ? (p.value / d.leader) * 100 : null
       };
