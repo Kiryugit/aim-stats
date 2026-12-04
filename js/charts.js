@@ -127,11 +127,50 @@
   }
 
   /* ---------------------------------------------------------------- 折线图 */
+  /** 固定种子的伪随机：保证演示曲线每次渲染形状一致，不会乱跳 */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /**
+   * 演示曲线：只有 1 个真实点时，往前补几个示意点，终点严格等于真实值。
+   * invert = true 表示数值越低越好（名次）—— 往回推时数值变大。
+   * 示意点带 demo:true，渲染时用虚线 + 斜纹，和真实数据区分开。
+   */
+  function demoSeries(real, opts) {
+    const o = Object.assign({ steps: 5, stepDays: 3, invert: false }, opts || {});
+    const last = real[real.length - 1];
+    if (!last || last.value == null || !isFinite(last.value)) return real;
+    const seed = (Math.round(Math.abs(last.value) * 1000) % 2147483647) || 12345;
+    const rnd = mulberry32(seed);
+    const rate = o.invert ? 0.05 : 0.018; // 名次每步改善约 5% · 分数每步涨约 1.8%
+    const t1 = new Date(last.t).getTime();
+    const out = [];
+    let v = last.value;
+    for (let i = 1; i <= o.steps; i++) {
+      const jitter = 0.65 + rnd() * 0.7; // 0.65 ~ 1.35，让曲线有点起伏
+      v = o.invert ? v * (1 + rate * jitter) : v / (1 + rate * jitter);
+      if (o.invert) v = Math.max(1, v);
+      out.unshift({ t: new Date(t1 - i * o.stepDays * 86400000).toISOString(), value: v, demo: true });
+    }
+    return out.concat([{ t: last.t, value: last.value, demo: false }]);
+  }
+
+  let demoUid = 0;
+
   function lineChart(points, opts) {
-    const o = Object.assign({ width: 620, height: 170, invert: false, unit: '', label: '' }, opts || {});
-    const pts = (points || []).filter((p) => p && p.value != null && isFinite(p.value));
+    const o = Object.assign({ width: 620, height: 170, invert: false, unit: '', label: '', demo: false, demoSteps: 5, demoStepDays: 3 }, opts || {});
+    let pts = (points || []).filter((p) => p && p.value != null && isFinite(p.value));
     if (!pts.length) {
       return `<div class="empty">暂无数据</div>`;
+    }
+    if (pts.length === 1 && o.demo) {
+      pts = demoSeries(pts, { steps: o.demoSteps, stepDays: o.demoStepDays, invert: o.invert });
     }
     if (pts.length === 1) {
       const p = pts[0];
@@ -154,22 +193,56 @@
     const tx = (t) => padL + (t1 === t0 ? 0.5 : (new Date(t).getTime() - t0) / (t1 - t0)) * w;
     const ty = (v) => padT + (o.invert ? (v - min) / (max - min) : 1 - (v - min) / (max - min)) * h;
     const coords = pts.map((p) => [tx(p.t), ty(p.value)]);
-    const line = coords.map((c, i) => `${i ? 'L' : 'M'}${c[0].toFixed(1)},${c[1].toFixed(1)}`).join('');
-    const area = `${line}L${coords[coords.length - 1][0].toFixed(1)},${(padT + h).toFixed(1)}L${coords[0][0].toFixed(1)},${(padT + h).toFixed(1)}Z`;
-    let s = `<svg class="chart" viewBox="0 0 ${o.width} ${o.height}" role="img" aria-label="${esc(o.label || '趋势')}">`;
+    const path = (from, to) => coords.slice(from, to + 1).map((c, i) => `${i ? 'L' : 'M'}${c[0].toFixed(1)},${c[1].toFixed(1)}`).join('');
+    const areaOf = (from, to) => {
+      const seg = path(from, to);
+      return `${seg}L${coords[to][0].toFixed(1)},${(padT + h).toFixed(1)}L${coords[from][0].toFixed(1)},${(padT + h).toFixed(1)}Z`;
+    };
+    // 真实数据从第一个非 demo 点开始；它前面的都是演示段（要和第一个真实点连起来，才不会断）
+    const firstReal = pts.findIndex((p) => !p.demo);
+    const split = firstReal <= 0 ? -1 : firstReal;
+    const hasDemo = split > 0;
+    const uid = ++demoUid;
+
+    let s = `<svg class="chart${hasDemo ? ' has-demo' : ''}" viewBox="0 0 ${o.width} ${o.height}" role="img" aria-label="${esc(o.label || '趋势')}">`;
+    if (hasDemo) {
+      s += `<defs><pattern id="demoHatch${uid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(159,220,255,.30)" stroke-width="1.6"/>
+      </pattern></defs>`;
+    }
     for (let i = 0; i <= 3; i++) {
       const v = min + ((max - min) * i) / 3;
       const y = ty(v);
       s += `<line class="grid-line" x1="${padL}" y1="${y.toFixed(1)}" x2="${o.width - padR}" y2="${y.toFixed(1)}"/>`;
       s += `<text class="tick" x="${padL - 6}" y="${(y + 3).toFixed(1)}" text-anchor="end">${C.fmtNum(v)}</text>`;
     }
-    s += `<path class="area" d="${area}"/>`;
-    s += `<path class="line" d="${line}"/>`;
+    if (hasDemo) {
+      // 演示段：斜纹面积 + 虚线；真实段：正常面积 + 实线
+      s += `<path class="area is-demo" d="${areaOf(0, split)}" style="fill:url(#demoHatch${uid})"/>`;
+      s += `<path class="line is-demo" d="${path(0, split)}"/>`;
+      s += `<line class="demo-sep" x1="${coords[split][0].toFixed(1)}" y1="${padT}" x2="${coords[split][0].toFixed(1)}" y2="${(padT + h).toFixed(1)}"/>`;
+      if (split < coords.length - 1) {
+        s += `<path class="area" d="${areaOf(split, coords.length - 1)}"/>`;
+        s += `<path class="line" d="${path(split, coords.length - 1)}"/>`;
+      }
+    } else {
+      s += `<path class="area" d="${areaOf(0, coords.length - 1)}"/>`;
+      s += `<path class="line" d="${path(0, coords.length - 1)}"/>`;
+    }
     coords.forEach((c, i) => {
       const p = pts[i];
-      s += `<circle class="dot" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="3"><title>${C.fmtDate(p.t, true)} · ${C.fmtNum(p.value)}${o.unit}</title></circle>`;
+      const tip = p.demo
+        ? `演示数据（非真实）· ${C.fmtDate(p.t, true)} · 约 ${C.fmtNum(p.value)}${o.unit}`
+        : `${C.fmtDate(p.t, true)} · ${C.fmtNum(p.value)}${o.unit}`;
+      s += `<circle class="dot${p.demo ? ' is-demo' : ''}" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${p.demo ? 2.4 : (hasDemo && i === coords.length - 1 ? 4.5 : 3)}"><title>${tip}</title></circle>`;
     });
-    s += `<text class="tick" x="${padL}" y="${o.height - 6}">${C.fmtDate(pts[0].t)}</text>`;
+    if (hasDemo) {
+      // 真实起点标出来，让人一眼知道"从这里开始是真的"
+      const c = coords[split];
+      const nearRight = c[0] > o.width - 70;
+      s += `<text class="tick" x="${(nearRight ? c[0] - 8 : c[0]).toFixed(1)}" y="${Math.max(padT + 8, c[1] - 9).toFixed(1)}" text-anchor="${nearRight ? 'end' : 'middle'}">真实起点</text>`;
+    }
+    s += `<text class="tick" x="${padL}" y="${o.height - 6}">${hasDemo ? '演示 · ' : ''}${C.fmtDate(pts[0].t)}</text>`;
     s += `<text class="tick" x="${o.width - padR}" y="${o.height - 6}" text-anchor="end">${C.fmtDate(pts[pts.length - 1].t)}</text>`;
     s += '</svg>';
     return s;
@@ -217,5 +290,5 @@
     return `<svg class="chart" viewBox="0 0 ${o.width} ${o.height}" style="width:${o.width}px;height:${o.height}px" aria-hidden="true"><path class="line" d="${d}"/></svg>`;
   }
 
-  root.EVXL_CHARTS = { esc, radar, rankLadder, lineChart, cumulativeChart, sparkline, smoothClosedPath };
+  root.EVXL_CHARTS = { esc, radar, rankLadder, lineChart, demoSeries, cumulativeChart, sparkline, smoothClosedPath };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2305090f'/%3E%3Cpath d='M9 8v16M9 16l8-8M12 13l7 11' stroke='%239fdcff' stroke-width='2.4' fill='none' stroke-linecap='square'/%3E%3Ccircle cx='23' cy='10' r='2.6' fill='%235bf2dc'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body data-accent="ice">
+<body data-accent="ice" data-density="compact">
 
 <!-- 背景层：网格漂移 / 光球 / 扫描线 / 胶片颗粒 / 掠光 -->
 <div class="bg" aria-hidden="true">
@@ -128,6 +128,13 @@
         <button data-accent="lime" style="background:#d8ff5a" title="荧光"></button>
       </span>
     </label>
+    <label><span>密度</span>
+      <select class="select" id="dbg-density">
+        <option value="compact">紧凑（一屏放更多）</option>
+        <option value="standard">标准（间距更松）</option>
+      </select>
+    </label>
+    <div class="note">紧凑会缩小间距、表格行高和总览大数字；默认紧凑。</div>
     <details class="adv">
       <summary>高级：背景动效</summary>
       <label><span>胶片颗粒</span><input type="checkbox" id="fx-grain"></label>

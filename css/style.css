@@ -45,6 +45,16 @@
   --sp-3: 14px;
   --sp-4: 24px;
 
+  /* 密度相关的尺寸：标准值。body[data-density="compact"] 会整体覆盖成紧凑值 */
+  --pad-panel-y: 16px;
+  --pad-panel-x: 16px;
+  --pad-cell-y: 9px;
+  --pad-cell-x: 10px;
+  --pad-row-y: 4px;
+  --fs-hero: clamp(34px, 3.4vw, 50px);
+  --fs-hero-sub: 12px;
+  --gap-grid: 14px;
+
   --font: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
   --mono: "Cascadia Mono", "Consolas", "JetBrains Mono", "Microsoft YaHei UI", ui-monospace, SFMono-Regular, Menlo, monospace;
 
@@ -55,6 +65,24 @@
 body[data-accent="cyan"] { --accent: var(--cyan); --accent-2: var(--ice); --accent-soft: rgba(91, 242, 220, .13); --glow: rgba(91, 242, 220, .32); --line-2: rgba(91, 242, 220, .18); --line-strong: rgba(91, 242, 220, .34); }
 body[data-accent="pink"] { --accent: var(--pink); --accent-2: var(--ice); --accent-soft: rgba(250, 150, 200, .13); --glow: rgba(250, 150, 200, .30); --line-2: rgba(250, 150, 200, .18); --line-strong: rgba(250, 150, 200, .34); }
 body[data-accent="lime"] { --accent: var(--lime); --accent-2: var(--cyan); --accent-soft: rgba(216, 255, 90, .12); --glow: rgba(216, 255, 90, .28); --line-2: rgba(216, 255, 90, .18); --line-strong: rgba(216, 255, 90, .34); }
+
+/* ------------------------------------------------------------ 密度开关
+   紧凑是默认值：间距、单元格内边距、总评大数字都缩一档，一屏能放更多东西。
+   设置面板里可以切回「标准」。 */
+body[data-density="compact"] {
+  --sp-1: 6px;
+  --sp-2: 9px;
+  --sp-3: 10px;
+  --sp-4: 16px;
+  --pad-panel-y: 11px;
+  --pad-panel-x: 12px;
+  --pad-cell-y: 5px;
+  --pad-cell-x: 8px;
+  --pad-row-y: 2px;
+  --fs-hero: clamp(22px, 2vw, 30px);
+  --fs-hero-sub: 10.5px;
+  --gap-grid: 10px;
+}
 
 * { box-sizing: border-box; }
 
@@ -211,7 +239,7 @@ body.no-letterbox .bottombar { display: none; }
 .main {
   position: fixed; top: var(--bar-h); bottom: var(--bar-h); left: 0; right: 0; z-index: 5;
   overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
-  padding: 26px clamp(18px, 3.2vw, 46px) 40px;
+  padding: calc(var(--sp-4) + 2px) clamp(18px, 3.2vw, 46px) var(--sp-4);
 }
 body.no-letterbox .main { bottom: 0; }
 
@@ -227,7 +255,7 @@ body.no-letterbox .main { bottom: 0; }
 .section-title .en { font-family: var(--mono); font-size: 10px; letter-spacing: .26em; color: var(--muted); }
 .section-note { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; color: var(--muted); }
 
-.grid { display: grid; gap: var(--sp-3); }
+.grid { display: grid; gap: var(--gap-grid); }
 .g-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .g-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .g-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -237,7 +265,7 @@ body.no-letterbox .main { bottom: 0; }
 /* ------------------------------------------------------------ 面板 */
 .panel {
   position: relative; border: 1px solid var(--line); border-radius: var(--radius);
-  background: var(--panel); padding: 16px 16px 15px;
+  background: var(--panel); padding: var(--pad-panel-y) var(--pad-panel-x) calc(var(--pad-panel-y) - 1px);
   -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
   min-width: 0;
 }
@@ -249,7 +277,7 @@ body.no-letterbox .main { bottom: 0; }
 .panel.is-raised { background: var(--panel-2); }
 .panel.is-flush { padding: 0; overflow: hidden; }
 
-.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: var(--sp-1); margin-bottom: var(--sp-2); border-bottom: 1px solid var(--line); }
 .panel-title { font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 8px; }
 .panel-title b { color: var(--accent); font-weight: 700; }
 /* 面板标题不换行 —— 工具栏再挤也不能把"静态点击该练什么"折成两行 */
@@ -265,20 +293,24 @@ body.no-letterbox .main { bottom: 0; }
 /* ------------------------------------------------------------ 总评卡 */
 /* 四张总评卡：内容只有 5 行，不设 min-height —— 之前 178px 会把卡片撑高，
    在身份卡和下方内容之间留出 68px 的空洞 */
-.hero-card { padding: 16px 18px 14px; display: flex; flex-direction: column; gap: 10px; }
-.hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.hero-label { display: flex; flex-direction: column; gap: 3px; }
-.hero-label .en { font-size: 14px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
-.hero-label .cn { font-family: var(--mono); font-size: 10px; letter-spacing: .16em; color: var(--muted); }
+.hero-card { padding: var(--pad-panel-y) var(--pad-panel-x) calc(var(--pad-panel-y) - 2px); display: flex; flex-direction: column; gap: 6px; }
+/* 标题行：左边标签可压缩（省略号），右边徽标永不换行 —— 之前没有 min-width:0，
+   长标题（AVERAGE PERFORMANCE）会把徽标挤出去并压到标题上 */
+.hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; }
+.hero-label { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.hero-label .en { font-size: 12.5px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-label .cn { font-family: var(--mono); font-size: 10px; letter-spacing: .14em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-top .delta { flex: 0 0 auto; }
 .hero-value {
-  font: 800 clamp(34px, 3.4vw, 50px)/.92 var(--font); letter-spacing: -.03em;
+  font: 800 var(--fs-hero)/.95 var(--font); letter-spacing: -.03em;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 0 24px var(--glow);
 }
-.hero-value small { font-size: .42em; font-weight: 700; letter-spacing: .06em; color: var(--muted); margin-left: 6px; text-shadow: none; }
+/* 「Top% 均值」放到数字下面一行，不再和数值挤在同一行 */
+.hero-value small { display: block; margin: 5px 0 0; font-size: var(--fs-hero-sub); font-weight: 700; letter-spacing: .1em; color: var(--muted); text-shadow: none; }
 .hero-rank { display: flex; align-items: baseline; gap: 8px; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: var(--dim); }
-.hero-rank b { font-size: 20px; font-weight: 700; color: var(--ink); letter-spacing: -.01em; }
-.hero-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 10px; letter-spacing: .1em; color: var(--muted); }
+.hero-rank b { font-size: 16px; font-weight: 700; color: var(--ink); letter-spacing: -.01em; }
+.hero-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: var(--sp-1); border-top: 1px solid var(--line); font-family: var(--mono); font-size: 10px; letter-spacing: .1em; color: var(--muted); }
 .delta { font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; padding: 3px 7px; border-radius: 3px; border: 1px solid var(--line); white-space: nowrap; }
 .delta.is-up { color: var(--up); border-color: rgba(91, 242, 220, .32); background: rgba(91, 242, 220, .08); }
 .delta.is-down { color: var(--down); border-color: rgba(255, 125, 158, .32); background: rgba(255, 125, 158, .08); }
@@ -289,16 +321,17 @@ body.no-letterbox .main { bottom: 0; }
 .progress-note { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; color: var(--muted); }
 
 /* ------------------------------------------------------------ 身份条 */
+/* 身份条：默认压成一行（头像 · 名字 · 四个事实 · 设置入口），把高度让给下面的内容 */
 .identity {
-  display: grid; align-items: center; column-gap: 18px; row-gap: 12px; padding: 14px 18px;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: "avatar who entry" "facts facts entry";
+  display: grid; align-items: center; column-gap: 16px; row-gap: 8px; padding: 9px 14px;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "avatar who facts entry";
 }
 .identity .avatar { grid-area: avatar; }
 .identity .who { grid-area: who; }
-.identity .facts { grid-area: facts; margin-left: 0; display: flex; gap: 22px; flex-wrap: wrap; }
-@media (min-width: 1400px) {
-  .identity { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "avatar who facts entry"; }
+.identity .facts { grid-area: facts; margin-left: 0; display: flex; gap: 18px; flex-wrap: wrap; }
+@media (max-width: 1180px) {
+  .identity { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "avatar who entry" "facts facts entry"; }
 }
 
 /* 身份卡右侧的设置面板入口 */
@@ -321,13 +354,13 @@ body.no-letterbox .main { bottom: 0; }
   margin-left: auto; flex: 0 0 auto; font-family: var(--mono); font-size: 10px; font-weight: 700;
   padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 2px; color: var(--dim);
 }
-.identity .avatar { width: 46px; height: 46px; border-radius: 3px; border: 1px solid var(--line-strong); background: var(--panel-2) center/cover no-repeat; flex: 0 0 46px; display: grid; place-items: center; font-family: var(--mono); font-size: 15px; font-weight: 700; color: var(--accent); }
-.identity .who { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.identity .name { font-size: 20px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
+.identity .avatar { width: 40px; height: 40px; border-radius: 3px; border: 1px solid var(--line-strong); background: var(--panel-2) center/cover no-repeat; flex: 0 0 40px; display: grid; place-items: center; font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--accent); }
+.identity .who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.identity .name { font-size: 17px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
 .identity .meta { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; }
-.fact { display: flex; flex-direction: column; gap: 3px; }
+.fact { display: flex; flex-direction: column; gap: 2px; }
 .fact .k { font-family: var(--mono); font-size: 10px; letter-spacing: .22em; color: var(--muted); text-transform: uppercase; }
-.fact .v { font-family: var(--mono); font-size: 15px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.fact .v { font-family: var(--mono); font-size: 13.5px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 .fact .v small { font-size: 10px; color: var(--muted); font-weight: 400; margin-left: 4px; }
 
 /* ------------------------------------------------------------ 条形列表 */
@@ -346,7 +379,7 @@ body.no-letterbox .main { bottom: 0; }
 /* ------------------------------------------------------------ 表格 */
 .table-wrap { overflow-x: auto; }
 table.tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
-table.tbl th, table.tbl td { padding: 9px 10px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
+table.tbl th, table.tbl td { padding: var(--pad-cell-y) var(--pad-cell-x); text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
 table.tbl th {
   position: sticky; top: 0; z-index: 2; background: var(--panel-solid);
   font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--muted);
@@ -408,8 +441,10 @@ table.tbl td.name { max-width: 320px; overflow: hidden; text-overflow: ellipsis;
 .rk.is-flat { color: var(--muted); }
 
 /* 历史页：两栏一起撑满可用高度，单快照时也不留大片空白 */
-.wb-history { align-items: stretch; }
-.wb-history > .wb-main, .wb-history > .wb-side { min-height: calc(100vh - 250px); }
+/* 趋势页：左边四张趋势卡（宽），右边快照记录表。
+   注意 .wb 默认是「400px + 1fr」，而趋势页 DOM 里 wb-main 在前 —— 不覆盖的话卡片会被塞进 400px，曲线看不清。 */
+.wb-history { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); align-items: start; }
+.wb-history > .wb-main, .wb-history > .wb-side { min-height: 0; }
 .wb-history .hist-card { justify-content: flex-start; }
 .wb-history .wb-side { display: flex; flex-direction: column; }
 .wb-history .wb-side .table-wrap { flex: 1 1 auto; }
@@ -769,8 +804,8 @@ body.debug-open .debug { transform: none; }
 /* align-content: start 很关键：列表是 grid，容器有富余高度时行会被拉伸填满（一屏只剩 4 条） */
 .tr-list { display: grid; gap: 1px; align-content: start; }
 .tr-row {
-  display: grid; grid-template-columns: 20px minmax(0, 1fr) 150px 96px 96px 132px;
-  align-items: center; gap: 8px; padding: 4px 6px;
+  display: grid; grid-template-columns: 20px minmax(0, 1fr) 150px 96px 96px 172px;
+  align-items: center; gap: 8px; padding: var(--pad-row-y) 6px;
   border: 1px solid transparent; border-radius: var(--radius);
 }
 .tr-list .tr-row:nth-child(odd) { background: rgba(255, 255, 255, .018); }
@@ -790,12 +825,14 @@ body.debug-open .debug { transform: none; }
 .tr-row .c.is-gain { color: var(--accent); }
 .tr-row.is-unplayed .nm { color: var(--dim); }
 
-/* 提升空间：条长 = 相对本列表最大值；绿 = 大 · 黄 = 中 · 红 = 小 */
-.tr-row .c.gain { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
-.tr-row .c.gain .gbar { width: 34px; height: 5px; flex: 0 0 34px; border-radius: 2px; background: rgba(255, 255, 255, .07); overflow: hidden; }
+/* 提升空间：条长 = 相对本列表最大值；绿 = 大 · 黄 = 中 · 红 = 小
+   这一列必须留够宽度：条(26) + Top% + 徽标 ≈ 150px，之前只有 120px，徽标被右边缘裁掉 */
+.tr-row .c.gain { display: flex; align-items: center; justify-content: flex-end; gap: 5px; min-width: 0; }
+.tr-row .c.gain .gbar { width: 26px; height: 5px; flex: 0 0 26px; border-radius: 2px; background: rgba(255, 255, 255, .07); overflow: hidden; }
 .tr-row .c.gain .gbar i { display: block; height: 100%; border-radius: 2px; }
-.tr-row .c.gain b { font-weight: 700; }
+.tr-row .c.gain b { font-weight: 700; flex: 0 1 auto; min-width: 0; }
 .tr-row .c.gain em {
+  flex: 0 0 auto;
   font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .06em; line-height: 1.5;
   min-width: 18px; text-align: center; padding: 0 4px; border-radius: 2px; border: 1px solid transparent;
 }
@@ -865,18 +902,18 @@ body.debug-open .debug { transform: none; }
 
 @media (max-width: 1100px) {
   /* 窄屏优先保住「提升空间」，先砍分数/积分（已打）或第一名分值（未打） */
-  .tr-row, .tr-head { grid-template-columns: 20px minmax(0, 1fr) 124px 132px; }
+  .tr-row, .tr-head { grid-template-columns: 20px minmax(0, 1fr) 124px 172px; }
   .tr-row:not(.is-unplayed) .c:nth-child(4), .tr-row:not(.is-unplayed) .c:nth-child(5),
   .tr-head:not(.is-unplayed) span:nth-child(4), .tr-head:not(.is-unplayed) span:nth-child(5),
   .tr-row.is-unplayed .c:nth-child(4), .tr-head.is-unplayed span:nth-child(4) { display: none; }
-  .wb-main .tr-list .tr-row, .wb-main .tr-list .tr-row.is-unplayed { grid-template-columns: 20px minmax(0, 1fr) 124px 132px; }
+  .wb-main .tr-list .tr-row, .wb-main .tr-list .tr-row.is-unplayed { grid-template-columns: 20px minmax(0, 1fr) 124px 172px; }
   .goal-row { grid-template-columns: minmax(0, 1fr) 140px 120px 30px; }
   .goal-row .bar, .goal-row .have { display: none; }
 }
 @media (max-width: 700px) {
-  .tr-row, .tr-head { grid-template-columns: 20px minmax(0, 1fr) 132px; }
+  .tr-row, .tr-head { grid-template-columns: 20px minmax(0, 1fr) 172px; }
   .tr-row .c:nth-child(3), .tr-head span:nth-child(3) { display: none; }
-  .wb-main .tr-list .tr-row, .wb-main .tr-list .tr-row.is-unplayed { grid-template-columns: 20px minmax(0, 1fr) 132px; }
+  .wb-main .tr-list .tr-row, .wb-main .tr-list .tr-row.is-unplayed { grid-template-columns: 20px minmax(0, 1fr) 172px; }
 }
 
 /* ============================================================ 训练页 · 领域排行 */
@@ -923,80 +960,56 @@ body.debug-open .debug { transform: none; }
 /* ------------------------------------------------------------ 技能页 · 细分标签九宫格
    每格七项信息：标签名 / 熟练度 / 所属技能 / 分数 / Top% / 占榜首条 / 名次·人数·场景数。
    3 列网格；格子内部用 grid 固定四行，保证所有格子等高、文字不跳行。 */
-.lab-grid {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px; align-content: start;
-  overflow-y: auto; scrollbar-width: thin;
-  /* 一屏放 3 行（3×3 = 九宫格），超出内部滚动 */
-  max-height: calc(100vh - 560px); min-height: 300px;
-  padding-right: 2px;
-}
-.lab-grid::-webkit-scrollbar { width: 6px; }
-.lab-grid::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .14); border-radius: 3px; }
+/* ------------------------------------------------------------ 技能页 · 细分标签（紧凑表格行）
+   原来是一屏 9 个的九宫格卡片；改成表格行后一屏能放 30+ 个，而且表头能点着排序。
+   熟练度用「左边缘色带 + 行底色 + 徽标」三重表达，颜色语义和九宫格一致。 */
+.lab-wrap { overflow-y: auto; overflow-x: auto; scrollbar-width: thin; max-height: calc(100vh - 545px); min-height: 180px; }
+.lab-wrap::-webkit-scrollbar { width: 6px; height: 6px; }
+.lab-wrap::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .14); border-radius: 3px; }
+table.tbl.lab-tbl td { padding: calc(var(--pad-cell-y) - 1px) var(--pad-cell-x); }
+table.tbl.lab-tbl td.name { max-width: 260px; font-weight: 700; font-size: 12.5px; }
+table.tbl.lab-tbl tbody tr { cursor: pointer; }
+table.tbl.lab-tbl tbody tr.is-good { background: linear-gradient(90deg, rgba(95, 227, 161, .09), rgba(95, 227, 161, .015)); }
+table.tbl.lab-tbl tbody tr.is-mid  { background: linear-gradient(90deg, rgba(255, 193, 90, .09), rgba(255, 193, 90, .015)); }
+table.tbl.lab-tbl tbody tr.is-low  { background: linear-gradient(90deg, rgba(255, 107, 107, .10), rgba(255, 107, 107, .015)); }
+table.tbl.lab-tbl tbody tr:hover { background: rgba(159, 220, 255, .08); }
+table.tbl.lab-tbl tbody tr.is-good td:first-child { box-shadow: inset 2px 0 0 rgba(95, 227, 161, .75); }
+table.tbl.lab-tbl tbody tr.is-mid  td:first-child { box-shadow: inset 2px 0 0 rgba(255, 193, 90, .75); }
+table.tbl.lab-tbl tbody tr.is-low  td:first-child { box-shadow: inset 2px 0 0 rgba(255, 107, 107, .75); }
+table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: middle; }
 
-.lab-cell {
-  display: grid; grid-template-rows: auto auto auto auto; gap: 6px;
-  padding: 9px 11px 9px; min-width: 0;
-  border: 1px solid var(--line); border-radius: var(--radius);
-  background: linear-gradient(180deg, rgba(255, 255, 255, .04), rgba(255, 255, 255, .012));
-  cursor: pointer; transition: border-color .12s, background .12s, transform .12s;
-}
-.lab-cell:hover { border-color: var(--line-strong); background: linear-gradient(180deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .03)); transform: translateY(-1px); }
-/* 熟练度底色：左边缘一条色带 + 极淡的整体渐变 */
-.lab-cell.is-good { border-left: 2px solid rgba(95, 227, 161, .7); background: linear-gradient(135deg, rgba(95, 227, 161, .09), rgba(255, 255, 255, .012) 55%); }
-.lab-cell.is-mid  { border-left: 2px solid rgba(255, 193, 90, .7); background: linear-gradient(135deg, rgba(255, 193, 90, .09), rgba(255, 255, 255, .012) 55%); }
-.lab-cell.is-low  { border-left: 2px solid rgba(255, 107, 107, .7); background: linear-gradient(135deg, rgba(255, 107, 107, .09), rgba(255, 255, 255, .012) 55%); }
-
-.lab-cell .lc-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; }
-.lab-cell .lc-name {
-  font-size: 13px; font-weight: 700; line-height: 1.3; letter-spacing: .01em;
-  /* 允许两行，超出才省略 —— 名字比什么都重要 */
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-  overflow: hidden; overflow-wrap: anywhere;
-}
-.lab-cell .lc-top .prof { flex: 0 0 auto; }
-.lab-cell .lc-skill { min-height: 18px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.lab-cell .lc-skill .tag { margin-right: 0; flex: 0 0 auto; }
-.lab-cell .lc-sc { font-family: var(--mono); font-size: 10px; letter-spacing: .04em; color: var(--muted); white-space: nowrap; }
-
-.lab-cell .lc-main { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.lab-cell .lc-kv { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.lab-cell .lc-kv .k,
-.lab-cell .lc-bar .k {
-  font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
-}
-.lab-cell .lc-kv .v {
-  font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: -.01em;
-  font-variant-numeric: tabular-nums; white-space: nowrap;
-}
-
-.lab-cell .lc-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 7px; }
-.lab-cell .lc-bar .mini-bar { width: 100%; margin-right: 0; }
-.lab-cell .lc-bar .v { font-family: var(--mono); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
-
-/* 技能页右栏（领域明细 + 九宫格）用内联 grid，这里只管九宫格自身 */
-/* 紧凑面板：领域明细表行高压小，把高度让给九宫格 */
+/* 紧凑面板：领域明细表行高压小，把高度让给下面的标签表 */
 .panel.is-tight { padding: 12px 14px 11px; }
 .panel.is-tight .panel-head { padding-bottom: 7px; margin-bottom: 8px; }
 .panel.is-tight .tbl th { padding: 5px 8px; }
 .panel.is-tight .tbl td { padding: 4px 8px; }
-@media (max-width: 1180px) { .lab-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 760px)  { .lab-grid { grid-template-columns: minmax(0, 1fr); max-height: none; } }
 /* 列表自己滚动，页面不滚 —— 一屏看全。高度跟着视口走，矮屏也能滚 */
 .wb-main .tr-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; max-height: calc(100vh - 240px); }
-.wb-main .tr-list .tr-row { grid-template-columns: 20px minmax(0, 1fr) 130px 68px 68px 120px; }
-.wb-main .tr-list .tr-row.is-unplayed { grid-template-columns: 20px minmax(0, 1fr) 118px 88px 120px; }
+.wb-main .tr-list .tr-row { grid-template-columns: 20px minmax(0, 1fr) 130px 68px 68px 172px; }
+.wb-main .tr-list .tr-row.is-unplayed { grid-template-columns: 20px minmax(0, 1fr) 118px 88px 172px; }
 
-/* 表头：与行同列，吸顶 */
+/* 表头：与行同列，吸顶；每一格都能点，正/倒序 */
 .tr-head {
-  display: grid; grid-template-columns: 20px minmax(0, 1fr) 130px 68px 68px 120px;
+  display: grid; grid-template-columns: 20px minmax(0, 1fr) 130px 68px 68px 172px;
   gap: 8px; padding: 0 6px 6px; margin-bottom: 4px;
   border-bottom: 1px solid var(--line);
   font-family: var(--mono); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted);
   position: sticky; top: 0; background: var(--panel-solid); z-index: 2;
 }
 .tr-head span:nth-child(n+3) { text-align: right; }
-.tr-head.is-unplayed { grid-template-columns: 20px minmax(0, 1fr) 118px 88px 120px; }
+.tr-head span[data-act="sort"] { cursor: pointer; user-select: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr-head span[data-act="sort"]:hover { color: var(--accent); }
+.tr-head span.is-sorted { color: var(--accent); }
+.tr-head span .arrow { display: inline-block; margin-left: 3px; }
+.tr-head.is-unplayed { grid-template-columns: 20px minmax(0, 1fr) 118px 88px 172px; }
+
+/* 排序方向按钮：跟在下拉旁边，一键正/倒序 */
+.dir-btn {
+  font-family: var(--mono); font-size: 11px; font-weight: 700; line-height: 1;
+  padding: 6px 8px; border: 1px solid var(--line); border-radius: 3px;
+  background: transparent; color: var(--dim); cursor: pointer; transition: all .14s ease;
+}
+.dir-btn:hover { color: var(--accent); border-color: var(--line-strong); background: var(--accent-soft); }
 
 @media (max-width: 1180px) {
   .wb { grid-template-columns: minmax(0, 1fr); }
@@ -1021,11 +1034,12 @@ body.debug-open .debug { transform: none; }
 .stat-row.is-compact .stat .v { font-size: 14px; }
 .stat-row.is-compact .stat .sub { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* 左栏细分标签：单行横向滚动，不再占多行高度 */
-.wb-side .lab-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; }
-.wb-side .lab-chips::-webkit-scrollbar { height: 4px; }
-.wb-side .lab-chips::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .14); border-radius: 2px; }
-.wb-side .lab-chip { flex: none; }
+/* 左栏细分标签：自动换行 + 紧凑，不再横向滚动（之前强制单行，要左拉右拉）。
+   最多 3 行，超出才纵向滚动。 */
+.wb-side .lab-chips { flex-wrap: wrap; gap: 5px; max-height: 92px; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; padding-right: 2px; }
+.wb-side .lab-chips::-webkit-scrollbar { width: 5px; }
+.wb-side .lab-chips::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .14); border-radius: 3px; }
+.wb-side .lab-chip { padding: 3px 7px; font-size: 11px; gap: 5px; }
 
 /* 目标卡：嵌在外层 panel 里，去掉自身边框 */
 .goal-card { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: rgba(255, 255, 255, .02); }
@@ -1065,3 +1079,65 @@ body.debug-open .debug { transform: none; }
    （上面的 calc(100vh - 505px) 是给训练页左栏调的，技能页沿用会把"3 个动作"整块裁掉） */
 .wb-skills .wb-side > .panel:nth-of-type(2) { max-height: none; overflow: visible; }
 }
+
+/* ============================================================ 总览页 · 一屏栅格
+   之前是纵向堆叠（身份卡 + 4 张大卡 + 3 行面板），一屏只能看一半。
+   现在：顶栏（身份 + 四项总评）→ 三列主区（雷达 / 名次阶梯 / 分布+集中度）→ 两列底区。 */
+.ov-top { display: grid; gap: var(--gap-grid); margin-bottom: var(--gap-grid); }
+.ov-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--gap-grid); align-items: stretch; }
+.ov-col { display: grid; gap: var(--gap-grid); align-content: start; min-width: 0; }
+.ov-bottom { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-grid); margin-top: var(--gap-grid); }
+.ov-panel { display: flex; flex-direction: column; min-height: 0; }
+.ov-panel .table-wrap { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.ov-panel .chart { flex: 1 1 auto; min-height: 0; }
+@media (max-width: 1320px) {
+  .ov-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ov-main > .ov-col:nth-child(3) { grid-column: 1 / -1; }
+}
+@media (max-width: 900px) {
+  .ov-main, .ov-bottom { grid-template-columns: minmax(0, 1fr); }
+  .ov-main > .ov-col:nth-child(3) { grid-column: auto; }
+}
+
+/* 面板标题行里的筛选条：不再单独占一行 */
+.panel-head .filters { margin-bottom: 0; flex: 1 1 auto; justify-content: flex-end; }
+.panel-head .filters .input { min-width: 150px; flex: 0 1 190px; }
+
+/* ============================================================ 演示曲线（单快照时）
+   虚线 + 斜纹面积 + 角标，三重提示"这不是真实数据"。 */
+.chart .line.is-demo { stroke-dasharray: 5 4; opacity: .78; filter: none; }
+.chart .area.is-demo { fill: url(#demoHatch); opacity: .9; }
+.chart .dot.is-demo { stroke-dasharray: 2 2; opacity: .7; }
+.chart .demo-sep { stroke: rgba(255, 255, 255, .22); stroke-width: 1; stroke-dasharray: 2 3; }
+.demo-wrap { position: relative; }
+.demo-badge {
+  position: absolute; left: 4px; top: 2px; z-index: 1;
+  font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .08em;
+  padding: 2px 7px; border-radius: 2px;
+  color: var(--amber); border: 1px dashed rgba(255, 193, 90, .5); background: rgba(255, 193, 90, .09);
+}
+.demo-note { font-family: var(--mono); font-size: 10px; letter-spacing: .06em; color: var(--amber); opacity: .9; }
+
+/* 密度开关（设置面板） */
+.density-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+.density-seg button { border: 0; background: transparent; padding: 6px 12px; cursor: pointer; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .1em; color: var(--muted); }
+.density-seg button + button { border-left: 1px solid var(--line); }
+.density-seg button.is-on { color: var(--accent); background: var(--accent-soft); }
+
+/* 名次阶梯：2×2 排布，高度减半（一屏放得下） */
+.ladder-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-1) var(--sp-3); }
+.ladder-item { min-width: 0; }
+.ladder-item .hint { font-size: 10px; }
+@media (max-width: 900px) { .ladder-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* 总览面板里的名次带：压低高度 */
+.ov-panel .band-cols { height: 112px; padding-top: 8px; gap: 6px; }
+.ov-panel .band-col .cnt { font-size: 12px; }
+.ov-panel .stack-legend { gap: 8px; margin-top: 6px; }
+.ov-panel .bars { gap: 6px; }
+.ov-top + .section-head { margin-top: var(--sp-2); }
+
+/* 趋势页栅格（放在文件末尾：.wb 的定义在后面，同优先级会被它盖掉，所以提高一级选择器） */
+.wb.wb-history { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); align-items: start; }
+.wb.wb-history > .wb-main, .wb.wb-history > .wb-side { min-height: 0; }
+@media (max-width: 1180px) { .wb.wb-history { grid-template-columns: minmax(0, 1fr); } }
