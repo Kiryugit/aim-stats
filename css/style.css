@@ -133,13 +133,6 @@ body.no-frame .frame { display: none; }
 }
 body.no-vertical .vertical { display: none; }
 
-.wordmark {
-  position: fixed; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 1; pointer-events: none;
-  font: 900 clamp(90px, 15vw, 300px)/1 "Bahnschrift", "Arial Narrow", sans-serif; letter-spacing: .06em;
-  color: rgba(190, 232, 255, .02); white-space: nowrap; user-select: none;
-}
-body.no-wordmark .wordmark { display: none; }
-
 /* ------------------------------------------------------------ 顶栏 */
 .topbar {
   position: fixed; top: 0; left: 0; right: 0; height: var(--bar-h); z-index: 20;
@@ -280,12 +273,42 @@ body.no-letterbox .main { bottom: 0; }
 .progress-note { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 9.5px; letter-spacing: .08em; color: var(--muted); }
 
 /* ------------------------------------------------------------ 身份条 */
-.identity { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 14px 18px; }
+.identity {
+  display: grid; align-items: center; column-gap: 18px; row-gap: 12px; padding: 14px 18px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "avatar who entry" "facts facts entry";
+}
+.identity .avatar { grid-area: avatar; }
+.identity .who { grid-area: who; }
+.identity .facts { grid-area: facts; margin-left: 0; display: flex; gap: 22px; flex-wrap: wrap; }
+@media (min-width: 1400px) {
+  .identity { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "avatar who facts entry"; }
+}
+
+/* 身份卡右侧的设置面板入口 */
+.id-entry {
+  grid-area: entry; align-self: stretch; min-width: 186px;
+  display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer;
+  padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius);
+  background: var(--panel-2); color: var(--ink); font-family: var(--mono);
+  transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
+}
+.id-entry:hover, .id-entry:focus-visible {
+  border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent-soft);
+  outline: none;
+}
+.id-entry .ic { width: 22px; height: 22px; flex: 0 0 22px; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; }
+.id-entry .tx { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.id-entry .tx b { font-size: 13px; font-weight: 700; letter-spacing: .14em; }
+.id-entry .tx small { font-size: 9px; letter-spacing: .14em; color: var(--muted); white-space: nowrap; }
+.id-entry kbd {
+  margin-left: auto; flex: 0 0 auto; font-family: var(--mono); font-size: 10px; font-weight: 700;
+  padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 2px; color: var(--dim);
+}
 .identity .avatar { width: 46px; height: 46px; border-radius: 3px; border: 1px solid var(--line-strong); background: var(--panel-2) center/cover no-repeat; flex: 0 0 46px; display: grid; place-items: center; font-family: var(--mono); font-size: 15px; font-weight: 700; color: var(--accent); }
 .identity .who { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .identity .name { font-size: 20px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
 .identity .meta { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; }
-.identity .facts { margin-left: auto; display: flex; gap: 22px; flex-wrap: wrap; }
 .fact { display: flex; flex-direction: column; gap: 3px; }
 .fact .k { font-family: var(--mono); font-size: 9px; letter-spacing: .22em; color: var(--muted); text-transform: uppercase; }
 .fact .v { font-family: var(--mono); font-size: 15px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
@@ -480,13 +503,14 @@ body.debug-open .debug { transform: none; }
   .band-cols { gap: 6px; }
   .vertical, .frame { display: none; }
   .main { padding: 18px 14px 30px; }
-  .identity .facts { margin-left: 0; }
 }
 @media (max-width: 620px) {
   .g-4 { grid-template-columns: minmax(0, 1fr); }
   .bar-row { grid-template-columns: minmax(100px, 1fr) minmax(0, 1.2fr) auto; gap: 8px; }
   .topbar { padding: 0 12px; gap: 8px; }
   .tab .cn { display: none; }
+  .identity { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "avatar who" "facts facts" "entry entry"; }
+  .id-entry { min-width: 0; }
 }
 
 /* ============================================================ 训练 / Benchmark 分类 */

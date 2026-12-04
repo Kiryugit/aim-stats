@@ -32,7 +32,7 @@
     apiMode: 'auto',
     proxyUrl: '',
     accent: 'ice',
-    fx: { grain: true, sweep: true, orbs: true, grid: true, scan: true, frame: true, wordmark: true, vertical: true, letterbox: true }
+    fx: { grain: true, sweep: true, orbs: true, grid: true, scan: true, frame: true, vertical: true, letterbox: true }
   };
 
   const SKILL_CN = {
@@ -1224,7 +1224,6 @@
     $('brand-sub').textContent = p
       ? `${p.name || 'PLAYER'} · ${p.playerId} · ${(p.game || 'kovaaks').toUpperCase()}`
       : 'EVXL RATINGS · KOVAAK\'S';
-    $('wordmark').textContent = (p && p.name ? p.name : 'KIRYUZ').toUpperCase();
     $('foot-pub').innerHTML = p ? `PUB <b>${esc(p.publication || '—')}</b> · 采集 ${C.fmtDate(p.collectedAt)}` : 'PUB —';
     const src = $('foot-src');
     if (src && p && p.name) {
@@ -1246,7 +1245,7 @@
   function applyFx() {
     const fx = state.cfg.fx;
     document.body.dataset.accent = state.cfg.accent || 'ice';
-    const map = { grain: 'no-grain', sweep: 'no-sweep', orbs: 'no-orbs', grid: 'no-grid', scan: 'no-scan', frame: 'no-frame', wordmark: 'no-wordmark', vertical: 'no-vertical', letterbox: 'no-letterbox' };
+    const map = { grain: 'no-grain', sweep: 'no-sweep', orbs: 'no-orbs', grid: 'no-grid', scan: 'no-scan', frame: 'no-frame', vertical: 'no-vertical', letterbox: 'no-letterbox' };
     for (const k in map) document.body.classList.toggle(map[k], fx[k] === false);
   }
 
@@ -1287,6 +1286,14 @@
           <div class="fact"><span class="k">典型名次</span><span class="v">#${C.fmtInt(p.highlights && p.highlights.typicalPosition)}<small>Top ${C.fmtPct(p.highlights && p.highlights.typicalTopPercent)}</small></span></div>
           <div class="fact"><span class="k">最佳 Top%</span><span class="v">${C.fmtPct(p.highlights && p.highlights.bestTopPercent)}</span></div>
         </div>
+        <button class="id-entry" data-act="open-settings" title="打开设置面板（快捷键 D）">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h8M16 7h4M4 12h2M10 12h10M4 17h10M18 17h2"/>
+            <circle cx="14" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="17" r="2"/>
+          </svg>
+          <span class="tx"><b>设置面板</b><small>账号 · 数据源 · 视觉</small></span>
+          <kbd>D</kbd>
+        </button>
       </div>`;
 
     const hero = `<div class="grid g-4">${cards.map((c) => heroCard(c, meta, hist, delta)).join('')}</div>`;
@@ -2029,6 +2036,13 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     renderTrain();
   }
 
+  function toggleSettings() {
+    document.body.classList.toggle('debug-open');
+    if (document.body.classList.contains('debug-open') && !window.EVXL_SNAPSHOT) {
+      loadSnapshot().then(() => syncDebugPanel());
+    }
+  }
+
   function bindEvents() {
     $('tabs').addEventListener('click', (e) => {
       const b = e.target.closest('.tab');
@@ -2037,20 +2051,14 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
 
     $('btn-refresh').addEventListener('click', () => sync({ manual: true }));
     $('btn-share').addEventListener('click', () => exportShare());
-    $('btn-settings').addEventListener('click', () => {
-      document.body.classList.toggle('debug-open');
-      if (document.body.classList.contains('debug-open') && !window.EVXL_SNAPSHOT) {
-        loadSnapshot().then(() => syncDebugPanel());
-      }
-    });
+    $('btn-settings').addEventListener('click', toggleSettings);
     $('dbg-close').addEventListener('click', () => document.body.classList.remove('debug-open'));
 
     document.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName) || '';
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       if (e.key === 'd' || e.key === 'D') {
-        document.body.classList.toggle('debug-open');
-        if (document.body.classList.contains('debug-open') && !window.EVXL_SNAPSHOT) loadSnapshot().then(() => syncDebugPanel());
+        toggleSettings();
         return;
       }
       if (e.key === 'r' || e.key === 'R') { sync({ manual: true }); return; }
@@ -2087,6 +2095,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       if (act === 'clear-plan') { state.plan = []; savePlan(); renderPlanner(); return; }
       if (act === 'snapshot') { recordNow(); return; }
       if (act === 'share') { exportShare(); return; }
+      if (act === 'open-settings') { toggleSettings(); return; }
       if (act === 'train-view') {
         state.ui.train.view = t.dataset.view === 'bench' ? 'bench' : 'skills';
         if (state.ui.train.view === 'bench' && !state.benchTree && !state.benchLoading) loadBench(false);
