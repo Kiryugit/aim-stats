@@ -355,6 +355,34 @@ table.tbl tbody tr.is-picked { background: rgba(91, 242, 220, .07); }
 .mini-bar { display: inline-block; vertical-align: middle; width: 62px; height: 5px; background: rgba(255, 255, 255, .07); border-radius: 2px; overflow: hidden; margin-right: 8px; }
 .mini-bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); }
 
+/* 熟练度分档：红 / 黄 / 绿 半透明渐变（阈值沿用 Top% 0.5% / 1.5%） */
+.prof {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 48px;
+  padding: 2px 8px; border-radius: 2px; border: 1px solid transparent;
+  font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .12em;
+}
+.prof.is-good { color: #7df0b4; border-color: rgba(95, 227, 161, .34); background: linear-gradient(90deg, rgba(95, 227, 161, .26), rgba(95, 227, 161, .07)); }
+.prof.is-mid { color: #ffd78c; border-color: rgba(255, 193, 90, .34); background: linear-gradient(90deg, rgba(255, 193, 90, .26), rgba(255, 193, 90, .07)); }
+.prof.is-low { color: #ff9c9c; border-color: rgba(255, 107, 107, .38); background: linear-gradient(90deg, rgba(255, 107, 107, .28), rgba(255, 107, 107, .08)); }
+.prof.is-none { color: var(--muted); border-color: var(--line); background: rgba(255, 255, 255, .05); }
+
+.mini-bar.is-good > i { background: linear-gradient(90deg, rgba(95, 227, 161, .26), rgba(95, 227, 161, .92)); }
+.mini-bar.is-mid > i { background: linear-gradient(90deg, rgba(255, 193, 90, .26), rgba(255, 193, 90, .92)); }
+.mini-bar.is-low > i { background: linear-gradient(90deg, rgba(255, 107, 107, .26), rgba(255, 107, 107, .92)); }
+.mini-bar.is-none > i { background: rgba(255, 255, 255, .22); }
+
+table.tbl tbody tr.prof-row.is-good { background: linear-gradient(90deg, rgba(95, 227, 161, .08), rgba(95, 227, 161, .015)); }
+table.tbl tbody tr.prof-row.is-mid { background: linear-gradient(90deg, rgba(255, 193, 90, .08), rgba(255, 193, 90, .015)); }
+table.tbl tbody tr.prof-row.is-low { background: linear-gradient(90deg, rgba(255, 107, 107, .09), rgba(255, 107, 107, .015)); }
+table.tbl tbody tr.prof-row:hover { background: rgba(159, 220, 255, .07); }
+
+.prof-legend { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10px; letter-spacing: .08em; color: var(--muted); white-space: nowrap; }
+.prof-legend .sw { width: 18px; height: 8px; border-radius: 2px; margin-left: 10px; }
+.prof-legend .sw:first-child { margin-left: 0; }
+.prof-legend .sw.is-good { background: linear-gradient(90deg, rgba(95, 227, 161, .28), rgba(95, 227, 161, .9)); }
+.prof-legend .sw.is-mid { background: linear-gradient(90deg, rgba(255, 193, 90, .28), rgba(255, 193, 90, .9)); }
+.prof-legend .sw.is-low { background: linear-gradient(90deg, rgba(255, 107, 107, .28), rgba(255, 107, 107, .9)); }
+
 /* ------------------------------------------------------------ 筛选条 */
 .filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .input, .select {

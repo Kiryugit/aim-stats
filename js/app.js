@@ -1500,15 +1500,19 @@
     const labels = C.labelRows(p, meta);
     const ui = state.ui.labels;
 
-    const areaRows = radar ? radar.axes.map((a) => `
-      <tr data-act="train-kind" data-kind="${esc(a.id)}" style="cursor:pointer" title="点这一行 → 去训练页看这个领域该练什么">
+    const areaRows = radar ? radar.axes.map((a) => {
+      const pf = S.proficiency(a.topPercent, a.played);
+      return `
+      <tr class="prof-row is-${pf.id}" data-act="train-kind" data-kind="${esc(a.id)}" style="cursor:pointer" title="点这一行 → 去训练页看这个领域该练什么">
         <td class="name">${esc(a.name)}</td>
         <td>${skillTags([a.id])}</td>
         <td class="n">${a.played ? C.fmtPct(a.topPercent) : '未打过'}</td>
         <td class="n">${a.rank ? '#' + C.fmtInt(a.rank) : '—'}</td>
         <td class="n">${C.fmtInt(a.population)}</td>
-        <td class="n"><span class="mini-bar"><i style="width:${(a.score * 100).toFixed(1)}%"></i></span>${(a.score * 100).toFixed(0)}</td>
-      </tr>`).join('') : '';
+        <td class="n"><span class="mini-bar is-${pf.id}"><i style="width:${(a.score * 100).toFixed(1)}%"></i></span>${(a.score * 100).toFixed(0)}</td>
+        <td class="n"><span class="prof is-${pf.id}">${pf.cn}</span></td>
+      </tr>`;
+    }).join('') : '';
 
     const filtered = labels.filter((l) => {
       if (!ui.q) return true;
@@ -1557,11 +1561,17 @@
 
         <div class="wb-main" style="display:grid;gap:14px;align-content:start">
           <div class="panel">
-            <div class="panel-head"><div class="panel-title">领域明细</div><div class="panel-tools"><span class="hint">点一行直达训练</span></div></div>
+            <div class="panel-head">
+              <div class="panel-title">领域明细</div>
+              <div class="panel-tools">
+                <span class="prof-legend" title="熟练度按 Top% 分档：Top% 越低越强"><i class="sw is-good"></i>较好 ≤0.5%<i class="sw is-mid"></i>中等 0.5–1.5%<i class="sw is-low"></i>不足 &gt;1.5%</span>
+                <span class="hint">点一行直达训练</span>
+              </div>
+            </div>
             <div class="table-wrap">
               <table class="tbl">
-                <thead><tr><th>领域</th><th>技能</th><th style="text-align:right">Top%</th><th style="text-align:right">名次</th><th style="text-align:right">人数</th><th style="text-align:right">强度</th></tr></thead>
-                <tbody>${areaRows || '<tr><td colspan="6" class="muted">暂无</td></tr>'}</tbody>
+                <thead><tr><th>领域</th><th>技能</th><th style="text-align:right">Top%</th><th style="text-align:right">名次</th><th style="text-align:right">人数</th><th style="text-align:right">强度</th><th style="text-align:right">熟练度</th></tr></thead>
+                <tbody>${areaRows || '<tr><td colspan="7" class="muted">暂无</td></tr>'}</tbody>
               </table>
             </div>
           </div>

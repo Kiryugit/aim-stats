@@ -217,10 +217,31 @@
     return (played || []).slice().sort((a, b) => (b.gainTop1 == null ? -1 : b.gainTop1) - (a.gainTop1 == null ? -1 : a.gainTop1)).slice(0, limit || 20);
   }
 
+  /* ------------------------------------------------------------------ 熟练度 */
+  /**
+   * 熟练度分档。沿用站内已有的 Top% 阈值（"7 个技能 / 3 个动作"的条形图用的就是这套），
+   * Top% 越低越强：
+   *   较好 ≤ 0.5%  ·  中等 0.5–1.5%  ·  不足 > 1.5%  ·  未打过
+   * id 用于着色：good / mid / low / none。
+   */
+  const PROF_TIERS = [
+    { id: 'good', cn: '较好', max: 0.5 },
+    { id: 'mid', cn: '中等', max: 1.5 },
+    { id: 'low', cn: '不足', max: Infinity }
+  ];
+
+  function proficiency(topPercent, played) {
+    const tp = topPercent == null ? null : Number(topPercent);
+    if (!played || tp == null || !isFinite(tp)) return { id: 'none', cn: '未打过', topPercent: null };
+    const t = PROF_TIERS.find((x) => tp <= x.max) || PROF_TIERS[PROF_TIERS.length - 1];
+    return { id: t.id, cn: t.cn, topPercent: tp };
+  }
+
   const API = {
     KIND_ORDER, KIND_CN, KIND_SHORT, KIND_ACTION, ACTION_CN,
     evxlKindUrl, areas, weakestArea, strongestArea,
-    labelsFor, kindScenarios, kindSummary, bestUnplayed, bestPlayed
+    labelsFor, kindScenarios, kindSummary, bestUnplayed, bestPlayed,
+    PROF_TIERS, proficiency
   };
   return API;
 });
