@@ -5,6 +5,8 @@
 
 数据来源与 evxl 网页完全一致（`api.evxl.app/ratings/kovaaks/*`），只是把它画得更细，并且能一键在 KovaaK's 里打开要练的场景。
 
+**在线地址：https://kiryugit.github.io/aim-stats/**
+
 ---
 
 ## 一、怎么用（三选一）
