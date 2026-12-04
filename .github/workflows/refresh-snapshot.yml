@@ -1,0 +1,54 @@
+name: refresh-snapshot
+
+# 这个 workflow 每 6 小时把 data/accounts.json 里所有账号的数据抓一遍，
+# 写成 data/snapshot.js + data/snapshot.json 并提交回仓库，Pages 会自动重新部署。
+# 快照内容：evxl 评分 + 场景表 + 热门 benchmark 的 KovaaK 档位进度 + benchmark 定义表。
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      player:
+        description: '只刷新这一个 SteamID64（留空则按 data/accounts.json）'
+        required: false
+        default: ''
+      bench:
+        description: '烤进快照的 benchmark 数量（按 30 天热度，0 = 不烤）'
+        required: false
+        default: '12'
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch snapshot
+        run: |
+          BENCH="${{ github.event.inputs.bench }}"
+          [ -z "$BENCH" ] && BENCH=12
+          if [ -n "${{ github.event.inputs.player }}" ]; then
+            node tools/snapshot.mjs --player "${{ github.event.inputs.player }}" --bench "$BENCH"
+          else
+            node tools/snapshot.mjs --bench "$BENCH"
+          fi
+
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- data/snapshot.js data/snapshot.json; then
+            echo "快照没有变化"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/snapshot.js data/snapshot.json
+          git commit -m "chore: refresh data snapshot [skip ci]"
+          git push

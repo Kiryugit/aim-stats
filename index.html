@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05090f">
+<title>KiryuZ · EVXL 实力数据台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2305090f'/%3E%3Cpath d='M9 8v16M9 16l8-8M12 13l7 11' stroke='%239fdcff' stroke-width='2.4' fill='none' stroke-linecap='square'/%3E%3Ccircle cx='23' cy='10' r='2.6' fill='%235bf2dc'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-accent="ice">
+
+<!-- 背景层：网格漂移 / 光球 / 扫描线 / 胶片颗粒 / 掠光 -->
+<div class="bg" aria-hidden="true">
+  <div class="bg-grid"></div>
+  <div class="orb o1"></div>
+  <div class="orb o2"></div>
+  <div class="orb o3"></div>
+  <div class="bg-scan"></div>
+  <div class="bg-vignette"></div>
+  <div class="grain"></div>
+  <div class="sweep"></div>
+</div>
+
+<div class="wordmark" id="wordmark" aria-hidden="true">KIRYUZ</div>
+<div class="vertical" id="vertical" aria-hidden="true">EVXL · KOVAAK'S · PLAYER RATINGS · LIVE</div>
+<div class="frame" aria-hidden="true">
+  <span class="corner tl"></span><span class="corner tr"></span>
+  <span class="corner bl"></span><span class="corner br"></span>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">KZ</div>
+    <div class="brand-text">
+      <div class="brand-name">KiryuZ · 数据台</div>
+      <div class="brand-sub" id="brand-sub">EVXL RATINGS · KOVAAK'S</div>
+    </div>
+  </div>
+
+  <nav class="tabs" id="tabs" role="tablist">
+    <button class="tab is-active" data-tab="overview" role="tab"><span class="cn">总览</span>Overview</button>
+    <button class="tab" data-tab="skills" role="tab"><span class="cn">技能</span>Skills</button>
+    <button class="tab" data-tab="results" role="tab"><span class="cn">成绩</span>Results</button>
+    <button class="tab" data-tab="train" role="tab"><span class="cn">训练</span>Training</button>
+    <button class="tab" data-tab="planner" role="tab"><span class="cn">提升</span>Planner</button>
+    <button class="tab" data-tab="history" role="tab"><span class="cn">趋势</span>History</button>
+    <button class="tab" data-tab="method" role="tab"><span class="cn">算法</span>Method</button>
+  </nav>
+
+  <div class="top-actions">
+    <div class="status" id="status"><i></i><span class="txt" id="status-txt">连接中</span></div>
+    <button class="chip" id="btn-share" title="把雷达 + 四项总评导出成一张图">分享图</button>
+    <button class="chip is-primary" id="btn-refresh" title="立即同步 (R)">同步</button>
+    <button class="chip" id="btn-settings" title="设置面板 (D)">设置</button>
+  </div>
+</header>
+
+<div class="loading-bar" id="loadingbar"><i></i></div>
+
+<main class="main" id="main">
+  <section class="screen is-active" id="scr-overview"></section>
+  <section class="screen" id="scr-skills"></section>
+  <section class="screen" id="scr-results"></section>
+  <section class="screen" id="scr-train"></section>
+  <section class="screen" id="scr-planner"></section>
+  <section class="screen" id="scr-history"></section>
+  <section class="screen" id="scr-method"></section>
+</main>
+
+<footer class="bottombar">
+  <div class="grp">
+    <span>SOURCE <a id="foot-src" href="https://beta.evxl.app/u/kiryuz/ratings" target="_blank" rel="noopener">beta.evxl.app/u/kiryuz/ratings</a></span>
+    <span id="foot-pub">PUB —</span>
+  </div>
+  <div class="grp">
+    <span id="foot-sync">SYNC —</span>
+    <span id="foot-next">NEXT —</span>
+    <span class="keys"><b>D</b> 设置 · <b>R</b> 同步 · <b>1-7</b> 页签</span>
+  </div>
+</footer>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<aside class="debug" id="debug" aria-label="设置面板">
+  <button class="close" id="dbg-close" title="关闭">✕</button>
+  <h2>设置面板</h2>
+  <p class="lead">按 <b>D</b> 开关 · 改动自动保存</p>
+
+  <div class="group">
+    <h3>账号与游戏</h3>
+    <div class="acct-list" id="dbg-accounts"></div>
+    <div class="acct-add">
+      <input type="text" id="dbg-new-id" placeholder="SteamID64（17 位数字）" spellcheck="false">
+      <input type="text" id="dbg-new-name" placeholder="备注名（可选）" spellcheck="false">
+      <button id="dbg-add">添加并切换</button>
+    </div>
+    <label><span>游戏</span>
+      <select class="select" id="dbg-game">
+        <option value="kovaaks">KovaaK's</option>
+      </select>
+    </label>
+    <div class="note">evxl 目前只发布 kovaaks 的评分；它以后加了新游戏，这里会出现对应选项。</div>
+  </div>
+
+  <div class="group">
+    <h3>数据源</h3>
+    <label><span>自动刷新（分钟）</span><input type="range" id="dbg-interval" min="1" max="60" step="1"><em class="val" id="dbg-interval-val"></em></label>
+    <label><span>连接方式</span>
+      <select class="select" id="dbg-api">
+        <option value="auto">自动（代理 → 直连 → 快照）</option>
+        <option value="proxy">本地代理 /api</option>
+        <option value="direct">直连 api.evxl.app</option>
+      </select>
+    </label>
+    <label><span>自定义代理</span><input type="text" id="dbg-proxy" placeholder="https://你的代理.workers.dev" spellcheck="false"></label>
+    <div class="note" id="dbg-api-note">—</div>
+    <div class="actions">
+      <button id="dbg-sync">立即同步</button>
+      <button id="dbg-snapshot">记录快照</button>
+    </div>
+  </div>
+
+  <div class="group">
+    <h3>视觉</h3>
+    <label><span>主色</span>
+      <span class="swatches" id="dbg-accents">
+        <button data-accent="ice" style="background:#9fdcff" title="冰蓝"></button>
+        <button data-accent="cyan" style="background:#5bf2dc" title="青"></button>
+        <button data-accent="pink" style="background:#fa96c8" title="粉"></button>
+        <button data-accent="lime" style="background:#d8ff5a" title="荧光"></button>
+      </span>
+    </label>
+    <label><span>胶片颗粒</span><input type="checkbox" id="fx-grain"></label>
+    <label><span>掠光</span><input type="checkbox" id="fx-sweep"></label>
+    <label><span>光球</span><input type="checkbox" id="fx-orbs"></label>
+    <label><span>网格漂移</span><input type="checkbox" id="fx-grid"></label>
+    <label><span>扫描线</span><input type="checkbox" id="fx-scan"></label>
+    <label><span>取景框角标</span><input type="checkbox" id="fx-frame"></label>
+    <label><span>幽灵字</span><input type="checkbox" id="fx-wordmark"></label>
+    <label><span>竖排标签</span><input type="checkbox" id="fx-vertical"></label>
+    <label><span>底部状态栏</span><input type="checkbox" id="fx-letterbox"></label>
+  </div>
+
+  <div class="group">
+    <h3>数据</h3>
+    <div class="actions">
+      <button id="dbg-share">导出分享图</button>
+      <button id="dbg-export">导出 JSON</button>
+      <button id="dbg-export-csv">导出成绩 CSV</button>
+    </div>
+    <div class="actions">
+      <button id="dbg-clear-cache">清空缓存</button>
+      <button id="dbg-clear-history">清空历史</button>
+    </div>
+    <div class="note" id="dbg-note">—</div>
+  </div>
+</aside>
+
+<script src="js/core.js"></script>
+<script src="js/bench.js"></script>
+<script src="js/skills.js"></script>
+<script src="js/goals.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/share.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,2388 @@
+/* EVXL 个人数据台 · 主程序
+ * 打开即自动拉取 https://api.evxl.app/ratings/kovaaks/*（与 beta.evxl.app 同一数据源），
+ * 缓存到本地做秒开，自动定时刷新，并把每次快照存成历史用于趋势。
+ */
+(function () {
+  'use strict';
+
+  const C = window.EVXL_CORE;
+  const CH = window.EVXL_CHARTS;
+  const B = window.EVXL_BENCH;
+  const S = window.EVXL_SKILLS;
+  const G = window.EVXL_GOALS;
+  const SHARE = window.EVXL_SHARE;
+  const esc = CH.esc;
+
+  const CFG_KEY = 'evxl.cfg.v1';
+  const CACHE_KEY = 'evxl.cache.v1';
+  const HIST_KEY = 'evxl.history.v1';
+  const PLAN_KEY = 'evxl.plan.v1';
+  const BM_KEY = 'evxl.bm.v1';
+  const ACCOUNTS_KEY = 'evxl.accounts.v1';
+  const GOALS_KEY = 'evxl.goals.v1';
+  const SNAP_URL = 'data/snapshot.js';
+  const DIRECT_BASE = 'https://api.evxl.app';
+  const KVK_DIRECT = 'https://kovaaks.com/webapp-backend/benchmarks';
+  const GAMES = [{ id: 'kovaaks', name: "KovaaK's" }];
+
+  const DEFAULT_CFG = {
+    playerId: '76561198204010675',
+    game: 'kovaaks',
+    intervalMin: 5,
+    apiMode: 'auto',
+    proxyUrl: '',
+    accent: 'ice',
+    fx: { grain: true, sweep: true, orbs: true, grid: true, scan: true, frame: true, wordmark: true, vertical: true, letterbox: true }
+  };
+
+  const SKILL_CN = {
+    static_clicking: '静态点击', dynamic_clicking: '动态点击', reactive_tracking: '反应跟踪',
+    precise_tracking: '精准跟踪', speed_switching: '速度切换', evasive_switching: '躲避切换',
+    movement: '移动', control_tracking: '控制跟踪', smooth_tracking: '平滑跟踪', stability_switching: '稳定切换'
+  };
+  const ACTION_CLASS = { clicking: 'is-click', tracking: 'is-track', switching: 'is-switch', movement: 'is-move' };
+  const ACTION_CN = { clicking: '点击', tracking: '跟踪', switching: '切换', movement: '移动' };
+
+  /* ------------------------------------------------------------------ 状态 */
+  const state = {
+    cfg: loadCfg(),
+    accounts: loadAccounts(),
+    api: { base: null, mode: 'unknown', note: '' },
+    meta: null,
+    player: null,
+    results: null,
+    scenarios: null,
+    scenById: new Map(),
+    cal: { k: 1, samples: 0 },
+    upside: [],
+    upsideById: new Map(),
+    unplayed: [],
+    history: [],
+    plan: loadPlan(),
+    goals: loadGoals(),
+    tab: 'overview',
+    loading: false,
+    error: null,
+    lastSync: null,
+    nextSyncAt: null,
+    stale: false,
+    ui: {
+      results: { q: '', skill: 'all', action: 'all', sort: 'careerPoints', dir: 'desc' },
+      labels: { q: '', sort: 'topPercent', dir: 'asc' },
+      planner: { target: 'top1', view: 'played' },
+      bench: { name: 'Viscose Benchmarks S2', diff: 'Medium', mode: 'weak', q: '' },
+      train: { view: 'skills', kind: '', label: '', q: '', list: 'played', sort: 'gain' }
+    },
+    benchDefs: null,
+    benchTree: null,
+    benchLoading: false,
+    benchError: null,
+    benchCache: {}
+  };
+
+  /* ------------------------------------------------------------------ 工具 */
+  function loadCfg() {
+    try {
+      const raw = localStorage.getItem(CFG_KEY);
+      if (!raw) return JSON.parse(JSON.stringify(DEFAULT_CFG));
+      const o = JSON.parse(raw);
+      return Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_CFG)), o, { fx: Object.assign({}, DEFAULT_CFG.fx, o.fx || {}) });
+    } catch (e) { return JSON.parse(JSON.stringify(DEFAULT_CFG)); }
+  }
+  function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(state.cfg)); } catch (e) {} }
+
+  function loadPlan() {
+    try { const raw = localStorage.getItem(PLAN_KEY); return raw ? JSON.parse(raw) : []; } catch (e) { return []; }
+  }
+  function savePlan() { try { localStorage.setItem(PLAN_KEY, JSON.stringify(state.plan)); } catch (e) {} }
+
+  /* 账号列表：本地保存，切换后自动重新拉数据 */
+  function loadAccounts() {
+    const fallback = [{ playerId: DEFAULT_CFG.playerId, name: 'KiryuZ', game: 'kovaaks' }];
+    try {
+      const raw = localStorage.getItem(ACCOUNTS_KEY);
+      if (!raw) return fallback;
+      const list = JSON.parse(raw);
+      if (!Array.isArray(list) || !list.length) return fallback;
+      const clean = list.filter((a) => a && /^\d{5,20}$/.test(String(a.playerId)))
+        .map((a) => ({ playerId: String(a.playerId), name: String(a.name || ''), game: a.game || 'kovaaks' }));
+      return clean.length ? clean : fallback;
+    } catch (e) { return fallback; }
+  }
+  function saveAccounts() { try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(state.accounts)); } catch (e) {} }
+  function activeAccount() {
+    return state.accounts.find((a) => a.playerId === state.cfg.playerId) || state.accounts[0] || null;
+  }
+  /** 静态快照里已经预置的账号（GitHub Pages 下只有这些能离线看） */
+  function snapshotAccounts() {
+    const snap = window.EVXL_SNAPSHOT;
+    return snap && Array.isArray(snap.accounts) ? snap.accounts : [];
+  }
+
+  /* 目标档位：{ key: { bench, diff, diffId, cat, sub, tier } } */
+  function loadGoals() {
+    try { const raw = localStorage.getItem(GOALS_KEY); const o = raw ? JSON.parse(raw) : {}; return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
+  }
+  function saveGoals() { try { localStorage.setItem(GOALS_KEY, JSON.stringify(state.goals)); } catch (e) {} }
+  function goalsForPlayer() {
+    const pid = state.cfg.playerId;
+    const out = {};
+    for (const k of Object.keys(state.goals)) {
+      const g = state.goals[k];
+      if (!g) continue;
+      if (!g.playerId || g.playerId === pid) out[k] = g;
+    }
+    return out;
+  }
+
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+
+  function toast(msg, kind) {
+    const wrap = $('toasts');
+    const t = el('div', 'toast' + (kind ? ' is-' + kind : ''), esc(msg));
+    wrap.appendChild(t);
+    setTimeout(() => { t.style.transition = 'opacity .3s ease, transform .3s ease'; t.style.opacity = '0'; t.style.transform = 'translateY(8px)'; setTimeout(() => t.remove(), 320); }, kind === 'err' ? 6500 : 3200);
+  }
+
+  function skillTags(skills, actions) {
+    const out = [];
+    (skills || []).forEach((s) => {
+      const cls = s.startsWith('clicking') ? 'is-click' : s.includes('tracking') ? 'is-track' : s.includes('switching') ? 'is-switch' : s === 'movement' ? 'is-move' : '';
+      out.push(`<span class="tag ${cls}">${esc(SKILL_CN[s] || s)}</span>`);
+    });
+    if (!out.length) (actions || []).forEach((a) => out.push(`<span class="tag ${ACTION_CLASS[a] || ''}">${esc(ACTION_CN[a] || a)}</span>`));
+    return out.join('');
+  }
+
+  function deltaBadge(dRank, dValue, lowerIsBetter) {
+    if (dRank == null && dValue == null) return '<span class="delta is-flat">—</span>';
+    const good = dRank != null ? (lowerIsBetter ? dRank < 0 : dRank < 0) : (lowerIsBetter ? dValue < 0 : dValue > 0);
+    const cls = dRank === 0 && (!dValue || Math.abs(dValue) < 1e-9) ? 'is-flat' : good ? 'is-up' : 'is-down';
+    const parts = [];
+    if (dRank != null && dRank !== 0) parts.push(`${dRank < 0 ? '▲' : '▼'} ${Math.abs(dRank)} 名`);
+    if (dValue != null && Math.abs(dValue) > 1e-9) parts.push(`${dValue > 0 ? '+' : '−'}${C.fmtNum(Math.abs(dValue))}`);
+    return `<span class="delta ${cls}">${parts.length ? parts.join(' · ') : '持平'}</span>`;
+  }
+
+  /* ------------------------------------------------------------- API 层 */
+  /** evxl 只放行 localhost 与 evxl.app 两种来源，其它来源（GitHub Pages、file://）直连必被 403 */
+  function canDirect() {
+    if (!location.protocol.startsWith('http')) return false;
+    const h = location.hostname;
+    return h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || h === 'beta.evxl.app' || h === 'evxl.app' || h === 'www.evxl.app';
+  }
+
+  /** 静态快照：用 <script> 加载，file:// 下也能读 */
+  let snapshotPromise = null;
+  function loadSnapshot() {
+    if (window.EVXL_SNAPSHOT) return Promise.resolve(window.EVXL_SNAPSHOT);
+    if (snapshotPromise) return snapshotPromise;
+    snapshotPromise = new Promise((resolve) => {
+      const s = document.createElement('script');
+      s.src = SNAP_URL + (location.protocol.startsWith('http') ? '?t=' + Date.now() : '');
+      s.onload = () => resolve(window.EVXL_SNAPSHOT || null);
+      s.onerror = () => { snapshotPromise = null; resolve(null); };
+      document.head.appendChild(s);
+    });
+    return snapshotPromise;
+  }
+
+  function snapGet(path) {
+    const snap = window.EVXL_SNAPSHOT;
+    if (!snap || !snap.games) return null;
+    const g = state.cfg.game, pid = state.cfg.playerId;
+    const G0 = snap.games[g];
+    if (!G0) return null;
+    if (path === `/ratings/${g}/meta`) return G0.meta || null;
+    if (path === `/ratings/${g}/scenarios`) return G0.scenarios || null;
+    const pl = G0.players && G0.players[pid];
+    if (path === `/ratings/${g}/player`) return pl ? pl.player : null;
+    if (path === `/ratings/${g}/player/results`) return pl ? pl.results : null;
+    if (path === `/ratings/${g}/player/scores`) return pl ? { scores: pl.scores || {} } : null;
+    return null;
+  }
+
+  async function resolveApi() {
+    const want = state.cfg.apiMode;
+    const probe = async (base) => {
+      try {
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 4000);
+        const res = await fetch(base.replace(/\/$/, '') + '/ratings/' + state.cfg.game + '/meta', { signal: ctl.signal, headers: { accept: 'application/json' } });
+        clearTimeout(timer);
+        return res.ok;
+      } catch (e) { return false; }
+    };
+
+    // 自定义代理（Cloudflare Worker / Vercel 等），优先级最高
+    if (state.cfg.proxyUrl && want !== 'direct') {
+      const base = state.cfg.proxyUrl.replace(/\/$/, '');
+      if (await probe(base)) {
+        state.api = { base, mode: 'proxy', note: '自定义代理 ' + base };
+        return state.api;
+      }
+    }
+    if (want === 'direct') {
+      state.api = { base: DIRECT_BASE, mode: 'direct', note: '直连 api.evxl.app（需要对方 CORS 放行你的来源）' };
+      return state.api;
+    }
+    if (want === 'proxy') {
+      state.api = { base: '/api', mode: 'proxy', note: '本地代理 /api → api.evxl.app' };
+      return state.api;
+    }
+    // auto：同源代理 → 本地 8787 → 直连 → 静态快照
+    // 只在 localhost 上探测代理：GitHub Pages 等静态托管对不存在的路径一律 404，
+    // 探测会白白在控制台留下一条报错，而静态模式下本来也不需要代理。
+    const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname === '[::1]';
+    if (location.protocol.startsWith('http') && isLocal) {
+      try {
+        const res = await fetch('/__evxl_ping', { cache: 'no-store' });
+        if (res.ok) {
+          const j = await res.json();
+          if (j && j.mode === 'proxy') {
+            state.api = { base: '/api', mode: 'proxy', note: '本地代理 /api → api.evxl.app（无 CORS 限制）' };
+            return state.api;
+          }
+        }
+      } catch (e) {}
+    } else if (!location.protocol.startsWith('http')) {
+      const local = 'http://localhost:8787/api';
+      if (await probe(local)) {
+        state.api = { base: local, mode: 'proxy', note: '本地代理 localhost:8787 → api.evxl.app' };
+        return state.api;
+      }
+    }
+    if (canDirect()) {
+      state.api = { base: DIRECT_BASE, mode: 'direct', note: '直连 api.evxl.app' };
+      return state.api;
+    }
+    const snap = await loadSnapshot();
+    state.api = snap
+      ? { base: null, mode: 'snapshot', note: '静态快照 data/snapshot.js · 生成于 ' + (snap.generatedAt || '').slice(0, 16).replace('T', ' ') }
+      : { base: DIRECT_BASE, mode: 'direct', note: '没有可用的数据源（既不能直连也没有快照）' };
+    return state.api;
+  }
+
+  async function apiGet(path, params) {
+    if (!state.api.base && state.api.mode === 'unknown') await resolveApi();
+    const qs = new URLSearchParams();
+    for (const k in params || {}) if (params[k] != null && params[k] !== '') qs.set(k, String(params[k]));
+    const url = (state.api.base || '').replace(/\/$/, '') + path + (qs.toString() ? '?' + qs.toString() : '');
+
+    if (state.api.mode === 'snapshot' || !state.api.base) {
+      const s = snapGet(path);
+      if (s) return s;
+      if (!state.api.base) throw new Error('静态快照里没有这个账号的数据（' + state.cfg.playerId + '）');
+    }
+    try {
+      const res = await fetch(url, { headers: { accept: 'application/json' }, cache: 'no-store' });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`HTTP ${res.status} · ${path}`);
+      return res.json();
+    } catch (e) {
+      const s = snapGet(path);
+      if (s) {
+        state.api = { base: null, mode: 'snapshot', note: '实时接口不可用，已回退到静态快照' };
+        return s;
+      }
+      throw e;
+    }
+  }
+
+  /* ------------------------------------------------------------- 缓存 */
+  function saveCache() {
+    try {
+      const payload = {
+        ts: Date.now(),
+        meta: state.meta ? state.metaRaw : null,
+        player: state.player ? state.playerRaw : null,
+        results: state.results ? state.resultsRaw : null,
+        scenarios: state.scenariosRaw || null
+      };
+      localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+    } catch (e) { /* 超出配额时忽略 */ }
+  }
+
+  function loadCache() {
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      if (!raw) return false;
+      const p = JSON.parse(raw);
+      if (!p || !p.player) return false;
+      if (p.player.playerId && String(p.player.playerId) !== String(state.cfg.playerId)) return false;
+      if (p.player.game && p.player.game !== state.cfg.game) return false;
+      applyPayload(p, true);
+      state.stale = true;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function applyPayload(p, fromCache) {
+    if (p.meta) { state.metaRaw = p.meta; state.meta = C.normalizeMeta(p.meta); }
+    if (p.player) { state.playerRaw = p.player; state.player = C.normalizePlayer(p.player); }
+    if (p.results) { state.resultsRaw = p.results; state.results = C.normalizeResults(p.results); }
+    if (p.scenarios) { state.scenariosRaw = p.scenarios; state.scenarios = C.normalizeScenarios(p.scenarios); }
+    rebuildDerived();
+    if (!fromCache) state.stale = false;
+  }
+
+  function rebuildDerived() {
+    if (state.scenarios) {
+      state.scenById = new Map(state.scenarios.map((s) => [s.leaderboardId, s]));
+    } else {
+      state.scenById = new Map();
+    }
+    if (state.results && state.scenById.size) {
+      state.cal = C.calibrate(state.results, state.scenById);
+      state.upside = C.upsidePlayed(state.results, state.scenById, state.cal);
+      state.upsideById = new Map(state.upside.map((u) => [u.leaderboardId, u]));
+      state.unplayed = state.player ? C.upsideUnplayed(state.results, state.scenarios, state.player, { limit: 80, minPlayers: 1000 }) : [];
+    } else {
+      state.cal = { k: 1, samples: 0 };
+      state.upside = [];
+      state.upsideById = new Map();
+      state.unplayed = [];
+    }
+  }
+
+  /* ------------------------------------------------------------- 历史 */
+  function historyUrl() {
+    const b = state.api.base || '';
+    if (b.startsWith('http')) return b.replace(/\/api\/?$/, '') + '/history';
+    return '/history';
+  }
+
+  async function loadHistory() {
+    let list = null;
+    if (state.api.mode === 'proxy') {
+      try {
+        const res = await fetch(historyUrl(), { cache: 'no-store' });
+        if (res.ok) { const j = await res.json(); if (j && Array.isArray(j.history)) list = j.history; }
+      } catch (e) {}
+    }
+    if (!list) {
+      try { const raw = localStorage.getItem(HIST_KEY); list = raw ? JSON.parse(raw) : []; } catch (e) { list = []; }
+    }
+    const all = Array.isArray(list) ? list : [];
+    // 每个账号只看自己的历史（旧快照没有 playerId，按默认账号算）
+    state.historyAll = all;
+    state.history = all.filter((h) => !h.playerId || String(h.playerId) === String(state.cfg.playerId));
+    return state.history;
+  }
+
+  function persistHistory() {
+    const all = state.historyAll && state.historyAll.length ? state.historyAll : state.history;
+    try { localStorage.setItem(HIST_KEY, JSON.stringify(all.slice(-600))); } catch (e) {}
+  }
+
+  async function pushHistory(snap, force) {
+    if (!snap) return false;
+    const last = state.history[state.history.length - 1];
+    const same = last && last.publication === snap.publication &&
+      JSON.stringify(last.ratings) === JSON.stringify(snap.ratings) &&
+      JSON.stringify(last.goals || null) === JSON.stringify(snap.goals || null) &&
+      (last.scenarios || 0) === (snap.scenarios || 0);
+    const tooSoon = last && Date.now() - new Date(last.t).getTime() < 6 * 3600 * 1000;
+    if (same && !force) return false;
+    if (tooSoon && !force && last && last.publication === snap.publication) return false;
+
+    state.history.push(snap);
+    if (state.history.length > 400) state.history = state.history.slice(-400);
+    if (!state.historyAll) state.historyAll = [];
+    state.historyAll.push(snap);
+    if (state.historyAll.length > 600) state.historyAll = state.historyAll.slice(-600);
+
+    if (state.api.mode === 'proxy') {
+      try {
+        await fetch(historyUrl(), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(snap) });
+      } catch (e) {}
+    }
+    persistHistory();
+    return true;
+  }
+
+  /* ------------------------------------------------------------- 同步 */
+  function buildSnapshot() {
+    if (!state.player) return null;
+    const snap = C.snapshotOf(state.player, state.results);
+    snap.playerId = state.player.playerId;
+    snap.game = state.player.game || state.cfg.game;
+    const goals = goalsForPlayer();
+    if (state.benchTree && Object.keys(goals).length) snap.goals = G.snapshot(state.benchTree, goals);
+    return snap;
+  }
+
+  async function sync(opts) {
+    const manual = opts && opts.manual;
+    if (state.loading) return;
+    state.loading = true;
+    state.error = null;
+    setStatus('loading', '同步中');
+    $('loadingbar').classList.add('is-on');
+
+    try {
+      if (!state.api.base && state.api.mode === 'unknown') await resolveApi();
+      const g = state.cfg.game, pid = state.cfg.playerId;
+      const [metaRaw, playerRaw, resultsRaw] = await Promise.all([
+        apiGet(`/ratings/${g}/meta`),
+        apiGet(`/ratings/${g}/player`, { playerId: pid }),
+        apiGet(`/ratings/${g}/player/results`, { playerId: pid })
+      ]);
+      if (!playerRaw) throw new Error('找不到这个玩家（404）· 检查 SteamID64 是否正确');
+
+      const prevPub = state.player && state.player.publication;
+      applyPayload({ meta: metaRaw, player: playerRaw, results: resultsRaw });
+      state.lastSync = new Date().toISOString();
+      saveCache();
+
+      // 有目标档位时，先把 benchmark 分类拉下来，这样快照里能带上目标进度
+      if (Object.keys(goalsForPlayer()).length) { try { await loadBench(false); } catch (e) {} }
+
+      const snap = buildSnapshot();
+      const recorded = await pushHistory(snap, manual && opts.forceSnapshot);
+
+      renderAll();
+      setStatus(state.api.mode === 'snapshot' ? 'warn' : 'ok', state.api.mode === 'snapshot' ? '快照' : '实时');
+      if (prevPub && prevPub !== state.player.publication) toast('检测到新发布版本：' + state.player.publication, 'ok');
+      if (recorded && state.history.length > 1) toast('已记录新快照 · 趋势已更新', 'ok');
+      if (manual) toast('同步完成 · ' + C.fmtDate(state.lastSync, true), 'ok');
+
+      // 后台补齐：场景表（提升计划要用）+ 实际分数
+      ensureScenarios();
+      ensureScores();
+    } catch (e) {
+      state.error = e;
+      setStatus('error', '同步失败');
+      toast('同步失败：' + (e && e.message ? e.message : e), 'err');
+      if (!state.player) renderAll();
+    } finally {
+      state.loading = false;
+      $('loadingbar').classList.remove('is-on');
+      scheduleNext();
+    }
+  }
+
+  /** 切换账号 / 游戏：清掉上一个账号的派生数据再重新拉 */
+  async function switchAccount(playerId, game) {
+    const pid = String(playerId || '').trim();
+    if (!/^\d{5,20}$/.test(pid)) { toast('SteamID64 应该是 17 位数字', 'err'); return; }
+    const g = game || state.cfg.game || 'kovaaks';
+    if (pid === state.cfg.playerId && g === state.cfg.game) { toast('已经是当前账号'); return; }
+    state.cfg.playerId = pid;
+    state.cfg.game = g;
+    saveCfg();
+    state.player = null; state.playerRaw = null;
+    state.results = null; state.resultsRaw = null;
+    state.meta = null; state.metaRaw = null;
+    state.scenarios = null; state.scenariosRaw = null;
+    state.benchTree = null; state.benchCache = {};
+    state.scoresLoaded = false;
+    state.plan = [];
+    savePlan();
+    state.history = [];
+    state.api = { base: null, mode: 'unknown', note: '' };
+    renderAll();
+    await resolveApi();
+    await loadHistory();
+    await sync({ manual: true });
+    if (state.tab === 'train') loadBench(true);
+    syncDebugPanel();
+  }
+
+  async function ensureScenarios() {
+    if (state.scenarios && state.scenarios.length) return;
+    try {
+      const raw = await apiGet(`/ratings/${state.cfg.game}/scenarios`);
+      if (!raw) return;
+      state.scenariosRaw = raw;
+      state.scenarios = C.normalizeScenarios(raw);
+      rebuildDerived();
+      saveCache();
+      if (state.tab === 'planner' || state.tab === 'overview') renderAll();
+      else if (state.tab === 'results') renderResults();
+    } catch (e) { /* 场景表失败不影响主数据 */ }
+  }
+
+  async function ensureScores() {
+    if (!state.results || state.scoresLoaded) return;
+    state.scoresLoaded = true;
+    const ids = [...new Set(state.results.rows.map((r) => r.leaderboardId))];
+    for (let i = 0; i < ids.length; i += 50) {
+      const batch = ids.slice(i, i + 50);
+      try {
+        const j = await apiGet(`/ratings/${state.cfg.game}/player/scores`, { playerId: state.cfg.playerId, leaderboardIds: batch.join(',') });
+        const scores = (j && j.scores) || {};
+        for (const r of state.results.rows) {
+          if (scores[r.leaderboardId] != null) r.score = C.num(scores[r.leaderboardId]);
+        }
+        if (state.tab === 'results') renderResults();
+      } catch (e) { break; }
+    }
+  }
+
+  function scheduleNext() {
+    const mins = Math.max(1, Number(state.cfg.intervalMin) || 5);
+    state.nextSyncAt = Date.now() + mins * 60000;
+    updateFoot();
+  }
+
+  /* ------------------------------------------------------------- Benchmark 分类 */
+  function loadBenchPref() {
+    try {
+      const raw = localStorage.getItem(BM_KEY);
+      if (!raw) return;
+      const o = JSON.parse(raw);
+      if (o && o.name) state.ui.bench.name = o.name;
+      if (o && o.diff) state.ui.bench.diff = o.diff;
+      if (o && o.mode) state.ui.bench.mode = o.mode;
+    } catch (e) {}
+  }
+  function saveBenchPref() {
+    try { localStorage.setItem(BM_KEY, JSON.stringify({ name: state.ui.bench.name, diff: state.ui.bench.diff, mode: state.ui.bench.mode })); } catch (e) {}
+  }
+
+  async function ensureBenchDefs() {
+    if (state.benchDefs) return state.benchDefs;
+    // file:// 下浏览器禁止 fetch 本地 JSON（必然报 CORS），所以直接从 localhost 服务读，别先撞一次
+    const tries = [];
+    if (location.protocol.startsWith('http')) tries.push('/data/benchmarks.json', 'data/benchmarks.json');
+    else tries.push('http://localhost:8787/data/benchmarks.json');
+    let lastErr = null;
+    for (const u of tries) {
+      try {
+        const res = await fetch(u, { cache: 'no-cache' });
+        if (!res.ok) { lastErr = new Error('HTTP ' + res.status); continue; }
+        state.benchDefs = B.normalizeDefs(await res.json());
+        state.benchError = null;
+        return state.benchDefs;
+      } catch (e) { lastErr = e; }
+    }
+    // 最后兜底：快照里烤好的定义表（file:// 且本地服务没开时也能用）
+    const snap = await loadSnapshot();
+    if (snap && Array.isArray(snap.benchDefs) && snap.benchDefs.length) {
+      state.benchDefs = B.normalizeDefs(snap.benchDefs);
+      state.benchError = null;
+      return state.benchDefs;
+    }
+    state.benchError = '读取 benchmark 定义失败：' + (lastErr && lastErr.message ? lastErr.message : lastErr)
+      + (location.protocol === 'file:' ? '（file:// 下浏览器禁止读取本地 JSON，请用 启动.bat 打开）' : '');
+    return null;
+  }
+
+  /** KovaaK 官方 benchmark 接口：自定义代理 → 本地代理 → 直连 → 静态快照 */
+  async function kvkProgress(benchmarkId, steamId) {
+    const q = `benchmarkId=${encodeURIComponent(benchmarkId)}&steamId=${encodeURIComponent(steamId)}`;
+    const snap = await loadSnapshot();
+    const mine = snap && snap.bench && snap.bench[steamId];
+    const fromSnap = () => {
+      if (mine && mine[String(benchmarkId)]) return mine[String(benchmarkId)];
+      if (mine) { const err = new Error('SNAPSHOT_MISS'); err.snapshotMiss = true; throw err; }
+      return undefined;
+    };
+    // 已经是快照模式（静态托管 / file://）：直接读快照，不要再去撞 KovaaK 的 CORS
+    if (state.api.mode === 'snapshot') {
+      const hit = fromSnap();
+      if (hit !== undefined) return hit;
+    }
+
+    const tries = [];
+    const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname === '[::1]';
+    if (state.cfg.proxyUrl) tries.push(state.cfg.proxyUrl.replace(/\/$/, '') + '/kvk/player-progress-rank-benchmark?' + q);
+    if (state.api.mode === 'proxy') tries.push((state.api.base || '/api').replace(/\/api$/, '') + '/kvk/player-progress-rank-benchmark?' + q);
+    // 同源 / 本地路径只在本地服务上才存在，静态托管上试了只会留一条 404
+    if (location.protocol.startsWith('http') && isLocal) tries.push('/kvk/player-progress-rank-benchmark?' + q);
+    if (isLocal || !location.protocol.startsWith('http')) tries.push('http://localhost:8787/kvk/player-progress-rank-benchmark?' + q);
+    tries.push(KVK_DIRECT + '/player-progress-rank-benchmark?' + q + '&page=0&max=100');
+    let lastErr = null;
+    let sawNotFound = false;
+    for (const u of tries) {
+      try {
+        const res = await fetch(u, { headers: { accept: 'application/json' }, cache: 'no-store' });
+        // 404 有两种可能：这个 benchmark 真的不存在 / 玩家没打过；或者只是这条路径不通。
+        // 所以不急着 return，先记下来，试完所有来源再回退快照。
+        if (res.status === 404) { sawNotFound = true; continue; }
+        if (!res.ok) { lastErr = new Error('HTTP ' + res.status); continue; }
+        return await res.json();
+      } catch (e) { lastErr = e; }
+    }
+    // 兜底：静态快照里烤好的档位进度（离线 / GitHub Pages）
+    const hit = fromSnap();
+    if (hit !== undefined) return hit;
+    if (sawNotFound) return null;
+    throw lastErr || new Error('无法连接 KovaaK 接口');
+  }
+
+  /** 快照里烤了哪些 benchmark（离线模式下用来标注"可用/需代理"） */
+  function bakedBenchNames() {
+    const snap = window.EVXL_SNAPSHOT;
+    if (!snap || !Array.isArray(snap.benchmarks)) return new Set();
+    const pid = state.cfg.playerId;
+    const mine = snap.bench && snap.bench[pid];
+    if (!mine) return new Set();
+    const ok = new Set(Object.keys(mine));
+    return new Set(snap.benchmarks.filter((b) => (b.difficulties || []).some((d) => ok.has(String(d.id)))).map((b) => b.name));
+  }
+
+  async function loadBench(force) {
+    const ui = state.ui.bench;
+    const defs = await ensureBenchDefs();
+    if (!defs) { renderTrain(); return; }
+    const bench = B.findBenchmark(defs, ui.name) || defs[0];
+    if (!bench) { renderTrain(); return; }
+    const diff = B.findDifficulty(bench, ui.diff);
+    if (!diff) { renderTrain(); return; }
+    ui.name = bench.name;
+    ui.diff = diff.name;
+
+    const key = `${diff.id}:${state.cfg.playerId}`;
+    if (!force && state.benchCache[key]) {
+      state.benchTree = state.benchCache[key];
+      renderTrain();
+      return;
+    }
+    state.benchLoading = true;
+    state.benchError = null;
+    renderTrain();
+    try {
+      const raw = await kvkProgress(diff.id, state.cfg.playerId);
+      if (!raw) { state.benchError = `KovaaK 上没有这个 benchmark（ID ${diff.id}）`; state.benchTree = null; }
+      else {
+        state.benchTree = B.normalizeProgress(raw, diff);
+        state.benchCache[key] = state.benchTree;
+      }
+    } catch (e) {
+      state.benchTree = null;
+      if (e && e.snapshotMiss) {
+        state.benchError = `离线快照里没有「${bench.name} · ${diff.name}」的档位数据。`
+          + 'KovaaK 的接口只允许它自己的网站调用，浏览器直接访问会被拦。'
+          + '想看全部 153 个 benchmark：双击 start.bat 用本地服务打开，或在「设置 → 自定义代理」里填一个 Cloudflare Worker（见 README）。';
+      } else {
+        state.benchError = '拉取 KovaaK 数据失败：' + (e && e.message ? e.message : e);
+      }
+    } finally {
+      state.benchLoading = false;
+      renderTrain();
+    }
+  }
+
+  const PLAY_SVG = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg>';
+
+  function playBtn(url, label, large) {
+    if (!url) return '';
+    return `<a class="play${large ? ' is-lg' : ''}" href="${esc(url)}" title="${esc(label)}" aria-label="${esc(label)}">${PLAY_SVG}${large ? `<span>${esc(label)}</span>` : ''}</a>`;
+  }
+
+  function tierBar(sc, names, diff) {
+    const maxes = sc.maxes || [];
+    if (!maxes.length) return '<div class="tierbar"></div>';
+    let s = '<div class="tierbar">';
+    for (let i = 0; i < maxes.length; i++) {
+      const col = B.rankColor(diff, names, i + 1);
+      const cls = i + 1 < sc.tier.idx ? 'on' : (i + 1 === sc.tier.idx ? 'part' : '');
+      const p = i + 1 === sc.tier.idx ? ` style="--c:${esc(col)};--p:${Math.round(sc.tier.progress * 100)}%"` : ` style="--c:${esc(col)}"`;
+      s += `<i class="${cls}"${p} title="${esc(names[i + 1] || 'Rank ' + (i + 1))} · ${maxes[i].toLocaleString()}"></i>`;
+    }
+    return s + '</div>';
+  }
+
+  function scenarioRow(sc, names, diff) {
+    const gap = sc.tier.gap != null && sc.tier.gap > 0
+      ? `差 <b>${fmtScore(sc.tier.gap)}</b> → ${esc(sc.tier.name === 'No Rank' ? names[1] || '下一档' : names[sc.tier.idx + 1] || '下一档')}`
+      : (sc.tier.isMax ? '<span style="color:var(--up)">已满档</span>' : '—');
+    return `<div class="sc-row${sc.played ? '' : ' is-unplayed'}">
+      ${playBtn(sc.playUrl, '在 KovaaK\'s 中打开 ' + sc.name)}
+      <div class="nm" title="${esc(sc.name)}">${esc(sc.name)}</div>
+      <div class="sc">${sc.played ? fmtScore(sc.score) : '未打'}</div>
+      ${tierBar(sc, names, diff)}
+      <div class="gap">${gap}</div>
+    </div>`;
+  }
+
+  function fmtScore(v) {
+    if (v == null) return '—';
+    const n = Number(v);
+    if (!isFinite(n)) return '—';
+    if (Math.abs(n) >= 1000) return Math.round(n).toLocaleString();
+    return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  }
+
+  /* ---------------------------------------------------------- 训练页：技能领域 */
+  function trainViewBar() {
+    const v = state.ui.train.view === 'bench' ? 'bench' : 'skills';
+    return `<div class="seg">
+      <button data-act="train-view" data-view="skills" class="${v === 'skills' ? 'is-on' : ''}">按技能领域</button>
+      <button data-act="train-view" data-view="bench" class="${v === 'bench' ? 'is-on' : ''}">按 Benchmark 档位</button>
+    </div>`;
+  }
+
+  function renderTrain() {
+    const host = $('scr-train');
+    if (!host) return;
+    if (state.ui.train.view === 'bench') { renderBenchView(); return; }
+    preserveScroll(() => { host.innerHTML = skillsTrainHtml(); });
+  }
+
+  /** 雷达轴：Top% 越小越强，用 log10(100/Top%) 归一化 */
+  function trainAxes(areas) {
+    const raw = areas.map((a) => {
+      const tp = a.played && a.topPercent != null ? C.clamp(a.topPercent, 1e-4, 100) : 100;
+      return Object.assign({}, a, { strength: Math.log10(100 / tp) });
+    });
+    const max = Math.max(...raw.map((a) => a.strength), 1e-4);
+    return raw.map((a) => ({
+      id: a.id, name: a.name, action: a.action, played: a.played,
+      topPercent: a.topPercent, rank: a.rank, population: a.population,
+      score: a.played ? a.strength / max : 0
+    }));
+  }
+
+  function labelName(id) {
+    const d = state.meta && state.meta.labels && state.meta.labels[id];
+    return d && d.name ? d.name : id;
+  }
+
+  function boardTags(boards, limit) {
+    const list = (boards || []).slice(0, limit || 3);
+    return list.map((b) => `<span class="tag is-ghost">${esc(labelName(b))}</span>`).join('');
+  }
+
+  function benchTags(list) {
+    return (list || []).slice(0, 2).map((b) => `<span class="tag">${esc(b)}</span>`).join('');
+  }
+
+  function trainRowPlayed(r) {
+    const gain = r.gainTop1;
+    return `<div class="tr-row">
+      ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
+      <div class="nm" title="${esc(r.name)}">${esc(r.name)}<span class="tags">${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
+      <div class="c">#${C.fmtInt(r.position)}<small>/ ${C.fmtInt(r.players)} · Top ${C.fmtPct(r.topPercent)}</small></div>
+      <div class="c">${r.score == null ? '—' : C.fmtNum(r.score)}<small>分数</small></div>
+      <div class="c">${C.fmtNum(r.careerPoints)}<small>积分</small></div>
+      <div class="c ${gain > 0 ? 'is-gain' : ''}">${gain == null ? '—' : (gain > 0 ? '+' : '') + C.fmtNum(gain)}<small>冲 Top 1%</small></div>
+    </div>`;
+  }
+
+  function trainRowUnplayed(r) {
+    return `<div class="tr-row is-unplayed">
+      ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
+      <div class="nm" title="${esc(r.name)}">${esc(r.name)}<span class="tags">${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
+      <div class="c">${C.fmtInt(r.players)}<small>人打过</small></div>
+      <div class="c">${C.fmtNum(r.pointsForFirst)}<small>第一名分值</small></div>
+      <div class="c is-gain">${r.estPoints == null ? '—' : '+' + C.fmtNum(r.estPoints)}<small>打进 Top 1% 约得</small></div>
+    </div>`;
+  }
+
+  function skillsTrainHtml() {
+    const p = state.player;
+    if (!p) return emptyState();
+    const ui = state.ui.train;
+    const areas = S.areas(p);
+    if (!areas.length) {
+      return `<div class="section-head"><div class="section-title"><h2>训练 · 按技能领域</h2><span class="en">TRAINING</span></div>${trainViewBar()}</div>
+        <div class="panel"><div class="empty">这个账号还没有领域数据</div></div>`;
+    }
+    const weakest = S.weakestArea(areas);
+    const kindId = ui.kind && areas.some((a) => a.id === ui.kind) ? ui.kind : (weakest ? weakest.id : areas[0].id);
+    const area = areas.find((a) => a.id === kindId);
+    const labels = S.labelsFor(state.meta, p, kindId);
+    const labelId = ui.label && labels.some((l) => l.id === ui.label) ? ui.label : '';
+    const sum = S.kindSummary({
+      kindId, labelId: labelId || null,
+      results: state.results, scenarios: state.scenarios, scenById: state.scenById,
+      upsideById: state.upsideById, cal: state.cal, minPlayers: 300
+    });
+    const q = (ui.q || '').trim().toLowerCase();
+    const listMode = ui.list === 'unplayed' ? 'unplayed' : 'played';
+    const sort = ui.sort;
+
+    let list = (listMode === 'played' ? sum.played : sum.unplayed).filter((r) => !q || r.name.toLowerCase().includes(q));
+    list = list.slice().sort((a, b) => {
+      if (listMode === 'played') {
+        if (sort === 'position') return (a.position || 1e9) - (b.position || 1e9);
+        if (sort === 'points') return (b.careerPoints || 0) - (a.careerPoints || 0);
+        return (b.gainTop1 == null ? -1 : b.gainTop1) - (a.gainTop1 == null ? -1 : a.gainTop1);
+      }
+      if (sort === 'players') return (b.players || 0) - (a.players || 0);
+      if (sort === 'first') return (b.pointsForFirst || 0) - (a.pointsForFirst || 0);
+      return (b.estPoints || 0) - (a.estPoints || 0);
+    });
+
+    const chips = areas.map((a) => `
+      <button class="kind-chip${a.id === kindId ? ' is-on' : ''} is-${a.action || 'none'}" data-act="train-kind" data-kind="${esc(a.id)}" title="${esc(a.name)} · Top ${C.fmtPct(a.topPercent)}">
+        <i></i>${esc(a.short)}<span>${a.played ? 'Top ' + C.fmtPct(a.topPercent) : '未打'}</span>
+      </button>`).join('');
+
+    /** 颜色图例：新雷达按动作类型着色，需要说明四种颜色各代表什么 */
+    const legend = [['clicking', '点击'], ['tracking', '跟踪'], ['switching', '切换'], ['movement', '移动']]
+      .map(([k, label]) => `<span class="lg is-${k}"><i></i>${label}</span>`).join('');
+    const labelChips = labels.length ? `
+      <div class="lab-chips">
+        <button class="lab-chip${labelId ? '' : ' is-on'}" data-act="train-label" data-label="">全部细分</button>
+        ${labels.map((l) => `
+          <button class="lab-chip${l.id === labelId ? ' is-on' : ''}${l.ranked ? '' : ' is-unranked'}" data-act="train-label" data-label="${esc(l.id)}" title="${esc(l.name)} · ${l.scenarios || '—'} 个场景">
+            ${esc(l.name)}<span>${l.ranked ? 'Top ' + C.fmtPct(l.topPercent) : '未排名'}</span>
+          </button>`).join('')}
+      </div>` : '<div class="hint">这个领域没有细分标签</div>';
+
+    const evxlLink = S.evxlKindUrl(p.name, kindId);
+
+    const statRow = `
+      <div class="stat-row is-compact">
+        <div class="stat"><span class="k">领域评级</span><span class="v">${area.played ? C.fmtPct(area.topPercent) : '未打'}</span><span class="sub">${area.rank ? '#' + C.fmtInt(area.rank) : '—'}</span></div>
+        <div class="stat"><span class="k">已打 / 总数</span><span class="v">${sum.playedCount}<small>/ ${sum.totalScenarios}</small></span><span class="sub">覆盖 ${C.fmtNum(sum.coverage * 100, 0)}%</span></div>
+        <div class="stat"><span class="k">领域积分</span><span class="v">${C.fmtNum(sum.career)}</span><span class="sub">占 ${C.fmtNum(sum.careerShare, 1)}%</span></div>
+        <div class="stat"><span class="k">平均 Top%</span><span class="v">${C.fmtPct(sum.avgTopPercent)}</span><span class="sub">${sum.best ? '最佳 #' + C.fmtInt(sum.best.position) : '—'}</span></div>
+      </div>`;
+
+    /** 场景列表的表头：已打/未打分列不同，所以表头跟着变 */
+    const headRow = listMode === 'played'
+      ? `<div class="tr-head"><span></span><span>场景</span><span>名次</span><span>分数</span><span>积分</span><span>冲 Top 1%</span></div>`
+      : `<div class="tr-head is-unplayed"><span></span><span>场景</span><span>人数</span><span>第一名分值</span><span>预估收益</span></div>`;
+
+    return `
+      <div class="section-head">
+        <div class="section-title"><h2>训练 · 按技能领域</h2><span class="en">TRAINING</span></div>
+        ${trainViewBar()}
+      </div>
+
+      <div class="wb">
+        <div class="wb-side">
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">实力雷达 · 点顶点切换领域</div>
+              <div class="panel-tools">${evxlLink ? `<a class="chip" href="${esc(evxlLink)}" target="_blank" rel="noopener">evxl ↗</a>` : ''}</div>
+            </div>
+            ${CH.radar(trainAxes(areas), { width: 600, height: 300, radius: 98, interactive: true, selected: kindId, showValues: true })}
+            <div class="radar-legend">${legend}</div>
+            <div class="hint" style="margin:12px 0 6px">七个领域排行 · 点一下切换</div>
+            <div class="area-rank">
+              ${(() => {
+                // 条长按"相对最强"的差距画：最强满格，越弱越短。避免 Top 0.13% 和 Top 4% 看起来一样长。
+                const st = areas.map((a) => (a.played && a.topPercent != null ? Math.log10(100 / Math.max(a.topPercent, 1e-4)) : 0));
+                const mx = Math.max(...st, 1e-4);
+                return areas
+                  .map((a, i) => ({ a, w: st[i] / mx }))
+                  .sort((x, y) => y.w - x.w)
+                  .map(({ a, w }, i) => `
+                <button class="ar-row${a.id === kindId ? ' is-on' : ''}" data-act="train-kind" data-kind="${esc(a.id)}" title="${esc(a.name)}">
+                  <span class="ix">${i + 1}</span>
+                  <span class="nm">${esc(a.short)}</span>
+                  <span class="bar"><i style="width:${(a.played ? Math.max(4, w * 100) : 0).toFixed(1)}%;background:${a.id === kindId ? 'var(--accent)' : 'rgba(255,255,255,.28)'}"></i></span>
+                  <span class="v">${a.played ? 'Top ' + C.fmtPct(a.topPercent) : '未打'}</span>
+                </button>`).join('');
+              })()}
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">${esc(area.cn)} · ${esc(area.name)}</div>
+            </div>
+            ${statRow}
+            <div class="hint" style="margin:12px 0 8px">细分标签 · 点一下只看这一类</div>
+            ${labelChips}
+          </div>
+        </div>
+
+        <div class="panel wb-main">
+          <div class="panel-head">
+            <div class="panel-title">${esc(area.cn)}该练什么${labelId ? ' · ' + esc(labelName(labelId)) : ''}</div>
+            <div class="panel-tools">
+              <div class="seg">
+                <button data-act="train-list" data-list="unplayed" class="${listMode === 'unplayed' ? 'is-on' : ''}">没打过 ${sum.unplayedCount}</button>
+                <button data-act="train-list" data-list="played" class="${listMode === 'played' ? 'is-on' : ''}">打过还能冲 ${sum.playedCount}</button>
+              </div>
+              <select class="select" data-filter="train-sort" style="width:auto">
+                ${listMode === 'played'
+                  ? `<option value="gain"${sort === 'gain' ? ' selected' : ''}>按提升空间</option><option value="points"${sort === 'points' ? ' selected' : ''}>按积分</option><option value="position"${sort === 'position' ? ' selected' : ''}>按名次</option>`
+                  : `<option value="est"${sort === 'est' ? ' selected' : ''}>按预估收益</option><option value="players"${sort === 'players' ? ' selected' : ''}>按人数</option><option value="first"${sort === 'first' ? ' selected' : ''}>按第一名分值</option>`}
+              </select>
+              <input class="input" id="train-q" data-filter="train-q" placeholder="搜索场景…" value="${esc(ui.q)}" style="width:160px">
+            </div>
+          </div>
+          ${headRow}
+          <div class="tr-list" data-scroll="train-list">
+            ${list.slice(0, 200).map(listMode === 'played' ? trainRowPlayed : trainRowUnplayed).join('') || '<div class="empty">没有匹配的场景</div>'}
+          </div>
+          <div class="hint" style="margin-top:10px">未打场景只列 ≥300 人打过的 · 预估收益 = 场景积分锚点 × 你的校准系数 ${C.fmtNum(state.cal.k, 3)} · 点 ▶ 直接开打</div>
+        </div>
+      </div>`;
+  }
+
+  function renderBenchView() {
+    const host = $('scr-train');
+    if (!host) return;
+    const ui = state.ui.bench;
+    const defs = state.benchDefs;
+    const tree = state.benchTree;
+
+    if (!defs) {
+      host.innerHTML = `<div class="section-head"><div class="section-title"><h2>训练 · Benchmark 档位</h2><span class="en">TRAINING</span></div>${trainViewBar()}</div>
+        <div class="panel">${state.benchError ? `<div class="empty">${esc(state.benchError)}</div>` : '<div class="empty">正在载入 153 个 benchmark 的分类定义…</div>'}</div>`;
+      return;
+    }
+
+    const bench = B.findBenchmark(defs, ui.name) || defs[0];
+    const diff = B.findDifficulty(bench, ui.diff);
+    const q = (ui.q || '').trim().toLowerCase();
+
+    const baked = bakedBenchNames();
+    const offline = state.api.mode !== 'proxy' && !state.cfg.proxyUrl;
+    const options = defs.map((b) => {
+      const has = baked.has(b.name);
+      const mark = offline ? (has ? ' ✓ 离线可用' : ' · 需代理') : '';
+      return `<option value="${esc(b.name)}"${b.name === bench.name ? ' selected' : ''}>${esc(b.name)}${b.views30d ? ` · ${(b.views30d / 1000).toFixed(1)}k 关注` : ''}${mark}</option>`;
+    }).join('');
+    const diffBtns = bench.difficulties.map((d) => `<button data-act="bm-diff" data-name="${esc(d.name)}" class="${d.name === diff.name ? 'is-on' : ''}">${esc(d.name)}</button>`).join('');
+
+    const head = `
+      <div class="section-head">
+        <div class="section-title"><h2>训练 · Benchmark 档位</h2><span class="en">TRAINING</span></div>
+        ${trainViewBar()}
+      </div>
+      <div class="section-note" style="margin:-6px 0 12px">KovaaK 官方分类 · 每档位线来自 benchmark 自身 · 点 ▶ 直接在 KovaaK's 里打开该场景</div>
+
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-head">
+          <div class="panel-title"><b>01</b> 选择 Benchmark</div>
+          <div class="panel-tools">
+            ${playBtn(B.playlistUrl(diff.sharecode), '在 KovaaK\'s 中打开整个播放列表', true)}
+            <button class="chip" data-act="bm-reload">刷新</button>
+          </div>
+        </div>
+        <div class="bm-picker">
+          <select class="select" id="bm-select" data-filter="bm-select">${options}</select>
+          <div class="bm-diff">${diffBtns}</div>
+        </div>
+        <div class="bm-meta">
+          <span>BENCHMARK ID <b>${diff.id}</b></span>
+          <span>SHARECODE <b>${esc(diff.sharecode || '—')}</b></span>
+          ${diff.entries ? `<span>参与成绩 <b>${diff.entries.toLocaleString()}</b></span>` : ''}
+          ${bench.sheet ? `<a href="${esc(bench.sheet)}" target="_blank" rel="noopener">官方表格 ↗</a>` : ''}
+          ${bench.date ? `<span>发布 <b>${esc(bench.date)}</b></span>` : ''}
+        </div>
+      </div>`;
+
+    if (state.benchLoading) {
+      host.innerHTML = head + '<div class="panel"><div class="empty">正在从 KovaaK 拉取分类与成绩…</div></div>';
+      return;
+    }
+    if (state.benchError || !tree) {
+      host.innerHTML = head + `<div class="panel"><div class="empty">${esc(state.benchError || '暂无数据')}</div></div>`;
+      return;
+    }
+
+    const names = tree.rankNames;
+    const st = tree.stats;
+
+    const overall = `
+      <div class="panel" style="margin-bottom:14px">
+        <div class="bm-head">
+          <div class="bm-rank">
+            <div class="gem" style="background:${esc(tree.overall.color)};color:${esc(tree.overall.color)}">${tree.overall.idx}</div>
+            <div>
+              <div class="nm">${esc(tree.overall.name)}</div>
+              <div class="sub">${esc(bench.name)} · ${esc(diff.name)} · 总进度 ${fmtScore(tree.overall.score)}</div>
+            </div>
+          </div>
+          <div class="bm-meta">
+            <span>场景 <b>${st.played}/${st.total}</b></span>
+            <span>满档 <b>${st.maxed}</b></span>
+            <span>平均档位 <b>${Math.round(st.avgTierPct * 100)}%</b></span>
+          </div>
+        </div>
+      </div>`;
+
+    // 强弱排行 + 训练清单
+    const mode = ui.mode === 'strong' ? 'strong' : 'weak';
+    const ranking = B.subRanking(tree, mode);
+    const plan = B.trainingPlan(tree, mode, 2);
+    const wins = B.quickWins(tree, 10);
+
+    const powerRows = ranking.slice(0, 14).map((r) => `
+      <div class="pw" style="--sub:${esc(r.color)}">
+        <div class="nm" title="${esc(r.cat)} / ${esc(r.sub)}">${esc(r.cat)} · ${esc(r.sub)}</div>
+        <div class="tr"><i style="width:${Math.max(2, Math.round(r.avgTierPct * 100))}%"></i></div>
+        <div class="vl">${Math.round(r.avgTierPct * 100)}%</div>
+      </div>`).join('');
+
+    const drillCards = plan.slice(0, 8).map((p) => {
+      const items = p.picks.map((s) => `<div class="drill-item">
+          ${playBtn(s.playUrl, '在 KovaaK\'s 中打开 ' + s.name)}
+          <div class="nm" title="${esc(s.name)}">${esc(s.name)}</div>
+          <div class="meta">${fmtScore(s.score)} · 差 <b>${fmtScore(s.tier.gap)}</b> → ${esc(names[s.tier.idx + 1] || '下一档')}</div>
+        </div>`).join('');
+      const fresh = p.fresh.map((s) => `<div class="drill-item">
+          ${playBtn(s.playUrl, '在 KovaaK\'s 中打开 ' + s.name)}
+          <div class="nm" title="${esc(s.name)}">${esc(s.name)}</div>
+          <div class="meta">未打 · 首档 <b>${fmtScore(s.maxes[0])}</b></div>
+        </div>`).join('');
+      return `<div class="drill-card" style="--sub:${esc(p.color)}">
+        <div class="hd"><span class="dot" style="width:6px;height:6px;border-radius:50%;background:${esc(p.color)}"></span>
+          ${esc(p.cat)} · ${esc(p.sub)}
+          <span class="pct">档位 <b>${Math.round(p.avgTierPct * 100)}%</b> · ${p.played}/${p.total}</span>
+        </div>
+        ${items || fresh || '<div class="hint">该子分类已全部满档</div>'}
+        ${items && fresh ? fresh : ''}
+      </div>`;
+    }).join('');
+
+    const winRows = wins.map((w) => {
+      const nextCol = B.rankColor(diff, names, w.tier.idx + 1);
+      return `<div class="sc-row">
+        ${playBtn(w.playUrl, '在 KovaaK\'s 中打开 ' + w.name)}
+        <div class="nm" title="${esc(w.name)}">${esc(w.name)}<span class="muted" style="font-family:var(--mono);font-size:9.5px"> · ${esc(w.sub)}</span></div>
+        <div class="sc">${fmtScore(w.score)}</div>
+        <div class="tierbar">
+          <i class="on" style="--c:${esc(w.tier.color)}" title="${esc(w.tier.name)} · ${fmtScore(w.tier.cur)}"></i>
+          <i class="part" style="--c:${esc(nextCol)};--p:${Math.round(w.tier.progress * 100)}%" title="${esc(names[w.tier.idx + 1] || '下一档')} · ${fmtScore(w.tier.next)}"></i>
+        </div>
+        <div class="gap">差 <b>${fmtScore(w.absGap)}</b> (${(w.relGap * 100).toFixed(1)}%)</div>
+      </div>`;
+    }).join('');
+
+    const modeBar = `
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-head">
+          <div class="panel-title"><b>03</b> ${mode === 'weak' ? '最弱分类 · 优先补齐' : '最强分类 · 巩固拉满'}</div>
+          <div class="panel-tools">
+            <div class="seg">
+              <button data-act="bm-mode" data-mode="weak" class="${mode === 'weak' ? 'is-on' : ''}">补最弱</button>
+              <button data-act="bm-mode" data-mode="strong" class="${mode === 'strong' ? 'is-on' : ''}">强最强</button>
+            </div>
+          </div>
+        </div>
+        <div class="grid g-7-5">
+          <div>
+            <div class="hint" style="margin-bottom:8px">子分类档位完成度（category_rank ÷ 档位数）· 越短越弱</div>
+            ${powerRows || '<div class="empty">没有已打的子分类</div>'}
+          </div>
+          <div>
+            <div class="hint" style="margin-bottom:8px">${mode === 'weak' ? '每个弱项挑 2 个最接近下一档的场景' : '每个强项挑 2 个分值最高的场景冲满档'}</div>
+            <div class="drill">${drillCards || '<div class="empty">暂无</div>'}</div>
+          </div>
+        </div>
+      </div>`;
+
+    const quickPanel = `
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-head">
+          <div class="panel-title"><b>04</b> 最划算的提升 · 离下一档最近</div>
+          <div class="panel-tools"><span class="hint">按"还差多少比例"排序 · 打一把就能升档</span></div>
+        </div>
+        ${winRows || '<div class="empty">所有已打场景都已满档</div>'}
+      </div>`;
+
+    // 分类树
+    const treeHtml = tree.categories.map((c) => {
+      const subs = c.subs.map((s) => {
+        const rows = s.scenarios
+          .filter((sc) => !q || sc.name.toLowerCase().includes(q) || s.name.toLowerCase().includes(q) || c.name.toLowerCase().includes(q))
+          .map((sc) => scenarioRow(sc, names, diff)).join('');
+        if (q && !rows) return '';
+        return `<div class="sub-block" style="--sub:${esc(s.color)}">
+          <div class="sub-head">
+            <span class="dot"></span>${esc(s.name)}
+            <span class="muted">· ${s.played}/${s.total}</span>
+            <span class="tier" style="color:${esc(s.tierColor)};border-color:${esc(s.tierColor)}55">${esc(s.tierName)}</span>
+            ${goalSelect(diff, c.name, s.name, names)}
+          </div>
+          ${rows || '<div class="hint" style="padding:4px 10px">该子分类下没有场景</div>'}
+        </div>`;
+      }).join('');
+      if (q && !subs) return '';
+      return `<div class="cat-block">
+        <div class="cat-head" style="--cat:${esc(c.color)}">
+          <span class="nm">${esc(c.name)}</span>
+          <span class="stat">场景 <b>${c.played}/${c.total}</b> · 档位 <b>${Math.round(c.avgTierPct * 100)}%</b>
+            ${c.weakestSub ? `· 最弱 <b>${esc(c.weakestSub.name)}</b>` : ''}</span>
+        </div>
+        ${subs}
+      </div>`;
+    }).join('');
+
+    const treePanel = `
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title"><b>05</b> 全部分类与场景</div>
+          <div class="panel-tools">
+            <input class="input" id="bm-q" data-filter="bm-q" placeholder="搜索场景 / 分类…" value="${esc(ui.q)}" style="width:200px">
+          </div>
+        </div>
+        <div class="hint" style="margin-bottom:10px">色块 = 档位（从左到右递增）· 亮起的格数 = 你当前所在档位 · 最后一格半亮 = 距下一档的进度 · 右上角下拉可给该子分类设「目标档位」</div>
+        ${treeHtml || '<div class="empty">没有匹配的场景</div>'}
+      </div>`;
+
+    host.innerHTML = head + overall + goalsPanelHtml(tree, diff, bench) + modeBar + quickPanel + treePanel;
+  }
+
+  /* ---------------------------------------------------------- 目标档位 */
+  function goalKeyFor(diffId, cat, sub) {
+    return state.cfg.playerId + '|' + G.goalKey(diffId, cat, sub);
+  }
+
+  function goalSelect(diff, cat, sub, names) {
+    const key = goalKeyFor(diff.id, cat, sub);
+    const cur = state.goals[key] ? Number(state.goals[key].tier) : 0;
+    const opts = [`<option value="0"${cur ? '' : ' selected'}>目标：未设</option>`]
+      .concat(names.slice(1).map((n, i) => `<option value="${i + 1}"${cur === i + 1 ? ' selected' : ''}>目标：${esc(n)}</option>`));
+    return `<select class="select is-mini" data-act="goal-set" data-cat="${esc(cat)}" data-sub="${esc(sub)}" title="给这个子分类设一个目标档位">${opts.join('')}</select>`;
+  }
+
+  function setGoal(diff, bench, cat, sub, tier) {
+    const key = goalKeyFor(diff.id, cat, sub);
+    if (!tier) { delete state.goals[key]; }
+    else {
+      state.goals[key] = {
+        playerId: state.cfg.playerId,
+        bench: bench ? bench.name : '',
+        diff: diff.name,
+        diffId: diff.id,
+        cat, sub, tier
+      };
+    }
+    saveGoals();
+  }
+
+  function goalsPanelHtml(tree, diff, bench) {
+    const goals = goalsForPlayer();
+    const rows = G.rows(tree, goals);
+    const sum = G.summary(rows);
+    const head = `
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-head">
+          <div class="panel-title"><b>02</b> 目标档位 · 还差多少分</div>
+          <div class="panel-tools">
+            ${sum.total ? `<span class="hint">已达成 <b style="color:var(--up)">${sum.reached}</b> / ${sum.total} · 平均进度 ${Math.round(sum.avgPct * 100)}%</span>` : ''}
+            <button class="chip" data-act="snapshot" title="把当前目标进度写进趋势历史">记录进度</button>
+          </div>
+        </div>`;
+    if (!rows.length) {
+      return head + `<div class="empty" style="min-height:96px">还没有目标 · 在下面「全部分类与场景」里用每个子分类右上角的下拉框设一个目标档位<br>设好之后这里会显示「还差多少分」，每次同步自动把进度写进趋势历史</div></div>`;
+    }
+    const body = rows.map((r) => {
+      if (r.missing) {
+        return `<div class="goal-row is-missing">
+          <div class="nm">${esc(r.goal.cat)} · ${esc(r.goal.sub)}</div>
+          <div class="hint">当前 benchmark 里找不到这个子分类（可能换了版本）</div>
+          <button class="chip" data-act="goal-del" data-key="${esc(r.key)}">删除</button>
+        </div>`;
+      }
+      const gapTxt = r.reached
+        ? '<span style="color:var(--up)">已达成 ✓</span>'
+        : (r.hasLine ? `还差 <b>${fmtScore(r.gap)}</b> 分` : '该分类没有档位线');
+      return `<div class="goal-row${r.reached ? ' is-reached' : ''}" style="--sub:${esc(r.color)}">
+        <div class="nm" title="${esc(r.cat)} / ${esc(r.sub)}">${esc(r.cat)} · ${esc(r.sub)}</div>
+        <div class="cur">${esc(r.currentName)} <span class="muted">→</span> <b style="color:${esc(r.targetColor)}">${esc(r.targetName)}</b></div>
+        <div class="bar"><i style="width:${Math.max(2, Math.round(r.pct * 100))}%"></i></div>
+        <div class="gap">${gapTxt}</div>
+        <div class="have">${fmtScore(r.have)} / ${r.need == null ? '—' : fmtScore(r.need)}</div>
+        <button class="chip" data-act="goal-del" data-key="${esc(r.key)}" title="删除这个目标">✕</button>
+      </div>`;
+    }).join('');
+    const nearest = sum.nearest
+      ? `<div class="hint" style="margin-top:10px">最近的一个：<b>${esc(sum.nearest.cat)} · ${esc(sum.nearest.sub)}</b> 只差 <b style="color:var(--accent)">${fmtScore(sum.nearest.gap)}</b> 分就能到 ${esc(sum.nearest.targetName)}</div>`
+      : '';
+    return head + body + nearest + '</div>';
+  }
+
+  function setStatus(kind, txt) {
+    const s = $('status');
+    s.className = 'status' + (kind === 'loading' ? ' is-loading' : kind === 'error' ? ' is-error' : '');
+    $('status-txt').textContent = txt;
+  }
+
+  /* ------------------------------------------------------------- 渲染入口 */
+  /** 重渲染时保留各滚动容器的位置（勾选、筛选、排序都不会跳回顶部） */
+  function preserveScroll(fn) {
+    const snap = {};
+    document.querySelectorAll('[data-scroll]').forEach((n) => { snap[n.dataset.scroll] = n.scrollTop; });
+    const mainTop = $('main').scrollTop;
+    fn();
+    document.querySelectorAll('[data-scroll]').forEach((n) => {
+      const v = snap[n.dataset.scroll];
+      if (v != null) n.scrollTop = v;
+    });
+    $('main').scrollTop = mainTop;
+  }
+
+  function renderAll() {
+    applyFx();
+    updateChrome();
+    renderOverview();
+    renderSkills();
+    renderResults();
+    renderTrain();
+    renderPlanner();
+    renderHistory();
+    renderMethod();
+    updateFoot();
+  }
+
+  function updateChrome() {
+    const p = state.player;
+    $('brand-sub').textContent = p
+      ? `${p.name || 'PLAYER'} · ${p.playerId} · ${(p.game || 'kovaaks').toUpperCase()}`
+      : 'EVXL RATINGS · KOVAAK\'S';
+    $('wordmark').textContent = (p && p.name ? p.name : 'KIRYUZ').toUpperCase();
+    $('foot-pub').innerHTML = p ? `PUB <b>${esc(p.publication || '—')}</b> · 采集 ${C.fmtDate(p.collectedAt)}` : 'PUB —';
+    const src = $('foot-src');
+    if (src && p && p.name) {
+      src.href = `https://beta.evxl.app/u/${encodeURIComponent(p.name)}/ratings`;
+      src.textContent = `beta.evxl.app/u/${p.name}/ratings`;
+    }
+    document.title = p ? `${p.name} · EVXL 实力数据台` : 'EVXL 实力数据台';
+  }
+
+  function updateFoot() {
+    $('foot-sync').innerHTML = state.lastSync ? `SYNC <b>${C.fmtDate(state.lastSync, true)}</b>${state.stale ? ' · 缓存' : ''}` : 'SYNC —';
+    if (state.nextSyncAt) {
+      const left = Math.max(0, Math.round((state.nextSyncAt - Date.now()) / 1000));
+      const m = String(Math.floor(left / 60)).padStart(2, '0'), s = String(left % 60).padStart(2, '0');
+      $('foot-next').innerHTML = `NEXT <b>${m}:${s}</b>`;
+    }
+  }
+
+  function applyFx() {
+    const fx = state.cfg.fx;
+    document.body.dataset.accent = state.cfg.accent || 'ice';
+    const map = { grain: 'no-grain', sweep: 'no-sweep', orbs: 'no-orbs', grid: 'no-grid', scan: 'no-scan', frame: 'no-frame', wordmark: 'no-wordmark', vertical: 'no-vertical', letterbox: 'no-letterbox' };
+    for (const k in map) document.body.classList.toggle(map[k], fx[k] === false);
+  }
+
+  function emptyState(msg) {
+    if (state.error) {
+      return `<div class="empty">${esc(msg || '加载失败')}<br><br>${esc(String(state.error.message || state.error))}<br><br>请确认已用 <b>启动.bat</b> 打开（本地代理），或检查网络</div>`;
+    }
+    return `<div class="empty">${esc(msg || '正在连接 evxl 数据…')}</div>`;
+  }
+
+  /* ------------------------------------------------------------- 总览 */
+  function renderOverview() {
+    const host = $('scr-overview');
+    const p = state.player, meta = state.meta;
+    if (!p) { host.innerHTML = emptyState(); return; }
+
+    const cards = C.ratingCards(p, meta);
+    const areas = S.areas(p);
+    const bands = C.bandsData(p);
+    const stats = state.results ? C.resultsStats(state.results) : null;
+    const hist = C.historySeries(state.history);
+    const delta = C.historyDelta(state.history);
+
+    const identity = `
+      <div class="panel identity">
+        <div class="avatar">${esc((p.name || 'KZ').slice(0, 2).toUpperCase())}</div>
+        <div class="who">
+          <div class="name">${esc(p.name || 'UNKNOWN')}${p.country ? `<span class="tag">${esc(p.country.toUpperCase())}</span>` : ''}</div>
+          <div class="meta">
+            <span>STEAMID ${esc(p.playerId)}</span>
+            <span>${p.rated ? '已评级' : '未达评级门槛'}</span>
+            <span>发布 ${esc(p.publication || '—')}</span>
+          </div>
+        </div>
+        <div class="facts">
+          <div class="fact"><span class="k">已打场景</span><span class="v">${C.fmtInt(p.scenarios)}<small>/ 门槛 ${C.fmtInt(p.minScenarios)}</small></span></div>
+          <div class="fact"><span class="k">数据采集</span><span class="v">${C.fmtDate(p.collectedAt)}<small>${C.timeAgo(p.collectedAt)}</small></span></div>
+          <div class="fact"><span class="k">典型名次</span><span class="v">#${C.fmtInt(p.highlights && p.highlights.typicalPosition)}<small>Top ${C.fmtPct(p.highlights && p.highlights.typicalTopPercent)}</small></span></div>
+          <div class="fact"><span class="k">最佳 Top%</span><span class="v">${C.fmtPct(p.highlights && p.highlights.bestTopPercent)}</span></div>
+        </div>
+      </div>`;
+
+    const hero = `<div class="grid g-4">${cards.map((c) => heroCard(c, meta, hist, delta)).join('')}</div>`;
+
+    const radarPanel = `
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title"><b>01</b> 领域雷达 · 点顶点直达训练</div>
+          <div class="panel-tools">
+            <span class="hint">越靠外越强</span>
+            <button class="chip" data-act="goto-train-skills">去练这个领域</button>
+            <button class="chip is-primary" data-act="share">导出分享图</button>
+          </div>
+        </div>
+        ${areas.length ? CH.radar(trainAxes(areas), { width: 470, height: 260, radius: 84, interactive: true, showValues: true }) : '<div class="empty">暂无领域数据</div>'}
+      </div>`;
+
+    const ladders = ['skill', 'career', 'consistency', 'versatility'].map((k) => {
+      const l = C.rankLadder(p, meta, k);
+      if (!l) return '';
+      const r = p.ratings[k];
+      return `
+        <div style="margin-bottom:6px">
+          <div class="hint" style="display:flex;justify-content:space-between;gap:10px;margin-bottom:2px">
+            <span><b style="color:var(--accent)">${esc(r ? r.label : k)}</b> · 当前 ${C.fmtNum(r && r.value)}</span>
+            <span>${l.lowerIsBetter ? '数值越低越好' : '数值越高越好'}</span>
+          </div>
+          ${CH.rankLadder(l, { width: 700, height: 76 })}
+        </div>`;
+    }).join('');
+
+    const ladderPanel = `
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title"><b>02</b> 名次阶梯 · 距离各档位还差多少</div>
+          <div class="panel-tools"><span class="hint">上排数字 = 该名次所需分数</span></div>
+        </div>
+        ${ladders || '<div class="empty">暂无门槛数据</div>'}
+      </div>`;
+
+    const bandPanel = `
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title"><b>03</b> 名次分布 · ${C.fmtInt(bands ? bands.total : 0)} 条成绩</div>
+          <div class="panel-tools"><span class="hint">按名次带统计</span></div>
+        </div>
+        ${bands ? bandCols(bands) : '<div class="empty">暂无数据</div>'}
+        ${bands && bands.share.length ? `
+          <div style="margin-top:16px">
+            <div class="hint" style="margin-bottom:6px">按 Top% 分布</div>
+            <div class="stack">${bands.share.map((b, i) => `<i style="width:${b.share.toFixed(2)}%;background:${SHARE_COLORS[i % SHARE_COLORS.length]}" title="${esc(b.label)} · ${b.count} 条"></i>`).join('')}</div>
+            <div class="stack-legend">${bands.share.map((b, i) => `<span><i style="background:${SHARE_COLORS[i % SHARE_COLORS.length]}"></i>${esc(b.label)} ${b.count}</span>`).join('')}</div>
+          </div>` : ''}
+      </div>`;
+
+    const concPanel = `
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title"><b>04</b> 积分集中度 · 经验由谁贡献</div>
+          <div class="panel-tools"><span class="hint">${stats ? `前 10 条占 ${C.fmtNum(stats.shareTop10, 1)}%` : ''}</span></div>
+        </div>
+        ${stats ? CH.cumulativeChart(stats.cumulative, { width: 620, height: 196 }) : '<div class="empty">暂无成绩明细</div>'}
+        ${stats ? `
+          <div class="stat-row" style="margin-top:12px">
+            <div class="stat"><span class="k">前 5 条</span><span class="v">${C.fmtNum(stats.shareTop5, 1)}<small>%</small></span></div>
+            <div class="stat"><span class="k">前 10 条</span><span class="v">${C.fmtNum(stats.shareTop10, 1)}<small>%</small></span></div>
+            <div class="stat"><span class="k">前 30 条</span><span class="v">${C.fmtNum(stats.shareTop30, 1)}<small>%</small></span></div>
+            <div class="stat"><span class="k">中位名次</span><span class="v">#${C.fmtInt(stats.medianPosition)}</span></div>
+          </div>` : ''}
+      </div>`;
+
+    const topResults = (p.highlights && p.highlights.topResults) || [];
+    const topPanel = `
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title"><b>05</b> 最高价值成绩 · TOP 8</div>
+          <div class="panel-tools"><button class="chip" data-act="goto" data-tab="results">全部成绩</button></div>
+        </div>
+        <div class="table-wrap" style="max-height:300px;overflow:auto">
+          <table class="tbl">
+            <thead><tr><th style="width:30px"></th><th>场景</th><th>技能</th><th style="text-align:right">名次</th><th style="text-align:right">Top%</th><th style="text-align:right">积分</th></tr></thead>
+            <tbody>
+              ${topResults.slice(0, 8).map((r) => `
+                <tr>
+                  <td>${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}</td>
+                  <td class="name" title="${esc(r.name)}">${esc(r.name)}</td>
+                  <td>${skillTags(r.skills)}</td>
+                  <td class="n"><span class="pos-badge ${r.position <= 3 ? 'is-podium' : ''}">#${C.fmtInt(r.position)}</span></td>
+                  <td class="n">${C.fmtPct(r.topPercent)}</td>
+                  <td class="n">${C.fmtNum(r.points)}</td>
+                </tr>`).join('') || '<tr><td colspan="6" class="muted">暂无</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+
+    const labels = C.labelRows(p, meta);
+    const bestLabel = labels[0], worstLabel = labels[labels.length - 1];
+    const family = p.highlights && p.highlights.bestFamily;
+    const specPanel = `
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title"><b>06</b> 专精与短板</div>
+          <div class="panel-tools"><button class="chip" data-act="goto" data-tab="skills">细分标签</button></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat"><span class="k">最强细分</span><span class="v" style="font-size:14px">${esc(bestLabel ? bestLabel.name : '—')}</span><span class="sub">${bestLabel ? `Top ${C.fmtPct(bestLabel.topPercent)} · #${C.fmtInt(bestLabel.rank)}` : ''}</span></div>
+          <div class="stat"><span class="k">最弱细分</span><span class="v" style="font-size:14px">${esc(worstLabel ? worstLabel.name : '—')}</span><span class="sub">${worstLabel ? `Top ${C.fmtPct(worstLabel.topPercent)} · #${C.fmtInt(worstLabel.rank)}` : ''}</span></div>
+          <div class="stat"><span class="k">最佳家族</span><span class="v" style="font-size:14px">${esc(family ? family.name : '—')}</span><span class="sub">${family ? `${family.played} 个场景 · 最好 #${C.fmtInt(family.bestPosition)}` : ''}</span></div>
+          <div class="stat"><span class="k">细分标签数</span><span class="v">${labels.length}<small>个</small></span><span class="sub">已建立排名</span></div>
+        </div>
+        <div style="margin-top:14px">
+          <div class="hint" style="margin-bottom:8px">最强 4 个细分（Top%）</div>
+          <div class="bars">
+            ${labels.slice(0, 4).map((l) => barRow(l.name, `${l.parent ? SKILL_CN[l.parent] || l.parent : ''} · #${C.fmtInt(l.rank)}`, Math.max(2, 100 - Math.min(100, l.topPercent * 4)), `Top ${C.fmtPct(l.topPercent)}`, '')).join('')}
+          </div>
+        </div>
+      </div>`;
+
+    host.innerHTML = `
+      ${identity}
+      ${hero}
+      <div class="section-head">
+        <div class="section-title"><h2>结构分析</h2><span class="en">STRUCTURE</span></div>
+        <div class="section-note">${delta ? `上次快照以来：${C.fmtDate(delta.since, true)}` : '首次同步 · 之后每次同步都会记入趋势'} · 数据版本 ${esc(p.publication || '—')}</div>
+      </div>
+      <div class="grid g-hero">${radarPanel}${ladderPanel}</div>
+      <div class="grid g-2" style="margin-top:14px">${bandPanel}${concPanel}</div>
+      <div class="grid g-2" style="margin-top:14px">${topPanel}${specPanel}</div>
+    `;
+  }
+
+  const SHARE_COLORS = ['#5bf2dc', '#9fdcff', '#d8ff5a', '#ffc15a', '#fa96c8', '#7e9aa8'];
+
+  function heroCard(c, meta, hist, delta) {
+    const series = hist && hist.series[c.id] ? hist.series[c.id] : [];
+    const hd = delta && delta.ratings ? delta.ratings[c.id] : null;
+    const ms = c.milestone;
+    let prog = 100, note = '已是最高档';
+    if (ms && c.rank > 0) {
+      const anchors = (meta && meta.ratingAtRank && meta.ratingAtRank[c.id]) || {};
+      const tiers = [1, 10, 100, 1000, 10000, 100000].filter((r) => anchors[r] != null);
+      const worse = tiers.find((r) => r > c.rank);
+      const lr = (r) => Math.log10(Math.max(1, r));
+      prog = worse ? Math.max(2, Math.min(100, ((lr(worse) - lr(c.rank)) / (lr(worse) - lr(ms.rank))) * 100)) : 100;
+      note = `冲击 #${ms.rank} 还需 ${C.fmtNum(Math.abs(c.gapToMilestone))}`;
+    }
+    const badge = hd ? deltaBadge(hd.dRank, hd.dValue, c.lowerIsBetter) : deltaBadge(c.deltaRank, c.deltaValue, c.lowerIsBetter);
+    return `
+      <div class="panel hero-card">
+        <div class="hero-top">
+          <div class="hero-label">
+            <span class="en">${esc(c.label)}</span>
+            <span class="cn">${esc(c.cn)}</span>
+          </div>
+          ${badge}
+        </div>
+        <div class="hero-value">${C.fmtNum(c.value)}${c.lowerIsBetter ? '<small>Top% 均值</small>' : ''}</div>
+        <div class="hero-rank"><b>#${C.fmtInt(c.rank)}</b><span>/ ${C.fmtInt(c.population)} 人 · Top ${C.fmtPct(c.topPercent)}</span></div>
+        <div class="progress"><i style="width:${prog.toFixed(1)}%"></i></div>
+        <div class="progress-note"><span>${esc(note)}</span>${series.length > 1 ? `<span>${CH.sparkline(series, { width: 78, height: 20, invert: c.lowerIsBetter })}</span>` : ''}</div>
+        <div class="hero-foot"><span>${esc(c.short || '')}</span><span class="muted">${c.lowerIsBetter ? '越低越强' : '越高越强'}</span></div>
+      </div>`;
+  }
+
+  function barRow(title, sub, pct, valHtml, cls) {
+    return `
+      <div class="bar-row">
+        <div class="bar-name"><span class="t" title="${esc(title)}">${esc(title)}</span><span class="s">${esc(sub || '')}</span></div>
+        <div class="bar-track"><i class="${cls || ''}" style="width:${Math.max(1, Math.min(100, pct)).toFixed(1)}%"></i></div>
+        <div class="bar-val">${valHtml}</div>
+      </div>`;
+  }
+
+  function bandCols(bands) {
+    const max = Math.max(...bands.bands.map((b) => b.count), 1);
+    return `
+      <div class="band-cols">
+        ${bands.bands.map((b) => `
+          <div class="band-col ${b.count ? '' : 'is-zero'}">
+            <span class="cnt">${b.count}</span>
+            <div class="col" style="height:${Math.max(2, (b.count / max) * 96).toFixed(1)}px"></div>
+            <span class="lb">${esc(b.label)}</span>
+          </div>`).join('')}
+      </div>`;
+  }
+
+  /* ------------------------------------------------------------- 技能 */
+  function renderSkills() {
+    const host = $('scr-skills');
+    const p = state.player, meta = state.meta;
+    if (!p) { host.innerHTML = emptyState(); return; }
+    preserveScroll(() => { host.innerHTML = skillsHtml(p, meta); });
+  }
+
+  function skillsHtml(p, meta) {
+
+    const areas = S.areas(p);
+    const axes = trainAxes(areas);
+    const radar = axes.length ? { axes, value: p.ratings.versatility ? p.ratings.versatility.value : null, status: p.ratings.versatility ? p.ratings.versatility.status : null, minAreas: p.ratings.versatility ? p.ratings.versatility.minAreas : null } : null;
+    const kinds = C.kindsBars(p);
+    const skillKinds = kinds.filter((k) => k.type === 'skill');
+    const actionKinds = kinds.filter((k) => k.type === 'action');
+    const labels = C.labelRows(p, meta);
+    const ui = state.ui.labels;
+
+    const areaRows = radar ? radar.axes.map((a) => `
+      <tr data-act="train-kind" data-kind="${esc(a.id)}" style="cursor:pointer" title="点这一行 → 去训练页看这个领域该练什么">
+        <td class="name">${esc(a.name)}</td>
+        <td>${skillTags([a.id])}</td>
+        <td class="n">${a.played ? C.fmtPct(a.topPercent) : '未打过'}</td>
+        <td class="n">${a.rank ? '#' + C.fmtInt(a.rank) : '—'}</td>
+        <td class="n">${C.fmtInt(a.population)}</td>
+        <td class="n"><span class="mini-bar"><i style="width:${(a.score * 100).toFixed(1)}%"></i></span>${(a.score * 100).toFixed(0)}</td>
+      </tr>`).join('') : '';
+
+    const filtered = labels.filter((l) => {
+      if (!ui.q) return true;
+      const q = ui.q.toLowerCase();
+      return l.name.toLowerCase().includes(q) || (l.id || '').toLowerCase().includes(q) || (SKILL_CN[l.parent] || '').includes(q);
+    });
+    const sorted = [...filtered].sort((a, b) => {
+      const k = ui.sort;
+      const va = a[k] == null ? Infinity : a[k], vb = b[k] == null ? Infinity : b[k];
+      return ui.dir === 'asc' ? (va > vb ? 1 : va < vb ? -1 : 0) : (va < vb ? 1 : va > vb ? -1 : 0);
+    });
+
+    const best = radar ? radar.axes.reduce((m, a) => (!m || a.topPercent < m.topPercent ? a : m), null) : null;
+    const worst = radar ? radar.axes.reduce((m, a) => (!m || a.topPercent > m.topPercent ? a : m), null) : null;
+
+    return `
+      <div class="section-head">
+        <div class="section-title"><h2>领域与细分</h2><span class="en">AREAS · LABELS · ${labels.length}</span></div>
+        <div class="section-note">全面性 = 6 个瞄准领域 Top% 的平均 · 至少 ${C.fmtInt(p.ratings.versatility ? p.ratings.versatility.minAreas : 4)} 个领域 · 点雷达顶点或表格行直达训练</div>
+      </div>
+
+      <div class="wb">
+        <div class="wb-side">
+          <div class="panel">
+            <div class="panel-head"><div class="panel-title">实力雷达</div><div class="panel-tools"><span class="hint">点顶点直达训练</span></div></div>
+            ${radar ? CH.radar(radar.axes, { width: 600, height: 276, radius: 90, interactive: true, showValues: true }) : '<div class="empty">暂无</div>'}
+            ${radar ? `
+            <div class="stat-row is-compact" style="margin-top:6px">
+              <div class="stat"><span class="k">最强领域</span><span class="v">${esc(best ? best.name : '—')}</span><span class="sub">Top ${C.fmtPct(best && best.topPercent)}</span></div>
+              <div class="stat"><span class="k">最弱领域</span><span class="v">${esc(worst ? worst.name : '—')}</span><span class="sub">Top ${C.fmtPct(worst && worst.topPercent)}</span></div>
+              <div class="stat"><span class="k">全面性</span><span class="v">${C.fmtNum(radar.value)}</span><span class="sub">至少 ${C.fmtInt(radar.minAreas)} 领域</span></div>
+            </div>` : ''}
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div class="panel-title">7 个技能</div><div class="panel-tools"><span class="hint">条长 = 占榜首</span></div></div>
+            <div class="bars">
+              ${skillKinds.map((k) => barRow(k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, k.pctOfLeader || 0, `${C.fmtNum(k.pctOfLeader, 1)}<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-weak' : k.topPercent > 0.5 ? 'is-warn' : '')).join('')}
+            </div>
+            <div class="panel-head" style="margin-top:14px"><div class="panel-title">3 个动作</div></div>
+            <div class="bars">
+              ${actionKinds.map((k) => barRow(k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, k.pctOfLeader || 0, `${C.fmtNum(k.pctOfLeader, 1)}<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-weak' : k.topPercent > 0.5 ? 'is-warn' : '')).join('')}
+            </div>
+            <div class="hint" style="margin-top:10px">颜色：青 = Top 0.5% 以内 · 琥珀 = 0.5–1.5% · 红 = 超过 1.5%</div>
+          </div>
+        </div>
+
+        <div class="wb-main" style="display:grid;gap:14px;align-content:start">
+          <div class="panel">
+            <div class="panel-head"><div class="panel-title">领域明细</div><div class="panel-tools"><span class="hint">点一行直达训练</span></div></div>
+            <div class="table-wrap">
+              <table class="tbl">
+                <thead><tr><th>领域</th><th>技能</th><th style="text-align:right">Top%</th><th style="text-align:right">名次</th><th style="text-align:right">人数</th><th style="text-align:right">强度</th></tr></thead>
+                <tbody>${areaRows || '<tr><td colspan="6" class="muted">暂无</td></tr>'}</tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">细分标签 · ${labels.length}</div>
+              <div class="panel-tools">
+                <input class="input" type="search" id="label-q" placeholder="搜索标签 / 技能…" value="${esc(ui.q)}" data-filter="labels-q" style="width:170px">
+                <span class="hint">${sorted.length} 条 · 点表头排序</span>
+              </div>
+            </div>
+            <div class="table-wrap" data-scroll="label-table" style="max-height:calc(100vh - 810px);min-height:110px;overflow:auto">
+              <table class="tbl">
+                <thead><tr>
+                  ${th('labels', 'name', '标签')}
+                  ${th('labels', 'parent', '所属技能')}
+                  ${th('labels', 'value', '分数', true)}
+                  ${th('labels', 'pctOfLeader', '占榜首', true)}
+                  ${th('labels', 'rank', '名次', true)}
+                  ${th('labels', 'topPercent', 'Top%', true)}
+                  ${th('labels', 'population', '人数', true)}
+                </tr></thead>
+                <tbody>
+                  ${sorted.map((l) => `
+                    <tr>
+                      <td class="name">${esc(l.name)}</td>
+                      <td>${l.parent ? skillTags([l.parent]) : '<span class="tag is-ghost">—</span>'}</td>
+                      <td class="n">${C.fmtNum(l.value)}</td>
+                      <td class="n"><span class="mini-bar"><i style="width:${Math.min(100, l.pctOfLeader || 0).toFixed(1)}%"></i></span>${C.fmtNum(l.pctOfLeader, 1)}%</td>
+                      <td class="n">#${C.fmtInt(l.rank)}</td>
+                      <td class="n">${C.fmtPct(l.topPercent)}</td>
+                      <td class="n">${C.fmtInt(l.population)}</td>
+                    </tr>`).join('') || '<tr><td colspan="7" class="muted">没有匹配的标签</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function th(tbl, key, label, numeric) {
+    const ui = state.ui[tbl];
+    const on = ui.sort === key;
+    const arrow = on ? (ui.dir === 'asc' ? '▲' : '▼') : '';
+    return `<th data-act="sort" data-tbl="${tbl}" data-key="${key}" class="${on ? 'is-sorted' : ''}" ${numeric ? 'style="text-align:right"' : ''}>${esc(label)}<span class="arrow">${arrow}</span></th>`;
+  }
+
+  /* ------------------------------------------------------------- 成绩 */
+  function renderResults() {
+    const host = $('scr-results');
+    const p = state.player;
+    if (!p || !state.results) { host.innerHTML = emptyState(); return; }
+    preserveScroll(() => { host.innerHTML = resultsHtml(p); });
+  }
+
+  function resultsHtml(p) {
+    const ui = state.ui.results;
+    const rows = state.results.rows;
+    const stats = C.resultsStats(state.results);
+
+    const skills = [...new Set(rows.flatMap((r) => r.skills))].sort();
+    const actions = [...new Set(rows.flatMap((r) => r.actions))].sort();
+
+    let list = rows.filter((r) => {
+      if (ui.skill !== 'all' && !r.skills.includes(ui.skill)) return false;
+      if (ui.action !== 'all' && !r.actions.includes(ui.action)) return false;
+      if (ui.q) {
+        const q = ui.q.toLowerCase();
+        if (!r.name.toLowerCase().includes(q)) return false;
+      }
+      return true;
+    });
+    list = [...list].sort((a, b) => {
+      const k = ui.sort;
+      const va = a[k] == null ? -Infinity : a[k], vb = b[k] == null ? -Infinity : b[k];
+      return ui.dir === 'asc' ? (va > vb ? 1 : va < vb ? -1 : 0) : (va < vb ? 1 : va > vb ? -1 : 0);
+    });
+
+    const sumCareer = list.reduce((s, r) => s + r.careerPoints, 0);
+
+    return `
+      <div class="section-head">
+        <div class="section-title"><h2>成绩明细</h2><span class="en">RESULTS · ${rows.length}</span></div>
+        <div class="section-note">${state.scenarios ? '已载入场景价值表' : '场景价值表加载中…'} · ${state.scoresLoaded ? '分数已同步' : '分数同步中…'}</div>
+      </div>
+
+      <div class="stat-row is-compact is-6" style="margin-bottom:12px">
+        <div class="stat"><span class="k">成绩条数</span><span class="v">${C.fmtInt(stats.count)}</span><span class="sub">门槛 ${C.fmtInt(p.minScenarios)}</span></div>
+        <div class="stat"><span class="k">经验总分</span><span class="v">${C.fmtNum(stats.totalCareer)}</span><span class="sub">= Experience</span></div>
+        <div class="stat"><span class="k">Peak 总分</span><span class="v">${C.fmtNum(stats.totalSkill)}</span><span class="sub">加权后</span></div>
+        <div class="stat"><span class="k">平均每条</span><span class="v">${C.fmtNum(stats.avgCareer)}</span><span class="sub">积分</span></div>
+        <div class="stat"><span class="k">中位名次</span><span class="v">#${C.fmtInt(stats.medianPosition)}</span><span class="sub">全部成绩</span></div>
+        <div class="stat"><span class="k">最佳名次</span><span class="v">#${C.fmtInt(stats.best ? stats.best.position : null)}</span><span class="sub">${esc(stats.best ? stats.best.name : '')}</span></div>
+      </div>
+
+      <div class="panel">
+        <div class="filters">
+          <input class="input" type="search" id="res-q" placeholder="搜索场景名…" value="${esc(ui.q)}" data-filter="results-q">
+          <select class="select" data-filter="results-skill">
+            <option value="all">全部技能</option>
+            ${skills.map((s) => `<option value="${esc(s)}" ${ui.skill === s ? 'selected' : ''}>${esc(SKILL_CN[s] || s)}</option>`).join('')}
+          </select>
+          <select class="select" data-filter="results-action">
+            <option value="all">全部动作</option>
+            ${actions.map((a) => `<option value="${esc(a)}" ${ui.action === a ? 'selected' : ''}>${esc(ACTION_CN[a] || a)}</option>`).join('')}
+          </select>
+          <span class="hint">${list.length} 条 · 合计 ${C.fmtNum(sumCareer)} 分</span>
+        </div>
+        <div class="table-wrap" data-scroll="res-table" style="max-height:calc(100vh - 410px);min-height:200px;overflow:auto">
+          <table class="tbl">
+            <thead><tr>
+              <th style="width:30px"></th>
+              ${th('results', 'name', '场景')}
+              <th>技能</th>
+              ${th('results', 'position', '名次', true)}
+              ${th('results', 'players', '人数', true)}
+              ${th('results', 'topPercent', 'Top%', true)}
+              ${th('results', 'careerPoints', '积分', true)}
+              ${th('results', 'skillWeight', '权重', true)}
+              ${th('results', 'skillPoints', 'Peak 分', true)}
+              ${th('results', 'score', '分数', true)}
+            </tr></thead>
+            <tbody>
+              ${list.map((r) => `
+                <tr>
+                  <td>${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}</td>
+                  <td class="name" title="${esc(r.name)}">${esc(r.name)}${r.lastPlace ? ' <span class="tag is-ghost">末位</span>' : ''}</td>
+                  <td>${skillTags(r.skills, r.actions)}</td>
+                  <td class="n"><span class="pos-badge ${r.position <= 3 ? 'is-podium' : ''}">#${C.fmtInt(r.position)}</span></td>
+                  <td class="n">${C.fmtInt(r.players)}</td>
+                  <td class="n">${C.fmtPct(r.topPercent)}</td>
+                  <td class="n">${C.fmtNum(r.careerPoints)}</td>
+                  <td class="n">${r.skillWeight ? r.skillWeight.toFixed(3) : '—'}</td>
+                  <td class="n">${C.fmtNum(r.skillPoints)}</td>
+                  <td class="n">${r.score == null ? '—' : C.fmtNum(r.score)}</td>
+                </tr>`).join('') || '<tr><td colspan="10" class="muted">没有匹配的成绩</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+        <div class="hint" style="margin-top:10px">权重 = 0.86^名次序（按积分降序）· Peak 分 = 积分 × 100 × 权重 · 点击表头排序</div>
+      </div>`;
+  }
+
+  /* ------------------------------------------------------------- 提升计划 */
+  function planMods() {
+    const target = state.ui.planner.target;
+    const mods = [];
+    for (const id of state.plan) {
+      const up = state.upside.find((u) => u.leaderboardId === id);
+      if (up) {
+        const t = up.byId[target] || up.byId.top1;
+        if (t && t.points > 0) mods.push({ leaderboardId: id, name: up.name, careerPoints: t.points, skills: up.skills });
+        continue;
+      }
+      const un = state.unplayed.find((u) => u.leaderboardId === id);
+      if (un) mods.push({ leaderboardId: id, name: un.name, careerPoints: (un.estPoints || 0) * state.cal.k, skills: un.skills });
+    }
+    return mods;
+  }
+
+  function renderPlanner() {
+    const host = $('scr-planner');
+    const p = state.player, meta = state.meta;
+    if (!p) { host.innerHTML = emptyState(); return; }
+    if (!state.scenarios) {
+      host.innerHTML = `<div class="section-head"><div class="section-title"><h2>提升计划</h2><span class="en">PLANNER</span></div></div>${emptyState('正在载入场景价值表（2307 个场景）…')}`;
+      return;
+    }
+    preserveScroll(() => { host.innerHTML = plannerHtml(p, meta); });
+  }
+
+  function plannerHtml(p, meta) {
+
+    const target = state.ui.planner.target;
+    const view = state.ui.planner.view;
+    const mods = planMods();
+    const sim = state.results ? C.simulateDelta(state.results, mods, meta, p) : null;
+    const played = C.sortUpside(state.upside, target);
+    const unplayed = state.unplayed;
+    const picked = new Set(state.plan);
+
+    const tLabel = (C.TARGET_BY_ID[target] || {}).label || target;
+
+    const projHtml = sim ? `
+      <div class="projection">
+        ${['skill', 'career', 'consistency'].map((k) => {
+          const d = sim.delta[k];
+          const label = { skill: 'Peak 峰值', career: 'Experience 经验', consistency: 'Avg Perf 平均' }[k];
+          const better = d.rank < 0;
+          return `
+            <div class="proj">
+              <span class="k">${label}</span>
+              <div class="arrow"><span class="from">${C.fmtNum(sim.base[k].value)}</span><span class="muted">→</span><span class="to">${C.fmtNum(sim.next[k].value)}</span></div>
+              <div class="rnk">
+                <span>#${C.fmtInt(sim.base[k].rank)} → <b style="color:${better ? 'var(--up)' : d.rank > 0 ? 'var(--down)' : 'var(--ink)'}">#${C.fmtInt(sim.next[k].rank)}</b></span>
+                ${d.rank ? `<span class="delta ${better ? 'is-up' : 'is-down'}">${better ? '▲' : '▼'} ${Math.abs(d.rank)} 名</span>` : '<span class="delta is-flat">名次不变</span>'}
+              </div>
+              <div class="progress"><i style="width:${Math.min(100, Math.max(4, 100 - Math.log10(Math.max(1, sim.next[k].rank)) * 20)).toFixed(1)}%"></i></div>
+            </div>`;
+        }).join('')}
+      </div>` : '';
+
+    const itemHtml = (it, isNew) => {
+      const t = isNew ? null : it.byId[target];
+      const pts = isNew ? (it.estPoints || 0) * state.cal.k : t ? t.points : null;
+      const gain = isNew ? pts : t ? t.gain : null;
+      const on = picked.has(it.leaderboardId);
+      const posTxt = isNew
+        ? `未打过 · ${C.fmtInt(it.players)} 人 · 目标 #${C.fmtInt(it.targetPosition)}`
+        : `现在 #${C.fmtInt(it.position)} / ${C.fmtInt(it.players)} · Top ${C.fmtPct(it.topPercent)} → 目标 #${C.fmtInt(t ? t.position : 0)}`;
+      return `
+        <div class="plan-item ${on ? 'is-picked' : ''}">
+          <button class="pick" data-act="pick" data-id="${esc(it.leaderboardId)}" title="加入 / 移出计划">✓</button>
+          <div class="info">
+            <span class="t" title="${esc(it.name)}">${esc(it.name)}</span>
+            <span class="s">${posTxt}</span>
+            <span class="s">${skillTags(it.skills, it.actions)}${isNew && it.benchmarks && it.benchmarks.length ? `<span class="tag is-ghost">${esc(it.benchmarks[0])}</span>` : ''}</span>
+          </div>
+          <div class="gain">
+            <b>${gain == null ? '—' : '+' + C.fmtNum(gain)}</b>
+            <small>${isNew ? '新增积分' : '积分增益'} · 约 ${pts == null ? '—' : C.fmtNum(pts)}</small>
+          </div>
+          ${playBtn(B.scenarioUrl(it.name), '在 KovaaK\'s 中打开 ' + it.name)}
+        </div>`;
+    };
+
+    return `
+      <div class="section-head">
+        <div class="section-title"><h2>提升计划</h2><span class="en">PLANNER</span></div>
+        <div class="section-note">勾选场景 → 实时预估四项总评变化 · 估算基于场景积分锚点 × 你的校准系数 ${C.fmtNum(state.cal.k, 3)}（${state.cal.samples} 条样本）</div>
+      </div>
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-head">
+          <div class="panel-title"><b>01</b> 目标档位</div>
+          <div class="panel-tools">
+            <div class="seg" id="plan-target">
+              ${C.TARGETS.map((t) => `<button data-act="target" data-id="${t.id}" class="${target === t.id ? 'is-on' : ''}">${esc(t.label)}</button>`).join('')}
+            </div>
+            <button class="chip" data-act="clear-plan" ${state.plan.length ? '' : 'disabled'}>清空计划（${state.plan.length}）</button>
+          </div>
+        </div>
+        ${state.plan.length ? projHtml : `<div class="empty" style="min-height:120px">还没有选场景 · 在下面勾选后，这里会预估 Peak / Experience / 平均表现 的变化<br>当前目标档位：<b style="color:var(--accent)">${esc(tLabel)}</b></div>`}
+        <div class="hint" style="margin-top:12px">估算方法：场景自带"中位 / Top10% / Top1% / 第一名"四个积分锚点，按 log-log 插值出目标名次的积分，再乘以你自身成绩反推的校准系数。versatility（全面性）由模型按领域重算，无法离线模拟。</div>
+      </div>
+
+      <div class="grid g-2">
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title"><b>02</b> 已打场景 · 提升空间</div>
+            <div class="panel-tools"><span class="hint">按 ${esc(tLabel)} 增益排序 · ${played.length} 条</span></div>
+          </div>
+          <div class="plan-list" data-scroll="plan-played" style="max-height:calc(100vh - 490px);min-height:180px;overflow:auto">
+            ${played.slice(0, 60).map((it) => itemHtml(it, false)).join('') || '<div class="empty">没有可提升的场景</div>'}
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title"><b>03</b> 未打的高价值场景</div>
+            <div class="panel-tools"><span class="hint">仅显示 ≥1000 人打过的 · ${unplayed.length} 条</span></div>
+          </div>
+          <div class="plan-list" data-scroll="plan-unplayed" style="max-height:calc(100vh - 490px);min-height:180px;overflow:auto">
+            ${unplayed.slice(0, 60).map((it) => itemHtml(it, true)).join('') || '<div class="empty">暂无</div>'}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  /* ------------------------------------------------------------- 趋势 */
+  function renderHistory() {
+    const host = $('scr-history');
+    const hs = C.historySeries(state.history);
+    const delta = C.historyDelta(state.history);
+
+    const kinds = [
+      { id: 'skill', label: 'Peak 峰值实力', invert: false },
+      { id: 'career', label: 'Experience 经验总量', invert: false },
+      { id: 'consistency', label: 'Average Performance 平均表现', invert: false },
+      { id: 'versatility', label: 'Versatility 全面性', invert: true }
+    ];
+
+    const cards = kinds.map((k) => {
+      const s = hs.series[k.id] || [];
+      const last = s[s.length - 1];
+      return `
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title"><b>${esc(k.label)}</b></div>
+            <div class="panel-tools"><span class="hint">${s.length} 个快照${last ? ` · 最新 ${C.fmtNum(last.value)}` : ''}</span></div>
+          </div>
+          <div class="hint" style="margin-bottom:4px">分数</div>
+          ${CH.lineChart(s.map((x) => ({ t: x.t, value: x.value })), { width: 620, height: 100, invert: k.invert, label: k.label + ' 分数' })}
+          <div class="hint" style="margin:12px 0 4px">名次（越低越好）</div>
+          ${CH.lineChart(s.map((x) => ({ t: x.t, value: x.rank })), { width: 620, height: 100, invert: true, label: k.label + ' 名次' })}
+        </div>`;
+    }).join('');
+
+    const rows = hs.points.slice().reverse().slice(0, 40).map((h) => {
+      const r = (id) => (h.ratings && h.ratings[id] ? `${C.fmtNum(h.ratings[id].value)} / #${C.fmtInt(h.ratings[id].rank)}` : '—');
+      const gs = h.goals ? Object.values(h.goals) : [];
+      const reached = gs.filter((g) => g && g.r).length;
+      return `
+        <tr>
+          <td class="n" style="text-align:left">${C.fmtDate(h.t, true)}</td>
+          <td class="n" style="text-align:left">${esc(h.publication || '—')}</td>
+          <td class="n">${C.fmtInt(h.scenarios)}</td>
+          <td class="n">${r('skill')}</td>
+          <td class="n">${r('versatility')}</td>
+          <td class="n">${r('career')}</td>
+          <td class="n">${r('consistency')}</td>
+          <td class="n">${gs.length ? `${reached}/${gs.length}` : '—'}</td>
+        </tr>`;
+    }).join('');
+
+    const goalSeries = G.series(state.history, goalsForPlayer());
+    const goalCards = goalSeries.map((gs) => {
+      const last = gs.latest, first = gs.first;
+      const improved = first.gap != null && last.gap != null ? first.gap - last.gap : null;
+      return `
+        <div class="goal-card">
+          <div class="panel-head">
+            <div class="panel-title">${esc(gs.goal.cat)} · ${esc(gs.goal.sub)}</div>
+            <div class="panel-tools"><span class="hint">${esc(gs.goal.bench || '')} · ${esc(gs.goal.diff || '')} · 目标档位 #${gs.goal.tier}</span></div>
+          </div>
+          <div class="stat-row" style="margin-bottom:8px">
+            <div class="stat"><span class="k">当前进度</span><span class="v">${C.fmtNum(last.have)}</span><span class="sub">${C.fmtDate(last.t, true)}</span></div>
+            <div class="stat"><span class="k">还差</span><span class="v">${last.gap == null ? '—' : C.fmtNum(last.gap)}</span><span class="sub">${last.reached ? '已达成' : '未达成'}</span></div>
+            <div class="stat"><span class="k">这段时间变化</span><span class="v">${improved == null ? '—' : (improved > 0 ? '+' : '') + C.fmtNum(improved)}</span><span class="sub">${improved > 0 ? '差距缩小' : improved < 0 ? '差距变大' : '持平'}</span></div>
+          </div>
+          <div class="hint" style="margin-bottom:4px">还差多少分（越低越好）</div>
+          ${CH.lineChart(gs.points.map((x) => ({ t: x.t, value: x.gap })), { width: 620, height: 140, invert: true, label: '目标差距' })}
+        </div>`;
+    }).join('');
+
+    host.innerHTML = `
+      <div class="section-head">
+        <div class="section-title"><h2>历史趋势</h2><span class="en">HISTORY · ${hs.count}</span></div>
+        <div class="section-note">每次同步自动记录快照（数值变化或超过 6 小时）· ${state.api.mode === 'proxy' ? '保存在本地 data/history.json' : '保存在浏览器本地（localStorage）'}</div>
+      </div>
+      ${delta ? `
+        <div class="panel" style="margin-bottom:14px">
+          <div class="panel-head"><div class="panel-title">最近一次变化</div><div class="panel-tools"><span class="hint">${C.fmtDate(delta.since, true)} → ${C.fmtDate(delta.to, true)}</span></div></div>
+          <div class="stat-row is-compact is-5">
+            ${['skill', 'versatility', 'career', 'consistency'].map((k) => {
+              const d = delta.ratings[k];
+              if (!d) return '';
+              const nm = { skill: 'Peak', versatility: 'Versatility', career: 'Experience', consistency: 'Avg Perf' }[k];
+              return `<div class="stat"><span class="k">${nm}</span><span class="v">${C.fmtSigned(d.dValue)}</span><span class="sub">名次 ${d.dRank === 0 ? '持平' : (d.dRank < 0 ? '▲ ' : '▼ ') + Math.abs(d.dRank)}</span></div>`;
+            }).join('')}
+            <div class="stat"><span class="k">场景数</span><span class="v">${delta.dScenarios >= 0 ? '+' : ''}${delta.dScenarios}</span><span class="sub">新增 / 减少</span></div>
+          </div>
+        </div>` : ''}
+
+      <div class="wb">
+        <div class="wb-main" style="display:grid;gap:14px;align-content:start">
+          <div class="grid g-2">${cards}</div>
+          ${goalCards ? `
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">目标档位进度 · ${goalSeries.length}</div>
+              <div class="panel-tools"><span class="hint">每次同步记录「还差多少分」</span></div>
+            </div>
+            <div class="grid g-2">${goalCards}</div>
+          </div>` : ''}
+        </div>
+
+        <div class="panel wb-side" style="align-self:start">
+          <div class="panel-head">
+            <div class="panel-title">快照记录</div>
+            <div class="panel-tools"><button class="chip" data-act="snapshot">立即记录快照</button></div>
+          </div>
+          <div class="table-wrap" style="max-height:calc(100vh - 330px);min-height:180px;overflow:auto">
+            <table class="tbl">
+              <thead><tr><th>时间</th><th style="text-align:right">场景数</th><th style="text-align:right">Peak</th><th style="text-align:right">Versatility</th><th style="text-align:right">Experience</th><th style="text-align:right">Avg Perf</th><th style="text-align:right">目标</th></tr></thead>
+              <tbody>${rows || '<tr><td colspan="7" class="muted">还没有快照 · 同步一次即可生成</td></tr>'}</tbody>
+            </table>
+          </div>
+          <div class="hint" style="margin-top:10px">趋势需要时间积累：网站本身只在每次发布新版本时更新数据，所以曲线会呈阶梯状。</div>
+        </div>
+      </div>`;
+  }
+
+  /* ------------------------------------------------------------- 算法 */
+  function renderMethod() {
+    const host = $('scr-method');
+    const meta = state.meta;
+    const notes = C.methodNotes(meta);
+    const m = (meta && meta.model) || {};
+
+    host.innerHTML = `
+      <div class="section-head">
+        <div class="section-title"><h2>它是怎么算出「个人实力」的</h2><span class="en">METHOD</span></div>
+        <div class="section-note">以下参数直接读自 evxl 当前发布版本的 meta 接口 · 版本 ${esc(meta ? meta.publication : '—')}</div>
+      </div>
+
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-head"><div class="panel-title"><b>00</b> 核心公式</div></div>
+        <div class="formula">每条成绩积分   careerPoints ≈ pointsForFirst × 名次^(-0.32)   （再叠加玩家/场景强度互相修正）
+Experience     = Σ careerPoints
+Peak           = Σ careerPoints × 100 × 0.86^(排序序号)      ← 最好的成绩权重最大
+Avg Performance= Experience ÷ 已打场景数
+Versatility    = 六领域 Top% 的平均                        ← 越低越强，未打领域按 100% 计</div>
+        <div class="hint" style="margin-top:10px">名次指数 0.32 是用你 237 条成绩反推拟合出来的（实测 0.314–0.328），官方模型里由迭代评分决定，所以每条会有小幅偏差。</div>
+      </div>
+
+      <div class="method">
+        ${notes.map((n, i) => `
+          <div class="panel method-card">
+            <h3>${String(i + 1).padStart(2, '0')} · ${esc(n.title)}</h3>
+            <p>${esc(n.body)}</p>
+            <div class="method-facts">
+              ${n.facts.map((f) => `<div><span>${esc(f[0])}</span><b>${esc(f[1])}</b></div>`).join('')}
+            </div>
+          </div>`).join('')}
+      </div>
+
+      <div class="section-head">
+        <div class="section-title"><h2>当前模型参数</h2><span class="en">MODEL PARAMS</span></div>
+      </div>
+      <div class="panel">
+        <div class="table-wrap">
+          <table class="tbl">
+            <thead><tr><th>参数</th><th>值</th><th>含义</th></tr></thead>
+            <tbody>
+              ${Object.entries(m).map(([k, v]) => `
+                <tr>
+                  <td class="mono">${esc(k)}</td>
+                  <td class="mono">${esc(typeof v === 'object' ? JSON.stringify(v) : String(v))}</td>
+                  <td class="muted">${esc(PARAM_CN[k] || '')}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  const PARAM_CN = {
+    playerC: '玩家强度系数', scenarioC: '场景强度系数', ratingC: '评分系数', rounds: '迭代轮数',
+    skillDecay: 'Peak 权重衰减', skillPerCareerPoint: '每积分换算的 Peak 分', boardsInSkillPoints: '技能分是否按榜计入',
+    minScenarios: '评级最低场景数', lastPlaceEarns: '末位是否得分', subtractLastInIteration: '每轮减去末位影响',
+    rescale: '最终统一缩放', tiesShare: '并列共享名次', nonPositiveScoresEarn: '非正分是否计分',
+    consistencyMinScenarios: '平均表现最低场景数', consistencyScale: '平均表现缩放基准',
+    allRoundMinAreas: '全面性最少领域数', nicheFamilies: '专精家族数', nicheMinFamilies: '专精最少家族数',
+    nicheMinPlayers: '专精最少玩家数', bandEdges: '名次带边界', plays: '场景价值采样设置',
+    subcategoryMultipliers: '子类别系数修正'
+  };
+
+  /* ------------------------------------------------------------- 交互 */
+  function switchTab(tab, opts) {
+    if (!tab) return;
+    const changed = state.tab !== tab;
+    state.tab = tab;
+    document.querySelectorAll('#tabs .tab').forEach((b) => b.classList.toggle('is-active', b.dataset.tab === tab));
+    document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('is-active', s.id === 'scr-' + tab));
+    // 工作台页签（训练/技能/成绩/提升/趋势）收掉底部留白，保证一屏
+    $("main").classList.toggle("is-tight", ["train", "skills", "results", "planner", "history"].includes(tab));
+    // 只有真的换页签才回到顶部；同一页内切领域/切视角不该把用户滚动位置清掉
+    if (changed && !(opts && opts.keepScroll)) $('main').scrollTop = 0;
+    if (tab === 'planner') ensureScenarios();
+    if (tab === 'train') {
+      if (!state.scenarios) ensureScenarios();
+      if (state.ui.train.view === 'bench' && !state.benchTree && !state.benchLoading) loadBench(false);
+    }
+  }
+
+  /** 训练页：跳到某个领域（雷达顶点 / 领域行 / 快捷按钮都用它） */
+  function gotoTrainKind(kindId) {
+    if (kindId) { state.ui.train.kind = kindId; state.ui.train.label = ''; }
+    state.ui.train.view = 'skills';
+    // 从别的页签跳过来 → 回到顶部看全貌；已经在训练页内切领域 → 保持滚动位置
+    switchTab('train', { keepScroll: state.tab === 'train' });
+    renderTrain();
+  }
+
+  function bindEvents() {
+    $('tabs').addEventListener('click', (e) => {
+      const b = e.target.closest('.tab');
+      if (b) switchTab(b.dataset.tab);
+    });
+
+    $('btn-refresh').addEventListener('click', () => sync({ manual: true }));
+    $('btn-share').addEventListener('click', () => exportShare());
+    $('btn-settings').addEventListener('click', () => {
+      document.body.classList.toggle('debug-open');
+      if (document.body.classList.contains('debug-open') && !window.EVXL_SNAPSHOT) {
+        loadSnapshot().then(() => syncDebugPanel());
+      }
+    });
+    $('dbg-close').addEventListener('click', () => document.body.classList.remove('debug-open'));
+
+    document.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      if (e.key === 'd' || e.key === 'D') {
+        document.body.classList.toggle('debug-open');
+        if (document.body.classList.contains('debug-open') && !window.EVXL_SNAPSHOT) loadSnapshot().then(() => syncDebugPanel());
+        return;
+      }
+      if (e.key === 'r' || e.key === 'R') { sync({ manual: true }); return; }
+      const idx = ['1', '2', '3', '4', '5', '6', '7'].indexOf(e.key);
+      if (idx >= 0) switchTab(['overview', 'skills', 'results', 'train', 'planner', 'history', 'method'][idx]);
+    });
+
+    $('main').addEventListener('click', (e) => {
+      const t = e.target.closest('[data-act]');
+      if (!t) return;
+      const act = t.dataset.act;
+      if (act === 'goto') { switchTab(t.dataset.tab); return; }
+      if (act === 'sort') {
+        const tbl = t.dataset.tbl, key = t.dataset.key;
+        const ui = state.ui[tbl];
+        if (ui.sort === key) ui.dir = ui.dir === 'asc' ? 'desc' : 'asc';
+        else { ui.sort = key; ui.dir = key === 'topPercent' || key === 'rank' || key === 'position' ? 'asc' : 'desc'; }
+        if (tbl === 'results') renderResults(); else renderSkills();
+        return;
+      }
+      if (act === 'pick') {
+        const id = t.dataset.id;
+        const i = state.plan.indexOf(id);
+        if (i >= 0) state.plan.splice(i, 1); else state.plan.push(id);
+        savePlan();
+        renderPlanner();
+        return;
+      }
+      if (act === 'target') {
+        state.ui.planner.target = t.dataset.id;
+        renderPlanner();
+        return;
+      }
+      if (act === 'clear-plan') { state.plan = []; savePlan(); renderPlanner(); return; }
+      if (act === 'snapshot') { recordNow(); return; }
+      if (act === 'share') { exportShare(); return; }
+      if (act === 'train-view') {
+        state.ui.train.view = t.dataset.view === 'bench' ? 'bench' : 'skills';
+        if (state.ui.train.view === 'bench' && !state.benchTree && !state.benchLoading) loadBench(false);
+        else renderTrain();
+        return;
+      }
+      if (act === 'train-kind') { gotoTrainKind(t.dataset.kind); return; }
+      if (act === 'goto-train-skills') { gotoTrainKind(''); return; }
+      if (act === 'goto-train-bench') { state.ui.train.view = 'bench'; switchTab('train'); if (!state.benchTree && !state.benchLoading) loadBench(false); else renderTrain(); return; }
+      if (act === 'train-label') { state.ui.train.label = t.dataset.label || ''; renderTrain(); return; }
+      if (act === 'train-list') { state.ui.train.list = t.dataset.list === 'unplayed' ? 'unplayed' : 'played'; state.ui.train.sort = state.ui.train.list === 'played' ? 'gain' : 'est'; renderTrain(); return; }
+      if (act === 'goal-del') { delete state.goals[t.dataset.key]; saveGoals(); renderTrain(); return; }
+      if (act === 'bm-diff') { state.ui.bench.diff = t.dataset.name; saveBenchPref(); loadBench(false); return; }
+      if (act === 'bm-mode') { state.ui.bench.mode = t.dataset.mode; saveBenchPref(); renderTrain(); return; }
+      if (act === 'bm-reload') { loadBench(true); return; }
+      if (act === 'goto-train') {
+        if (t.dataset.bench) { state.ui.bench.name = t.dataset.bench; saveBenchPref(); }
+        if (t.dataset.diff) { state.ui.bench.diff = t.dataset.diff; saveBenchPref(); }
+        switchTab('train');
+        loadBench(false);
+        return;
+      }
+    });
+
+    $('main').addEventListener('input', (e) => {
+      const f = e.target.dataset && e.target.dataset.filter;
+      if (!f) return;
+      if (f === 'results-q') {
+        state.ui.results.q = e.target.value;
+        const pos = e.target.selectionStart;
+        renderResults();
+        const inp = $('res-q');
+        if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (err) {} }
+      } else if (f === 'labels-q') {
+        state.ui.labels.q = e.target.value;
+        const pos = e.target.selectionStart;
+        renderSkills();
+        const inp = $('label-q');
+        if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (err) {} }
+      } else if (f === 'bm-q') {
+        state.ui.bench.q = e.target.value;
+        const pos = e.target.selectionStart;
+        renderTrain();
+        const inp = $('bm-q');
+        if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (err) {} }
+      } else if (f === 'train-q') {
+        state.ui.train.q = e.target.value;
+        const pos = e.target.selectionStart;
+        renderTrain();
+        const inp = $('train-q');
+        if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (err) {} }
+      }
+    });
+
+    $('main').addEventListener('change', (e) => {
+      const f = e.target.dataset && e.target.dataset.filter;
+      const act = e.target.dataset && e.target.dataset.act;
+      if (act === 'goal-set') {
+        const tree = state.benchTree;
+        const diff = tree && tree.difficulty;
+        const bench = state.benchDefs ? B.findBenchmark(state.benchDefs, state.ui.bench.name) : null;
+        if (!diff) { toast('benchmark 数据还没加载完', 'err'); return; }
+        setGoal({ id: diff.id, name: diff.name }, bench, e.target.dataset.cat, e.target.dataset.sub, Number(e.target.value) || 0);
+        renderTrain();
+        toast(e.target.value === '0' ? '已取消目标' : '目标已设定 · 进度会写进趋势历史', 'ok');
+        return;
+      }
+      if (f === 'results-skill') { state.ui.results.skill = e.target.value; renderResults(); }
+      if (f === 'results-action') { state.ui.results.action = e.target.value; renderResults(); }
+      if (f === 'train-sort') { state.ui.train.sort = e.target.value; renderTrain(); }
+      if (f === 'bm-select') { state.ui.bench.name = e.target.value; state.ui.bench.diff = ''; saveBenchPref(); loadBench(false); }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && state.nextSyncAt && Date.now() > state.nextSyncAt) sync({});
+    });
+
+    // 调试面板
+    const dbg = $('debug');
+    dbg.addEventListener('change', (e) => {
+      const id = e.target.id;
+      if (id === 'dbg-interval') { state.cfg.intervalMin = Number(e.target.value); saveCfg(); $('dbg-interval-val').textContent = state.cfg.intervalMin + ' 分钟'; scheduleNext(); }
+      if (id === 'dbg-api') { state.cfg.apiMode = e.target.value; saveCfg(); state.api = { base: null, mode: 'unknown', note: '' }; sync({ manual: true }); }
+      if (id === 'dbg-proxy') {
+        state.cfg.proxyUrl = e.target.value.trim();
+        saveCfg();
+        state.api = { base: null, mode: 'unknown', note: '' };
+        sync({ manual: true });
+      }
+      if (id === 'dbg-game') { switchAccount(state.cfg.playerId, e.target.value); }
+      if (id.startsWith('fx-')) {
+        const k = id.slice(3);
+        state.cfg.fx[k] = e.target.checked;
+        saveCfg(); applyFx();
+      }
+    });
+    dbg.addEventListener('input', (e) => {
+      if (e.target.id === 'dbg-interval') { $('dbg-interval-val').textContent = e.target.value + ' 分钟'; }
+    });
+    dbg.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-act]');
+      if (!t) return;
+      const act = t.dataset.act;
+      if (act === 'acct-switch') { switchAccount(t.dataset.id); return; }
+      if (act === 'acct-del') {
+        if (state.accounts.length <= 1) { toast('至少保留一个账号', 'err'); return; }
+        const id = t.dataset.id;
+        state.accounts = state.accounts.filter((a) => a.playerId !== id);
+        saveAccounts();
+        if (state.cfg.playerId === id) switchAccount(state.accounts[0].playerId);
+        else syncDebugPanel();
+        return;
+      }
+    });
+    $('dbg-add').addEventListener('click', () => {
+      const id = $('dbg-new-id').value.trim();
+      const name = $('dbg-new-name').value.trim();
+      if (!/^\d{5,20}$/.test(id)) { toast('SteamID64 应该是 17 位数字', 'err'); return; }
+      if (!state.accounts.some((a) => a.playerId === id)) {
+        state.accounts.push({ playerId: id, name, game: state.cfg.game });
+        saveAccounts();
+      }
+      $('dbg-new-id').value = '';
+      $('dbg-new-name').value = '';
+      switchAccount(id);
+    });
+    $('dbg-accents').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-accent]');
+      if (!b) return;
+      state.cfg.accent = b.dataset.accent; saveCfg(); applyFx(); syncDebugPanel();
+    });
+    $('dbg-sync').addEventListener('click', () => sync({ manual: true }));
+    $('dbg-snapshot').addEventListener('click', () => recordNow());
+    $('dbg-export').addEventListener('click', exportJson);
+    $('dbg-export-csv').addEventListener('click', exportCsv);
+    $('dbg-share').addEventListener('click', exportShare);
+    $('dbg-clear-cache').addEventListener('click', () => { try { localStorage.removeItem(CACHE_KEY); } catch (e) {} toast('缓存已清空'); });
+    $('dbg-clear-history').addEventListener('click', async () => {
+      if (!confirm('确定清空全部历史快照？此操作不可撤销。')) return;
+      state.history = [];
+      try { localStorage.removeItem(HIST_KEY); } catch (e) {}
+      if (state.api.mode === 'proxy') { try { await fetch(historyUrl(), { method: 'DELETE' }); } catch (e) {} }
+      renderHistory(); toast('历史已清空');
+    });
+  }
+
+  async function recordNow() {
+    if (!state.player) { toast('还没有数据', 'err'); return; }
+    if (Object.keys(goalsForPlayer()).length && !state.benchTree) { try { await loadBench(false); } catch (e) {} }
+    const snap = buildSnapshot();
+    await pushHistory(snap, true);
+    renderHistory();
+    toast('已记录快照 · ' + C.fmtDate(snap.t, true), 'ok');
+  }
+
+  /* ---------------------------------------------------------- 分享图 */
+  function shareCanvas() {
+    const p = state.player;
+    if (!p) return null;
+    const meta = state.meta;
+    const cards = C.ratingCards(p, meta).map((c) => {
+      let prog = 1;
+      const ms = c.milestone;
+      if (ms && c.rank > 0) {
+        const anchors = (meta && meta.ratingAtRank && meta.ratingAtRank[c.id]) || {};
+        const tiers = [1, 10, 100, 1000, 10000, 100000].filter((r) => anchors[r] != null);
+        const worse = tiers.find((r) => r > c.rank);
+        const lr = (r) => Math.log10(Math.max(1, r));
+        prog = worse ? Math.max(0.05, Math.min(1, ((lr(worse) - lr(c.rank)) / (lr(worse) - lr(ms.rank))))) : 1;
+      }
+      return { label: c.label, cn: c.cn, value: c.value, rank: c.rank, population: c.population, topPercent: c.topPercent, progress: prog };
+    });
+    const areas = S.areas(p);
+    const best = S.strongestArea(areas), worst = S.weakestArea(areas);
+    const summary = best && worst
+      ? `最强 ${best.short}（Top ${C.fmtPct(best.topPercent)}）· 最弱 ${worst.short}（Top ${C.fmtPct(worst.topPercent)}）· ${C.fmtInt(p.scenarios)} 个场景`
+      : '';
+    return SHARE.render({
+      player: p,
+      cards,
+      radarAxes: trainAxes(areas),
+      accent: state.cfg.accent || 'ice',
+      summary,
+      stamp: '生成于 ' + C.fmtDate(new Date().toISOString(), true)
+    });
+  }
+
+  async function exportShare() {
+    const canvas = shareCanvas();
+    if (!canvas) { toast('还没有数据', 'err'); return; }
+    const ok = await SHARE.download(canvas, SHARE.fileName(state.player));
+    toast(ok ? '分享图已导出（1200×675 PNG）' : '导出失败', ok ? 'ok' : 'err');
+  }
+
+  async function copyShare() {
+    const canvas = shareCanvas();
+    if (!canvas) { toast('还没有数据', 'err'); return; }
+    const ok = await SHARE.copy(canvas);
+    toast(ok ? '分享图已复制到剪贴板' : '浏览器不支持复制图片，请用「导出分享图」', ok ? 'ok' : 'err');
+  }
+
+  function renderAccountsPanel() {
+    const host = $('dbg-accounts');
+    if (!host) return;
+    const snapIds = new Set(snapshotAccounts().map((a) => String(a.playerId)));
+    host.innerHTML = state.accounts.map((a) => {
+      const on = a.playerId === state.cfg.playerId;
+      const nm = a.name || (on && state.player ? state.player.name : '') || '未命名';
+      const offline = snapIds.has(String(a.playerId));
+      return `<div class="acct${on ? ' is-on' : ''}">
+        <div class="info"><b>${esc(nm)}</b><span>${esc(a.playerId)}${offline ? '' : ' · 需联网或代理'}</span></div>
+        ${on ? '<span class="tag">当前</span>' : `<button data-act="acct-switch" data-id="${esc(a.playerId)}">切换</button>`}
+        ${state.accounts.length > 1 ? `<button class="ghost" data-act="acct-del" data-id="${esc(a.playerId)}" title="从列表里移除">✕</button>` : ''}
+      </div>`;
+    }).join('');
+  }
+
+  function syncDebugPanel() {
+    const iv = $('dbg-interval'); if (iv) iv.value = state.cfg.intervalMin;
+    const ivv = $('dbg-interval-val'); if (ivv) ivv.textContent = state.cfg.intervalMin + ' 分钟';
+    const api = $('dbg-api'); if (api) api.value = state.cfg.apiMode;
+    const px = $('dbg-proxy'); if (px && document.activeElement !== px) px.value = state.cfg.proxyUrl || '';
+    const gm = $('dbg-game'); if (gm) gm.value = state.cfg.game;
+    const note = $('dbg-api-note'); if (note) note.textContent = '当前：' + (state.api.note || '未连接');
+    for (const k in state.cfg.fx) { const elx = $('fx-' + k); if (elx) elx.checked = state.cfg.fx[k] !== false; }
+    document.querySelectorAll('#dbg-accents button').forEach((b) => b.classList.toggle('is-on', b.dataset.accent === state.cfg.accent));
+    renderAccountsPanel();
+    const p = state.player;
+    $('dbg-note').innerHTML = p
+      ? `缓存：${state.stale ? '显示的是本地缓存' : '最新'} · 历史 ${state.history.length} 条 · 成绩 ${state.results ? state.results.rows.length : 0} 条 · 场景 ${state.scenarios ? state.scenarios.length : 0} 个 · 目标 ${Object.keys(goalsForPlayer()).length} 个`
+      : '尚未取得数据';
+  }
+
+  function download(name, text, mime) {
+    const blob = new Blob([text], { type: mime || 'application/json;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function exportJson() {
+    if (!state.player) { toast('没有数据可导出', 'err'); return; }
+    download(`evxl-${state.player.name || 'player'}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({
+      exportedAt: new Date().toISOString(),
+      source: `https://beta.evxl.app/u/${state.player.name || ''}/ratings`,
+      player: state.playerRaw, meta: state.metaRaw, results: state.resultsRaw, history: state.history, goals: goalsForPlayer()
+    }, null, 2));
+    toast('已导出 JSON', 'ok');
+  }
+
+  function exportCsv() {
+    if (!state.results) { toast('没有成绩可导出', 'err'); return; }
+    const head = ['scenario', 'leaderboardId', 'name', 'position', 'players', 'topPercent', 'careerPoints', 'skillWeight', 'skillPoints', 'score', 'skills', 'actions'];
+    const lines = [head.join(',')];
+    for (const r of state.results.rows) {
+      lines.push([
+        r.scenario, r.leaderboardId, `"${String(r.name).replace(/"/g, '""')}"`, r.position, r.players,
+        r.topPercent == null ? '' : r.topPercent.toFixed(4), r.careerPoints, r.skillWeight, r.skillPoints,
+        r.score == null ? '' : r.score, `"${r.skills.join('|')}"`, `"${r.actions.join('|')}"`
+      ].join(','));
+    }
+    download(`evxl-results-${new Date().toISOString().slice(0, 10)}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
+    toast('已导出 CSV', 'ok');
+  }
+
+  /* ------------------------------------------------------------- 启动 */
+  async function boot() {
+    applyFx();
+    loadBenchPref();
+    // 保证当前账号在账号列表里
+    if (!state.accounts.some((a) => a.playerId === state.cfg.playerId)) {
+      state.accounts.unshift({ playerId: state.cfg.playerId, name: '', game: state.cfg.game });
+      saveAccounts();
+    }
+    bindEvents();
+    const cached = loadCache();
+    renderAll();
+    await resolveApi();
+    await loadHistory();
+    if (cached) { setStatus('loading', '更新中'); renderAll(); }
+    await sync({});
+    // 预热 benchmark 分类定义（很小，218KB），切到训练页时就不用等
+    ensureBenchDefs();
+    syncDebugPanel();
+    setInterval(() => {
+      updateFoot();
+      if (state.nextSyncAt && Date.now() >= state.nextSyncAt && !document.hidden) sync({});
+    }, 1000);
+    // 定期把面板里的连接方式同步出来
+    setInterval(syncDebugPanel, 5000);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+  window.EVXL_APP = { state, sync, switchTab, shareCanvas };
+})();

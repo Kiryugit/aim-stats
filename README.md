@@ -1,0 +1,146 @@
+# EVXL 实力数据台
+
+把 [evxl.app](https://evxl.app) 的个人实力评分（Experience / Peak / Average Performance / Versatility）
+和 KovaaK's 官方 benchmark 的细分档位，做成一个自己看的可视化数据台 —— 打开就能用，不用登录、不用装东西。
+
+数据来源与 evxl 网页完全一致（`api.evxl.app/ratings/kovaaks/*`），只是把它画得更细，并且能一键在 KovaaK's 里打开要练的场景。
+
+---
+
+## 一、怎么用（三选一）
+
+### 1. 在线使用（推荐，零安装）
+
+把这个仓库 fork / 上传到自己的 GitHub，然后：
+
+1. 仓库 **Settings → Pages** → Source 选 **Deploy from a branch**，分支 `main`、目录 `/ (root)` → Save
+2. 等 1 分钟，打开它给你的网址（形如 `https://你的名字.github.io/仓库名/`）
+3. 想看实时数据（不只是快照）→ 见下面「三、实时数据」
+
+> GitHub Pages 上默认读 `data/snapshot.js`（静态快照）。
+> 仓库里的 `.github/workflows/refresh-snapshot.yml` 会**每 6 小时**自动重新抓一次并提交，
+> 所以数据最多滞后 6 小时。想加别人账号：编辑 `data/accounts.json` 再手动跑一次 workflow（Actions → refresh-snapshot → Run workflow）。
+
+快照里除了 evxl 的评分数据，还烤进了**热门 benchmark 的档位进度**（默认按 30 天热度取前 12 个，共 32 个难度）
+和全部 153 个 benchmark 的定义表 —— 所以 Pages 上训练页的档位、目标、"还差多少分"都能正常用。
+想要全部 benchmark 的实时数据，见「三、实时数据」。
+
+### 2. 本地一键（实时数据，Windows）
+
+双击 `start.bat`（需要装 [Node.js](https://nodejs.org)）。它会起一个零依赖的本地服务并自动打开浏览器。
+
+`server.js` 做了两件事：把 `/api/*` 代理到 `api.evxl.app`（绕开 CORS），以及把历史快照存进 `data/history.json`。
+
+### 3. 纯静态双击打开
+
+直接双击 `index.html` 也能用（读 `data/snapshot.js`），只是拿不到实时数据。
+
+---
+
+## 二、页面有什么
+
+| 页签 | 内容 |
+|---|---|
+| **总览** | 四项总评卡片（含"冲击下一名次档还差多少分"）、7 领域雷达（**点顶点直达训练**）、名次阶梯、名次分布、积分集中度、最高价值成绩、专精与短板 |
+| **技能** | 7 个领域明细、10 个 kind、34 个细分标签排行（点行也能直达训练） |
+| **成绩** | 全部成绩明细，可搜索 / 按技能或动作筛选 / 排序，每行 ▶ 一键打开场景 |
+| **训练** | 两种视角，见下 |
+| **提升** | 勾选场景 → 实时预估四项总评变化（已打场景的提升空间 + 未打的高价值场景） |
+| **趋势** | 每次同步自动记快照；四项总评曲线 + **目标档位达成进度**曲线 |
+| **算法** | evxl 评分模型到底怎么算的（参数直接读自它的 meta 接口） |
+
+**训练页 · 按技能领域**（默认）：点雷达顶点或领域按钮（Static / Dynamic / Reactive / Precise / Speed / Evasive / Movement）→
+左边是"没打过但很值"的场景，右边是"打过但还能冲"的场景，再按 34 个细分标签（如 *Stability switching*、*1 wall*、*Pasu*）过滤。
+每个场景都有 ▶ 按钮，点一下 KovaaK's 直接进那个场景。
+
+**训练页 · 按 Benchmark 档位**：KovaaK 官方把领域拆得更细（Viscose S2 → 4 大类 / 14 子类），
+可以给每个子分类设**目标档位**，面板持续显示"还差多少分"，进度自动写进趋势历史。
+
+**分享图**：右上角「分享图」→ 把雷达 + 四项总评导出成 1200×675 的 PNG。
+
+**多账号 / 多游戏**：设置面板（按 `D`）里添加 SteamID64 即可切换；历史、计划、目标都按账号分开存。
+
+---
+
+## 三、实时数据（可选）
+
+数据台会按 **自定义代理 → 本地代理 → 直连 → 静态快照** 的顺序自动挑一个能用的，右上角状态会显示当前用的是哪种。
+
+- **evxl 评分数据**：接口放行了跨域，GitHub Pages 上能**直连拿到实时数据**；快照只在直连失败时兜底。
+- **KovaaK benchmark 档位**：这个接口只允许 kovaaks.com 自己调用，浏览器直接访问会被拦。
+  所以离线时用快照里烤好的热门 benchmark；想要**任意 benchmark 的实时档位**，部署一个 2 分钟的免费代理：
+
+1. 打开 Cloudflare → Workers & Pages → Create Worker
+2. 粘贴 `deploy/cloudflare-worker.js` 的内容 → Deploy
+3. 复制 Worker 网址，填到数据台「设置 → 自定义代理」里
+
+本地服务模式（`start.bat`）自带代理，153 个 benchmark 全部实时。
+
+---
+
+## 四、数据从哪来
+
+| 用途 | 接口 |
+|---|---|
+| 四项总评 / 领域 / 标签 | `api.evxl.app/ratings/kovaaks/player`、`/player/results`、`/meta` |
+| 场景价值锚点（2307 个场景） | `api.evxl.app/ratings/kovaaks/scenarios` |
+| 实际分数 | `api.evxl.app/ratings/kovaaks/player/scores` |
+| benchmark 分类 + 档位线 | `kovaaks.com/webapp-backend/benchmarks/player-progress-rank-benchmark` |
+| benchmark 定义（153 个） | `data/benchmarks.json`（从 evxl 前端包提取） |
+
+评分模型已用真实数据反推验证（237 条成绩拟合，误差 < 0.01%）：
+
+```
+careerPoints ≈ pointsForFirst × 名次^(-0.32)
+Experience   = Σ careerPoints
+Peak         = Σ careerPoints × 100 × 0.86^(排序序号)
+Avg Perf     = Experience ÷ 已打场景数
+Versatility  = 六个瞄准领域 Top% 的平均（越低越强）
+```
+
+在 KovaaK's 里打开场景用的是 Steam 协议（不需要任何授权）：
+
+```
+steam://run/824270/?action=jump-to-scenario;name=<场景名>;mode=challenge
+steam://run/824270/?action=jump-to-playlist;sharecode=<sharecode>
+```
+
+---
+
+## 五、目录结构
+
+```
+index.html            页面骨架
+css/style.css         全部样式
+js/core.js            核心数据层（评分换算、积分估算、模拟、历史）—— 纯函数
+js/skills.js          领域 / 细分标签 / 场景聚合 —— 纯函数
+js/bench.js           KovaaK benchmark 分类树 + 档位 —— 纯函数
+js/goals.js           目标档位进度 —— 纯函数
+js/charts.js          自绘 SVG 图表（雷达 / 阶梯 / 折线 / 累计）
+js/share.js           分享图（Canvas）
+js/app.js             界面与交互
+data/benchmarks.json  153 个 benchmark 定义
+data/accounts.json    快照要抓哪些账号
+data/snapshot.js      静态快照（GitHub Pages / file:// 的数据源：评分 + 场景 + 热门 benchmark 档位 + 定义表）
+server.js             本地零依赖服务（静态 + /api 代理 + /history）
+tools/snapshot.mjs    生成快照的脚本（GitHub Actions 调用）
+deploy/cloudflare-worker.js  可选的实时代理
+```
+
+---
+
+## 六、常见问题
+
+**Q：GitHub Pages 上某个账号显示"静态快照里没有这个账号的数据"？**
+把那个 SteamID64 加进 `data/accounts.json`，然后到 Actions 手动跑一次 `refresh-snapshot`。
+
+**Q：训练页的 Benchmark 档位在 Pages 上能用吗？**
+能，但只有快照里烤进去的热门 benchmark（默认前 12 个，共 32 个难度）。选择器里标了「✓ 离线可用」的就是。
+选到没烤的会提示需要代理 —— 部署 Cloudflare Worker 或用 `start.bat` 本地打开即可看全部 153 个。
+想多烤几个：`node tools/snapshot.mjs --bench 30`，或 `--bench-list "Voltaic S5,TSK Mixed Benchmarks"` 指定名单。
+
+**Q：历史趋势为什么是阶梯状？**
+evxl 本身只在发布新版本时更新数据（通常一天一次），所以曲线是台阶。趋势存在浏览器本地（Pages 模式）或 `data/history.json`（本地服务模式）。
+
+**Q：换浏览器后历史没了？**
+Pages 模式下历史存在 localStorage，换浏览器就没了。要长期保存，用本地服务模式。
