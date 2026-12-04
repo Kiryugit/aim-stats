@@ -141,6 +141,28 @@ async function main() {
   /** bench[playerId][difficultyId] = KovaaK 原始进度 */
   const bench = {};
 
+  // 增量模式（--player 指定单个账号 / --merge）：先把已有快照里其他账号的数据搬过来，
+  // 这样加一个新朋友时不用把所有人的数据重抓一遍（快很多，也不会撞上游限流）。
+  const MERGE = args.includes('--merge') || Boolean(ONLY);
+  if (MERGE) {
+    try {
+      const prev = JSON.parse(fs.readFileSync(path.join(OUT_DIR, 'snapshot.json'), 'utf8'));
+      if (prev && prev.games) {
+        for (const g in prev.games) {
+          const G0 = prev.games[g];
+          games[g] = { meta: G0.meta || null, scenarios: G0.scenarios || null, players: { ...(G0.players || {}) } };
+        }
+        if (prev.bench) Object.assign(bench, prev.bench);
+        for (const a of prev.accounts || []) {
+          if (!outAccounts.some((x) => String(x.playerId) === String(a.playerId))) outAccounts.push(a);
+        }
+        console.log(`增量模式：沿用已有快照里的 ${outAccounts.length} 个账号`);
+      }
+    } catch (e) {
+      console.log('增量模式：没有可沿用的旧快照，按全量抓取');
+    }
+  }
+
   for (const acc of accounts) {
     const g = acc.game;
     if (!games[g]) games[g] = { meta: null, scenarios: null, players: {} };
@@ -164,7 +186,10 @@ async function main() {
     const scores = await scoresFor(g, acc.playerId, ids);
 
     G.players[acc.playerId] = { player, results, scores };
-    outAccounts.push({ playerId: acc.playerId, name: player.name || acc.name, game: g });
+    // 增量模式下这个账号可能已经在 outAccounts 里（从旧快照搬过来的），替换而不是重复追加
+    const accEntry = { playerId: acc.playerId, name: player.name || acc.name, game: g };
+    const at = outAccounts.findIndex((x) => String(x.playerId) === String(acc.playerId));
+    if (at >= 0) outAccounts[at] = accEntry; else outAccounts.push(accEntry);
 
     if (benchmarks.length) {
       bench[acc.playerId] = {};

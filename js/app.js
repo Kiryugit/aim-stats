@@ -103,6 +103,21 @@
   function savePlan() { try { localStorage.setItem(PLAN_KEY, JSON.stringify(state.plan)); } catch (e) {} }
 
   /* 账号列表：本地保存，切换后自动重新拉数据 */
+  /**
+   * 把用户填的东西解析成 SteamID64。
+   * 支持：纯数字 76561198320332604、evxl 个人资料链接 https://beta.evxl.app/u/76561198320332604、
+   * 任意含 /u/<数字> 的链接、带参数或结尾斜杠的变体。解析不出来返回 null。
+   */
+  function parsePlayerRef(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return null;
+    if (/^\d{5,20}$/.test(s)) return s;
+    const m = s.match(/\/u\/(\d{5,20})/) || s.match(/[?&](?:playerId|steamId|steamid|id)=(\d{5,20})/i);
+    if (m) return m[1];
+    const loose = s.match(/(\d{17})/);
+    return loose ? loose[1] : null;
+  }
+
   function loadAccounts() {
     const fallback = [{ playerId: DEFAULT_CFG.playerId, name: 'KiryuZ', game: 'kovaaks' }];
     try {
@@ -260,6 +275,9 @@
       }
     }
     if (canDirect()) {
+      // 直连不代表一定通（浏览器可能仍被 CORS 挡），先悄悄把快照预载好作为保险，
+      // 这样 apiGet 失败时能立刻回退，而不是整页报错。
+      await loadSnapshot();
       state.api = { base: DIRECT_BASE, mode: 'direct', note: '直连 api.evxl.app' };
       return state.api;
     }
@@ -279,7 +297,9 @@
     if (state.api.mode === 'snapshot' || !state.api.base) {
       const s = snapGet(path);
       if (s) return s;
-      if (!state.api.base) throw new Error('静态快照里没有这个账号的数据（' + state.cfg.playerId + '）');
+      if (!state.api.base) {
+        throw new Error('线上快照里还没有这个账号的数据 —— 让站长把他的 SteamID 加进 data/accounts.json（或贴 evxl 个人资料链接给站长），约 1 分钟后就有了');
+      }
     }
     try {
       const res = await fetch(url, { headers: { accept: 'application/json' }, cache: 'no-store' });
@@ -287,6 +307,9 @@
       if (!res.ok) throw new Error(`HTTP ${res.status} · ${path}`);
       return res.json();
     } catch (e) {
+      // 实时接口挂了（比如被 CORS 挡）→ 回退快照。
+      // 注意：快照是懒加载的，这里必须先 await loadSnapshot()，否则 snapGet 一定落空。
+      await loadSnapshot();
       const s = snapGet(path);
       if (s) {
         state.api = { base: null, mode: 'snapshot', note: '实时接口不可用，已回退到静态快照' };
@@ -1257,6 +1280,11 @@
     $('brand-sub').textContent = p
       ? `${p.name || 'PLAYER'} · ${p.playerId} · ${(p.game || 'kovaaks').toUpperCase()}`
       : 'EVXL RATINGS · KOVAAK\'S';
+    // 左上角品牌区跟随当前账号（切换账号后不再残留上一个人的名字）
+    const bn = document.querySelector('.brand-name');
+    if (bn) bn.textContent = p && p.name ? `${p.name} · 数据台` : 'EVXL · 数据台';
+    const bm = document.querySelector('.brand-mark');
+    if (bm) bm.textContent = p && p.name ? p.name.slice(0, 2).toUpperCase() : 'EV';
     $('foot-pub').innerHTML = p ? `PUB <b>${esc(p.publication || '—')}</b> · 采集 ${C.fmtDate(p.collectedAt)}` : 'PUB —';
     const src = $('foot-src');
     if (src && p && p.name) {
@@ -2249,9 +2277,10 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       }
     });
     $('dbg-add').addEventListener('click', () => {
-      const id = $('dbg-new-id').value.trim();
+      const raw = $('dbg-new-id').value.trim();
       const name = $('dbg-new-name').value.trim();
-      if (!/^\d{5,20}$/.test(id)) { toast('SteamID64 应该是 17 位数字', 'err'); return; }
+      const id = parsePlayerRef(raw);
+      if (!id) { toast('填 SteamID64（17 位数字）或 evxl 个人资料链接', 'err'); return; }
       if (!state.accounts.some((a) => a.playerId === id)) {
         state.accounts.push({ playerId: id, name, game: state.cfg.game });
         saveAccounts();
@@ -2339,12 +2368,18 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     const host = $('dbg-accounts');
     if (!host) return;
     const snapIds = new Set(snapshotAccounts().map((a) => String(a.playerId)));
+    const canLive = state.api.mode === 'direct' || state.api.mode === 'proxy';
     host.innerHTML = state.accounts.map((a) => {
       const on = a.playerId === state.cfg.playerId;
-      const nm = a.name || (on && state.player ? state.player.name : '') || '未命名';
-      const offline = snapIds.has(String(a.playerId));
+      // 名字优先级：用户备注 > 当前已加载的玩家名 > 快照里的名字 > 未命名
+      const snapAcc = snapshotAccounts().find((x) => String(x.playerId) === String(a.playerId));
+      const nm = a.name || (on && state.player ? state.player.name : '') || (snapAcc && snapAcc.name) || '未命名';
+      const inSnap = snapIds.has(String(a.playerId));
+      // 这个账号现在能不能读到数据：实时通道可用 → 都能读；否则只有快照里的账号能读
+      const ok = canLive || inSnap;
+      const tip = ok ? '' : ' · 快照里还没有他';
       return `<div class="acct${on ? ' is-on' : ''}">
-        <div class="info"><b>${esc(nm)}</b><span>${esc(a.playerId)}${offline ? '' : ' · 需联网或代理'}</span></div>
+        <div class="info"><b>${esc(nm)}</b><span>${esc(a.playerId)}${tip}</span></div>
         ${on ? '<span class="tag">当前</span>' : `<button data-act="acct-switch" data-id="${esc(a.playerId)}">切换</button>`}
         ${state.accounts.length > 1 ? `<button class="ghost" data-act="acct-del" data-id="${esc(a.playerId)}" title="从列表里移除">✕</button>` : ''}
       </div>`;
