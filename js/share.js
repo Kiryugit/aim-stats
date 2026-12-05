@@ -25,6 +25,22 @@
     return v.toFixed(d) + '%';
   };
 
+  /* 文字超宽时自动缩小字号，避免字体回退（Bahnschrift / Cascadia 不存在）时溢出重叠 */
+  function fitText(ctx, text, x, y, maxW, font, basePx, minPx, weight) {
+    let px = basePx;
+    ctx.font = `${weight || 600} ${px}px ${font}`;
+    while (px > minPx && ctx.measureText(text).width > maxW) {
+      px -= 0.5;
+      ctx.font = `${weight || 600} ${px}px ${font}`;
+    }
+    ctx.fillText(text, x, y);
+    return px;
+  }
+  /* 把标签夹在画布内，避免贴边被裁 */
+  function clampX(x, halfW, pad) {
+    return Math.max((pad || 8) + halfW, Math.min(W - (pad || 8) - halfW, x));
+  }
+
   function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -110,16 +126,24 @@
       ctx.fillStyle = '#05090f'; ctx.fill();
       ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.stroke();
 
-      const [lx, ly] = pt(i, R + 34);
+      let [lx, ly] = pt(i, R + 34);
       const cos = Math.cos(ang(i));
       ctx.textAlign = Math.abs(cos) < 0.25 ? 'center' : cos > 0 ? 'left' : 'right';
-      ctx.font = `700 17px ${FONT}`;
-      ctx.fillStyle = col;
       const short = String(a.name || '').replace(/ (clicking|tracking|switching)$/i, '');
-      ctx.fillText(short, lx, ly - 2);
+      const sub = a.played ? 'Top ' + fPct(a.topPercent) : '未打过';
+      // 量出文字宽度，把标签夹在画布内（左右各留 12px），防止贴边被裁
+      ctx.font = `700 17px ${FONT}`;
+      const wMain = ctx.measureText(short).width;
       ctx.font = `600 13px ${MONO}`;
+      const wSub = ctx.measureText(sub).width;
+      const half = Math.max(wMain, wSub) / 2;
+      if (ctx.textAlign === 'left') lx = Math.min(lx, W - 12 - half * 2);
+      else if (ctx.textAlign === 'right') lx = Math.max(lx, 12 + half * 2);
+      else lx = clampX(lx, half, 12);
+      ctx.fillStyle = col;
+      fitText(ctx, short, lx, ly - 2, 150, FONT, 17, 11, 700);
       ctx.fillStyle = 'rgba(234,248,255,.62)';
-      ctx.fillText(a.played ? 'Top ' + fPct(a.topPercent) : '未打过', lx, ly + 16);
+      fitText(ctx, sub, lx, ly + 16, 150, MONO, 13, 9, 600);
     });
   }
 
@@ -132,23 +156,23 @@
     ctx.stroke();
 
     ctx.textAlign = 'left';
-    ctx.font = `700 12px ${MONO}`;
+    const inner = w - 32;   // 卡片内可用宽度
     ctx.fillStyle = accent;
-    ctx.fillText(String(c.label || '').toUpperCase(), x + 16, y + 26);
-    ctx.font = `600 12px ${MONO}`;
+    fitText(ctx, String(c.label || '').toUpperCase(), x + 16, y + 26, inner, MONO, 12, 9, 700);
     ctx.fillStyle = 'rgba(234,248,255,.5)';
-    ctx.fillText(c.cn || '', x + 16, y + 44);
+    fitText(ctx, c.cn || '', x + 16, y + 44, inner, MONO, 12, 9, 600);
 
-    ctx.font = `700 34px ${FONT}`;
     ctx.fillStyle = '#eaf8ff';
-    ctx.fillText(fNum(c.value), x + 16, y + 84);
+    fitText(ctx, fNum(c.value), x + 16, y + 84, inner, FONT, 34, 20, 700);
 
     ctx.font = `600 13px ${MONO}`;
     ctx.fillStyle = 'rgba(234,248,255,.72)';
-    ctx.fillText('#' + f(c.rank), x + 16, y + 108);
-    const rw = ctx.measureText('#' + f(c.rank)).width;
+    const rankTxt = '#' + f(c.rank);
+    ctx.fillText(rankTxt, x + 16, y + 108);
+    const rw = ctx.measureText(rankTxt).width;
     ctx.fillStyle = 'rgba(234,248,255,.42)';
-    ctx.fillText(` / ${f(c.population)} 人 · Top ${fPct(c.topPercent)}`, x + 16 + rw, y + 108);
+    // 剩余宽度不够就缩小字号，绝不让「/ 人数 · Top%」溢出卡片
+    fitText(ctx, ` / ${f(c.population)} 人 · Top ${fPct(c.topPercent)}`, x + 16 + rw, y + 108, inner - rw, MONO, 13, 8.5, 600);
 
     // 进度条
     const bw = w - 32;
@@ -181,9 +205,8 @@
     ctx.fillStyle = accent;
     ctx.fillText('EVXL RATINGS · KOVAAK\'S', 48, 62);
 
-    ctx.font = `700 46px ${FONT}`;
     ctx.fillStyle = '#eaf8ff';
-    ctx.fillText(String(p.name || 'PLAYER').toUpperCase(), 48, 112);
+    fitText(ctx, String(p.name || 'PLAYER').toUpperCase(), 48, 112, 520, FONT, 46, 24, 700);
 
     ctx.font = `600 12px ${MONO}`;
     ctx.fillStyle = 'rgba(234,248,255,.5)';
@@ -221,10 +244,10 @@
 
     // 领域强弱一句话
     if (data.summary) {
-      ctx.font = `600 13px ${FONT}`;
       ctx.fillStyle = 'rgba(234,248,255,.72)';
       ctx.textAlign = 'left';
-      ctx.fillText(data.summary, 48, 506);
+      // 左侧内容区宽约 620px，超宽就缩小字号，别压到右侧雷达图
+      fitText(ctx, data.summary, 48, 506, 620, FONT, 13, 9.5, 600);
     }
 
     // 底部
