@@ -236,7 +236,13 @@
       const tip = p.demo
         ? `演示数据（非真实）· ${C.fmtDate(p.t, true)} · 约 ${C.fmtNum(p.value)}${o.unit}`
         : `${C.fmtDate(p.t, true)} · ${C.fmtNum(p.value)}${o.unit}`;
-      s += `<circle class="dot${p.demo ? ' is-demo' : ''}" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${p.demo ? 2.4 : (hasDemo && i === coords.length - 1 ? 4.5 : 3)}"><title>${tip}</title></circle>`;
+      // 只有 1 个快照时，演示段占满图表，真实数据只剩右上角一个点 —— 必须让它足够醒目，
+      // 否则假数据比真数据更抢眼。真实终点放大 + 加光环。
+      const isRealLast = !p.demo && hasDemo && i === coords.length - 1;
+      if (isRealLast) {
+        s += `<circle class="dot-halo" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="9"/>`;
+      }
+      s += `<circle class="dot${p.demo ? ' is-demo' : ''}${isRealLast ? ' is-real-last' : ''}" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${p.demo ? 2.2 : (isRealLast ? 5.2 : 3)}"><title>${tip}</title></circle>`;
     });
     if (hasDemo) {
       // 真实起点标出来，让人一眼知道"从这里开始是真的"

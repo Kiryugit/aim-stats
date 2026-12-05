@@ -1603,6 +1603,19 @@
     if (!p) { host.innerHTML = emptyState(); return; }
 
     const cards = C.ratingCards(p, meta);
+    // 四张总评卡视觉权重原本完全一样，看不出"该先关注哪个"。
+    // 按 topPercent 挑出最弱 / 最强（topPercent 越大越靠后），在视觉上做主次：
+    // 最弱项给警示色边框 + 左侧色条 + 角标，最强项给强调色边框 + 角标。
+    const ranked = cards.filter((c) => c.ranked && c.topPercent != null);
+    let weakest = null, strongest = null;
+    if (ranked.length >= 2) {
+      ranked.forEach((c) => {
+        if (!weakest || c.topPercent > weakest.topPercent) weakest = c;
+        if (!strongest || c.topPercent < strongest.topPercent) strongest = c;
+      });
+      if (weakest === strongest) { weakest = null; strongest = null; }
+    }
+    const focusOf = (c) => (c === weakest ? 'weak' : c === strongest ? 'strong' : '');
     const areas = S.areas(p);
     const bands = C.bandsData(p);
     const stats = state.results ? C.resultsStats(state.results) : null;
@@ -1636,7 +1649,7 @@
         </button>
       </div>`;
 
-    const hero = `<div class="grid g-4">${cards.map((c) => heroCard(c, meta, hist, delta)).join('')}</div>`;
+    const hero = `<div class="grid g-4">${cards.map((c) => heroCard(c, meta, hist, delta, focusOf(c))).join('')}</div>`;
 
     const radarPanel = `
       <div class="panel">
@@ -1815,7 +1828,7 @@
 
   const SHARE_COLORS = ['#5bf2dc', '#9fdcff', '#d8ff5a', '#ffc15a', '#fa96c8', '#7e9aa8'];
 
-  function heroCard(c, meta, hist, delta) {
+  function heroCard(c, meta, hist, delta, focus) {
     const series = hist && hist.series[c.id] ? hist.series[c.id] : [];
     const hd = delta && delta.ratings ? delta.ratings[c.id] : null;
     const ms = c.milestone;
@@ -1829,8 +1842,12 @@
       note = `冲击 #${ms.rank} 还需 ${C.fmtNum(Math.abs(c.gapToMilestone))}`;
     }
     const badge = hd ? deltaBadge(hd.dRank, hd.dValue, c.lowerIsBetter) : deltaBadge(c.deltaRank, c.deltaValue, c.lowerIsBetter);
+    // 主次角标：紧跟 short 文案，不新增行高
+    const focusBadge = focus === 'weak'
+      ? '<span class="hero-focus is-weak" title="四项总评里排名最靠后的一项">最需提升</span>'
+      : focus === 'strong' ? '<span class="hero-focus is-strong" title="四项总评里排名最靠前的一项">最强项</span>' : '';
     return `
-      <div class="panel hero-card">
+      <div class="panel hero-card${focus ? ' is-' + focus : ''}">
         <div class="hero-top">
           <div class="hero-label">
             <span class="en">${esc(c.label)}</span>
@@ -1842,7 +1859,7 @@
         <div class="hero-rank"><b>#${C.fmtInt(c.rank)}</b><span>/ ${C.fmtInt(c.population)} 人 · Top ${C.fmtPct(c.topPercent)}</span></div>
         <div class="progress"><i style="width:${prog.toFixed(1)}%"></i></div>
         <div class="progress-note"><span>${esc(note)}</span>${series.length > 1 ? `<span>${CH.sparkline(series, { width: 78, height: 20, invert: c.lowerIsBetter })}</span>` : ''}</div>
-        <div class="hero-foot"><span>${esc(c.short || '')}</span><span class="muted">${c.lowerIsBetter ? '越低越强' : '越高越强'}</span></div>
+        <div class="hero-foot"><span class="hf-l"><span>${esc(c.short || '')}</span>${focusBadge}</span><span class="muted">${c.lowerIsBetter ? '越低越强' : '越高越强'}</span></div>
       </div>`;
   }
 
@@ -2198,16 +2215,34 @@
         }).join('')}
       </div>` : '';
 
-    const itemHtml = (it, isNew) => {
+    // 按增益做视觉分档：两栏各几十行、每行 4 层信息，原本全是一个亮度，
+    // 找"收益最高的几个"得逐行读数字。按增益值本身的分位数划三档
+    // （不用「相对最大值」—— 增益分布集中在头部，相对最大值会退化成只有两档）。
+    // 基于数值而非行位置，所以用户换排序后分档依然稳定。
+    const gainOf = (it, isNew) => (isNew ? (it.estPoints || 0) * state.cal.k : (it.byId[target] ? it.byId[target].gain : null));
+    const tiersOf = (arr, isNew) => {
+      const vals = arr.map((it) => gainOf(it, isNew)).filter((v) => v != null && v > 0).sort((a, b) => a - b);
+      if (!vals.length) return { lo: Infinity, hi: Infinity };
+      const q = (p) => vals[Math.min(vals.length - 1, Math.floor(vals.length * p))];
+      return { lo: q(0.4), hi: q(0.75) };
+    };
+    const playedShown = playedSorted.slice(0, 60);
+    const unplayedShown = unplayedSorted.slice(0, 60);
+    const playedTiers = tiersOf(playedShown, false);
+    const unplayedTiers = tiersOf(unplayedShown, true);
+
+    const itemHtml = (it, isNew, cut) => {
       const t = isNew ? null : it.byId[target];
       const pts = isNew ? (it.estPoints || 0) * state.cal.k : t ? t.points : null;
       const gain = isNew ? pts : t ? t.gain : null;
       const on = picked.has(it.leaderboardId);
+      // tier 3 = 高收益（≥ 上三分位），2 = 中，1 = 低，0 = 无数据
+      const tier = gain == null || !isFinite(cut.hi) ? 0 : gain >= cut.hi ? 3 : gain >= cut.lo ? 2 : 1;
       const posTxt = isNew
         ? `未打过 · ${C.fmtInt(it.players)} 人 · 目标 #${C.fmtInt(it.targetPosition)}`
         : `现在 #${C.fmtInt(it.position)} / ${C.fmtInt(it.players)} · Top ${C.fmtPct(it.topPercent)} → 目标 #${C.fmtInt(t ? t.position : 0)}`;
       return `
-        <div class="plan-item ${on ? 'is-picked' : ''}">
+        <div class="plan-item ${on ? 'is-picked' : ''}${tier ? ' is-tier-' + tier : ''}">
           <button class="pick" data-act="pick" data-id="${esc(it.leaderboardId)}" title="加入 / 移出计划">✓</button>
           <div class="info">
             <span class="t is-copy" data-act="copy" data-copy="${esc(it.name)}" title="点击复制场景名：${esc(it.name)}">${esc(it.name)}</span>
@@ -2256,7 +2291,7 @@
             </div>
           </div>
           <div class="plan-list is-fill" data-scroll="plan-played">
-            ${playedSorted.slice(0, 60).map((it) => itemHtml(it, false)).join('') || '<div class="empty">没有可提升的场景</div>'}
+            ${playedShown.map((it) => itemHtml(it, false, playedTiers)).join('') || '<div class="empty">没有可提升的场景</div>'}
           </div>
         </div>
         <div class="panel">
@@ -2274,7 +2309,7 @@
             </div>
           </div>
           <div class="plan-list is-fill" data-scroll="plan-unplayed">
-            ${unplayedSorted.slice(0, 60).map((it) => itemHtml(it, true)).join('') || '<div class="empty">暂无</div>'}
+            ${unplayedShown.map((it) => itemHtml(it, true, unplayedTiers)).join('') || '<div class="empty">暂无</div>'}
           </div>
         </div>
       </div>`;

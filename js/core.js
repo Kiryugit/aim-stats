@@ -289,7 +289,6 @@
         cn: r.cn,
         desc: r.desc,
         short: KIND_SHORT[id],
-        short: KIND_SHORT[id],
         value: r.value,
         rank: r.rank,
         population: r.population,

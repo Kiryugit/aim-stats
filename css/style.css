@@ -329,6 +329,26 @@ body.no-letterbox .main { bottom: 0; }
 .hero-rank { display: flex; align-items: baseline; gap: 8px; font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .08em; color: var(--dim); }
 .hero-rank b { font-size: var(--fs-lg); font-weight: 700; color: var(--ink); letter-spacing: -.01em; }
 .hero-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: var(--sp-1); border-top: 1px solid var(--line); font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .1em; color: var(--muted); }
+.hero-foot .hf-l { display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* 主次角标：紧跟 short 文案，不新增行高（卡高保持一致） */
+.hero-focus {
+  flex: 0 0 auto; font-family: var(--mono); font-size: var(--fs-micro); font-weight: 700; letter-spacing: .08em;
+  padding: 1px 6px; border-radius: 2px; white-space: nowrap;
+}
+.hero-focus.is-weak { color: var(--down); border: 1px solid rgba(255, 125, 158, .5); background: rgba(255, 125, 158, .1); }
+.hero-focus.is-strong { color: var(--up); border: 1px solid rgba(91, 242, 220, .45); background: rgba(91, 242, 220, .09); }
+/* 最弱项：一眼能找到 —— 警示色边框 + 左侧色条 + 数值变色 */
+.hero-card.is-weak { border-color: rgba(255, 125, 158, .42); background: linear-gradient(180deg, rgba(255, 125, 158, .075), var(--panel) 62%); }
+.hero-card.is-weak::before,
+.hero-card.is-strong::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; border-radius: var(--radius) 0 0 var(--radius);
+}
+.hero-card.is-weak::before { background: var(--down); box-shadow: 0 0 10px rgba(255, 125, 158, .65); }
+.hero-card.is-weak .hero-value { color: #ffd3de; text-shadow: 0 0 24px rgba(255, 125, 158, .4); }
+.hero-card.is-weak .progress > i { background: linear-gradient(90deg, rgba(255, 125, 158, .5), var(--down)); box-shadow: 0 0 10px rgba(255, 125, 158, .5); }
+/* 最强项：克制的强调色边框 + 色条，数值保持默认主色 */
+.hero-card.is-strong { border-color: rgba(91, 242, 220, .34); }
+.hero-card.is-strong::before { background: var(--up); box-shadow: 0 0 10px rgba(91, 242, 220, .55); }
 .delta { font-family: var(--mono); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; padding: 3px 7px; border-radius: 3px; border: 1px solid var(--line); white-space: nowrap; }
 .delta.is-up { color: var(--up); border-color: rgba(91, 242, 220, .32); background: rgba(91, 242, 220, .08); }
 .delta.is-down { color: var(--down); border-color: rgba(255, 125, 158, .32); background: rgba(255, 125, 158, .08); }
@@ -567,7 +587,7 @@ table.tbl tbody tr.prof-row:hover { background: rgba(159, 220, 255, .07); }
 
 /* ------------------------------------------------------------ 提升计划 */
 .plan-list { display: flex; flex-direction: column; gap: 8px; }
-.plan-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 11px 12px; border: 1px solid var(--line); border-radius: 3px; background: rgba(255, 255, 255, .02); transition: all .16s ease; }
+.plan-item { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 11px 12px; border: 1px solid var(--line); border-radius: 3px; background: rgba(255, 255, 255, .02); transition: all .16s ease; }
 .plan-item:hover { border-color: var(--line-2); background: rgba(159, 220, 255, .04); }
 .plan-item.is-picked { border-color: rgba(91, 242, 220, .42); background: rgba(91, 242, 220, .06); }
 .plan-item .pick { width: 22px; height: 22px; border: 1px solid var(--line-strong); border-radius: 3px; background: transparent; cursor: pointer; display: grid; place-items: center; font-family: var(--mono); font-size: var(--fs-sm); color: transparent; transition: all .14s ease; padding: 0; }
@@ -579,6 +599,19 @@ table.tbl tbody tr.prof-row:hover { background: rgba(159, 220, 255, .07); }
 .plan-item .gain { text-align: right; font-family: var(--mono); }
 .plan-item .gain b { display: block; font-size: var(--fs-lg); font-weight: 700; color: var(--up); letter-spacing: -.01em; }
 .plan-item .gain small { font-size: var(--fs-micro); letter-spacing: .08em; color: var(--muted); }
+/* 增益分档（按当前列表内最大增益的 2/3、1/3 划三档）：
+   高收益行给左侧色条 + 更亮的数值，低收益行压暗，一眼能扫出重点，不用逐行读数字。 */
+.plan-item.is-tier-3 { border-color: rgba(91, 242, 220, .26); background: rgba(91, 242, 220, .045); }
+.plan-item.is-tier-3::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
+  background: var(--up); box-shadow: 0 0 9px rgba(91, 242, 220, .55); border-radius: 3px 0 0 3px;
+}
+.plan-item.is-tier-3 .gain b { color: #8ffbe9; text-shadow: 0 0 14px rgba(91, 242, 220, .45); }
+.plan-item.is-tier-2 .gain b { color: var(--up); }
+.plan-item.is-tier-1 .gain b { color: rgba(91, 242, 220, .5); }
+.plan-item.is-tier-1 .gain small { opacity: .72; }
+/* 勾选态优先于分档 */
+.plan-item.is-picked.is-tier-3 { border-color: rgba(91, 242, 220, .5); background: rgba(91, 242, 220, .08); }
 
 .projection { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .proj { padding: 13px 14px; border: 1px solid var(--line); border-radius: 3px; background: rgba(255, 255, 255, .025); display: flex; flex-direction: column; gap: 8px; }
@@ -1181,9 +1214,14 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
 
 /* ============================================================ 演示曲线（单快照时）
    虚线 + 斜纹面积 + 角标，三重提示"这不是真实数据"。 */
-.chart .line.is-demo { stroke-dasharray: 5 4; opacity: .78; filter: none; }
-.chart .area.is-demo { fill: url(#demoHatch); opacity: .9; }
-.chart .dot.is-demo { stroke-dasharray: 2 2; opacity: .7; }
+/* 演示段必须明显弱于真实数据：只有 1 个快照时它占满整个图表，
+   原来 .78/.9 的不透明度让假数据比真数据更抢眼。压到 .5 左右，斜纹仍可辨认但不主导。 */
+.chart .line.is-demo { stroke-dasharray: 5 4; opacity: .5; filter: none; }
+.chart .area.is-demo { fill: url(#demoHatch); opacity: .5; }
+.chart .dot.is-demo { stroke-dasharray: 2 2; opacity: .42; }
+/* 真实终点：放大 + 实心 + 光环，一眼能找到"只有这一个点是真的" */
+.chart .dot.is-real-last { fill: var(--accent); stroke: #0b1118; stroke-width: 2.2; }
+.chart .dot-halo { fill: none; stroke: var(--accent); stroke-width: 1.2; opacity: .55; }
 .chart .demo-sep { stroke: rgba(255, 255, 255, .22); stroke-width: 1; stroke-dasharray: 2 3; }
 .demo-wrap { position: relative; }
 .demo-badge {
@@ -1271,13 +1309,18 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
 #scr-planner > .panel:has(> .empty) .empty { padding: 10px 14px; min-height: 0; font-size: var(--fs-sm); line-height: 1.6; }
 #scr-planner > .panel:has(> .empty) .hint { display: none; }
 
-/* ---- 趋势：四张卡 + 快照表一起撑满 ---- */
-#scr-history > .wb-history { flex: 1 1 auto; min-height: 0; align-items: stretch; }
+/* ---- 趋势：四张卡 + 快照表一起撑满 ----
+   注意：grid-auto-rows 不能用 minmax(0, 1fr) —— 那会把每行压到内容以下。
+   实测 1080p 下卡片被压到 262px 而内容要 496px，「名次走势」图直接被裁掉看不见。
+   改用 minmax(min-content, 1fr)：空间够就按比例铺满，不够就保持内容高度、整页滚动，绝不裁内容。 */
+#scr-history > .wb-history { flex: 1 1 auto; min-height: min-content; align-items: stretch; }
 .wb-main-hist { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
-.wb-main-hist > .grid.g-2 { flex: 1 1 auto; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+.wb-main-hist > .grid.g-2 { flex: 1 1 auto; min-height: min-content; grid-auto-rows: minmax(min-content, 1fr); }
 .wb-main-hist > .panel { flex: 0 0 auto; }
-#scr-history .hist-card { min-height: 0; }
-#scr-history .hist-card .hc-chart { flex: 1 1 auto; min-height: 0; }
+#scr-history .hist-card { min-height: min-content; }
+/* .hc-chart 的 min-height 不能写死 180px：SVG 按 viewBox 比例只有 81px 高，
+   写死 180px 只是白占 99px 空白，反而把卡片撑到装不下。改成跟随内容。 */
+#scr-history .hist-card .hc-chart { flex: 1 1 auto; min-height: min-content; }
 #scr-history .wb-side { display: flex; flex-direction: column; min-height: 0; }
 #scr-history .wb-side .table-wrap { flex: 1 1 auto; min-height: 0; }
 
@@ -1325,10 +1368,10 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
 /* ---- 趋势页：快照少（≤3 条）时改成「上四卡 + 下全宽表」——
    原来右栏快照表只有 1 行却占掉 380px 空白；现在卡片拿到整幅宽度，曲线看得清。 ---- */
 #scr-history > .wb-history.is-sparse { grid-template-columns: minmax(0, 1fr); }
-.wb-history.is-sparse > .wb-main { flex: 1 1 auto; min-height: 0; }
+.wb-history.is-sparse > .wb-main { flex: 1 1 auto; min-height: min-content; }
 .wb-history.is-sparse > .wb-side { flex: 0 0 auto; }
 .wb-history.is-sparse > .wb-side .table-wrap { flex: 0 0 auto; max-height: 34vh; }
-.wb-history.is-sparse .wb-main > .grid.g-2 { grid-auto-rows: minmax(0, 1fr); }
+.wb-history.is-sparse .wb-main > .grid.g-2 { grid-auto-rows: minmax(min-content, 1fr); }
 
 /* 空状态瘦身：面板里只是"还没选"时，别占 180px */
 .empty.is-slim {
@@ -1357,7 +1400,7 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
 #scr-history .wb-side .table-wrap { min-height: 150px; }
 /* 趋势页左栏：4 张趋势卡 + 快照表，下限用内容最小高度，矮屏整页滚动而不重叠 */
 .wb-main-hist { min-height: min-content; }
-.wb-main-hist > .grid.g-2 { min-height: 0; }
+.wb-main-hist > .grid.g-2 { min-height: min-content; }
 
 /* ============================================================ 修复：矮屏下面板互相重叠（2026-12-05）
    现象（1920×819 / 1366×768）：.ov-main 被 flex 压到 250px，但三栏内容实际要 316px，
@@ -1373,11 +1416,11 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
    注意不能用 min-content：雷达图 SVG 会按 viewBox 比例顶出 428px，1080p 也装不下。 */
 #scr-skills > .wb,
 #scr-train > .wb,
-#scr-history > .wb-history { flex: 1 1 auto; min-height: 0; }
+#scr-history > .wb-history { flex: 1 1 auto; min-height: min-content; }
 /* 图表可随容器压缩，但给个保底，别被压没 */
 #scr-skills .wb-side > .panel:first-child .chart,
 #scr-train .wb-side > .panel:first-child .chart,
-#scr-history .hist-card .hc-chart { min-height: 180px; }
+#scr-history .hist-card .hc-chart { min-height: min-content; }
 /* 提升页两栏内部是滚动清单（plan-list），必须允许收缩，否则清单被撑到全部行数（实测 3227px） */
 #scr-planner > .grid.g-2 { flex: 1 1 auto; min-height: 0; }
 
@@ -1396,7 +1439,7 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
 #scr-history .wb-side .table-wrap { min-height: 150px; }
 /* 趋势页左栏：4 张趋势卡 + 快照表，下限用内容最小高度，矮屏整页滚动而不重叠 */
 .wb-main-hist { min-height: min-content; }
-.wb-main-hist > .grid.g-2 { min-height: 0; }
+.wb-main-hist > .grid.g-2 { min-height: min-content; }
 
 /* ============================================================ 标签区横向滚动（2026-12-05）
    历史：最初 .tags 是 overflow:hidden 硬裁 → 改成 .tags 自己滚 → 改成整行 .nm 一起滚
