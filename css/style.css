@@ -1560,4 +1560,37 @@ td.name.is-copy > span[data-act="copy"] { padding: 5px 0; }
   opacity: 0; transition: opacity .06s linear;
 }
 .lp-tip.is-on { opacity: 1; }
-[data-act="copy"].is-pressing { color: var(--accent-2); text-decoration: underline; text-decoration-style: solid; text-underline-offset: 3px; }
+/* 按压期间去掉虚线下划线（各页 hover 规则特异性更高，这里必须 !important），给进度条让位 */
+[data-act="copy"].is-pressing { position: relative; color: var(--pink); text-decoration: none !important; }
+
+/* 7) 长按进度：粉色辉光条从左往右叠满，叠满即跳转 B 站搜索 */
+@keyframes lpFill { from { width: 0; } to { width: 100%; } }
+.lp-tip { padding-bottom: 9px; }
+.lp-tip .lp-bar {
+  position: relative; display: block; height: 3px; margin-top: 6px;
+  border-radius: 2px; background: rgba(255, 255, 255, .14);
+}
+.lp-tip .lp-bar > b {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 2px;
+  background: linear-gradient(90deg, #ff6fae, #ffc4e2);
+  box-shadow: 0 0 6px var(--pink), 0 0 14px rgba(250, 150, 200, .8);
+}
+/* 叠满：整框转粉并带一圈辉光 */
+.lp-tip.is-full { border-color: var(--pink); box-shadow: 0 0 0 1px rgba(250, 150, 200, .3), 0 10px 30px rgba(0, 0, 0, .55), 0 0 20px rgba(250, 150, 200, .5); }
+.lp-tip.is-full .lp-bar > b { background: #ffe2f1; box-shadow: 0 0 8px #fff, 0 0 18px var(--pink); }
+/* 名称下方同步走一条粉色辉光进度条。
+   不用 ::after：这些名称元素自身 overflow:hidden，父级 .nm 还带遮罩，伪元素一超出就被裁掉；
+   改成画在自身背景上（background-origin: content-box，贴着文字底部），一定在可见区域内。 */
+@keyframes lpBarFill { from { background-size: 0% 3px; } to { background-size: 100% 3px; } }
+[data-act="copy"].is-pressing {
+  /* image / origin / position 用 !important：各页 :active、hover 规则（.tr-row .nm .n:active 等）
+     特异性更高且用 background 简写会把这些都重置掉。
+     background-size 不能加 !important —— 加了会压过关键帧动画，进度条就永远停在 0。 */
+  background-image: linear-gradient(90deg, rgba(250, 150, 200, .35), var(--pink)) !important;
+  background-repeat: no-repeat !important;
+  background-origin: content-box !important;
+  background-position: left bottom !important;
+  background-size: 0% 3px;
+  animation: lpBarFill var(--lp-dur, 250ms) linear forwards;
+  filter: drop-shadow(0 0 3px rgba(250, 150, 200, .85));
+}

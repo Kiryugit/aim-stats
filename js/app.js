@@ -336,11 +336,12 @@
 
   /* ------------------------------------------------------------------ 长按跳转 B 站搜索
      场景名的两种手势：
-       · 单击（按下 → 松开 < 200ms）  → 复制场景名（原有行为）
-       · 长按：按住 100ms 弹出悬浮提示，按满 200ms 打开 B 站搜索
+       · 单击（按下 → 松开 < 350ms）  → 复制场景名（原有行为）
+       · 长按：按住 100ms 弹出悬浮提示 + 粉色辉光进度条从左往右叠满，
+               按满 350ms 打开 B 站搜索
      长按一旦触发，紧随其后的 click 会被吞掉，避免既跳转又复制。 */
   const LP_TIP_MS = 100;
-  const LP_GO_MS = 200;
+  const LP_GO_MS = 350;
   const LP_MOVE_TOL = 8;
 
   function biliSearchUrl(name) {
@@ -354,9 +355,22 @@
 
   function showLpTip(target, text) {
     let tip = $('lp-tip');
-    if (!tip) { tip = el('div', 'lp-tip'); tip.id = 'lp-tip'; document.body.appendChild(tip); }
-    tip.textContent = text;
+    if (!tip) {
+      tip = el('div', 'lp-tip');
+      tip.id = 'lp-tip';
+      tip.innerHTML = '<span class="lp-tip-text"></span><i class="lp-bar"><b></b></i>';
+      document.body.appendChild(tip);
+    }
+    tip.querySelector('.lp-tip-text').textContent = text;
+    tip.classList.remove('is-full');
     tip.classList.add('is-on');
+    // 进度条从左往右叠满，正好在 LP_GO_MS 那一刻走完
+    const dur = (LP_GO_MS - LP_TIP_MS) + 'ms';
+    const bar = tip.querySelector('.lp-bar > b');
+    bar.style.animation = 'none';
+    void bar.offsetWidth;                       // 强制回流，保证每次按下都重播
+    bar.style.animation = 'lpFill ' + dur + ' linear forwards';
+    target.style.setProperty('--lp-dur', dur);   // 名称下方的同步细条
     const r = target.getBoundingClientRect();
     const tw = tip.offsetWidth, th = tip.offsetHeight;
     let x = r.left + r.width / 2 - tw / 2;
@@ -403,7 +417,9 @@
       lp.fired = true;
       lpSuppressClick = true;
       lpFiredAt = Date.now();
-      // 提示留到松手（或 1.5s 兜底）再收，不然 100ms 一闪根本看不见
+      const tip = $('lp-tip');
+      if (tip) tip.classList.add('is-full');   // 进度条叠满 → 整框亮起
+      // 提示留到松手（或 1.5s 兜底）再收，不然一闪根本看不见
       lp.doneTimer = setTimeout(lpEnd, 1500);
       const url = biliSearchUrl(lp.name);
       const win = window.open(url, '_blank', 'noopener');
