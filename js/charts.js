@@ -41,7 +41,7 @@
   const RADAR_STROKE = '#8fd3ff';
 
   function radar(axes, opts) {
-    const o = Object.assign({ width: 460, height: 380, radius: 118, showValues: true, interactive: false, act: 'train-kind', selected: null }, opts || {});
+    const o = Object.assign({ width: 460, height: 380, radius: 118, showValues: true, interactive: false, act: 'train-kind', selected: null, hits: null }, opts || {});
     const cx = o.width / 2, cy = o.height / 2;
     const n = Math.max(axes.length, 1);
     const ang = (i) => -Math.PI / 2 + (2 * Math.PI * i) / n;
@@ -57,7 +57,10 @@
       return d + 'Z';
     };
     const hit = (a) => (o.interactive ? ` data-act="${esc(o.act)}" data-kind="${esc(a.id)}" style="cursor:pointer"` : '');
-    const colorOf = (a) => RADAR_ACTION_COLOR[a.action] || RADAR_STROKE;
+    // 搜索命中：顶点 / 标签改用绿色，和左侧领域排行的绿色高亮保持一致
+    const HIT_COLOR = '#5fe3a1';
+    const isHit = (a) => !!(o.hits && o.hits.has && o.hits.has(a.id));
+    const colorOf = (a) => (isHit(a) ? HIT_COLOR : (RADAR_ACTION_COLOR[a.action] || RADAR_STROKE));
 
     let s = `<svg class="chart${o.interactive ? ' is-interactive' : ''}" viewBox="0 0 ${o.width} ${o.height}" role="img" aria-label="领域雷达图">`;
     s += `<title>领域实力雷达</title>`;
@@ -78,8 +81,9 @@
     axes.forEach((a, i) => {
       const [x, y] = shape[i];
       const sel = o.selected && o.selected === a.id ? ' is-selected' : '';
+      const ht = isHit(a) ? ' is-hit' : '';
       const col = colorOf(a);
-      s += `<circle class="dot${sel}" cx="${f1(x)}" cy="${f1(y)}" r="${sel ? 6 : 4.5}" style="stroke:${col}"${hit(a)}><title>${esc(a.name)} · Top ${C.fmtPct(a.topPercent)}</title></circle>`;
+      s += `<circle class="dot${sel}${ht}" cx="${f1(x)}" cy="${f1(y)}" r="${sel ? 6 : 4.5}" style="stroke:${col}"${hit(a)}><title>${esc(a.name)} · Top ${C.fmtPct(a.topPercent)}</title></circle>`;
       if (o.interactive) s += `<circle class="hit" cx="${f1(x)}" cy="${f1(y)}" r="15"${hit(a)}></circle>`;
     });
     // 标签：领域名按动作类型着色，Top% 用灰色
@@ -89,6 +93,7 @@
       const anchor = Math.abs(cos) < 0.25 ? 'middle' : cos > 0 ? 'start' : 'end';
       const short = a.name.replace(/ (clicking|tracking|switching)$/i, '');
       const sel = o.selected && o.selected === a.id ? ' is-selected' : '';
+      const ht = isHit(a) ? ' is-hit' : '';
       const col = colorOf(a);
       const valTxt = a.played ? `Top ${C.fmtPct(a.topPercent)}` : '未打过';
       /* 标签本身只有 9~13px 高，点起来很容易点空：垫一块透明矩形把可点范围撑到 26px */
@@ -97,9 +102,9 @@
         const hx = anchor === 'start' ? lx - 5 : anchor === 'end' ? lx - w + 5 : lx - w / 2;
         s += `<rect class="hit" x="${f1(hx)}" y="${f1(ly - 22)}" width="${f1(w)}" height="40"${hit(a)}></rect>`;
       }
-      s += `<text class="label-strong${sel}" x="${f1(lx)}" y="${f1(ly - 3)}" text-anchor="${anchor}" style="fill:${col}"${hit(a)}>${esc(short)}</text>`;
+      s += `<text class="label-strong${sel}${ht}" x="${f1(lx)}" y="${f1(ly - 3)}" text-anchor="${anchor}" style="fill:${col}"${hit(a)}>${esc(short)}</text>`;
       if (o.showValues) {
-        s += `<text class="label" x="${f1(lx)}" y="${f1(ly + 12)}" text-anchor="${anchor}"${hit(a)}>${esc(valTxt)}</text>`;
+        s += `<text class="label${ht}" x="${f1(lx)}" y="${f1(ly + 12)}" text-anchor="${anchor}"${hit(a)}>${esc(valTxt)}</text>`;
       }
     });
     s += '</svg>';

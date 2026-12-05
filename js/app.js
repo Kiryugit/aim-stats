@@ -1117,6 +1117,12 @@
     return (list || []).slice(0, 2).map((b) => `<span class="tag" title="${esc(b)}">${esc(b)}</span>`).join('');
   }
 
+  /** 跨领域搜索时在行首标出这个场景属于哪个领域（当前领域不标，避免噪音） */
+  function areaTag(area) {
+    if (!area) return '';
+    return `<span class="tag is-area" title="属于 ${esc(area.cn || area.name)}">${esc(area.short || area.cn || area.name)}</span>`;
+  }
+
   /**
    * 提升空间分档 —— 按"当前分数水平"判断，而不是按"能多拿多少积分"。
    *
@@ -1177,10 +1183,10 @@
     </div>`;
   }
 
-  function trainRowPlayed(r) {
-    return `<div class="tr-row">
+  function trainRowPlayed(r, area) {
+    return `<div class="tr-row" data-lb="${esc(r.leaderboardId)}">
       ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
-      <div class="nm"><span class="n" data-act="copy" data-copy="${esc(r.name)}" title="单击复制 · 长按搜 B 站：${esc(r.name)}">${esc(r.name)}</span><span class="tags">${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
+      <div class="nm"><span class="n" data-act="copy" data-copy="${esc(r.name)}" title="单击复制 · 长按搜 B 站：${esc(r.name)}">${esc(r.name)}</span><span class="tags">${areaTag(area)}${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
       <div class="c">#${C.fmtInt(r.position)}<small>/ ${C.fmtInt(r.players)}</small></div>
       <div class="c">${r.score == null ? '—' : C.fmtNum(r.score)}</div>
       <div class="c">${C.fmtNum(r.careerPoints)}</div>
@@ -1188,10 +1194,10 @@
     </div>`;
   }
 
-  function trainRowUnplayed(r) {
-    return `<div class="tr-row is-unplayed">
+  function trainRowUnplayed(r, area) {
+    return `<div class="tr-row is-unplayed" data-lb="${esc(r.leaderboardId)}">
       ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
-      <div class="nm"><span class="n" data-act="copy" data-copy="${esc(r.name)}" title="单击复制 · 长按搜 B 站：${esc(r.name)}">${esc(r.name)}</span><span class="tags">${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
+      <div class="nm"><span class="n" data-act="copy" data-copy="${esc(r.name)}" title="单击复制 · 长按搜 B 站：${esc(r.name)}">${esc(r.name)}</span><span class="tags">${areaTag(area)}${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
       <div class="c">${C.fmtInt(r.players)}<small>人打过</small></div>
       <div class="c">${C.fmtNum(r.pointsForFirst)}</div>
       ${gainCell(null, null, false, '打进 Top 1% 约得 +' + C.fmtNum(r.estPoints) + ' 分')}
@@ -1218,10 +1224,55 @@
       upsideById: state.upsideById, cal: state.cal, minPlayers: 300
     });
     const q = (ui.q || '').trim().toLowerCase();
-    const listMode = ui.list === 'unplayed' ? 'unplayed' : 'played';
+    const wantMode = ui.list === 'unplayed' ? 'unplayed' : 'played';
     const sort = ui.sort;
 
-    let list = (listMode === 'played' ? sum.played : sum.unplayed).filter((r) => !q || r.name.toLowerCase().includes(q));
+    /* 搜索框一旦有内容，就跨全部领域找 —— 场景名和领域不是一一对应的
+       （例：在「移动」里搜 1wall4，它其实是静态点击的场景）。
+       命中数按领域记下来，左侧领域排行用绿色标出"这个领域有你要找的东西"。 */
+    const summaryOf = (id, lbl) => S.kindSummary({
+      kindId: id, labelId: lbl || null,
+      results: state.results, scenarios: state.scenarios, scenById: state.scenById,
+      upsideById: state.upsideById, cal: state.cal, minPlayers: 300
+    });
+    /** 领域 id → 该领域里命中搜索词的条数（只有搜索时才有） */
+    let hitAreas = null;
+    /** 两种清单各自跨领域命中多少条（去重后），给「没打过 / 打过还能冲」两个按钮用 */
+    let hitTotals = null;
+    let list;
+    let listMode = wantMode;
+    if (q) {
+      hitAreas = new Map();
+      hitTotals = { played: 0, unplayed: 0 };
+      const seen = { played: new Set(), unplayed: new Set() };
+      const both = { played: [], unplayed: [] };
+      // 当前领域排最前，保证它的行优先占位
+      const order = [area].concat(areas.filter((a) => a.id !== kindId));
+      for (const a of order) {
+        const s2 = summaryOf(a.id, null);
+        let n = 0;
+        for (const mode of ['played', 'unplayed']) {
+          const rows = s2[mode].filter((r) => r.name.toLowerCase().includes(q));
+          n += rows.length;
+          for (const r of rows) {
+            if (seen[mode].has(r.leaderboardId)) continue;   // 一个场景可能挂多个领域，只留一条
+            seen[mode].add(r.leaderboardId);
+            hitTotals[mode]++;
+            both[mode].push(Object.assign({}, r, { __area: a.id === kindId ? null : a }));
+          }
+        }
+        if (n) hitAreas.set(a.id, n);
+      }
+      /* 当前清单里一条都没有、但另一个清单里有 → 直接显示另一个清单的命中。
+         否则用户会看到"搜到了 0 条"而实际上东西就在隔壁。 */
+      if (!both[wantMode].length && both[wantMode === 'played' ? 'unplayed' : 'played'].length) {
+        listMode = wantMode === 'played' ? 'unplayed' : 'played';
+      }
+      list = both[listMode];
+    } else {
+      list = (listMode === 'played' ? sum.played : sum.unplayed).slice();
+    }
+    const hitCount = (mode) => (hitTotals ? hitTotals[mode] : (mode === 'played' ? sum.playedCount : sum.unplayedCount));
     // 下拉值 → 实际排序字段；方向由 state.ui.train.dir 决定（表头 / 方向按钮都能改）
     const SORT_KEY = listMode === 'played'
       ? { gain: 'topPercent', points: 'careerPoints', position: 'position', score: 'score', name: 'name' }
@@ -1254,7 +1305,7 @@
 
     /* 当前领域场景太少时（例：Movement 只有 4 个高价值场景），清单下面会空出一大片。
        补一块「其它领域最值得练」把空间用起来 —— 顺带回答"那我整体该练什么"。 */
-    const needFill = list.length < 14;
+    const needFill = !q && list.length < 14;
     const perGroup = list.length < 5 ? 8 : list.length < 9 ? 6 : 4;
     const otherHtml = needFill ? (() => {
       const blocks = areas.filter((a) => a.id !== kindId).map((a) => {
@@ -1311,7 +1362,7 @@
               <div class="panel-title">实力雷达 · 点顶点切换领域</div>
               <div class="panel-tools">${evxlLink ? `<a class="chip" href="${esc(evxlLink)}" target="_blank" rel="noopener">evxl ↗</a>` : ''}</div>
             </div>
-            ${CH.radar(trainAxes(areas), { width: 600, height: 300, radius: 98, interactive: true, selected: kindId, showValues: true })}
+            ${CH.radar(trainAxes(areas), { width: 600, height: 300, radius: 98, interactive: true, selected: kindId, showValues: true, hits: hitAreas ? new Set(hitAreas.keys()) : null })}
             <div class="radar-legend">${legend}</div>
             <div class="hint" style="margin:12px 0 6px">七个领域排行 · 点一下切换</div>
             <div class="area-rank">
@@ -1322,13 +1373,17 @@
                 return areas
                   .map((a, i) => ({ a, w: st[i] / mx }))
                   .sort((x, y) => y.w - x.w)
-                  .map(({ a, w }, i) => `
-                <button class="ar-row${a.id === kindId ? ' is-on' : ''}" data-act="train-kind" data-kind="${esc(a.id)}" title="${esc(a.name)}">
+                  .map(({ a, w }, i) => {
+                    const hit = hitAreas && hitAreas.get(a.id);
+                    const barCol = a.id === kindId ? 'var(--accent)' : hit ? 'var(--up)' : 'rgba(255,255,255,.28)';
+                    return `
+                <button class="ar-row${a.id === kindId ? ' is-on' : ''}${hit ? ' is-hit' : ''}" data-act="train-kind" data-kind="${esc(a.id)}" title="${esc(a.name)}${hit ? ' · 搜索命中 ' + hit + ' 个' : ''}">
                   <span class="ix">${i + 1}</span>
-                  <span class="nm">${esc(a.short)}</span>
-                  <span class="bar"><i style="width:${(a.played ? Math.max(4, w * 100) : 0).toFixed(1)}%;background:${a.id === kindId ? 'var(--accent)' : 'rgba(255,255,255,.28)'}"></i></span>
+                  <span class="nm">${esc(a.short)}${hit ? `<em class="hitn">${hit}</em>` : ''}</span>
+                  <span class="bar"><i style="width:${(a.played ? Math.max(4, w * 100) : 0).toFixed(1)}%;background:${barCol}"></i></span>
                   <span class="v">${a.played ? 'Top ' + C.fmtPct(a.topPercent) : '未打'}</span>
-                </button>`).join('');
+                </button>`;
+                  }).join('');
               })()}
             </div>
           </div>
@@ -1344,11 +1399,11 @@
 
         <div class="panel wb-main">
           <div class="panel-head">
-            <div class="panel-title">${esc(area.cn)}该练什么${labelId ? ' · ' + esc(labelName(labelId)) : ''}</div>
+            <div class="panel-title">${q ? `搜索「${esc(ui.q.trim())}」· 跨七个领域` : esc(area.cn) + '该练什么'}${labelId && !q ? ' · ' + esc(labelName(labelId)) : ''}</div>
             <div class="panel-tools">
               <div class="seg">
-                <button data-act="train-list" data-list="unplayed" class="${listMode === 'unplayed' ? 'is-on' : ''}">没打过 ${sum.unplayedCount}</button>
-                <button data-act="train-list" data-list="played" class="${listMode === 'played' ? 'is-on' : ''}">打过还能冲 ${sum.playedCount}</button>
+                <button data-act="train-list" data-list="unplayed" class="${listMode === 'unplayed' ? 'is-on' : ''}">没打过 ${hitCount('unplayed')}</button>
+                <button data-act="train-list" data-list="played" class="${listMode === 'played' ? 'is-on' : ''}">打过还能冲 ${hitCount('played')}</button>
               </div>
               <select class="select" data-filter="train-sort" style="width:auto">
                 ${listMode === 'played'
@@ -1357,12 +1412,12 @@
               </select>
               ${dirBtn('train')}
               ${gainLegend}
-              <input class="input" id="train-q" data-filter="train-q" placeholder="搜索场景…" value="${esc(ui.q)}" style="width:150px">
+              <input class="input" id="train-q" data-filter="train-q" placeholder="搜索场景（跨领域）…" value="${esc(ui.q)}" style="width:150px">
             </div>
           </div>
           ${headRow}
           <div class="tr-list" data-scroll="train-list">
-            ${list.slice(0, 200).map((r) => (listMode === 'played' ? trainRowPlayed : trainRowUnplayed)(r)).join('') || '<div class="empty">没有匹配的场景</div>'}
+            ${list.slice(0, 200).map((r) => (listMode === 'played' ? trainRowPlayed : trainRowUnplayed)(r, r.__area)).join('') || `<div class="empty">${q ? '七个领域里都没有叫「' + esc(ui.q.trim()) + '」的场景' : '没有匹配的场景'}</div>`}
             ${otherHtml}
           </div>
           <div class="hint" style="margin-top:var(--sp-1)"><b>大</b> = 分数不够还得加强练（Top% &gt; 5%）· <b>中</b> = 及格中上加把劲能冲分（1%–5%）· <b>小</b> = 分数足够高不用花大把时间（≤1%）· <b>冲前十</b> = 分数够了但名次还在前十外 · <b>点表头或「↑↓」切换正序 / 倒序</b> · 点 ▶ 直接开打</div>
@@ -2135,7 +2190,118 @@
     renderOverview();
   }
 
-  /** 「去练」：跳到训练页并选中这个指标最该补的领域 */
+  /** 「去练」的候选场景：已打的（推到 Top 1% 能多拿多少）+ 未打的高价值场景 */
+  function cardCandidates() {
+    const out = [];
+    for (const u of state.upside || []) {
+      const t = (u.byId && (u.byId.top1 || u.byId.top10)) || null;
+      if (!t || !(t.points > 0)) continue;
+      out.push({ id: u.leaderboardId, name: u.name, skills: u.skills || [], played: true, points: t.points, gain: t.gain });
+    }
+    const k = state.cal ? state.cal.k : 1;
+    for (const un of state.unplayed || []) {
+      const pts = (un.estPoints || 0) * k;
+      if (!(pts > 0)) continue;
+      out.push({ id: un.leaderboardId, name: un.name, skills: un.skills || [], played: false, points: pts, gain: pts });
+    }
+    return out;
+  }
+
+  /**
+   * 为一张总评卡挑出「最能涨这一项」的具体场景。
+   *
+   * 之前只是跳到最弱领域 —— 领域弱不代表里面任何一个场景都值得练，
+   * 用户要看的是"哪个项目刷了最涨"。这里逐个场景丢进评分模型模拟一次，取增量最大的。
+   *
+   * 候选池按各卡语义限定，否则四项都会被"新增一条高价值成绩"主导、跳到同一个场景：
+   *   Peak       → 只看已打场景（它涨分靠的是刷新自己的最好成绩）
+   *   Experience → 只看未打场景（它涨分靠的是多打）
+   *   平均表现    → 只看已打场景（它涨分靠的是把拖后腿的成绩补上来）
+   *   全面性      → 无法离线模拟，限定在最该补的领域里挑
+   */
+  function bestPickForCard(cardId) {
+    const p = state.player, meta = state.meta;
+    if (!p || !state.results || !meta) return null;
+    const areas = S.areas(p);
+    if (!areas.length) return null;
+    const all = cardCandidates();
+    if (!all.length) return null;
+
+    let pool, key;
+    if (cardId === 'skill') { pool = all.filter((c) => c.played); key = 'skill'; }
+    else if (cardId === 'career') { pool = all.filter((c) => !c.played); key = 'career'; }
+    else if (cardId === 'consistency') { pool = all.filter((c) => c.played); key = 'consistency'; }
+    else if (cardId === 'versatility') {
+      const worst = (a) => (a.topPercent == null ? 100 : a.topPercent);
+      const area = areas.slice().sort((a, b) => (a.played === b.played ? 0 : a.played ? 1 : -1) || (worst(b) - worst(a)))[0];
+      pool = all.filter((c) => (c.skills || []).includes(area.id));
+      key = 'career';               // 领域内用积分增量当代理指标
+    } else return null;
+    if (!pool.length) pool = all;     // 该卡语义下没有候选 → 退回全集，别让按钮失效
+    if (!['skill', 'career', 'consistency'].includes(key)) return null;
+
+    const base = C.baseline(state.results, meta, p);
+    let best = null;
+    for (const c of pool) {
+      const sim = C.simulate(state.results, [{ leaderboardId: c.id, name: c.name, careerPoints: c.points, skills: c.skills }], meta, base.calibRanks);
+      const d = sim[key].value - base.sim[key].value;
+      if (!best || d > best.delta) best = Object.assign({}, c, { delta: d, metric: key });
+    }
+    return best;
+  }
+
+  const CARD_METRIC_CN = { skill: 'Peak 峰值', versatility: '全面性', career: 'Experience 经验', consistency: '平均表现' };
+
+  /** 「去练」：跳到训练页，把它定位并高亮出来 */
+  function gotoBestScenario(cardId) {
+    const p = state.player;
+    if (!p) { toast('还没有领域数据', 'err'); return; }
+    if (!state.scenarios || !state.scenarios.length) {
+      toast('正在载入场景价值表…');
+      ensureScenarios().then(() => gotoBestScenario(cardId));
+      return;
+    }
+    const pick = bestPickForCard(cardId);
+    if (!pick) { gotoWeakArea(cardId); return; }
+    const areas = S.areas(p);
+    const areaId = (pick.skills || []).find((s) => areas.some((a) => a.id === s)) || state.ui.train.kind || areas[0].id;
+    const ui = state.ui.train;
+    ui.view = 'skills';
+    ui.kind = areaId;
+    ui.label = '';
+    ui.q = '';
+    ui.list = pick.played ? 'played' : 'unplayed';
+    ui.sort = pick.played ? 'gain' : 'est';
+    ui.dir = 'desc';
+    switchTab('train', { keepScroll: false });
+    renderTrain();
+    focusTrainRow(pick, cardId);
+  }
+
+  /** 渲染完训练页后，把目标行滚到视野中间并高亮；找不到就退回搜索框定位 */
+  function focusTrainRow(pick, cardId) {
+    const host = $('scr-train');
+    if (!host) return;
+    const esc2 = (s) => String(s).replace(/"/g, '\\"');
+    let row = host.querySelector('.tr-row[data-lb="' + esc2(pick.id) + '"]');
+    if (!row) {
+      // 列表里没有（被人数门槛 / 排序截断）→ 直接用搜索框把它搜出来
+      state.ui.train.q = pick.name;
+      renderTrain();
+      row = host.querySelector('.tr-row[data-lb="' + esc2(pick.id) + '"]');
+    }
+    const cn = CARD_METRIC_CN[cardId] || '这一项';
+    const gainTxt = pick.delta != null && isFinite(pick.delta) ? '，预计 +' + C.fmtNum(pick.delta) : '';
+    if (row) {
+      row.classList.add('is-focus');
+      try { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { row.scrollIntoView(); }
+      toast(`已定位到最涨${cn}的场景：${pick.name}${gainTxt}`, 'ok');
+    } else {
+      toast(`最涨${cn}的场景是 ${pick.name}${gainTxt}`, 'ok');
+    }
+  }
+
+  /** 「去练」兜底：跳到训练页并选中这个指标最该补的领域 */
   function gotoWeakArea(cardId) {
     const areas = S.areas(state.player);
     if (!areas.length) { toast('还没有领域数据', 'err'); return; }
@@ -2208,7 +2374,7 @@
         <div class="hero-rank"><b>#${C.fmtInt(c.rank)}</b><span>/ ${C.fmtInt(c.population)} 人 · Top ${C.fmtPct(c.topPercent)}</span></div>
         <div class="progress"><i style="width:${prog.toFixed(1)}%"></i></div>
         <div class="progress-note"><span title="${esc(noteTip)}">${esc(note)}</span>${spark}</div>
-        <div class="hero-foot"><span class="hf-l"><span>${esc(c.short || '')}</span>${focusBadge}</span><span class="hf-r"><span class="muted">${c.lowerIsBetter ? '越低越强' : '越高越强'}</span><button class="chip is-mini" data-act="train-weak" data-card="${esc(c.id)}" title="跳到训练页，看这一项最该补哪一类">去练</button></span></div>
+        <div class="hero-foot"><span class="hf-l"><span>${esc(c.short || '')}</span>${focusBadge}</span><span class="hf-r"><span class="muted">${c.lowerIsBetter ? '越低越强' : '越高越强'}</span><button class="chip is-mini" data-act="train-weak" data-card="${esc(c.id)}" title="跳到训练页，直接定位到最能涨这一项的那个场景">去练</button></span></div>
       </div>`;
   }
 
@@ -3081,7 +3247,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       if (act === 'hero-delta') { toggleHeroPop(t, t.dataset.card); return; }
       if (act === 'hero-goal') { hideHeroPopAll(); startGoalEdit(t, t.dataset.card); return; }
       if (act === 'hero-range') { hideHeroTip(); cycleHeroRange(); return; }
-      if (act === 'train-weak') { hideHeroPopAll(); gotoWeakArea(t.dataset.card); return; }
+      if (act === 'train-weak') { hideHeroPopAll(); gotoBestScenario(t.dataset.card); return; }
       if (act === 'copy') {
         // 长按已经跳转 B 站了，这次松手产生的 click 不能再复制
         if (lpSuppressClick) { lpSuppressClick = false; return; }

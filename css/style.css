@@ -495,6 +495,8 @@ table.tbl tbody tr.is-picked { background: rgba(91, 242, 220, .07); }
 .tag.is-switch { color: var(--pink); border-color: rgba(250, 150, 200, .3); }
 .tag.is-move { color: var(--amber); border-color: rgba(255, 193, 90, .3); }
 .tag.is-ghost { color: var(--muted); }
+/* 跨领域搜索时标出这个场景属于哪个领域（绿色，和左侧命中高亮一致） */
+.tag.is-area { color: #7df0b4; border-color: rgba(95, 227, 161, .42); background: rgba(95, 227, 161, .1); }
 .pos-badge { font-family: var(--mono); font-weight: 700; font-variant-numeric: tabular-nums; }
 .pos-badge.is-podium { color: var(--amber); text-shadow: 0 0 12px rgba(255, 193, 90, .45); }
 .mini-bar { display: inline-block; vertical-align: middle; width: 62px; height: 5px; background: rgba(255, 255, 255, .07); border-radius: 2px; overflow: hidden; margin-right: 8px; }
@@ -820,6 +822,10 @@ body.debug-open .debug { transform: none; }
 .chart.is-interactive .dot:hover { r: 6; }
 .chart .dot.is-selected { fill: #fff; stroke-width: 2.5; }
 .chart .label-strong.is-selected { filter: drop-shadow(0 0 6px currentColor); }
+/* 搜索命中：雷达顶点与标签一起变绿，和左侧领域排行的绿色高亮一致 */
+.chart .dot.is-hit { fill: #5fe3a1; stroke-width: 2.6; }
+.chart .label-strong.is-hit { filter: drop-shadow(0 0 6px #5fe3a1); }
+.chart .label.is-hit { fill: #7df0b4; }
 
 .kind-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .kind-chip {
@@ -861,6 +867,17 @@ body.debug-open .debug { transform: none; }
 }
 .tr-list .tr-row:nth-child(odd) { background: rgba(255, 255, 255, .018); }
 .tr-list .tr-row:hover { background: var(--panel-2); border-color: var(--line); }
+/* 「去练」跳转后的定位行：绿色描边 + 一次呼吸动画，让人一眼看到跳到了哪 */
+.tr-row.is-focus {
+  background: linear-gradient(90deg, rgba(95, 227, 161, .16), rgba(95, 227, 161, .05));
+  border-color: rgba(95, 227, 161, .55);
+  animation: trFocusPulse 1.4s ease-out 1;
+}
+.tr-row.is-focus .nm .n { color: #7df0b4; }
+@keyframes trFocusPulse {
+  0% { box-shadow: 0 0 0 0 rgba(95, 227, 161, .55); }
+  100% { box-shadow: 0 0 0 10px rgba(95, 227, 161, 0); }
+}
 /* 名称永不截断；标签区独立横向滚动（名称固定不动）
    —— 用户明确要求「名称不要滚动，只要标签滚动」：
    名称是主信息，必须始终完整可读；标签是次要元数据，溢出时在自己的容器里滚。 */
@@ -945,24 +962,27 @@ td.name.is-copy > span.is-copied {
   font-style: normal; font-size: var(--fs-micro); font-weight: 700; letter-spacing: .06em; line-height: 1.5;
   min-width: 18px; text-align: center; padding: 0 4px; border-radius: 2px; border: 1px solid transparent;
 }
-.tr-row .c.gain.is-big .gbar i { background: linear-gradient(90deg, rgba(95, 227, 161, .3), rgba(95, 227, 161, .95)); }
-.tr-row .c.gain.is-big b, .tr-row .c.gain.is-big em { color: #7df0b4; }
-.tr-row .c.gain.is-big em { border-color: rgba(95, 227, 161, .34); background: linear-gradient(90deg, rgba(95, 227, 161, .26), rgba(95, 227, 161, .07)); }
+/* 提升空间分档配色（2026-12-05 用户指定）：大 = 红 · 中 = 黄 · 小 = 绿 · 冲前十 = 紫
+   大 = 分数还不够、最该练 → 红色警示；小 = 分数已经够高、不用花时间 → 绿色放行；
+   冲前十 = 分数够了但名次还在前十外 → 紫色，和红/黄/绿都区分得开。 */
+.tr-row .c.gain.is-big .gbar i { background: linear-gradient(90deg, rgba(255, 107, 107, .3), rgba(255, 107, 107, .95)); }
+.tr-row .c.gain.is-big b, .tr-row .c.gain.is-big em { color: #ff9c9c; }
+.tr-row .c.gain.is-big em { border-color: rgba(255, 107, 107, .38); background: linear-gradient(90deg, rgba(255, 107, 107, .28), rgba(255, 107, 107, .08)); }
 .tr-row .c.gain.is-mid .gbar i { background: linear-gradient(90deg, rgba(255, 193, 90, .3), rgba(255, 193, 90, .95)); }
 .tr-row .c.gain.is-mid b, .tr-row .c.gain.is-mid em { color: #ffd78c; }
 .tr-row .c.gain.is-mid em { border-color: rgba(255, 193, 90, .34); background: linear-gradient(90deg, rgba(255, 193, 90, .26), rgba(255, 193, 90, .07)); }
-.tr-row .c.gain.is-small .gbar i { background: linear-gradient(90deg, rgba(255, 107, 107, .3), rgba(255, 107, 107, .95)); }
-.tr-row .c.gain.is-small b, .tr-row .c.gain.is-small em { color: #ff9c9c; }
-.tr-row .c.gain.is-small em { border-color: rgba(255, 107, 107, .38); background: linear-gradient(90deg, rgba(255, 107, 107, .28), rgba(255, 107, 107, .08)); }
-/* 冲前十：分数够了（Top% ≤1%）但名次还在前十外 —— 用青蓝色，和绿/黄/红区分开 */
-.tr-row .c.gain.is-top10 .gbar i { background: linear-gradient(90deg, rgba(91, 242, 220, .3), rgba(91, 242, 220, .95)); }
-.tr-row .c.gain.is-top10 b, .tr-row .c.gain.is-top10 em { color: #8ff5e6; }
-.tr-row .c.gain.is-top10 em { border-color: rgba(91, 242, 220, .34); background: linear-gradient(90deg, rgba(91, 242, 220, .22), rgba(91, 242, 220, .06)); }
+.tr-row .c.gain.is-small .gbar i { background: linear-gradient(90deg, rgba(95, 227, 161, .3), rgba(95, 227, 161, .95)); }
+.tr-row .c.gain.is-small b, .tr-row .c.gain.is-small em { color: #7df0b4; }
+.tr-row .c.gain.is-small em { border-color: rgba(95, 227, 161, .34); background: linear-gradient(90deg, rgba(95, 227, 161, .26), rgba(95, 227, 161, .07)); }
+/* 冲前十：分数够了（Top% ≤1%）但名次还在前十外 —— 紫色 */
+.tr-row .c.gain.is-top10 .gbar i { background: linear-gradient(90deg, rgba(183, 155, 255, .3), rgba(183, 155, 255, .95)); }
+.tr-row .c.gain.is-top10 b, .tr-row .c.gain.is-top10 em { color: #cbb6ff; }
+.tr-row .c.gain.is-top10 em { border-color: rgba(183, 155, 255, .4); background: linear-gradient(90deg, rgba(183, 155, 255, .28), rgba(183, 155, 255, .08)); }
 .tr-row .c.gain.is-none b, .tr-row .c.gain.is-none em { color: var(--muted); }
 .tr-row .c.gain.is-none em { border-color: var(--line); background: rgba(255, 255, 255, .05); }
-.prof-legend .sw.is-big { background: linear-gradient(90deg, rgba(95, 227, 161, .28), rgba(95, 227, 161, .9)); }
-.prof-legend .sw.is-small { background: linear-gradient(90deg, rgba(255, 107, 107, .28), rgba(255, 107, 107, .9)); }
-.prof-legend .sw.is-top10 { background: linear-gradient(90deg, rgba(91, 242, 220, .28), rgba(91, 242, 220, .9)); }
+.prof-legend .sw.is-big { background: linear-gradient(90deg, rgba(255, 107, 107, .28), rgba(255, 107, 107, .9)); }
+.prof-legend .sw.is-small { background: linear-gradient(90deg, rgba(95, 227, 161, .28), rgba(95, 227, 161, .9)); }
+.prof-legend .sw.is-top10 { background: linear-gradient(90deg, rgba(183, 155, 255, .28), rgba(183, 155, 255, .9)); }
 
 /* ============================================================ 目标档位 */
 .goal-row {
@@ -1036,6 +1056,15 @@ td.name.is-copy > span.is-copied {
 }
 .ar-row:hover { background: var(--panel-2); border-color: var(--line); color: var(--ink); }
 .ar-row.is-on { background: var(--accent-soft); border-color: var(--line-strong); color: var(--ink); }
+/* 搜索命中：左侧领域排行用绿色标出"这个领域里有你搜的东西" */
+.ar-row.is-hit { border-color: rgba(95, 227, 161, .42); background: linear-gradient(90deg, rgba(95, 227, 161, .14), rgba(95, 227, 161, .04)); color: var(--ink); }
+.ar-row.is-hit .nm { color: #7df0b4; }
+.ar-row.is-hit .ix { color: #7df0b4; }
+.ar-row .nm .hitn {
+  font-style: normal; font-family: var(--mono); font-size: var(--fs-micro); font-weight: 700;
+  margin-left: 5px; padding: 0 4px; border-radius: 2px; line-height: 1.5;
+  color: #7df0b4; border: 1px solid rgba(95, 227, 161, .4); background: rgba(95, 227, 161, .12);
+}
 .ar-row .ix { font-family: var(--mono); font-size: var(--fs-xs); color: var(--muted); }
 .ar-row .nm { font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ar-row .bar { height: 5px; border-radius: 2px; background: rgba(255, 255, 255, .06); overflow: hidden; }
