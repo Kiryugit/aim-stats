@@ -51,6 +51,42 @@
   const ACTION_CLASS = { clicking: 'is-click', tracking: 'is-track', switching: 'is-switch', movement: 'is-move' };
   const ACTION_CN = { clicking: '点击', tracking: '跟踪', switching: '切换', movement: '移动' };
 
+  /* 场景名辉光配色：每个技能一个颜色，图例里一一对应。
+     颜色按色相铺开，保证 10 个技能彼此区分得开。 */
+  const SKILL_GLOW = {
+    static_clicking:     { c: '#ff6b6b', cn: '静态点击' },
+    dynamic_clicking:    { c: '#ff9f43', cn: '动态点击' },
+    reactive_tracking:   { c: '#feca57', cn: '反应跟踪' },
+    precise_tracking:    { c: '#48dbfb', cn: '精准跟踪' },
+    smooth_tracking:     { c: '#1dd1a1', cn: '平滑跟踪' },
+    control_tracking:    { c: '#54a0ff', cn: '控制跟踪' },
+    speed_switching:     { c: '#ff9ff3', cn: '速度切换' },
+    evasive_switching:   { c: '#f368e0', cn: '躲避切换' },
+    stability_switching: { c: '#a29bfe', cn: '稳定切换' },
+    movement:            { c: '#c8d6e5', cn: '移动' }
+  };
+  const SKILL_GLOW_ORDER = ['static_clicking', 'dynamic_clicking', 'reactive_tracking', 'precise_tracking', 'smooth_tracking',
+    'control_tracking', 'speed_switching', 'evasive_switching', 'stability_switching', 'movement'];
+  /* 场景 → 技能 id（取第一个技能；没有技能就用 action 兜底） */
+  function skillOf(r) {
+    if (r && r.skills && r.skills.length) return r.skills[0];
+    const a = r && r.actions && r.actions[0];
+    if (a === 'clicking') return 'static_clicking';
+    if (a === 'tracking') return 'reactive_tracking';
+    if (a === 'switching') return 'speed_switching';
+    if (a === 'movement') return 'movement';
+    return null;
+  }
+  /* 场景名 + 辉光。技能未知时保持默认字色，不加辉光。 */
+  function glowName(name, r, extraCls, suffixHtml) {
+    const sid = skillOf(r);
+    const g = sid ? SKILL_GLOW[sid] : null;
+    const cls = 'name' + (extraCls ? ' ' + extraCls : '') + (g ? ' is-glow' : '');
+    const style = g ? ` style="--glow:${g.c}"` : '';
+    const tip = g ? `${esc(name)} · ${g.cn}` : esc(name);
+    return `<td class="${cls}" title="${tip}"${style}>${esc(name)}${suffixHtml || ''}</td>`;
+  }
+
   /* ------------------------------------------------------------------ 状态 */
   const state = {
     cfg: loadCfg(),
@@ -1633,6 +1669,29 @@
           </div>` : ''}
       </div>`;
 
+    /* 颜色图例：每个技能一个颜色 + 该技能下的场景数 + 一个代表场景 */
+    const allRows = (state.results && state.results.rows) || [];
+    const legendRows = SKILL_GLOW_ORDER.map((sid) => {
+      const g = SKILL_GLOW[sid];
+      const mine = allRows.filter((r) => skillOf(r) === sid);
+      return { sid, c: g.c, cn: g.cn, n: mine.length, sample: mine.length ? mine[0].name : '' };
+    }).filter((x) => x.n > 0);
+    const glowLegend = `
+      <div class="panel ov-panel ov-legend">
+        <div class="panel-head">
+          <div class="panel-title">配色 · 技能</div>
+          <div class="panel-tools"><span class="hint">场景数</span></div>
+        </div>
+        <div class="lg-list is-fill">
+          ${legendRows.map((x) => `
+            <div class="lg-row" title="${esc(x.sample ? x.cn + ' · 例如 ' + x.sample : x.cn)}">
+              <i class="lg-dot" style="--glow:${x.c}"></i>
+              <span class="lg-cn">${esc(x.cn)}</span>
+              <span class="lg-n">${C.fmtInt(x.n)}</span>
+            </div>`).join('') || '<div class="empty is-slim">暂无成绩数据</div>'}
+        </div>
+      </div>`;
+
     const topResults = (p.highlights && p.highlights.topResults) || [];
     const tui = state.ui.top;
     const topSorted = sortRows(topResults, tui.sort, tui.dir);
@@ -1647,7 +1706,6 @@
             <thead><tr>
               <th style="width:30px"></th>
               ${th('top', 'name', '场景')}
-              <th>技能</th>
               ${th('top', 'position', '名次', true)}
               ${th('top', 'topPercent', 'Top%', true)}
               ${th('top', 'points', '积分', true)}
@@ -1656,12 +1714,11 @@
               ${topSorted.slice(0, 8).map((r) => `
                 <tr>
                   <td>${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}</td>
-                  <td class="name" title="${esc(r.name)}">${esc(r.name)}</td>
-                  <td>${skillTags(r.skills)}</td>
+                  ${glowName(r.name, r)}
                   <td class="n"><span class="pos-badge ${r.position <= 3 ? 'is-podium' : ''}">#${C.fmtInt(r.position)}</span></td>
                   <td class="n">${C.fmtPct(r.topPercent)}</td>
                   <td class="n">${C.fmtNum(r.points)}</td>
-                </tr>`).join('') || '<tr><td colspan="6" class="muted">暂无</td></tr>'}
+                </tr>`).join('') || '<tr><td colspan="5" class="muted">暂无</td></tr>'}
             </tbody>
           </table>
         </div>
@@ -1704,7 +1761,7 @@
         <div class="ov-col">${ladderPanel}</div>
         <div class="ov-col">${bandPanel}</div>
       </div>
-      <div class="ov-bottom">${topPanel}${concPanel}${specPanel}</div>
+      <div class="ov-bottom">${glowLegend}${topPanel}${concPanel}${specPanel}</div>
     `;
   }
 
@@ -1989,7 +2046,6 @@
             <thead><tr>
               <th style="width:30px"></th>
               ${th('results', 'name', '场景')}
-              <th>技能</th>
               ${th('results', 'position', '名次', true)}
               ${th('results', 'players', '人数', true)}
               ${th('results', 'topPercent', 'Top%', true)}
@@ -2002,8 +2058,7 @@
               ${list.map((r) => `
                 <tr>
                   <td>${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}</td>
-                  <td class="name" title="${esc(r.name)}">${esc(r.name)}${r.lastPlace ? ' <span class="tag is-ghost">末位</span>' : ''}</td>
-                  <td>${skillTags(r.skills, r.actions)}</td>
+                  ${glowName(r.name, r, '', r.lastPlace ? ' <span class="tag is-ghost">末位</span>' : '')}
                   <td class="n"><span class="pos-badge ${r.position <= 3 ? 'is-podium' : ''}">#${C.fmtInt(r.position)}</span></td>
                   <td class="n">${C.fmtInt(r.players)}</td>
                   <td class="n">${C.fmtPct(r.topPercent)}</td>
@@ -2011,7 +2066,7 @@
                   <td class="n">${r.skillWeight ? r.skillWeight.toFixed(3) : '—'}</td>
                   <td class="n">${C.fmtNum(r.skillPoints)}</td>
                   ${hasScore ? `<td class="n">${r.score == null ? '—' : C.fmtNum(r.score)}</td>` : ''}
-                </tr>`).join('') || `<tr><td colspan="${hasScore ? 10 : 9}" class="muted">没有匹配的成绩</td></tr>`}
+                </tr>`).join('') || `<tr><td colspan="${hasScore ? 9 : 8}" class="muted">没有匹配的成绩</td></tr>`}
             </tbody>
           </table>
         </div>
@@ -2473,7 +2528,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
 
     /* 横向溢出容器：鼠标滚轮 → 横向滚动。
        只在内容确实溢出、且没滚到边界时接管，否则交还给页面纵向滚动。 */
-    const hscrollOf = (t) => (t && t.closest ? t.closest('.tags, .hscroll') : null);
+    const hscrollOf = (t) => (t && t.closest ? t.closest('.tr-row .nm, .hscroll') : null);
     document.addEventListener('wheel', (e) => {
       const el = hscrollOf(e.target);
       if (!el) return;
@@ -2490,7 +2545,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     // 滚到头/尾时去掉渐隐遮罩，明确告诉用户"看完了"
     document.addEventListener('scroll', (e) => {
       const el = e.target;
-      if (!el || !el.classList || !el.classList.contains('tags')) return;
+      if (!el || !el.classList || !(el.classList.contains('nm') || el.classList.contains('hscroll'))) return;
       const max = el.scrollWidth - el.clientWidth;
       el.classList.toggle('is-start', el.scrollLeft <= 1);
       el.classList.toggle('is-end', max <= 1 || el.scrollLeft >= max - 1);
@@ -2743,6 +2798,9 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
   }
 
   async function exportShare() {
+    // 等字体就绪再绘制：Canvas 用的是系统字体，但页面若加载了 web font，
+    // 没就绪就画会用回退字体，文字宽度算错导致重叠 / 溢出
+    try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
     const canvas = shareCanvas();
     if (!canvas) { toast('还没有数据', 'err'); return; }
     const ok = await SHARE.download(canvas, SHARE.fileName(state.player));
@@ -2750,6 +2808,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
   }
 
   async function copyShare() {
+    try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
     const canvas = shareCanvas();
     if (!canvas) { toast('还没有数据', 'err'); return; }
     const ok = await SHARE.copy(canvas);

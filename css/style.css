@@ -811,9 +811,25 @@ body.debug-open .debug { transform: none; }
 .tr-list .tr-row:nth-child(odd) { background: rgba(255, 255, 255, .018); }
 .tr-list .tr-row:hover { background: var(--panel-2); border-color: var(--line); }
 /* 名称永不截断；放不下的标签向右渐隐，而不是把场景名挤掉 */
-.tr-row .nm { display: flex; align-items: center; min-width: 0; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; }
-/* 场景名可压缩（完整名在 .nm 的 title 里），把宽度让给右侧标签 */
-.tr-row .nm .n { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tr-row .nm {
+  display: flex; align-items: center; min-width: 0; font-size: 12.5px; font-weight: 600; white-space: nowrap;
+  /* 整行名称区（场景名 + 标签）横向可滚：鼠标停在任意位置滚轮都能左右看 */
+  overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: none; -ms-overflow-style: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 28px), transparent 100%);
+}
+.tr-row .nm::-webkit-scrollbar { display: none; }
+.tr-row .nm.is-start {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%);
+}
+.tr-row .nm.is-end {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px);
+  mask-image: linear-gradient(90deg, transparent 0, #000 18px);
+}
+.tr-row .nm.is-start.is-end { -webkit-mask-image: none; mask-image: none; }
+.tr-row .nm .n { flex: 0 0 auto; }
 .tr-row .nm .tags {
   flex: 1 1 auto; min-width: 0; margin-left: 8px; font-weight: 400; overflow: hidden;
   -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
@@ -1328,26 +1344,8 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
    后面还有什么完全看不到。改成横向滚动容器：鼠标悬停时滚轮即横向滚动，
    滚到末尾遮罩自动消失，明确表示"看完了"。 */
 .tr-row .nm .tags {
-  /* 保底宽度：至少能完整看到一个标签，否则窄窗口下被场景名挤到只剩 58px */
-  flex: 0 1 auto; min-width: 96px;
-  overflow-x: auto; overflow-y: hidden;
-  scrollbar-width: none; -ms-overflow-style: none;
-  cursor: default;
-  /* 左右两侧都有渐隐：滚到头/尾时对应一侧消失 */
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 28px), transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 28px), transparent 100%);
-}
-.tr-row .nm .tags::-webkit-scrollbar { display: none; }
-.tr-row .nm .tags.is-start {
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%);
-  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%);
-}
-.tr-row .nm .tags.is-end {
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px);
-  mask-image: linear-gradient(90deg, transparent 0, #000 18px);
-}
-.tr-row .nm .tags.is-start.is-end {
-  -webkit-mask-image: none; mask-image: none;
+  /* 不单独滚动，跟随 .nm 一起横向滚（避免嵌套滚动容器抢事件） */
+  flex: 0 0 auto; margin-left: 8px; font-weight: 400; overflow: visible;
 }
 /* 标签本身不参与压缩，鼠标悬停时轻微提亮，提示可滚动 */
 .tr-row .nm .tags .tag { flex: 0 0 auto; }
@@ -1357,3 +1355,38 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
 .hscroll { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
 .hscroll::-webkit-scrollbar { height: 5px; }
 .hscroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .16); border-radius: 3px; }
+
+/* ============================================================ 场景名辉光（2026-12-05）
+   原来「技能」列用 .tag 显示类别，占了一整列宽度。改成场景名自身按技能着色 + 辉光，
+   颜色由 JS 通过 --glow 传入，图例里一一对应。 */
+td.name.is-glow {
+  color: var(--glow);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--glow) 55%, transparent),
+               0 0 2px color-mix(in srgb, var(--glow) 40%, transparent);
+  font-weight: 600;
+}
+td.name.is-glow:hover {
+  text-shadow: 0 0 14px color-mix(in srgb, var(--glow) 80%, transparent),
+               0 0 3px color-mix(in srgb, var(--glow) 60%, transparent);
+}
+
+/* ---- 配色图例：总览底部最左侧一列 ---- */
+.ov-bottom { grid-template-columns: 172px repeat(3, minmax(0, 1fr)); }
+.ov-legend .lg-list { display: flex; flex-direction: column; gap: 5px; padding-top: 2px; }
+.ov-legend .lg-list.is-fill { min-height: 120px; }
+.ov-legend .lg-row {
+  display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center;
+  font-size: 12px; line-height: 1.3; cursor: default;
+}
+.ov-legend .lg-dot {
+  width: 9px; height: 9px; border-radius: 50%; background: var(--glow);
+  box-shadow: 0 0 8px var(--glow), 0 0 2px var(--glow);
+}
+.ov-legend .lg-cn {
+  color: var(--glow); font-weight: 600; letter-spacing: .02em;
+  text-shadow: 0 0 8px color-mix(in srgb, var(--glow) 45%, transparent);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ov-legend .lg-n { font-family: var(--mono); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ov-legend .lg-row:hover .lg-cn { text-shadow: 0 0 12px color-mix(in srgb, var(--glow) 75%, transparent); }
+@media (max-width: 1320px) { .ov-bottom { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ov-legend { display: none; } }
