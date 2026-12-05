@@ -1342,7 +1342,7 @@
       const nextCol = B.rankColor(diff, names, w.tier.idx + 1);
       return `<div class="sc-row">
         ${playBtn(w.playUrl, '在 KovaaK\'s 中打开 ' + w.name)}
-        <div class="nm" title="${esc(w.name)}">${esc(w.name)}<span class="muted" style="font-family:var(--mono);font-size:9.5px"> · ${esc(w.sub)}</span></div>
+        <div class="nm" title="${esc(w.name)}">${esc(w.name)}<span class="muted" style="font-family:var(--mono);font-size:var(--fs-xs)"> · ${esc(w.sub)}</span></div>
         <div class="sc">${fmtScore(w.score)}</div>
         <div class="tierbar">
           <i class="on" style="--c:${esc(w.tier.color)}" title="${esc(w.tier.name)} · ${fmtScore(w.tier.cur)}"></i>
@@ -1782,9 +1782,9 @@
           <div class="panel-tools"><button class="chip" data-act="goto" data-tab="skills">细分标签</button></div>
         </div>
         <div class="stat-row is-compact">
-          <div class="stat"><span class="k">最强细分</span><span class="v" style="font-size:12.5px">${esc(bestLabel ? bestLabel.name : '—')}</span><span class="sub">${bestLabel ? `Top ${C.fmtPct(bestLabel.topPercent)} · #${C.fmtInt(bestLabel.rank)}` : ''}</span></div>
-          <div class="stat"><span class="k">最弱细分</span><span class="v" style="font-size:12.5px">${esc(worstLabel ? worstLabel.name : '—')}</span><span class="sub">${worstLabel ? `Top ${C.fmtPct(worstLabel.topPercent)} · #${C.fmtInt(worstLabel.rank)}` : ''}</span></div>
-          <div class="stat"><span class="k">最佳家族</span><span class="v" style="font-size:12.5px">${esc(family ? family.name : '—')}</span><span class="sub">${family ? `${family.played} 场景 · 最好 #${C.fmtInt(family.bestPosition)}` : ''}</span></div>
+          <div class="stat"><span class="k">最强细分</span><span class="v" style="font-size:var(--fs-sm)">${esc(bestLabel ? bestLabel.name : '—')}</span><span class="sub">${bestLabel ? `Top ${C.fmtPct(bestLabel.topPercent)} · #${C.fmtInt(bestLabel.rank)}` : ''}</span></div>
+          <div class="stat"><span class="k">最弱细分</span><span class="v" style="font-size:var(--fs-sm)">${esc(worstLabel ? worstLabel.name : '—')}</span><span class="sub">${worstLabel ? `Top ${C.fmtPct(worstLabel.topPercent)} · #${C.fmtInt(worstLabel.rank)}` : ''}</span></div>
+          <div class="stat"><span class="k">最佳家族</span><span class="v" style="font-size:var(--fs-sm)">${esc(family ? family.name : '—')}</span><span class="sub">${family ? `${family.played} 场景 · 最好 #${C.fmtInt(family.bestPosition)}` : ''}</span></div>
           <div class="stat"><span class="k">细分标签数</span><span class="v">${labels.length}<small>个</small></span><span class="sub">已建立排名</span></div>
         </div>
         <div style="margin-top:var(--sp-2)">
