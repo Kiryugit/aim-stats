@@ -104,7 +104,9 @@
   function rankLadder(ladder, opts) {
     if (!ladder) return '';
     const o = Object.assign({ width: 720, height: 118 }, opts || {});
-    const padL = 20, padR = 20, axisY = 74;
+    const padL = 20, padR = 20;
+    // axisY 必须跟着高度走：写死 74 时，矮高度（62）会把底部的档位刻度整条裁掉
+    const axisY = Math.max(56, o.height - 24);
     const maxRank = 100000;
     const x = (rank) => padL + (Math.log10(Math.max(1, rank)) / Math.log10(maxRank)) * (o.width - padL - padR);
     let s = `<svg class="chart" viewBox="0 0 ${o.width} ${o.height}" role="img" aria-label="名次阶梯">`;

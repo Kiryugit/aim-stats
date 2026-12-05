@@ -1041,6 +1041,38 @@
 
     const evxlLink = S.evxlKindUrl(p.name, kindId);
 
+    /* 当前领域场景太少时（例：Movement 只有 4 个高价值场景），清单下面会空出一大片。
+       补一块「其它领域最值得练」把空间用起来 —— 顺带回答"那我整体该练什么"。 */
+    const needFill = list.length < 14;
+    const perGroup = list.length < 5 ? 8 : list.length < 9 ? 6 : 4;
+    const otherHtml = needFill ? (() => {
+      const blocks = areas.filter((a) => a.id !== kindId).map((a) => {
+        const s2 = S.kindSummary({
+          kindId: a.id, labelId: null,
+          results: state.results, scenarios: state.scenarios, scenById: state.scenById,
+          upsideById: state.upsideById, cal: state.cal, minPlayers: 300
+        });
+        const top = (s2.unplayed || []).slice().sort((x, y) => (y.estPoints || 0) - (x.estPoints || 0)).slice(0, perGroup);
+        if (!top.length) return '';
+        return `
+          <div class="tr-more-grp">
+            <div class="tr-more-h"><b>${esc(a.cn || a.short)}</b><span>${a.played ? 'Top ' + C.fmtPct(a.topPercent) : '未打'} · ${s2.unplayedCount} 个没打过</span></div>
+            ${top.map((r) => `
+              <div class="tr-more-row">
+                ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
+                <span class="n" title="${esc(r.name)}">${esc(r.name)}</span>
+                <span class="c">${C.fmtInt(r.players)}<small>人</small></span>
+                <span class="c">+${C.fmtNum(r.estPoints)}</span>
+              </div>`).join('')}
+          </div>`;
+      }).filter(Boolean).join('');
+      return blocks ? `
+        <div class="tr-more">
+          <div class="tr-more-title">这个领域的高价值场景只有 ${list.length} 个 · 其它领域最值得练的（各取前 ${perGroup}）</div>
+          <div class="tr-more-grid">${blocks}</div>
+        </div>` : '';
+    })() : '';
+
     const statRow = `
       <div class="stat-row is-compact">
         <div class="stat"><span class="k">领域评级</span><span class="v">${area.played ? C.fmtPct(area.topPercent) : '未打'}</span><span class="sub">${area.rank ? '#' + C.fmtInt(area.rank) : '—'}</span></div>
@@ -1120,6 +1152,7 @@
           ${headRow}
           <div class="tr-list" data-scroll="train-list">
             ${list.slice(0, 200).map((r) => (listMode === 'played' ? trainRowPlayed : trainRowUnplayed)(r)).join('') || '<div class="empty">没有匹配的场景</div>'}
+            ${otherHtml}
           </div>
           <div class="hint" style="margin-top:var(--sp-1)"><b>大</b> = 分数不够还得加强练（Top% &gt; 5%）· <b>中</b> = 及格中上加把劲能冲分（1%–5%）· <b>小</b> = 分数足够高不用花大把时间（≤1%）· <b>冲前十</b> = 分数够了但名次还在前十外 · <b>点表头或「↑↓」切换正序 / 倒序</b> · 点 ▶ 直接开打</div>
         </div>
@@ -1538,13 +1571,25 @@
       const l = C.rankLadder(p, meta, k);
       if (!l) return '';
       const r = p.ratings[k];
+      // 下一个还没到的档位：越靠前越好 → 找「比当前好一档」的那一格
+      let next = null;
+      if (r && r.value != null) {
+        const v = Number(r.value);
+        const pool = l.lowerIsBetter
+          ? l.steps.filter((s) => s.value < v).sort((a, b) => b.value - a.value)
+          : l.steps.filter((s) => s.value > v).sort((a, b) => a.value - b.value);
+        if (pool[0]) next = { rank: pool[0].rank, value: pool[0].value, gap: Math.abs(pool[0].value - v) };
+      }
       return `
         <div class="ladder-item">
-          <div class="hint" style="display:flex;justify-content:space-between;gap:10px;margin-bottom:0">
+          <div class="hint ladder-top">
             <span><b style="color:var(--accent)">${esc(r ? r.label : k)}</b> · 当前 ${C.fmtNum(r && r.value)}</span>
             <span>${l.lowerIsBetter ? '越低越好' : '越高越好'}</span>
           </div>
-          ${CH.rankLadder(l, { width: 520, height: 62 })}
+          ${CH.rankLadder(l, { width: 268, height: 92 })}
+          <div class="ladder-next">${next
+            ? `距 <b>#${C.fmtInt(next.rank)}</b> 还差 <b>${C.fmtNum(next.gap)}</b> 分（需 ${C.fmtNum(next.value)}）`
+            : '<span class="muted">已在最高档位</span>'}</div>
         </div>`;
     }).join('');
 
@@ -1597,7 +1642,7 @@
           <div class="panel-title"><b>05</b> 最高价值成绩 · TOP ${Math.min(8, topResults.length)}</div>
           <div class="panel-tools"><button class="chip" data-act="goto" data-tab="results">全部成绩</button></div>
         </div>
-        <div class="table-wrap" style="max-height:196px;overflow:auto">
+        <div class="table-wrap is-fill">
           <table class="tbl">
             <thead><tr>
               <th style="width:30px"></th>
@@ -1634,7 +1679,7 @@
         <div class="stat-row is-compact">
           <div class="stat"><span class="k">最强细分</span><span class="v" style="font-size:12.5px">${esc(bestLabel ? bestLabel.name : '—')}</span><span class="sub">${bestLabel ? `Top ${C.fmtPct(bestLabel.topPercent)} · #${C.fmtInt(bestLabel.rank)}` : ''}</span></div>
           <div class="stat"><span class="k">最弱细分</span><span class="v" style="font-size:12.5px">${esc(worstLabel ? worstLabel.name : '—')}</span><span class="sub">${worstLabel ? `Top ${C.fmtPct(worstLabel.topPercent)} · #${C.fmtInt(worstLabel.rank)}` : ''}</span></div>
-          <div class="stat"><span class="k">最佳家族</span><span class="v" style="font-size:12.5px">${esc(family ? family.name : '—')}</span><span class="sub">${family ? `${family.played} 个场景 · 最好 #${C.fmtInt(family.bestPosition)}` : ''}</span></div>
+          <div class="stat"><span class="k">最佳家族</span><span class="v" style="font-size:12.5px">${esc(family ? family.name : '—')}</span><span class="sub">${family ? `${family.played} 场景 · 最好 #${C.fmtInt(family.bestPosition)}` : ''}</span></div>
           <div class="stat"><span class="k">细分标签数</span><span class="v">${labels.length}<small>个</small></span><span class="sub">已建立排名</span></div>
         </div>
         <div style="margin-top:var(--sp-2)">
@@ -1712,7 +1757,7 @@
         ${bands.bands.map((b) => `
           <div class="band-col ${b.count ? '' : 'is-zero'}">
             <span class="cnt">${b.count}</span>
-            <div class="col" style="height:${Math.max(2, (b.count / max) * 96).toFixed(1)}px"></div>
+            <div class="col" style="--p:${(b.count / max).toFixed(4)}"></div>
             <span class="lb">${esc(b.label)}</span>
           </div>`).join('')}
       </div>`;
@@ -1793,7 +1838,7 @@
           </div>
         </div>
 
-        <div class="wb-main" style="display:grid;gap:12px;align-content:start">
+        <div class="wb-main wb-main-skills">
           <div class="panel is-tight">
             <div class="panel-head">
               <div class="panel-title">领域明细</div>
@@ -1923,7 +1968,7 @@
         <div class="stat"><span class="k">最佳名次</span><span class="v">#${C.fmtInt(stats.best ? stats.best.position : null)}</span><span class="sub">${esc(stats.best ? stats.best.name : '')}</span></div>
       </div>
 
-      <div class="panel">
+      <div class="panel is-fill-panel">
         <div class="panel-head">
           <div class="panel-title">成绩明细 · ${list.length} 条</div>
           <div class="filters">
@@ -1939,7 +1984,7 @@
             <span class="hint">合计 ${C.fmtNum(sumCareer)} 分</span>
           </div>
         </div>
-        <div class="table-wrap" data-scroll="res-table" style="max-height:calc(100vh - 380px);min-height:200px;overflow:auto">
+        <div class="table-wrap is-fill" data-scroll="res-table">
           <table class="tbl">
             <thead><tr>
               <th style="width:30px"></th>
@@ -2063,8 +2108,7 @@
           <button class="pick" data-act="pick" data-id="${esc(it.leaderboardId)}" title="加入 / 移出计划">✓</button>
           <div class="info">
             <span class="t" title="${esc(it.name)}">${esc(it.name)}</span>
-            <span class="s">${posTxt}</span>
-            <span class="s">${skillTags(it.skills, it.actions)}${isNew && it.benchmarks && it.benchmarks.length ? `<span class="tag is-ghost">${esc(it.benchmarks[0])}</span>` : ''}</span>
+            <span class="s">${posTxt}${skillTags(it.skills, it.actions)}${isNew && it.benchmarks && it.benchmarks.length ? `<span class="tag is-ghost">${esc(it.benchmarks[0])}</span>` : ''}</span>
           </div>
           <div class="gain">
             <b>${gain == null ? '—' : '+' + C.fmtNum(gain)}</b>
@@ -2089,7 +2133,7 @@
             <button class="chip" data-act="clear-plan" ${state.plan.length ? '' : 'disabled'}>清空计划（${state.plan.length}）</button>
           </div>
         </div>
-        ${state.plan.length ? projHtml : `<div class="empty" style="min-height:120px">还没有选场景 · 在下面勾选后，这里会预估 Peak / Experience / 平均表现 的变化<br>当前目标档位：<b style="color:var(--accent)">${esc(tLabel)}</b></div>`}
+        ${state.plan.length ? projHtml : `<div class="empty is-slim">还没有选场景 · 在下面勾选后，这里会预估 Peak / Experience / 平均表现 的变化 · 当前目标档位 <b style="color:var(--accent)">${esc(tLabel)}</b></div>`}
         <div class="hint" style="margin-top:var(--sp-2)">估算方法：场景自带"中位 / Top10% / Top1% / 第一名"四个积分锚点，按 log-log 插值出目标名次的积分，再乘以你自身成绩反推的校准系数。versatility（全面性）由模型按领域重算，无法离线模拟。</div>
       </div>
 
@@ -2108,7 +2152,7 @@
               <span class="hint">${played.length} 条</span>
             </div>
           </div>
-          <div class="plan-list" data-scroll="plan-played" style="max-height:calc(100vh - 490px);min-height:180px;overflow:auto">
+          <div class="plan-list is-fill" data-scroll="plan-played">
             ${playedSorted.slice(0, 60).map((it) => itemHtml(it, false)).join('') || '<div class="empty">没有可提升的场景</div>'}
           </div>
         </div>
@@ -2126,7 +2170,7 @@
               <span class="hint">≥1000 人打过 · ${unplayed.length} 条</span>
             </div>
           </div>
-          <div class="plan-list" data-scroll="plan-unplayed" style="max-height:calc(100vh - 490px);min-height:180px;overflow:auto">
+          <div class="plan-list is-fill" data-scroll="plan-unplayed">
             ${unplayedSorted.slice(0, 60).map((it) => itemHtml(it, true)).join('') || '<div class="empty">暂无</div>'}
           </div>
         </div>
@@ -2270,8 +2314,8 @@
           </div>
         </div>` : ''}
 
-      <div class="wb wb-history">
-        <div class="wb-main" style="display:grid;gap:14px;align-content:start">
+      <div class="wb wb-history${hs.count <= 3 ? ' is-sparse' : ''}">
+        <div class="wb-main wb-main-hist">
           <div class="grid g-2">${cards}</div>
           ${goalCards ? `
           <div class="panel">
@@ -2283,12 +2327,12 @@
           </div>` : ''}
         </div>
 
-        <div class="panel wb-side" style="align-self:start">
+        <div class="panel wb-side">
           <div class="panel-head">
             <div class="panel-title">快照记录 · ${hs.count} 条</div>
             <div class="panel-tools"><button class="chip" data-act="snapshot">立即记录快照</button></div>
           </div>
-          <div class="table-wrap" style="max-height:calc(100vh - 330px);min-height:180px;overflow:auto">
+          <div class="table-wrap is-fill">
             <table class="tbl">
               <thead><tr>
                 ${th('hist', 't', '时间')}
