@@ -899,11 +899,11 @@
 
   function boardTags(boards, limit) {
     const list = (boards || []).slice(0, limit || 3);
-    return list.map((b) => `<span class="tag is-ghost">${esc(labelName(b))}</span>`).join('');
+    return list.map((b) => { const n = labelName(b); return `<span class="tag is-ghost" title="${esc(n)}">${esc(n)}</span>`; }).join('');
   }
 
   function benchTags(list) {
-    return (list || []).slice(0, 2).map((b) => `<span class="tag">${esc(b)}</span>`).join('');
+    return (list || []).slice(0, 2).map((b) => `<span class="tag" title="${esc(b)}">${esc(b)}</span>`).join('');
   }
 
   /**
@@ -2470,6 +2470,31 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     $('btn-share').addEventListener('click', () => exportShare());
     $('btn-settings').addEventListener('click', toggleSettings);
     $('dbg-close').addEventListener('click', () => document.body.classList.remove('debug-open'));
+
+    /* 横向溢出容器：鼠标滚轮 → 横向滚动。
+       只在内容确实溢出、且没滚到边界时接管，否则交还给页面纵向滚动。 */
+    const hscrollOf = (t) => (t && t.closest ? t.closest('.tags, .hscroll') : null);
+    document.addEventListener('wheel', (e) => {
+      const el = hscrollOf(e.target);
+      if (!el) return;
+      if (el.scrollWidth <= el.clientWidth + 1) return;              // 没溢出，不接管
+      const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (!d) return;
+      const max = el.scrollWidth - el.clientWidth;
+      const atStart = el.scrollLeft <= 0 && d < 0;
+      const atEnd = el.scrollLeft >= max - 1 && d > 0;
+      if (atStart || atEnd) return;                                   // 到边界了，让页面继续滚
+      el.scrollLeft += d;
+      e.preventDefault();
+    }, { passive: false });
+    // 滚到头/尾时去掉渐隐遮罩，明确告诉用户"看完了"
+    document.addEventListener('scroll', (e) => {
+      const el = e.target;
+      if (!el || !el.classList || !el.classList.contains('tags')) return;
+      const max = el.scrollWidth - el.clientWidth;
+      el.classList.toggle('is-start', el.scrollLeft <= 1);
+      el.classList.toggle('is-end', max <= 1 || el.scrollLeft >= max - 1);
+    }, true);
 
     document.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName) || '';

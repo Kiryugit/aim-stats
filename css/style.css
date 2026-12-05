@@ -812,7 +812,8 @@ body.debug-open .debug { transform: none; }
 .tr-list .tr-row:hover { background: var(--panel-2); border-color: var(--line); }
 /* 名称永不截断；放不下的标签向右渐隐，而不是把场景名挤掉 */
 .tr-row .nm { display: flex; align-items: center; min-width: 0; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; }
-.tr-row .nm .n { flex: 0 0 auto; }
+/* 场景名可压缩（完整名在 .nm 的 title 里），把宽度让给右侧标签 */
+.tr-row .nm .n { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .tr-row .nm .tags {
   flex: 1 1 auto; min-width: 0; margin-left: 8px; font-weight: 400; overflow: hidden;
   -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
@@ -1321,3 +1322,38 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
 /* 趋势页左栏：4 张趋势卡 + 快照表，下限用内容最小高度，矮屏整页滚动而不重叠 */
 .wb-main-hist { min-height: min-content; }
 .wb-main-hist > .grid.g-2 { min-height: 0; }
+
+/* ============================================================ 横向溢出标签：滚轮可横向滚动（2026-12-05）
+   原来 .tags 是 overflow:hidden + 右侧渐隐遮罩，标签被硬裁掉一半（"JADE PALACE GROU…"），
+   后面还有什么完全看不到。改成横向滚动容器：鼠标悬停时滚轮即横向滚动，
+   滚到末尾遮罩自动消失，明确表示"看完了"。 */
+.tr-row .nm .tags {
+  /* 保底宽度：至少能完整看到一个标签，否则窄窗口下被场景名挤到只剩 58px */
+  flex: 0 1 auto; min-width: 96px;
+  overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: none; -ms-overflow-style: none;
+  cursor: default;
+  /* 左右两侧都有渐隐：滚到头/尾时对应一侧消失 */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 28px), transparent 100%);
+}
+.tr-row .nm .tags::-webkit-scrollbar { display: none; }
+.tr-row .nm .tags.is-start {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%);
+}
+.tr-row .nm .tags.is-end {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px);
+  mask-image: linear-gradient(90deg, transparent 0, #000 18px);
+}
+.tr-row .nm .tags.is-start.is-end {
+  -webkit-mask-image: none; mask-image: none;
+}
+/* 标签本身不参与压缩，鼠标悬停时轻微提亮，提示可滚动 */
+.tr-row .nm .tags .tag { flex: 0 0 auto; }
+.tr-row .nm .tags:hover .tag { border-color: var(--line-2, rgba(159, 220, 255, .32)); }
+
+/* 通用工具类：任何横向溢出的容器加上即可获得滚轮横向滚动 */
+.hscroll { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.hscroll::-webkit-scrollbar { height: 5px; }
+.hscroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .16); border-radius: 3px; }
