@@ -1279,4 +1279,45 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
 #scr-train .wb-main .tr-list { min-height: 280px; }
 #scr-planner .plan-list.is-fill { min-height: 260px; }
 #scr-history .wb-side .table-wrap { min-height: 150px; }
-.wb-main-hist > .grid.g-2 { min-height: 300px; }
+/* 趋势页左栏：4 张趋势卡 + 快照表，下限用内容最小高度，矮屏整页滚动而不重叠 */
+.wb-main-hist { min-height: min-content; }
+.wb-main-hist > .grid.g-2 { min-height: 0; }
+
+/* ============================================================ 修复：矮屏下面板互相重叠（2026-12-05）
+   现象（1920×819 / 1366×768）：.ov-main 被 flex 压到 250px，但三栏内容实际要 316px，
+   子列溢出容器画到下面的 .ov-bottom 上（重叠约 56px），表现为 01/02/03 压住 05/06。
+   根因：flex-basis:0 + 写死 min-height，容器被压缩后内部内容不跟着缩。
+   修法：给布局容器设 min-height 下限 —— 空间够就按比例铺满，不够就保持内容最小高度、
+   整页滚动，绝不压缩到内容以下。内部有滚动区的面板保持可收缩（否则表格被撑到全部行数）。 */
+#scr-overview > .ov-main { flex: 1.02 1 auto; min-height: min-content; }
+#scr-overview > .ov-bottom { flex: 1 1 auto; min-height: min-content; }
+
+/* 技能 / 训练 / 趋势：外层两栏容器允许压缩（内部图表可伸缩），
+   但图表给保底高度——视口够高就铺满，不够就整页滚动而不重叠。
+   注意不能用 min-content：雷达图 SVG 会按 viewBox 比例顶出 428px，1080p 也装不下。 */
+#scr-skills > .wb,
+#scr-train > .wb,
+#scr-history > .wb-history { flex: 1 1 auto; min-height: 0; }
+/* 图表可随容器压缩，但给个保底，别被压没 */
+#scr-skills .wb-side > .panel:first-child .chart,
+#scr-train .wb-side > .panel:first-child .chart,
+#scr-history .hist-card .hc-chart { min-height: 180px; }
+/* 提升页两栏内部是滚动清单（plan-list），必须允许收缩，否则清单被撑到全部行数（实测 3227px） */
+#scr-planner > .grid.g-2 { flex: 1 1 auto; min-height: 0; }
+
+/* 注意：内层面板必须保持可收缩！面板里是内部滚动区（table-wrap / plan-list / lab-wrap），
+   一旦给面板也加 flex-shrink:0，表格会被撑到全部行数（成绩页实测 7805px）而不是内部滚动。
+   只有最外层布局容器禁止收缩。 */
+.panel.is-fill-panel,
+.wb-main-skills > .panel:last-child,
+#scr-planner > .grid.g-2 > .panel { flex-shrink: 1; }
+
+/* 内部滚动区保留最小可用高度：视口够高就铺满，不够就在面板内滚动 */
+.is-fill { min-height: 200px; }
+.wb-main-skills .lab-wrap { min-height: 260px; }
+#scr-train .wb-main .tr-list { min-height: 280px; }
+#scr-planner .plan-list.is-fill { min-height: 260px; }
+#scr-history .wb-side .table-wrap { min-height: 150px; }
+/* 趋势页左栏：4 张趋势卡 + 快照表，下限用内容最小高度，矮屏整页滚动而不重叠 */
+.wb-main-hist { min-height: min-content; }
+.wb-main-hist > .grid.g-2 { min-height: 0; }
