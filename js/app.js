@@ -81,10 +81,11 @@
   function glowName(name, r, extraCls, suffixHtml) {
     const sid = skillOf(r);
     const g = sid ? SKILL_GLOW[sid] : null;
-    const cls = 'name' + (extraCls ? ' ' + extraCls : '') + (g ? ' is-glow' : '');
+    const cls = 'name is-copy' + (extraCls ? ' ' + extraCls : '') + (g ? ' is-glow' : '');
     const style = g ? ` style="--glow:${g.c}"` : '';
-    const tip = g ? `${esc(name)} · ${g.cn}` : esc(name);
-    return `<td class="${cls}" title="${tip}"${style}>${esc(name)}${suffixHtml || ''}</td>`;
+    const tip = `点击复制场景名：${esc(name)}` + (g ? ` · ${g.cn}` : '');
+    // 名称与后缀（如「末位」徽标）分开：只有名称本身可点复制
+    return `<td class="${cls}" title="${tip}"${style}><span data-act="copy" data-copy="${esc(name)}">${esc(name)}</span>${suffixHtml || ''}</td>`;
   }
 
   /* ------------------------------------------------------------------ 状态 */
@@ -307,6 +308,30 @@
     const t = el('div', 'toast' + (kind ? ' is-' + kind : ''), esc(msg));
     wrap.appendChild(t);
     setTimeout(() => { t.style.transition = 'opacity .3s ease, transform .3s ease'; t.style.opacity = '0'; t.style.transform = 'translateY(8px)'; setTimeout(() => t.remove(), 320); }, kind === 'err' ? 6500 : 3200);
+  }
+
+  /** 复制文本到剪贴板。
+      优先用 async Clipboard API；非安全上下文（http / file://）下它不可用，
+      回退到隐藏 textarea + execCommand('copy')。 */
+  async function copyText(text) {
+    if (!text) return false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) { /* 落到下面的兜底 */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (e) { return false; }
   }
 
   function skillTags(skills, actions) {
@@ -880,7 +905,7 @@
       : (sc.tier.isMax ? '<span style="color:var(--up)">已满档</span>' : '—');
     return `<div class="sc-row${sc.played ? '' : ' is-unplayed'}">
       ${playBtn(sc.playUrl, '在 KovaaK\'s 中打开 ' + sc.name)}
-      <div class="nm" title="${esc(sc.name)}">${esc(sc.name)}</div>
+      <div class="nm is-copy" data-act="copy" data-copy="${esc(sc.name)}" title="点击复制场景名：${esc(sc.name)}">${esc(sc.name)}</div>
       <div class="sc">${sc.played ? fmtScore(sc.score) : '未打'}</div>
       ${tierBar(sc, names, diff)}
       <div class="gap">${gap}</div>
@@ -1005,7 +1030,7 @@
   function trainRowPlayed(r) {
     return `<div class="tr-row">
       ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
-      <div class="nm" title="${esc(r.name)}"><span class="n">${esc(r.name)}</span><span class="tags">${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
+      <div class="nm"><span class="n" data-act="copy" data-copy="${esc(r.name)}" title="点击复制场景名：${esc(r.name)}">${esc(r.name)}</span><span class="tags">${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
       <div class="c">#${C.fmtInt(r.position)}<small>/ ${C.fmtInt(r.players)}</small></div>
       <div class="c">${r.score == null ? '—' : C.fmtNum(r.score)}</div>
       <div class="c">${C.fmtNum(r.careerPoints)}</div>
@@ -1016,7 +1041,7 @@
   function trainRowUnplayed(r) {
     return `<div class="tr-row is-unplayed">
       ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
-      <div class="nm" title="${esc(r.name)}"><span class="n">${esc(r.name)}</span><span class="tags">${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
+      <div class="nm"><span class="n" data-act="copy" data-copy="${esc(r.name)}" title="点击复制场景名：${esc(r.name)}">${esc(r.name)}</span><span class="tags">${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
       <div class="c">${C.fmtInt(r.players)}<small>人打过</small></div>
       <div class="c">${C.fmtNum(r.pointsForFirst)}</div>
       ${gainCell(null, null, false, '打进 Top 1% 约得 +' + C.fmtNum(r.estPoints) + ' 分')}
@@ -1096,7 +1121,7 @@
             ${top.map((r) => `
               <div class="tr-more-row">
                 ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
-                <span class="n" title="${esc(r.name)}">${esc(r.name)}</span>
+                <span class="n is-copy" data-act="copy" data-copy="${esc(r.name)}" title="点击复制场景名：${esc(r.name)}">${esc(r.name)}</span>
                 <span class="c">${C.fmtInt(r.players)}<small>人</small></span>
                 <span class="c">+${C.fmtNum(r.estPoints)}</span>
               </div>`).join('')}
@@ -1295,12 +1320,12 @@
     const drillCards = plan.slice(0, 8).map((p) => {
       const items = p.picks.map((s) => `<div class="drill-item">
           ${playBtn(s.playUrl, '在 KovaaK\'s 中打开 ' + s.name)}
-          <div class="nm" title="${esc(s.name)}">${esc(s.name)}</div>
+          <div class="nm is-copy" data-act="copy" data-copy="${esc(s.name)}" title="点击复制场景名：${esc(s.name)}">${esc(s.name)}</div>
           <div class="meta">${fmtScore(s.score)} · 差 <b>${fmtScore(s.tier.gap)}</b> → ${esc(names[s.tier.idx + 1] || '下一档')}</div>
         </div>`).join('');
       const fresh = p.fresh.map((s) => `<div class="drill-item">
           ${playBtn(s.playUrl, '在 KovaaK\'s 中打开 ' + s.name)}
-          <div class="nm" title="${esc(s.name)}">${esc(s.name)}</div>
+          <div class="nm is-copy" data-act="copy" data-copy="${esc(s.name)}" title="点击复制场景名：${esc(s.name)}">${esc(s.name)}</div>
           <div class="meta">未打 · 首档 <b>${fmtScore(s.maxes[0])}</b></div>
         </div>`).join('');
       return `<div class="drill-card" style="--sub:${esc(p.color)}">
@@ -1495,7 +1520,7 @@
   }
 
   function syncAllHscroll() {
-    document.querySelectorAll('.tr-row .nm, .hscroll').forEach(syncHscroll);
+    document.querySelectorAll('.tr-row .nm .tags, .hscroll').forEach(syncHscroll);
   }
 
   function preserveScroll(fn) {
@@ -2185,7 +2210,7 @@
         <div class="plan-item ${on ? 'is-picked' : ''}">
           <button class="pick" data-act="pick" data-id="${esc(it.leaderboardId)}" title="加入 / 移出计划">✓</button>
           <div class="info">
-            <span class="t" title="${esc(it.name)}">${esc(it.name)}</span>
+            <span class="t is-copy" data-act="copy" data-copy="${esc(it.name)}" title="点击复制场景名：${esc(it.name)}">${esc(it.name)}</span>
             <span class="s">${posTxt}${skillTags(it.skills, it.actions)}${isNew && it.benchmarks && it.benchmarks.length ? `<span class="tag is-ghost">${esc(it.benchmarks[0])}</span>` : ''}</span>
           </div>
           <div class="gain">
@@ -2550,20 +2575,9 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     $('dbg-close').addEventListener('click', () => document.body.classList.remove('debug-open'));
 
     /* 横向溢出容器：鼠标滚轮 → 横向滚动。
-       响应区是整行 .tr-row（不只是名称那几像素），鼠标停在行的任意位置都能左右看。
-       只在内容确实溢出、且没滚到边界时接管，否则交还给页面纵向滚动。 */
-    const hscrollOf = (t) => {
-      if (!t || !t.closest) return null;
-      const row = t.closest('.tr-row');
-      if (row) {
-        // 行内可能有多个横向滚动区（目前只有 .nm），挑第一个真正溢出的
-        for (const c of row.querySelectorAll('.nm, .hscroll')) {
-          if (c.scrollWidth - c.clientWidth > 1) return c;
-        }
-        return null;
-      }
-      return t.closest('.hscroll');
-    };
+       按用户要求「名称不要滚动，只要标签滚动」：只有 .tags（和通用 .hscroll）可滚，
+       场景名 .n 始终固定。只在内容确实溢出、且没滚到边界时接管，否则交还页面纵向滚动。 */
+    const hscrollOf = (t) => (t && t.closest ? t.closest('.tr-row .nm .tags, .hscroll') : null);
     document.addEventListener('wheel', (e) => {
       const el = hscrollOf(e.target);
       if (!el) return;
@@ -2581,6 +2595,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     /* 名称区左右拖拽（滚动条之外的第二种手动方式）：
        按住左键横向拖，拖动中禁用文本选中。 */
     let drag = null;
+    let justDragged = false;
     document.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
       const el = hscrollOf(e.target);
@@ -2598,21 +2613,26 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     });
     const endDrag = () => {
       if (!drag) return;
-      if (drag.moved) { document.body.style.userSelect = ''; document.body.style.cursor = ''; }
+      if (drag.moved) {
+        document.body.style.userSelect = ''; document.body.style.cursor = '';
+        // 拖拽结束的这次 mouseup 会紧跟一个 click，要吞掉它，否则会误触发复制
+        justDragged = true;
+        setTimeout(() => { justDragged = false; }, 60);
+      }
       drag = null;
     };
     document.addEventListener('mouseup', endDrag);
     document.addEventListener('mouseleave', endDrag);
     window.addEventListener('blur', endDrag);
 
-    // 滚到头/尾时切换渐隐遮罩：初始（is-start）首字母完整可见，滚过才出现左侧渐隐
+    // 滚到头/尾时切换渐隐遮罩：初始（is-start）首标签完整可见，滚过才出现左侧渐隐
     document.addEventListener('scroll', (e) => {
       const el = e.target;
-      if (!el || !el.classList || !(el.classList.contains('nm') || el.classList.contains('hscroll'))) return;
+      if (!el || !el.classList || !(el.classList.contains('tags') || el.classList.contains('hscroll'))) return;
       syncHscroll(el);
     }, true);
 
-    // 渲染完成 / 窗口尺寸变化后，同步所有名称区的遮罩状态
+    // 渲染完成 / 窗口尺寸变化后，同步所有标签区的遮罩状态
     window.addEventListener('resize', () => syncAllHscroll());
     syncAllHscroll();
 
@@ -2632,6 +2652,21 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       const t = e.target.closest('[data-act]');
       if (!t) return;
       const act = t.dataset.act;
+      if (act === 'copy') {
+        // 刚拖拽过标签区就松手不算点击
+        if (justDragged) { justDragged = false; return; }
+        const txt = t.dataset.copy || '';
+        copyText(txt).then((ok) => {
+          if (ok) {
+            toast('已复制：' + txt, 'ok');
+            t.classList.add('is-copied');
+            setTimeout(() => t.classList.remove('is-copied'), 900);
+          } else {
+            toast('复制失败，浏览器不允许访问剪贴板', 'err');
+          }
+        });
+        return;
+      }
       if (act === 'goto') { switchTab(t.dataset.tab); return; }
       if (act === 'sort') {
         const tbl = t.dataset.tbl, key = t.dataset.key;

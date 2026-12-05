@@ -810,48 +810,71 @@ body.debug-open .debug { transform: none; }
 }
 .tr-list .tr-row:nth-child(odd) { background: rgba(255, 255, 255, .018); }
 .tr-list .tr-row:hover { background: var(--panel-2); border-color: var(--line); }
-/* 名称永不截断；放不下的标签向右渐隐，而不是把场景名挤掉 */
+/* 名称永不截断；标签区独立横向滚动（名称固定不动）
+   —— 用户明确要求「名称不要滚动，只要标签滚动」：
+   名称是主信息，必须始终完整可读；标签是次要元数据，溢出时在自己的容器里滚。 */
 .tr-row .nm {
   display: flex; align-items: center; min-width: 0; font-size: 12.5px; font-weight: 600; white-space: nowrap;
-  /* 整行名称区（场景名 + 标签）横向可滚：鼠标停在任意位置滚轮都能左右看 */
+  /* 名称区本身不滚动，溢出交给标签区处理 */
+  overflow: hidden;
+}
+/* 场景名：优先完整显示；实在放不下才省略（完整名在 title 里，且可点击复制） */
+.tr-row .nm .n {
+  flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  cursor: copy; border-radius: 3px;
+  /* 给右侧标签区让出呼吸空间 */
+  padding-right: 2px; margin-right: 2px;
+  transition: color .12s ease, background-color .12s ease;
+}
+.tr-row .nm .n:hover { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+.tr-row .nm .n:active { background: rgba(255, 255, 255, .08); }
+/* 点击复制成功后的瞬间反馈 */
+.tr-row .nm .n.is-copied { color: var(--accent); text-decoration: none; }
+/* 标签区：占据剩余宽度，自己横向滚动 */
+.tr-row .nm .tags {
+  flex: 1 1 0; min-width: 72px; margin-left: 8px; font-weight: 400;
+  display: flex; align-items: center; gap: 4px;
   overflow-x: auto; overflow-y: hidden;
-  /* 滚动条必须可见：之前 display:none 把唯一的手动拖动入口藏了，用户只能靠滚轮，
-     反馈"无法滚动"。改成细滚动条常显，悬停加亮。
-     注意：不能同时写 scrollbar-width 和 ::-webkit-scrollbar —— Chrome 一旦见到
-     scrollbar-width 就会忽略 ::-webkit-scrollbar 自定义样式，所以这里只用 webkit 伪元素，
-     Firefox 用 @supports 单独兜底。 */
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%);
-  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%);
+  /* 滚动条常显：手动拖动入口必须看得见 */
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent 100%);
 }
 @supports not selector(::-webkit-scrollbar) {
-  .tr-row .nm { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .22) transparent; }
+  .tr-row .nm .tags { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .22) transparent; }
 }
-.tr-row .nm::-webkit-scrollbar { height: 6px; }
-.tr-row .nm::-webkit-scrollbar-track { background: transparent; }
-.tr-row .nm::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .26); border-radius: 3px; }
-.tr-row .nm:hover::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .5); }
-/* 已向右滚过：左侧也渐隐，提示"左边还有内容" */
-.tr-row .nm.is-scrolled {
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 28px), transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 28px), transparent 100%);
+.tr-row .nm .tags::-webkit-scrollbar { height: 5px; }
+.tr-row .nm .tags::-webkit-scrollbar-track { background: transparent; }
+.tr-row .nm .tags::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .24); border-radius: 3px; }
+.tr-row .nm .tags:hover::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .48); }
+/* 已向右滚过：左侧也渐隐 */
+.tr-row .nm .tags.is-scrolled {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%);
 }
 /* 滚到末尾：右侧不渐隐，明确表示"看完了" */
-.tr-row .nm.is-scrolled.is-end {
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px);
-  mask-image: linear-gradient(90deg, transparent 0, #000 18px);
-}
-/* 初始就在开头：只有右侧渐隐（首字母完整可见） */
-.tr-row .nm.is-start {
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%);
-  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%);
+.tr-row .nm .tags.is-scrolled.is-end {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px);
+  mask-image: linear-gradient(90deg, transparent 0, #000 16px);
 }
 /* 内容不溢出：完全不遮罩 */
-.tr-row .nm.is-start.is-end { -webkit-mask-image: none; mask-image: none; }
-.tr-row .nm .n { flex: 0 0 auto; }
-.tr-row .nm .tags {
-  flex: 1 1 auto; min-width: 0; margin-left: 8px; font-weight: 400; overflow: hidden;
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
-  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+.tr-row .nm .tags.is-start.is-end { -webkit-mask-image: none; mask-image: none; }
+.tr-row .nm .tags .tag { flex: 0 0 auto; }
+.tr-row .nm .tags:hover .tag { border-color: var(--line-2, rgba(159, 220, 255, .32)); }
+
+/* ============================================================ 点击复制场景名（2026-12-05）
+   场景名在 KovaaK 里要精确搜索，复制是高频动作。
+   统一用 .is-copy 标记：虚线下划线提示可点，点击后短暂高亮确认。 */
+.is-copy { cursor: copy; }
+.is-copy:hover { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+.is-copy:active { background: rgba(255, 255, 255, .08); }
+.is-copy.is-copied {
+  color: var(--accent) !important; text-decoration: none !important;
+  background: rgba(94, 234, 212, .12); border-radius: 3px;
+}
+td.name.is-copy > span { cursor: copy; }
+td.name.is-copy > span:hover { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+td.name.is-copy > span.is-copied {
+  color: var(--accent); background: rgba(94, 234, 212, .12); border-radius: 3px;
 }
 .tr-row .play { width: 20px; height: 20px; }
 .tr-row .play svg { width: 9px; height: 9px; }
@@ -1357,17 +1380,10 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
 .wb-main-hist { min-height: min-content; }
 .wb-main-hist > .grid.g-2 { min-height: 0; }
 
-/* ============================================================ 横向溢出标签：滚轮可横向滚动（2026-12-05）
-   原来 .tags 是 overflow:hidden + 右侧渐隐遮罩，标签被硬裁掉一半（"JADE PALACE GROU…"），
-   后面还有什么完全看不到。改成横向滚动容器：鼠标悬停时滚轮即横向滚动，
-   滚到末尾遮罩自动消失，明确表示"看完了"。 */
-.tr-row .nm .tags {
-  /* 不单独滚动，跟随 .nm 一起横向滚（避免嵌套滚动容器抢事件） */
-  flex: 0 0 auto; margin-left: 8px; font-weight: 400; overflow: visible;
-}
-/* 标签本身不参与压缩，鼠标悬停时轻微提亮，提示可滚动 */
-.tr-row .nm .tags .tag { flex: 0 0 auto; }
-.tr-row .nm .tags:hover .tag { border-color: var(--line-2, rgba(159, 220, 255, .32)); }
+/* ============================================================ 标签区横向滚动（2026-12-05）
+   历史：最初 .tags 是 overflow:hidden 硬裁 → 改成 .tags 自己滚 → 改成整行 .nm 一起滚
+   → 现按用户要求回到「名称固定、只标签滚动」。名称是主信息必须始终可读，
+   标签是次要元数据，溢出时在自己的容器里滚。规则已上移到 .tr-row .nm .tags 那一段。 */
 
 /* 通用工具类：任何横向溢出的容器加上即可获得滚轮横向滚动 */
 .hscroll { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
