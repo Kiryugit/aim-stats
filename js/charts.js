@@ -90,10 +90,16 @@
       const short = a.name.replace(/ (clicking|tracking|switching)$/i, '');
       const sel = o.selected && o.selected === a.id ? ' is-selected' : '';
       const col = colorOf(a);
+      const valTxt = a.played ? `Top ${C.fmtPct(a.topPercent)}` : '未打过';
+      /* 标签本身只有 9~13px 高，点起来很容易点空：垫一块透明矩形把可点范围撑到 26px */
+      if (o.interactive) {
+        const w = Math.max(short.length, o.showValues ? valTxt.length : 0) * 6.6 + 10;
+        const hx = anchor === 'start' ? lx - 5 : anchor === 'end' ? lx - w + 5 : lx - w / 2;
+        s += `<rect class="hit" x="${f1(hx)}" y="${f1(ly - 22)}" width="${f1(w)}" height="40"${hit(a)}></rect>`;
+      }
       s += `<text class="label-strong${sel}" x="${f1(lx)}" y="${f1(ly - 3)}" text-anchor="${anchor}" style="fill:${col}"${hit(a)}>${esc(short)}</text>`;
       if (o.showValues) {
-        const v = a.played ? `Top ${C.fmtPct(a.topPercent)}` : '未打过';
-        s += `<text class="label" x="${f1(lx)}" y="${f1(ly + 12)}" text-anchor="${anchor}"${hit(a)}>${esc(v)}</text>`;
+        s += `<text class="label" x="${f1(lx)}" y="${f1(ly + 12)}" text-anchor="${anchor}"${hit(a)}>${esc(valTxt)}</text>`;
       }
     });
     s += '</svg>';

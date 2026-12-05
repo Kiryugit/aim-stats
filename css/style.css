@@ -1282,7 +1282,7 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
 
 /* ---- 技能：左右两栏等高，左栏不再比右栏矮 150px ---- */
 #scr-skills > .wb { flex: 1 1 auto; min-height: 0; align-items: stretch; }
-#scr-skills .wb-side { align-content: stretch; grid-auto-rows: minmax(0, auto); }
+#scr-skills .wb-side { align-content: stretch; grid-auto-rows: minmax(min-content, auto); }
 .wb-main-skills { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 .wb-main-skills > .panel:last-child { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .wb-main-skills .lab-wrap { flex: 1 1 auto; min-height: 0; max-height: none; }
@@ -1295,7 +1295,7 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
 
 /* ---- 训练：右侧清单撑满，左栏跟着等高 ---- */
 #scr-train > .wb { flex: 1 1 auto; min-height: 0; align-items: stretch; }
-#scr-train .wb-side { align-content: stretch; grid-auto-rows: minmax(0, auto); }
+#scr-train .wb-side { align-content: stretch; grid-auto-rows: minmax(min-content, auto); }
 #scr-train .wb-main { display: flex; flex-direction: column; min-height: 0; }
 #scr-train .wb-main .tr-list { flex: 1 1 auto; min-height: 0; max-height: none; }
 #scr-train .wb-side > .panel:first-child { display: flex; flex-direction: column; }
@@ -1485,3 +1485,50 @@ td.name.is-glow:hover {
 .ov-legend .lg-n { font-family: var(--mono); font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
 .ov-legend .lg-row:hover .lg-cn { text-shadow: 0 0 12px color-mix(in srgb, var(--glow) 75%, transparent); }
 @media (max-width: 1320px) { .ov-bottom { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ov-legend { display: none; } }
+
+/* ============================================================
+   可用性收尾（2026-12-05）：文字不再被硬裁 + 点击目标撑到 ≥24px
+   审查发现：总览紧凑统计卡副标题被砍 19~43px；训练页「其它领域最值得练」
+   在窄屏把场景名压到 100px 出头、31/48 条被省略号吃掉；播放按钮 20px、
+   表头排序 13px、复制场景名 13~16px，都低于 24px 的可点下限。
+   ============================================================ */
+
+/* 1) 总览紧凑统计卡副标题：去掉 nowrap + ellipsis，改成最多两行不截断；
+      同一行四张卡由 grid 自动拉成等高，不会因为某一张多一行而错位。 */
+.stat-row.is-compact .stat { min-width: 0; }
+.stat-row.is-compact .stat .sub {
+  white-space: normal; overflow: visible; text-overflow: clip;
+  line-height: 1.25; letter-spacing: .02em; word-break: keep-all;
+}
+
+/* 2) 「其它领域最值得练」：列数跟着可用宽度走（放不下三列就自动减列），
+      场景名允许两行，只有极长名字才会被省略号收尾。 */
+.tr-more-grid { grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }
+.tr-more-row .n {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  white-space: normal; overflow: hidden; line-height: 1.25;
+  /* 可点范围外扩到 22px（上下各 3px），外边距抵消，不改行高 */
+  padding: 3px 0; margin: -3px 0;
+}
+
+/* 3) 点击目标外扩：视觉尺寸一律不变，只把可点范围撑大（负外边距抵消，栅格宽度不动） */
+.tr-row .nm .n { padding: 5px 2px 5px 0; margin: -5px 2px -5px 0; }
+.tr-head span[data-act="sort"] { align-self: center; padding: 6px 0; margin: -6px 0; }
+.plan-item .t.is-copy { padding: 4px 0; margin: -4px 0; }
+/* 行内元素：上下 padding 不参与行盒高度计算，天然不改布局，只放大可点区 */
+td.name.is-copy > span[data-act="copy"] { padding: 5px 0; }
+/* 20px 的播放按钮：用透明外扩区撑到 28px（不改动 20px 的栅格列宽） */
+.play:not(.is-lg) { position: relative; }
+.play:not(.is-lg)::after { content: ''; position: absolute; inset: -5px; }
+
+/* 4) 1101~1400px：训练列表把固定列收紧约 78px，场景名不再被省略号吃掉
+      （1280 宽时「VT ArcTrack Dodge Intermediate」原来被砍掉 58px）。 */
+@media (min-width: 1101px) and (max-width: 1400px) {
+  .tr-head, .tr-head.is-unplayed,
+  .wb-main .tr-list .tr-row, .wb-main .tr-list .tr-row.is-unplayed { gap: 6px; }
+  .tr-head, .wb-main .tr-list .tr-row { grid-template-columns: 20px minmax(0, 1fr) 110px 60px 60px 140px; }
+  .tr-head.is-unplayed, .wb-main .tr-list .tr-row.is-unplayed { grid-template-columns: 20px minmax(0, 1fr) 100px 80px 140px; }
+}
+
+/* 5) 矮屏左栏：面板内容不允许被压扁 —— 已改为在 #scr-train / #scr-skills 上把
+      grid-auto-rows 的下限从 0 提到 min-content（那才是真正生效的规则）。 */
