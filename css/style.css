@@ -815,19 +815,37 @@ body.debug-open .debug { transform: none; }
   display: flex; align-items: center; min-width: 0; font-size: 12.5px; font-weight: 600; white-space: nowrap;
   /* 整行名称区（场景名 + 标签）横向可滚：鼠标停在任意位置滚轮都能左右看 */
   overflow-x: auto; overflow-y: hidden;
-  scrollbar-width: none; -ms-overflow-style: none;
+  /* 滚动条必须可见：之前 display:none 把唯一的手动拖动入口藏了，用户只能靠滚轮，
+     反馈"无法滚动"。改成细滚动条常显，悬停加亮。
+     注意：不能同时写 scrollbar-width 和 ::-webkit-scrollbar —— Chrome 一旦见到
+     scrollbar-width 就会忽略 ::-webkit-scrollbar 自定义样式，所以这里只用 webkit 伪元素，
+     Firefox 用 @supports 单独兜底。 */
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .tr-row .nm { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .22) transparent; }
+}
+.tr-row .nm::-webkit-scrollbar { height: 6px; }
+.tr-row .nm::-webkit-scrollbar-track { background: transparent; }
+.tr-row .nm::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .26); border-radius: 3px; }
+.tr-row .nm:hover::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .5); }
+/* 已向右滚过：左侧也渐隐，提示"左边还有内容" */
+.tr-row .nm.is-scrolled {
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 28px), transparent 100%);
   mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 28px), transparent 100%);
 }
-.tr-row .nm::-webkit-scrollbar { display: none; }
+/* 滚到末尾：右侧不渐隐，明确表示"看完了" */
+.tr-row .nm.is-scrolled.is-end {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px);
+  mask-image: linear-gradient(90deg, transparent 0, #000 18px);
+}
+/* 初始就在开头：只有右侧渐隐（首字母完整可见） */
 .tr-row .nm.is-start {
   -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%);
   mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%);
 }
-.tr-row .nm.is-end {
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px);
-  mask-image: linear-gradient(90deg, transparent 0, #000 18px);
-}
+/* 内容不溢出：完全不遮罩 */
 .tr-row .nm.is-start.is-end { -webkit-mask-image: none; mask-image: none; }
 .tr-row .nm .n { flex: 0 0 auto; }
 .tr-row .nm .tags {

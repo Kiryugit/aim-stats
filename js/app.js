@@ -1480,6 +1480,24 @@
 
   /* ------------------------------------------------------------- 渲染入口 */
   /** 重渲染时保留各滚动容器的位置（勾选、筛选、排序都不会跳回顶部） */
+  /** 同步单个横向滚动区的遮罩类。
+      is-start = 停在开头（首字母必须完整可见，绝不能被左侧渐隐吃掉）
+      is-end   = 已到末尾 / 内容不溢出（右侧不渐隐）
+      is-scrolled = 已向右滚过（左侧出现渐隐，提示左边还有内容） */
+  function syncHscroll(el) {
+    if (!el || !el.classList) return;
+    const max = el.scrollWidth - el.clientWidth;
+    const atStart = el.scrollLeft <= 1;
+    const atEnd = max <= 1 || el.scrollLeft >= max - 1;
+    el.classList.toggle('is-start', atStart);
+    el.classList.toggle('is-end', atEnd);
+    el.classList.toggle('is-scrolled', !atStart);
+  }
+
+  function syncAllHscroll() {
+    document.querySelectorAll('.tr-row .nm, .hscroll').forEach(syncHscroll);
+  }
+
   function preserveScroll(fn) {
     const snap = {};
     document.querySelectorAll('[data-scroll]').forEach((n) => { snap[n.dataset.scroll] = n.scrollTop; });
@@ -1490,6 +1508,10 @@
       if (v != null) n.scrollTop = v;
     });
     $('main').scrollTop = mainTop;
+    // 重新渲染后名称区是全新节点，必须重新同步遮罩，否则首字母会被左侧渐隐吃掉
+    syncAllHscroll();
+    // 字体/图标晚一点就绪会改变宽度，再补一次
+    requestAnimationFrame(syncAllHscroll);
   }
 
   function renderAll() {
@@ -1503,6 +1525,7 @@
     renderHistory();
     renderMethod();
     updateFoot();
+    syncAllHscroll();
   }
 
   function updateChrome() {
@@ -2527,8 +2550,20 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     $('dbg-close').addEventListener('click', () => document.body.classList.remove('debug-open'));
 
     /* 横向溢出容器：鼠标滚轮 → 横向滚动。
+       响应区是整行 .tr-row（不只是名称那几像素），鼠标停在行的任意位置都能左右看。
        只在内容确实溢出、且没滚到边界时接管，否则交还给页面纵向滚动。 */
-    const hscrollOf = (t) => (t && t.closest ? t.closest('.tr-row .nm, .hscroll') : null);
+    const hscrollOf = (t) => {
+      if (!t || !t.closest) return null;
+      const row = t.closest('.tr-row');
+      if (row) {
+        // 行内可能有多个横向滚动区（目前只有 .nm），挑第一个真正溢出的
+        for (const c of row.querySelectorAll('.nm, .hscroll')) {
+          if (c.scrollWidth - c.clientWidth > 1) return c;
+        }
+        return null;
+      }
+      return t.closest('.hscroll');
+    };
     document.addEventListener('wheel', (e) => {
       const el = hscrollOf(e.target);
       if (!el) return;
@@ -2542,14 +2577,44 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       el.scrollLeft += d;
       e.preventDefault();
     }, { passive: false });
-    // 滚到头/尾时去掉渐隐遮罩，明确告诉用户"看完了"
+
+    /* 名称区左右拖拽（滚动条之外的第二种手动方式）：
+       按住左键横向拖，拖动中禁用文本选中。 */
+    let drag = null;
+    document.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      const el = hscrollOf(e.target);
+      if (!el || el.scrollWidth <= el.clientWidth + 1) return;
+      if (e.target.closest('button, a, select, input')) return;
+      drag = { el, x: e.clientX, left: el.scrollLeft, moved: false };
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      if (!drag.moved && Math.abs(dx) < 3) return;
+      if (!drag.moved) { drag.moved = true; document.body.style.userSelect = 'none'; document.body.style.cursor = 'grabbing'; }
+      drag.el.scrollLeft = drag.left - dx;
+      e.preventDefault();
+    });
+    const endDrag = () => {
+      if (!drag) return;
+      if (drag.moved) { document.body.style.userSelect = ''; document.body.style.cursor = ''; }
+      drag = null;
+    };
+    document.addEventListener('mouseup', endDrag);
+    document.addEventListener('mouseleave', endDrag);
+    window.addEventListener('blur', endDrag);
+
+    // 滚到头/尾时切换渐隐遮罩：初始（is-start）首字母完整可见，滚过才出现左侧渐隐
     document.addEventListener('scroll', (e) => {
       const el = e.target;
       if (!el || !el.classList || !(el.classList.contains('nm') || el.classList.contains('hscroll'))) return;
-      const max = el.scrollWidth - el.clientWidth;
-      el.classList.toggle('is-start', el.scrollLeft <= 1);
-      el.classList.toggle('is-end', max <= 1 || el.scrollLeft >= max - 1);
+      syncHscroll(el);
     }, true);
+
+    // 渲染完成 / 窗口尺寸变化后，同步所有名称区的遮罩状态
+    window.addEventListener('resize', () => syncAllHscroll());
+    syncAllHscroll();
 
     document.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName) || '';
