@@ -1560,6 +1560,14 @@ td.name.is-copy > span[data-act="copy"] { padding: 5px 0; }
   opacity: 0; transition: opacity .06s linear;
 }
 .lp-tip.is-on { opacity: 1; }
+/* 提示文案 + 0.6s 倒数：倒数右对齐、等宽数字，数字跳动时整框宽度不抖 */
+.lp-tip .lp-row { display: flex; align-items: baseline; gap: 12px; }
+.lp-tip .lp-cd {
+  margin-left: auto; min-width: 3.4em; text-align: right;
+  color: var(--pink); font-variant-numeric: tabular-nums; font-feature-settings: "tnum";
+  text-shadow: 0 0 8px rgba(250, 150, 200, .7);
+}
+.lp-tip.is-full .lp-cd { color: #ffe2f1; }
 /* 按压期间去掉虚线下划线（各页 hover 规则特异性更高，这里必须 !important），给进度条让位 */
 [data-act="copy"].is-pressing { position: relative; color: var(--pink); text-decoration: none !important; }
 

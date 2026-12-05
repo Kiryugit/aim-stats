@@ -336,12 +336,12 @@
 
   /* ------------------------------------------------------------------ 长按跳转 B 站搜索
      场景名的两种手势：
-       · 单击（按下 → 松开 < 500ms）  → 复制场景名（原有行为）
-       · 长按：按住 70ms 弹出悬浮提示 + 粉色辉光进度条从左往右叠满，
-               按满 500ms 打开 B 站搜索
+       · 单击（按下 → 松开 < 600ms）  → 复制场景名（原有行为）
+       · 长按：按住 60ms 弹出悬浮提示 + 粉色辉光进度条从左往右叠满，
+               提示里同步显示 0.6s 倒数；按满 600ms 打开 B 站搜索
      长按一旦触发，紧随其后的 click 会被吞掉，避免既跳转又复制。 */
-  const LP_TIP_MS = 70;
-  const LP_GO_MS = 500;
+  const LP_TIP_MS = 60;
+  const LP_GO_MS = 600;
   const LP_MOVE_TOL = 8;
 
   function biliSearchUrl(name) {
@@ -349,19 +349,32 @@
       '&from_source=web_search&spm_id_from=333.1007&search_source=5';
   }
 
-  let lp = null;              // 进行中的长按 { el, name, x, y, moved, fired, tipTimer, goTimer }
+  let lp = null;              // 进行中的长按 { el, name, x, y, t0, moved, fired, tipTimer, goTimer, raf }
   let lpSuppressClick = false; // 长按已触发 → 吞掉下一次 click
   let lpFiredAt = 0;
+
+  /** 倒数：按 0.1s 一档向上取整显示，触发瞬间正好落到 0.0s */
+  function lpCountdown() {
+    if (!lp) return;
+    const tip = $('lp-tip');
+    const cd = tip && tip.querySelector('.lp-cd');
+    if (cd) {
+      const remain = Math.max(0, LP_GO_MS - (performance.now() - lp.t0));
+      cd.textContent = (Math.ceil(remain / 100) / 10).toFixed(1) + 's';
+    }
+    lp.raf = requestAnimationFrame(lpCountdown);
+  }
 
   function showLpTip(target, text) {
     let tip = $('lp-tip');
     if (!tip) {
       tip = el('div', 'lp-tip');
       tip.id = 'lp-tip';
-      tip.innerHTML = '<span class="lp-tip-text"></span><i class="lp-bar"><b></b></i>';
+      tip.innerHTML = '<div class="lp-row"><span class="lp-tip-text"></span><span class="lp-cd"></span></div><i class="lp-bar"><b></b></i>';
       document.body.appendChild(tip);
     }
     tip.querySelector('.lp-tip-text').textContent = text;
+    tip.querySelector('.lp-cd').textContent = (LP_GO_MS / 1000).toFixed(1) + 's';
     tip.classList.remove('is-full');
     tip.classList.add('is-on');
     // 进度条从左往右叠满，正好在 LP_GO_MS 那一刻走完
@@ -388,7 +401,8 @@
   function lpClearTimers() {
     if (!lp) return;
     clearTimeout(lp.tipTimer); clearTimeout(lp.goTimer); clearTimeout(lp.doneTimer);
-    lp.tipTimer = lp.goTimer = lp.doneTimer = 0;
+    if (lp.raf) cancelAnimationFrame(lp.raf);
+    lp.tipTimer = lp.goTimer = lp.doneTimer = lp.raf = 0;
   }
 
   function lpEnd() {
@@ -406,11 +420,12 @@
     const name = t.dataset.copy || '';
     if (!name) return;
     lpEnd();
-    lp = { el: t, name, x: e.clientX, y: e.clientY, moved: false, fired: false, tipTimer: 0, goTimer: 0, doneTimer: 0 };
+    lp = { el: t, name, x: e.clientX, y: e.clientY, t0: performance.now(), moved: false, fired: false, tipTimer: 0, goTimer: 0, doneTimer: 0, raf: 0 };
     lp.tipTimer = setTimeout(() => {
       if (!lp || lp.moved || lp.fired) return;
       lp.el.classList.add('is-pressing');
       showLpTip(lp.el, '点击可跳转B站搜索该项目');
+      lp.raf = requestAnimationFrame(lpCountdown);   // 0.6s → 0.0s 倒数
     }, LP_TIP_MS);
     lp.goTimer = setTimeout(() => {
       if (!lp || lp.moved || lp.fired) return;
@@ -418,7 +433,11 @@
       lpSuppressClick = true;
       lpFiredAt = Date.now();
       const tip = $('lp-tip');
-      if (tip) tip.classList.add('is-full');   // 进度条叠满 → 整框亮起
+      if (tip) {
+        tip.classList.add('is-full');                // 进度条叠满 → 整框亮起
+        const cd = tip.querySelector('.lp-cd');
+        if (cd) cd.textContent = '0.0s';
+      }
       // 提示留到松手（或 1.5s 兜底）再收，不然一闪根本看不见
       lp.doneTimer = setTimeout(lpEnd, 1500);
       const url = biliSearchUrl(lp.name);
