@@ -83,7 +83,7 @@
     const g = sid ? SKILL_GLOW[sid] : null;
     const cls = 'name is-copy' + (extraCls ? ' ' + extraCls : '') + (g ? ' is-glow' : '');
     const style = g ? ` style="--glow:${g.c}"` : '';
-    const tip = `点击复制场景名：${esc(name)}` + (g ? ` · ${g.cn}` : '');
+    const tip = `单击复制 · 长按搜 B 站：${esc(name)}` + (g ? ` · ${g.cn}` : '');
     // 名称与后缀（如「末位」徽标）分开：只有名称本身可点复制
     return `<td class="${cls}" title="${tip}"${style}><span data-act="copy" data-copy="${esc(name)}">${esc(name)}</span>${suffixHtml || ''}</td>`;
   }
@@ -333,6 +333,105 @@
       return ok;
     } catch (e) { return false; }
   }
+
+  /* ------------------------------------------------------------------ 长按跳转 B 站搜索
+     场景名的两种手势：
+       · 单击（按下 → 松开 < 200ms）  → 复制场景名（原有行为）
+       · 长按：按住 100ms 弹出悬浮提示，按满 200ms 打开 B 站搜索
+     长按一旦触发，紧随其后的 click 会被吞掉，避免既跳转又复制。 */
+  const LP_TIP_MS = 100;
+  const LP_GO_MS = 200;
+  const LP_MOVE_TOL = 8;
+
+  function biliSearchUrl(name) {
+    return 'https://search.bilibili.com/all?keyword=' + encodeURIComponent(name) +
+      '&from_source=web_search&spm_id_from=333.1007&search_source=5';
+  }
+
+  let lp = null;              // 进行中的长按 { el, name, x, y, moved, fired, tipTimer, goTimer }
+  let lpSuppressClick = false; // 长按已触发 → 吞掉下一次 click
+  let lpFiredAt = 0;
+
+  function showLpTip(target, text) {
+    let tip = $('lp-tip');
+    if (!tip) { tip = el('div', 'lp-tip'); tip.id = 'lp-tip'; document.body.appendChild(tip); }
+    tip.textContent = text;
+    tip.classList.add('is-on');
+    const r = target.getBoundingClientRect();
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let x = r.left + r.width / 2 - tw / 2;
+    x = Math.max(8, Math.min(x, window.innerWidth - tw - 8));
+    let y = r.top - th - 8;
+    if (y < 8) y = r.bottom + 8;
+    tip.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
+  }
+
+  function hideLpTip() {
+    const tip = $('lp-tip');
+    if (tip) tip.classList.remove('is-on');
+  }
+
+  function lpClearTimers() {
+    if (!lp) return;
+    clearTimeout(lp.tipTimer); clearTimeout(lp.goTimer); clearTimeout(lp.doneTimer);
+    lp.tipTimer = lp.goTimer = lp.doneTimer = 0;
+  }
+
+  function lpEnd() {
+    if (!lp) return;
+    lpClearTimers();
+    hideLpTip();
+    if (lp.el) lp.el.classList.remove('is-pressing');
+    lp = null;
+  }
+
+  document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const t = e.target && e.target.closest ? e.target.closest('[data-act="copy"]') : null;
+    if (!t) return;
+    const name = t.dataset.copy || '';
+    if (!name) return;
+    lpEnd();
+    lp = { el: t, name, x: e.clientX, y: e.clientY, moved: false, fired: false, tipTimer: 0, goTimer: 0, doneTimer: 0 };
+    lp.tipTimer = setTimeout(() => {
+      if (!lp || lp.moved || lp.fired) return;
+      lp.el.classList.add('is-pressing');
+      showLpTip(lp.el, '点击可跳转B站搜索该项目');
+    }, LP_TIP_MS);
+    lp.goTimer = setTimeout(() => {
+      if (!lp || lp.moved || lp.fired) return;
+      lp.fired = true;
+      lpSuppressClick = true;
+      lpFiredAt = Date.now();
+      // 提示留到松手（或 1.5s 兜底）再收，不然 100ms 一闪根本看不见
+      lp.doneTimer = setTimeout(lpEnd, 1500);
+      const url = biliSearchUrl(lp.name);
+      const win = window.open(url, '_blank', 'noopener');
+      if (win) {
+        toast('已打开 B 站搜索：' + lp.name, 'ok');
+      } else {
+        toast('浏览器拦截了新窗口，请允许弹窗后重试', 'err');
+      }
+    }, LP_GO_MS);
+  });
+
+  document.addEventListener('pointermove', (e) => {
+    if (!lp || lp.moved) return;
+    if (Math.abs(e.clientX - lp.x) > LP_MOVE_TOL || Math.abs(e.clientY - lp.y) > LP_MOVE_TOL) {
+      lp.moved = true;           // 手指/鼠标移走 → 当作拖拽或滑动，取消长按
+      lpClearTimers();
+      hideLpTip();
+      lp.el.classList.remove('is-pressing');
+    }
+  });
+  document.addEventListener('pointerup', lpEnd);
+  document.addEventListener('pointercancel', lpEnd);
+  // 长按已触发后新标签页会抢走焦点，这时不要把提示收掉
+  window.addEventListener('blur', () => { if (lp && !lp.fired) lpEnd(); });
+  // 触屏长按默认会弹系统菜单，长按已触发时顺手拦掉
+  document.addEventListener('contextmenu', (e) => {
+    if (lpSuppressClick || Date.now() - lpFiredAt < 600) e.preventDefault();
+  });
 
   function skillTags(skills, actions) {
     const out = [];
@@ -905,7 +1004,7 @@
       : (sc.tier.isMax ? '<span style="color:var(--up)">已满档</span>' : '—');
     return `<div class="sc-row${sc.played ? '' : ' is-unplayed'}">
       ${playBtn(sc.playUrl, '在 KovaaK\'s 中打开 ' + sc.name)}
-      <div class="nm is-copy" data-act="copy" data-copy="${esc(sc.name)}" title="点击复制场景名：${esc(sc.name)}">${esc(sc.name)}</div>
+      <div class="nm is-copy" data-act="copy" data-copy="${esc(sc.name)}" title="单击复制 · 长按搜 B 站：${esc(sc.name)}">${esc(sc.name)}</div>
       <div class="sc">${sc.played ? fmtScore(sc.score) : '未打'}</div>
       ${tierBar(sc, names, diff)}
       <div class="gap">${gap}</div>
@@ -1030,7 +1129,7 @@
   function trainRowPlayed(r) {
     return `<div class="tr-row">
       ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
-      <div class="nm"><span class="n" data-act="copy" data-copy="${esc(r.name)}" title="点击复制场景名：${esc(r.name)}">${esc(r.name)}</span><span class="tags">${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
+      <div class="nm"><span class="n" data-act="copy" data-copy="${esc(r.name)}" title="单击复制 · 长按搜 B 站：${esc(r.name)}">${esc(r.name)}</span><span class="tags">${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
       <div class="c">#${C.fmtInt(r.position)}<small>/ ${C.fmtInt(r.players)}</small></div>
       <div class="c">${r.score == null ? '—' : C.fmtNum(r.score)}</div>
       <div class="c">${C.fmtNum(r.careerPoints)}</div>
@@ -1041,7 +1140,7 @@
   function trainRowUnplayed(r) {
     return `<div class="tr-row is-unplayed">
       ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
-      <div class="nm"><span class="n" data-act="copy" data-copy="${esc(r.name)}" title="点击复制场景名：${esc(r.name)}">${esc(r.name)}</span><span class="tags">${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
+      <div class="nm"><span class="n" data-act="copy" data-copy="${esc(r.name)}" title="单击复制 · 长按搜 B 站：${esc(r.name)}">${esc(r.name)}</span><span class="tags">${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
       <div class="c">${C.fmtInt(r.players)}<small>人打过</small></div>
       <div class="c">${C.fmtNum(r.pointsForFirst)}</div>
       ${gainCell(null, null, false, '打进 Top 1% 约得 +' + C.fmtNum(r.estPoints) + ' 分')}
@@ -1121,7 +1220,7 @@
             ${top.map((r) => `
               <div class="tr-more-row">
                 ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
-                <span class="n is-copy" data-act="copy" data-copy="${esc(r.name)}" title="点击复制场景名：${esc(r.name)}">${esc(r.name)}</span>
+                <span class="n is-copy" data-act="copy" data-copy="${esc(r.name)}" title="单击复制 · 长按搜 B 站：${esc(r.name)}">${esc(r.name)}</span>
                 <span class="c">${C.fmtInt(r.players)}<small>人</small></span>
                 <span class="c">+${C.fmtNum(r.estPoints)}</span>
               </div>`).join('')}
@@ -1320,12 +1419,12 @@
     const drillCards = plan.slice(0, 8).map((p) => {
       const items = p.picks.map((s) => `<div class="drill-item">
           ${playBtn(s.playUrl, '在 KovaaK\'s 中打开 ' + s.name)}
-          <div class="nm is-copy" data-act="copy" data-copy="${esc(s.name)}" title="点击复制场景名：${esc(s.name)}">${esc(s.name)}</div>
+          <div class="nm is-copy" data-act="copy" data-copy="${esc(s.name)}" title="单击复制 · 长按搜 B 站：${esc(s.name)}">${esc(s.name)}</div>
           <div class="meta">${fmtScore(s.score)} · 差 <b>${fmtScore(s.tier.gap)}</b> → ${esc(names[s.tier.idx + 1] || '下一档')}</div>
         </div>`).join('');
       const fresh = p.fresh.map((s) => `<div class="drill-item">
           ${playBtn(s.playUrl, '在 KovaaK\'s 中打开 ' + s.name)}
-          <div class="nm is-copy" data-act="copy" data-copy="${esc(s.name)}" title="点击复制场景名：${esc(s.name)}">${esc(s.name)}</div>
+          <div class="nm is-copy" data-act="copy" data-copy="${esc(s.name)}" title="单击复制 · 长按搜 B 站：${esc(s.name)}">${esc(s.name)}</div>
           <div class="meta">未打 · 首档 <b>${fmtScore(s.maxes[0])}</b></div>
         </div>`).join('');
       return `<div class="drill-card" style="--sub:${esc(p.color)}">
@@ -2245,7 +2344,7 @@
         <div class="plan-item ${on ? 'is-picked' : ''}${tier ? ' is-tier-' + tier : ''}">
           <button class="pick" data-act="pick" data-id="${esc(it.leaderboardId)}" title="加入 / 移出计划">✓</button>
           <div class="info">
-            <span class="t is-copy" data-act="copy" data-copy="${esc(it.name)}" title="点击复制场景名：${esc(it.name)}">${esc(it.name)}</span>
+            <span class="t is-copy" data-act="copy" data-copy="${esc(it.name)}" title="单击复制 · 长按搜 B 站：${esc(it.name)}">${esc(it.name)}</span>
             <span class="s">${posTxt}${skillTags(it.skills, it.actions)}${isNew && it.benchmarks && it.benchmarks.length ? `<span class="tag is-ghost">${esc(it.benchmarks[0])}</span>` : ''}</span>
           </div>
           <div class="gain">
@@ -2688,6 +2787,8 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       if (!t) return;
       const act = t.dataset.act;
       if (act === 'copy') {
+        // 长按已经跳转 B 站了，这次松手产生的 click 不能再复制
+        if (lpSuppressClick) { lpSuppressClick = false; return; }
         // 刚拖拽过标签区就松手不算点击
         if (justDragged) { justDragged = false; return; }
         const txt = t.dataset.copy || '';

@@ -1548,3 +1548,16 @@ td.name.is-copy > span[data-act="copy"] { padding: 5px 0; }
   /* 多行 flex 容器默认 align-content:stretch —— 容器一长高，每一行都被拉成大块空白 */
   align-content: flex-start; align-items: center;
 }
+
+/* 6) 长按跳转 B 站搜索：按住 100ms 弹出的悬浮提示 + 按压期间的强调色 */
+.lp-tip {
+  position: fixed; left: 0; top: 0; z-index: 80;
+  padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 3px;
+  background: rgba(5, 12, 18, .96); color: var(--ink);
+  font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .06em; line-height: 1.3;
+  white-space: nowrap; pointer-events: none; -webkit-user-select: none; user-select: none;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .55);
+  opacity: 0; transition: opacity .06s linear;
+}
+.lp-tip.is-on { opacity: 1; }
+[data-act="copy"].is-pressing { color: var(--accent-2); text-decoration: underline; text-decoration-style: solid; text-underline-offset: 3px; }
