@@ -1411,16 +1411,22 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
 #scr-overview > .ov-main { flex: 1.02 1 auto; min-height: min-content; }
 #scr-overview > .ov-bottom { flex: 1 1 auto; min-height: min-content; }
 
-/* 技能 / 训练 / 趋势：外层两栏容器允许压缩（内部图表可伸缩），
-   但图表给保底高度——视口够高就铺满，不够就整页滚动而不重叠。
-   注意不能用 min-content：雷达图 SVG 会按 viewBox 比例顶出 428px，1080p 也装不下。 */
+/* 技能 / 趋势：外层两栏容器不许压到内容以下 —— 够高就铺满，不够就整页滚动。
+   训练页例外：右侧清单是内部滚动区（.tr-list overflow-y:auto），外层必须允许收缩，
+   否则 85~114 行的清单会把整页顶到 2500px+，左栏跟着等高拉伸、雷达面板被撑到 1300px，
+   雷达图缩在巨大空盒子中间几乎看不见（2026-12-05 用户截图反馈）。 */
 #scr-skills > .wb,
-#scr-train > .wb,
 #scr-history > .wb-history { flex: 1 1 auto; min-height: min-content; }
+#scr-train > .wb { flex: 1 1 auto; min-height: 0; }
 /* 图表可随容器压缩，但给个保底，别被压没 */
 #scr-skills .wb-side > .panel:first-child .chart,
 #scr-train .wb-side > .panel:first-child .chart,
 #scr-history .hist-card .hc-chart { min-height: min-content; }
+/* 雷达图按 viewBox 600×300 等比绘制：盒子一旦比自然高度高，多出来的全是空白。
+   面板被拉高时把图钉在自然高度附近，空白交给下面的内容。 */
+#scr-train .wb-side > .panel:first-child .chart { max-height: 340px; }
+/* 技能页同理：雷达面板保持自然高度，多余高度给下面的「7 个技能 / 3 个动作」面板 */
+#scr-skills .wb-side { grid-template-rows: min-content minmax(min-content, 1fr); }
 /* 提升页两栏内部是滚动清单（plan-list），必须允许收缩，否则清单被撑到全部行数（实测 3227px） */
 #scr-planner > .grid.g-2 { flex: 1 1 auto; min-height: 0; }
 
@@ -1532,3 +1538,13 @@ td.name.is-copy > span[data-act="copy"] { padding: 5px 0; }
 
 /* 5) 矮屏左栏：面板内容不允许被压扁 —— 已改为在 #scr-train / #scr-skills 上把
       grid-auto-rows 的下限从 0 提到 min-content（那才是真正生效的规则）。 */
+
+/* 训练页左栏：雷达面板保持自然高度（雷达图只按宽度等比绘制，面板一被拉高就只剩空白），
+   多余高度全部给「细分标签」面板，让它多显示几行标签而不是留白。 */
+#scr-train .wb-side { grid-template-rows: min-content minmax(min-content, 1fr); }
+#scr-train .wb-side > .panel:last-child { display: flex; flex-direction: column; min-height: 0; }
+#scr-train .wb-side .lab-chips {
+  max-height: none; flex: 1 1 auto; min-height: 0;
+  /* 多行 flex 容器默认 align-content:stretch —— 容器一长高，每一行都被拉成大块空白 */
+  align-content: flex-start; align-items: center;
+}
