@@ -21,6 +21,7 @@
   const ACCOUNTS_KEY = 'evxl.accounts.v1';
   const GOALS_KEY = 'evxl.goals.v1';
   const UI_KEY = 'evxl.ui.v1';
+  const HERO_KEY = 'evxl.hero.v1';
   const SNAP_URL = 'data/snapshot.js';
   const DIRECT_BASE = 'https://api.evxl.app';
   const KVK_DIRECT = 'https://kovaaks.com/webapp-backend/benchmarks';
@@ -105,6 +106,7 @@
     history: [],
     plan: loadPlan(),
     goals: loadGoals(),
+    hero: loadHero(),
     tab: 'overview',
     loading: false,
     error: null,
@@ -245,6 +247,20 @@
       }
     } catch (e) {}
   }
+
+  /* 总评卡的目标名次 + 趋势范围：按账号存，换账号不会串。
+     注意 HERO_KEY 必须和上面的其它 KEY 放一起 —— state 初始化时就会调 loadHero()，
+     常量声明在后面会落进 TDZ，被 catch 吞掉后表现为「目标永远读不出来」。 */
+  function loadHero() {
+    try {
+      const o = JSON.parse(localStorage.getItem(HERO_KEY) || '{}') || {};
+      return {
+        goals: (o.goals && typeof o.goals === 'object') ? o.goals : {},
+        range: o.range === '7' || o.range === '30' ? o.range : 'all'
+      };
+    } catch (e) { return { goals: {}, range: 'all' }; }
+  }
+  function saveHero() { try { localStorage.setItem(HERO_KEY, JSON.stringify(state.hero)); } catch (e) {} }
 
   /* 账号列表：本地保存，切换后自动重新拉数据 */
   /**
@@ -1962,24 +1978,220 @@
 
   const SHARE_COLORS = ['#5bf2dc', '#9fdcff', '#d8ff5a', '#ffc15a', '#fa96c8', '#7e9aa8'];
 
+  /* ---------------------------------------------- 总评卡：目标 / 预测 / 趋势范围 / 明细 */
+  const HERO_RANGES = ['7', '30', 'all'];
+  const HERO_RANGE_CN = { '7': '近 7 天', '30': '近 30 天', all: '全部' };
+
+  function heroGoalOf(cardId) {
+    const pid = state.cfg && state.cfg.playerId;
+    const g = state.hero && state.hero.goals ? state.hero.goals[pid] : null;
+    const v = g ? Number(g[cardId]) : NaN;
+    return isFinite(v) && v > 0 ? Math.round(v) : null;
+  }
+  function heroSetGoal(cardId, rank) {
+    const pid = state.cfg && state.cfg.playerId;
+    if (!pid) return;
+    const g = state.hero.goals[pid] || (state.hero.goals[pid] = {});
+    if (rank == null) delete g[cardId]; else g[cardId] = Math.round(rank);
+    saveHero();
+  }
+
+  /** 名次提升速度（名次越小越好）：优先看最近 30 天内的快照，点太少再退回全部 */
+  function heroVelocity(cardId) {
+    const list = (state.history || [])
+      .filter((h) => h && h.t && h.ratings && h.ratings[cardId] && h.ratings[cardId].rank > 0)
+      .sort((a, b) => new Date(a.t).getTime() - new Date(b.t).getTime());
+    if (list.length < 2) return null;
+    const last = new Date(list[list.length - 1].t).getTime();
+    const win = list.filter((h) => last - new Date(h.t).getTime() <= 30 * 864e5);
+    const use = win.length >= 2 ? win : list;
+    const a = use[0], b = use[use.length - 1];
+    const days = (new Date(b.t).getTime() - new Date(a.t).getTime()) / 864e5;
+    if (!(days >= 0.5)) return null;
+    const gain = a.ratings[cardId].rank - b.ratings[cardId].rank;   // 正数 = 名次提升
+    return { perDay: gain / days, days, gain, n: use.length };
+  }
+
+  /** 达成预测文案：速度不够 / 数据不足时如实说明，不硬编一个数字 */
+  function heroEta(gap, cardId) {
+    const v = heroVelocity(cardId);
+    if (!v) return { txt: '数据不足', tip: '至少要两次间隔半天以上的同步快照，才能估出提升速度' };
+    const span = `近 ${Math.max(1, Math.round(v.days))} 天（${v.n} 次同步）`;
+    if (v.perDay <= 0) {
+      return { txt: '速度不足', tip: `${span}名次${v.gain === 0 ? '持平' : '下降 ' + C.fmtInt(Math.abs(v.gain)) + ' 名'}，按这个速度到不了目标` };
+    }
+    const d = gap / v.perDay;
+    const base = `${span}平均每天提升 ${C.fmtNum(v.perDay, 1)} 名`;
+    if (d < 1) return { txt: '1 天内', tip: base };
+    if (d < 30) return { txt: `约 ${Math.round(d)} 天`, tip: base };
+    if (d < 365) return { txt: `约 ${Math.round(d / 30)} 个月`, tip: base };
+    return { txt: `约 ${(d / 365).toFixed(1)} 年`, tip: base };
+  }
+
+  /** 按范围截取趋势点；范围内点太少就退回全部（宁可范围不准，也不要空白） */
+  function heroSeries(cardId, range) {
+    const all = ((C.historySeries(state.history).series[cardId]) || []).filter((p) => p && p.value != null);
+    if (range === 'all' || all.length < 2) return all;
+    const last = new Date(all[all.length - 1].t).getTime();
+    const days = range === '7' ? 7 : 30;
+    const cut = all.filter((p) => last - new Date(p.t).getTime() <= days * 864e5);
+    return cut.length >= 2 ? cut : all;
+  }
+
+  /** 变化明细浮层：上次同步以来四项各自的名次 / 分数变化 */
+  function heroDeltaHtml() {
+    const d = C.historyDelta(state.history);
+    const cards = C.ratingCards(state.player, state.meta);
+    if (!d) {
+      const hasOwn = cards.some((c) => c.deltaRank != null || c.deltaValue != null);
+      if (!hasOwn) {
+        return `<div class="hp-head">变化明细</div>
+          <div class="hp-sub">本地还没有两次同步快照，官方接口也没给最近一次变化。在设置面板里点「记录快照」，之后每次同步都会留下对比。</div>`;
+      }
+      const rows = cards.map((c) => `<div class="hp-row"><span class="k">${esc(c.label)}</span>${deltaBadge(c.deltaRank, c.deltaValue, c.lowerIsBetter)}</div>`).join('');
+      return `<div class="hp-head">最近一次变化</div>
+        <div class="hp-sub">本地还没有两次同步快照，暂时无法给出对比区间。下面的变化来自官方接口的最近一次记录。</div>
+        <div class="hp-rows">${rows}</div>`;
+    }
+    const days = Math.max(0, (new Date(d.to).getTime() - new Date(d.since).getTime()) / 864e5);
+    const rows = cards.map((c) => {
+      const hd = d.ratings[c.id];
+      return `<div class="hp-row"><span class="k">${esc(c.label)}</span>${hd ? deltaBadge(hd.dRank, hd.dValue, c.lowerIsBetter) : '<span class="delta is-flat">—</span>'}</div>`;
+    }).join('');
+    const scen = d.dScenarios ? ` · 新打场景 ${d.dScenarios > 0 ? '+' : '−'}${Math.abs(d.dScenarios)}` : '';
+    return `<div class="hp-head">上次同步以来</div>
+      <div class="hp-sub">${esc(C.fmtDate(d.since, true))} → ${esc(C.fmtDate(d.to, true))} · ${C.fmtNum(days, 1)} 天${esc(scen)}</div>
+      <div class="hp-rows">${rows}</div>
+      <div class="hp-foot"><button class="chip is-mini" data-act="goto" data-tab="history">看趋势页</button></div>`;
+  }
+
+  function showHeroPop(anchor, html) {
+    let pop = $('hero-pop');
+    if (!pop) { pop = el('div', 'hero-pop'); pop.id = 'hero-pop'; document.body.appendChild(pop); }
+    pop.innerHTML = html;
+    pop.classList.add('is-on');
+    const r = anchor.getBoundingClientRect();
+    const w = pop.offsetWidth, h = pop.offsetHeight;
+    let x = r.right - w;
+    x = Math.max(8, Math.min(x, window.innerWidth - w - 8));
+    let y = r.bottom + 8;
+    if (y + h > window.innerHeight - 8) y = Math.max(8, r.top - h - 8);
+    pop.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
+  }
+  function hideHeroPop() { const p = $('hero-pop'); if (p) p.classList.remove('is-on'); }
+
+  function showHeroTip(x, y, text) {
+    let tip = $('hero-tip');
+    if (!tip) { tip = el('div', 'hero-tip'); tip.id = 'hero-tip'; document.body.appendChild(tip); }
+    tip.textContent = text;
+    tip.classList.add('is-on');
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let tx = x + 12, ty = y + 14;
+    if (tx + w > window.innerWidth - 8) tx = x - w - 12;
+    if (ty + h > window.innerHeight - 8) ty = y - h - 12;
+    tip.style.transform = 'translate(' + Math.round(Math.max(8, tx)) + 'px,' + Math.round(Math.max(8, ty)) + 'px)';
+  }
+  function hideHeroTip() { const t = $('hero-tip'); if (t) t.classList.remove('is-on'); }
+
+  /** 点目标 chip → 就地变输入框；回车/失焦保存，Esc 取消 */
+  function startGoalEdit(chip, cardId) {
+    const cur = heroGoalOf(cardId);
+    const inp = el('input', 'goal-input');
+    inp.type = 'number'; inp.min = '1'; inp.step = '1';
+    inp.value = cur ? String(cur) : '';
+    inp.placeholder = '目标名次';
+    inp.setAttribute('aria-label', '目标名次');
+    let done = false;
+    const finish = (commit) => {
+      if (done) return;
+      done = true;
+      if (commit) {
+        const raw = inp.value.trim();
+        if (raw === '') { heroSetGoal(cardId, null); toast('已清除目标'); }
+        else {
+          const v = Number(raw);
+          if (isFinite(v) && v > 0) { heroSetGoal(cardId, v); toast('目标已设定：#' + C.fmtInt(Math.round(v)), 'ok'); }
+          else { toast('目标名次要填大于 0 的整数', 'err'); }
+        }
+      }
+      renderOverview();
+    };
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+      e.stopPropagation();          // 别让数字键触发全局切页
+    });
+    inp.addEventListener('blur', () => finish(true));
+    chip.replaceWith(inp);
+    inp.focus();
+    inp.select();
+  }
+
+  function cycleHeroRange() {
+    const i = HERO_RANGES.indexOf(state.hero.range);
+    state.hero.range = HERO_RANGES[(i + 1) % HERO_RANGES.length];
+    saveHero();
+    toast('趋势范围：' + HERO_RANGE_CN[state.hero.range]);
+    renderOverview();
+  }
+
+  /** 「去练」：跳到训练页并选中这个指标最该补的领域 */
+  function gotoWeakArea(cardId) {
+    const areas = S.areas(state.player);
+    if (!areas.length) { toast('还没有领域数据', 'err'); return; }
+    const worst = (a) => (a.topPercent == null ? 100 : a.topPercent);
+    let target;
+    if (cardId === 'versatility') {
+      // 全面性看的是覆盖：没打过的领域优先，其次 Top% 最差
+      target = areas.slice().sort((a, b) => (a.played === b.played ? 0 : a.played ? 1 : -1) || (worst(b) - worst(a)))[0];
+    } else {
+      target = S.weakestArea(areas);
+    }
+    if (!target) { toast('还没有领域数据', 'err'); return; }
+    gotoTrainKind(target.id);
+    toast('已跳到训练页 · ' + (cardId === 'versatility' ? '覆盖最少的领域：' : '最需提升：') + (target.cn || target.name), 'ok');
+  }
+
   function heroCard(c, meta, hist, delta, focus) {
-    const series = hist && hist.series[c.id] ? hist.series[c.id] : [];
+    const range = state.hero.range;
+    const series = heroSeries(c.id, range);
     const hd = delta && delta.ratings ? delta.ratings[c.id] : null;
     const ms = c.milestone;
-    let prog = 100, note = '已是最高档';
+    const goal = heroGoalOf(c.id);
+    let prog = 100, note = '已是最高档', noteTip = '';
     if (ms && c.rank > 0) {
       const anchors = (meta && meta.ratingAtRank && meta.ratingAtRank[c.id]) || {};
       const tiers = [1, 10, 100, 1000, 10000, 100000].filter((r) => anchors[r] != null);
       const worse = tiers.find((r) => r > c.rank);
       const lr = (r) => Math.log10(Math.max(1, r));
-      prog = worse ? Math.max(2, Math.min(100, ((lr(worse) - lr(c.rank)) / (lr(worse) - lr(ms.rank))) * 100)) : 100;
-      note = `冲击 #${ms.rank} 还需 ${C.fmtNum(Math.abs(c.gapToMilestone))}`;
+      // 进度条终点：有目标就用目标名次，否则用下一档里程碑
+      const endRank = goal && goal < c.rank ? goal : ms.rank;
+      prog = (worse && endRank < worse)
+        ? Math.max(2, Math.min(100, ((lr(worse) - lr(c.rank)) / (lr(worse) - lr(endRank))) * 100))
+        : 100;
+      const msNote = `冲击 #${ms.rank} 还需 ${C.fmtNum(Math.abs(c.gapToMilestone))}`;
+      if (goal && goal < c.rank) {
+        const gap = c.rank - goal;
+        const eta = heroEta(gap, c.id);
+        note = `目标 #${C.fmtInt(goal)} · 还差 ${C.fmtInt(gap)} 名 · ${eta.txt}`;
+        noteTip = `${eta.tip} · ${msNote}`;
+      } else {
+        note = msNote;
+      }
+    } else if (goal) {
+      note = `目标 #${C.fmtInt(goal)} · 尚未进入排名`;
     }
     const badge = hd ? deltaBadge(hd.dRank, hd.dValue, c.lowerIsBetter) : deltaBadge(c.deltaRank, c.deltaValue, c.lowerIsBetter);
     // 主次角标：紧跟 short 文案，不新增行高
     const focusBadge = focus === 'weak'
       ? '<span class="hero-focus is-weak" title="四项总评里排名最靠后的一项">最需提升</span>'
       : focus === 'strong' ? '<span class="hero-focus is-strong" title="四项总评里排名最靠前的一项">最强项</span>' : '';
+    const goalChip = goal
+      ? `<button class="goal-chip is-set" data-act="hero-goal" data-card="${esc(c.id)}" title="点击修改目标名次">目标 #${C.fmtInt(goal)}</button>`
+      : `<button class="goal-chip" data-act="hero-goal" data-card="${esc(c.id)}" title="给这一项设一个目标名次">+ 目标</button>`;
+    const spark = series.length > 1
+      ? `<span class="hero-spark" data-act="hero-range" data-card="${esc(c.id)}" title="悬停看数值 · 点击切换范围（当前：${HERO_RANGE_CN[range]}）">${CH.sparkline(series, { width: 78, height: 20, invert: c.lowerIsBetter })}</span>`
+      : '';
     return `
       <div class="panel hero-card${focus ? ' is-' + focus : ''}">
         <div class="hero-top">
@@ -1987,15 +2199,59 @@
             <span class="en">${esc(c.label)}</span>
             <span class="cn">${esc(c.cn)}</span>
           </div>
-          ${badge}
+          <button class="delta-btn" data-act="hero-delta" data-card="${esc(c.id)}" title="点击查看变化明细">${badge}</button>
         </div>
-        <div class="hero-value">${C.fmtNum(c.value)}${c.lowerIsBetter ? '<small>Top% 均值</small>' : ''}</div>
+        <div class="hero-valrow">
+          <div class="hero-value">${C.fmtNum(c.value)}${c.lowerIsBetter ? '<small>Top% 均值</small>' : ''}</div>
+          ${goalChip}
+        </div>
         <div class="hero-rank"><b>#${C.fmtInt(c.rank)}</b><span>/ ${C.fmtInt(c.population)} 人 · Top ${C.fmtPct(c.topPercent)}</span></div>
         <div class="progress"><i style="width:${prog.toFixed(1)}%"></i></div>
-        <div class="progress-note"><span>${esc(note)}</span>${series.length > 1 ? `<span>${CH.sparkline(series, { width: 78, height: 20, invert: c.lowerIsBetter })}</span>` : ''}</div>
-        <div class="hero-foot"><span class="hf-l"><span>${esc(c.short || '')}</span>${focusBadge}</span><span class="muted">${c.lowerIsBetter ? '越低越强' : '越高越强'}</span></div>
+        <div class="progress-note"><span title="${esc(noteTip)}">${esc(note)}</span>${spark}</div>
+        <div class="hero-foot"><span class="hf-l"><span>${esc(c.short || '')}</span>${focusBadge}</span><span class="hf-r"><span class="muted">${c.lowerIsBetter ? '越低越强' : '越高越强'}</span><button class="chip is-mini" data-act="train-weak" data-card="${esc(c.id)}" title="跳到训练页，看这一项最该补哪一类">去练</button></span></div>
       </div>`;
   }
+
+  /** 变化明细浮层的开合状态：记住是哪张卡开的，点同一张卡就收起 */
+  let heroPopCard = null;
+  function toggleHeroPop(anchor, cardId) {
+    const pop = $('hero-pop');
+    if (pop && pop.classList.contains('is-on') && heroPopCard === cardId) { hideHeroPop(); heroPopCard = null; return; }
+    hideHeroTip();
+    showHeroPop(anchor, heroDeltaHtml());
+    heroPopCard = cardId;
+  }
+  function hideHeroPopAll() { hideHeroPop(); hideHeroTip(); heroPopCard = null; }
+
+  // 浮层挂在 body 上，不在 #main 里：它内部的按钮和"点外部关闭"要单独处理
+  document.addEventListener('click', (e) => {
+    const pop = $('hero-pop');
+    if (!pop || !pop.classList.contains('is-on')) return;
+    const t = e.target.closest ? e.target.closest('[data-act]') : null;
+    if (t && pop.contains(t)) {
+      if (t.dataset.act === 'goto') { hideHeroPopAll(); switchTab(t.dataset.tab); }
+      return;
+    }
+    if (t && t.dataset.act === 'hero-delta') return;   // 交给 #main 的开合逻辑
+    if (!pop.contains(e.target)) hideHeroPopAll();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideHeroPopAll(); });
+
+  // 迷你趋势线悬停：按鼠标 x 找最近的点，显示日期 / 数值 / 名次
+  document.addEventListener('mousemove', (e) => {
+    const sp = e.target && e.target.closest ? e.target.closest('.hero-spark') : null;
+    if (!sp) { hideHeroTip(); return; }
+    const svg = sp.querySelector('svg');
+    const pts = heroSeries(sp.dataset.card, state.hero.range);
+    if (!svg || pts.length < 2) { hideHeroTip(); return; }
+    const r = svg.getBoundingClientRect();
+    const vbW = (svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.width) || 78;
+    const rel = ((e.clientX - r.left) / r.width) * vbW;          // 换算回 viewBox 坐标
+    const idx = Math.max(0, Math.min(pts.length - 1, Math.round(((rel - 2) / (vbW - 4)) * (pts.length - 1))));
+    const p = pts[idx];
+    if (!p) { hideHeroTip(); return; }
+    showHeroTip(e.clientX, e.clientY, C.fmtDate(p.t, true) + ' · ' + C.fmtNum(p.value) + (p.rank ? ' · #' + C.fmtInt(p.rank) : ''));
+  });
 
   function barRow(title, sub, pct, valHtml, cls) {
     return `
@@ -2691,6 +2947,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
   /* ------------------------------------------------------------- 交互 */
   function switchTab(tab, opts) {
     if (!tab) return;
+    hideHeroPopAll();
     const changed = state.tab !== tab;
     state.tab = tab;
     document.querySelectorAll('#tabs .tab').forEach((b) => b.classList.toggle('is-active', b.dataset.tab === tab));
@@ -2821,6 +3078,10 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       const t = e.target.closest('[data-act]');
       if (!t) return;
       const act = t.dataset.act;
+      if (act === 'hero-delta') { toggleHeroPop(t, t.dataset.card); return; }
+      if (act === 'hero-goal') { hideHeroPopAll(); startGoalEdit(t, t.dataset.card); return; }
+      if (act === 'hero-range') { hideHeroTip(); cycleHeroRange(); return; }
+      if (act === 'train-weak') { hideHeroPopAll(); gotoWeakArea(t.dataset.card); return; }
       if (act === 'copy') {
         // 长按已经跳转 B 站了，这次松手产生的 click 不能再复制
         if (lpSuppressClick) { lpSuppressClick = false; return; }

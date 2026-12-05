@@ -1602,3 +1602,46 @@ td.name.is-copy > span[data-act="copy"] { padding: 5px 0; }
   animation: lpBarFill var(--lp-dur, 250ms) linear forwards;
   filter: drop-shadow(0 0 3px rgba(250, 150, 200, .85));
 }
+
+/* 8) 总评卡增强：目标 chip / 就地编辑 / 变化明细浮层 / 趋势悬停提示 / 去练入口 */
+.hero-valrow { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; min-width: 0; }
+.hero-valrow .hero-value { min-width: 0; }
+.goal-chip {
+  flex: 0 0 auto; margin-bottom: 2px; padding: 3px 7px;
+  font-family: var(--mono); font-size: var(--fs-micro); letter-spacing: .08em; white-space: nowrap;
+  color: var(--muted); background: transparent; border: 1px dashed var(--line-strong); border-radius: 3px; cursor: pointer;
+}
+.goal-chip:hover { color: var(--ink); border-color: var(--accent); }
+.goal-chip.is-set { border-style: solid; color: var(--accent); border-color: var(--line-strong); background: var(--accent-soft); }
+.goal-input {
+  flex: 0 0 auto; width: 92px; margin-bottom: 2px; padding: 3px 6px;
+  font-family: var(--mono); font-size: var(--fs-xs); color: var(--ink);
+  background: rgba(5, 12, 18, .92); border: 1px solid var(--accent); border-radius: 3px;
+}
+/* 差值徽标改成按钮：外观不变，只补掉浏览器默认按钮底色并给可点反馈 */
+.delta-btn { flex: 0 0 auto; padding: 0; border: 0; background: none; cursor: pointer; }
+.delta-btn:hover .delta { border-color: var(--accent); }
+.hero-spark { display: inline-flex; cursor: pointer; }
+.hero-foot .hf-r { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.chip.is-mini { padding: 3px 7px; letter-spacing: .1em; }
+.hero-pop {
+  position: fixed; left: 0; top: 0; z-index: 85; min-width: 250px; max-width: 330px;
+  padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 3px;
+  background: rgba(5, 12, 18, .97); color: var(--ink);
+  font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .06em; line-height: 1.5;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .6);
+  opacity: 0; pointer-events: none; transition: opacity .1s linear;
+}
+.hero-pop.is-on { opacity: 1; pointer-events: auto; }
+.hero-pop .hp-head { font-weight: 700; letter-spacing: .12em; margin-bottom: 4px; }
+.hero-pop .hp-sub { color: var(--muted); margin-bottom: 8px; }
+.hero-pop .hp-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid var(--line); }
+.hero-pop .hp-row .k { color: var(--dim); letter-spacing: .1em; }
+.hero-pop .hp-foot { display: flex; justify-content: flex-end; margin-top: 8px; }
+.hero-tip {
+  position: fixed; left: 0; top: 0; z-index: 86; padding: 4px 8px;
+  border: 1px solid var(--line-strong); border-radius: 3px; background: rgba(5, 12, 18, .96); color: var(--ink);
+  font-family: var(--mono); font-size: var(--fs-micro); letter-spacing: .06em; white-space: nowrap;
+  pointer-events: none; opacity: 0; transition: opacity .08s linear;
+}
+.hero-tip.is-on { opacity: 1; }
