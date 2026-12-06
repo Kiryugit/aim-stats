@@ -617,6 +617,15 @@ table.tbl td.name { max-width: 320px; overflow: hidden; text-overflow: ellipsis;
 .wb-history .wb-side .table-wrap { flex: 1 1 auto; }
 table.tbl tbody tr { transition: background .12s ease; }
 table.tbl tbody tr:hover { background: rgba(159, 220, 255, .05); }
+
+/* 分档图例：行底色 / 左侧色条到底代表什么，直接写在表格下面 */
+.pf-dot {
+  display: inline-block; width: 7px; height: 7px; margin: 0 4px 0 2px; border-radius: 50%;
+  vertical-align: 1px; box-shadow: 0 0 8px currentColor;
+}
+.pf-dot.is-good { background: var(--pf-good); color: rgba(var(--pf-good-rgb), .5); }
+.pf-dot.is-mid { background: var(--pf-mid); color: rgba(var(--pf-mid-rgb), .5); }
+.pf-dot.is-low { background: var(--pf-low); color: rgba(var(--pf-low-rgb), .5); }
 table.tbl tbody tr.is-picked { background: rgba(91, 242, 220, .07); }
 /* 成绩表热力带：239 行数字墙，靠读是读不出来的。只给"好"的两档上色 ——
    超标行（155/239）如果也刷红，整张表会变成红噪点，反而看不出强项。

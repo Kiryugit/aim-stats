@@ -3082,6 +3082,9 @@
               ${actions.map((a) => `<option value="${esc(a)}" ${ui.action === a ? 'selected' : ''}>${esc(ACTION_CN[a] || a)}</option>`).join('')}
             </select>
             <span class="hint">合计 ${C.fmtNum(sumCareer)} 分</span>
+            ${(ui.q || ui.skill !== 'all' || ui.action !== 'all')
+              ? `<button type="button" class="chip is-mini" data-act="res-clear" title="清空搜索与筛选">${list.length}/${rows.length} · 清空</button>`
+              : ''}
           </div>
         </div>
         <div class="table-wrap is-fill" data-scroll="res-table">
@@ -3113,7 +3116,8 @@
             </tbody>
           </table>
         </div>
-        <div class="hint" style="margin-top:var(--sp-1)">权重 0.86^名次（名次越靠前，权重越高）· Peak 分 = 积分 × 100 × 权重 · <b>点表头排序，再点一次反向</b></div>
+        <div class="hint" style="margin-top:var(--sp-1)">权重 0.86^名次（名次越靠前，权重越高）· Peak 分 = 积分 × 100 × 权重 · <b>点表头排序，再点一次反向</b><br>
+          行底色是名次分档：<i class="pf-dot is-good"></i>Top ≤0.5% <i class="pf-dot is-mid"></i>0.5–1.5% <i class="pf-dot is-low"></i>&gt;1.5%</div>
       </div>`;
   }
 
@@ -3886,6 +3890,14 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       if (!t) return;
       const act = t.dataset.act;
       if (act === 'hero-delta') { toggleHeroPop(t, t.dataset.card); return; }
+      // 成绩表的「N/M · 清空」：一键把搜索和两个筛选都复位
+      if (act === 'res-clear') {
+        state.ui.results.q = '';
+        state.ui.results.skill = 'all';
+        state.ui.results.action = 'all';
+        renderResults();
+        return;
+      }
       if (act === 'hero-goal') { hideHeroPopAll(); startGoalEdit(t, t.dataset.card); return; }
       if (act === 'hero-range') { hideHeroTip(); cycleHeroRange(); return; }
       if (act === 'train-weak') { hideHeroPopAll(); gotoBestScenario(t.dataset.card); return; }
