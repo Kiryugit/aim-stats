@@ -167,6 +167,18 @@ meta.model 关键参数：`playerC=1`、`scenarioC=0.25`、`ratingC=0.3`、`roun
 - 截图注意：`.welcome` 用了 `backdrop-filter`，内置浏览器截图会**整层不绘制**（DOM/AX 都正常、几何也对）。
   截图前先注入 `*{backdrop-filter:none!important;animation:none!important;transition:none!important}`。
 
+## 十一之二、静态站/本地两条线（v1.3.4）
+
+- `resolveApi()`：`isStatic`（http 且非 localhost）探测不到同源 `/api` 就**直接认命走快照**，
+  不再试直连 —— `api.evxl.app` 对 `github.io`、`file://`（Origin: null）都返回 403，等 3 秒纯属折磨。
+- `apiGet()` 的 catch 里，静态站且快照也没这个号时，把 `state.api` 切成 `{base:null, mode:'snapshot'}`
+  再抛「这个账号不在静态快照里」，这样 `emptyState()` 的出口面板才命中；
+  只在 `mode==='snapshot'` 上判断会漏，因为失败时 mode 还停在 `direct`。
+- `启动.bat` 是正式入口（`start.bat` 只是转调它）。之前界面文案写「启动.bat」但仓库里只有 `start.bat`，用户会找不到。
+- **静态资源必须带 `?v=` 版本参数**（`tools/version.mjs` 自动改写 `href/src`）。
+  GitHub Pages 对 js 给 `max-age=600`，不带版本号升级时用户会拿到「新 HTML + 旧 JS」，改动静默失效 ——
+  本轮就在这上面浪费了两轮，以为是逻辑没生效。
+
 ---
 
 ## 十二、待办
