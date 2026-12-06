@@ -307,13 +307,7 @@
     return loose ? { id: loose[1] } : null;
   }
 
-  /** 老接口：只要 SteamID64，解析不出来返回 null */
-  function parsePlayerRef(raw) {
-    const r = parsePlayerRefEx(raw);
-    return r && r.id ? r.id : null;
-  }
-
-  /** 昵称 → SteamID64。依次试：自定义代理 → 公用解析 Worker → 本地代理。
+  /** 昵称 → SteamID64。依次试：自定义代理 → 同源 /api（本地或带转发的静态托管）。
       都拿不到就抛错，由调用方把话说清楚（别让人以为是网络卡了）。 */
   async function resolveVanity(vanity) {
     const name = String(vanity || '').trim();
@@ -364,9 +358,6 @@
     } catch (e) { return []; }
   }
   function saveAccounts() { try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(state.accounts)); } catch (e) {} }
-  function activeAccount() {
-    return state.accounts.find((a) => a.playerId === state.cfg.playerId) || state.accounts[0] || null;
-  }
   /** 静态快照里已经预置的账号（GitHub Pages 下只有这些能离线看） */
   function snapshotAccounts() {
     const snap = window.EVXL_SNAPSHOT;
@@ -826,20 +817,31 @@
 
   async function pushHistory(snap, force) {
     if (!snap) return false;
+    const day = snap.day || C.dayKey(new Date());
+    snap.day = day;
     const last = state.history[state.history.length - 1];
-    const same = last && last.publication === snap.publication &&
+    const lastDay = last ? (last.day || C.dayKey(new Date(last.t))) : null;
+    const sameDay = !!last && lastDay === day;
+    const identical = sameDay &&
       JSON.stringify(last.ratings) === JSON.stringify(snap.ratings) &&
-      JSON.stringify(last.goals || null) === JSON.stringify(snap.goals || null) &&
-      (last.scenarios || 0) === (snap.scenarios || 0);
-    const tooSoon = last && Date.now() - new Date(last.t).getTime() < 6 * 3600 * 1000;
-    if (same && !force) return false;
-    if (tooSoon && !force && last && last.publication === snap.publication) return false;
+      JSON.stringify(last.perScenario || null) === JSON.stringify(snap.perScenario || null) &&
+      (last.scenarios || 0) === (snap.scenarios || 0) &&
+      JSON.stringify(last.goals || null) === JSON.stringify(snap.goals || null);
+    if (identical && !force) return false;
 
-    state.history.push(snap);
-    if (state.history.length > 400) state.history = state.history.slice(-400);
-    if (!state.historyAll) state.historyAll = [];
-    state.historyAll.push(snap);
-    if (state.historyAll.length > 600) state.historyAll = state.historyAll.slice(-600);
+    // 同一天只留最后一条：原地替换，历史才有"天"的粒度。以前按时间戳追加，
+    // 连点几次同步就堆一堆同分钟的记录，趋势图全是毛刺。
+    if (sameDay && !force) {
+      state.history[state.history.length - 1] = snap;
+      const allIdx = (state.historyAll || []).indexOf(last);
+      if (allIdx >= 0) state.historyAll[allIdx] = snap;
+    } else {
+      state.history.push(snap);
+      if (state.history.length > 400) state.history = state.history.slice(-400);
+      if (!state.historyAll) state.historyAll = [];
+      state.historyAll.push(snap);
+      if (state.historyAll.length > 600) state.historyAll = state.historyAll.slice(-600);
+    }
 
     if (state.api.mode === 'proxy') {
       try {
@@ -847,7 +849,7 @@
       } catch (e) {}
     }
     persistHistory();
-    return true;
+    return !sameDay || force;
   }
 
   /* ------------------------------------------------------------- 同步 */
@@ -898,7 +900,7 @@
 
       // 后台补齐：场景表（提升计划要用）+ 实际分数
       ensureScenarios();
-      ensureScores();
+      ensureScores().then(attachScenarioScores, () => {});
     } catch (e) {
       state.error = e;
       setStatus('error', '同步失败');
@@ -908,6 +910,28 @@
       state.loading = false;
       $('loadingbar').classList.remove('is-on');
       scheduleNext();
+    }
+  }
+
+  /**
+   * 分数是同步之后才异步补齐的（ensureScores），所以场景级历史要在补完之后回填一次。
+   * 服务端按「账号+日期」去重，同一个 day 再 POST 一次就是原地更新，不会多出记录。
+   */
+  function attachScenarioScores() {
+    if (!state.results || !state.history || !state.history.length) return;
+    const ps = C.perScenarioOf(state.results);
+    if (!Object.keys(ps).length) return;
+    const last = state.history[state.history.length - 1];
+    if (!last) return;
+    if (JSON.stringify(last.perScenario || {}) === JSON.stringify(ps)) return;
+    last.perScenario = ps;
+    const i = (state.historyAll || []).indexOf(last);
+    if (i >= 0) state.historyAll[i] = last;
+    persistHistory();
+    if (state.api.mode === 'proxy') {
+      try {
+        fetch(historyUrl(), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(last) }).catch(() => {});
+      } catch (e) {}
     }
   }
 
@@ -3810,14 +3834,6 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     toast(ok ? '分享图已导出（1200×675 PNG）' : '导出失败', ok ? 'ok' : 'err');
   }
 
-  async function copyShare() {
-    try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
-    const canvas = shareCanvas();
-    if (!canvas) { toast('还没有数据', 'err'); return; }
-    const ok = await SHARE.copy(canvas);
-    toast(ok ? '分享图已复制到剪贴板' : '浏览器不支持复制图片，请用「导出分享图」', ok ? 'ok' : 'err');
-  }
-
   function renderAccountsPanel() {
     const host = $('dbg-accounts');
     if (!host) return;
@@ -4000,9 +4016,10 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
 
     if (!hasAcct) { showWelcome(); setStatus('', '待添加账号'); syncDebugPanel(); return; }
 
-    ensureScores();
+    ensureScores().then(attachScenarioScores, () => {});
     await resolveApi();
     await loadHistory();
+    attachScenarioScores();
     if (cached) { setStatus('loading', '更新中'); renderAll(); }
     await sync({});
     // 预热 benchmark 分类定义（很小，218KB），切到训练页时就不用等

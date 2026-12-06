@@ -146,7 +146,15 @@ async function main() {
   const MERGE = args.includes('--merge') || Boolean(ONLY);
   if (MERGE) {
     try {
-      const prev = JSON.parse(fs.readFileSync(path.join(OUT_DIR, 'snapshot.json'), 'utf8'));
+      let raw = null;
+      try {
+        raw = fs.readFileSync(path.join(OUT_DIR, 'snapshot.json'), 'utf8');
+      } catch (e) {
+        // snapshot.json 是中间文件、不进 git，CI 上只会有 snapshot.js —— 从它里面把 JSON 抠出来
+        const js = fs.readFileSync(path.join(OUT_DIR, 'snapshot.js'), 'utf8');
+        raw = js.replace(/^\s*window\.EVXL_SNAPSHOT\s*=\s*/, '').replace(/;\s*$/, '');
+      }
+      const prev = JSON.parse(raw);
       if (prev && prev.games) {
         for (const g in prev.games) {
           const G0 = prev.games[g];

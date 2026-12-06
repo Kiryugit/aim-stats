@@ -141,6 +141,11 @@ async function proxySteam(req, res, url) {
   }
 }
 
+function histKey(snap) {
+  // 历史去重键：账号 + 日期。前端会带 day，老记录退化成 t 的前 10 位。
+  return String(snap.playerId || '') + '|' + (snap.day || String(snap.t || '').slice(0, 10));
+}
+
 function serveStatic(req, res, url) {
   let rel = decodeURIComponent(url.pathname);
   if (rel === '/' || rel === '') rel = '/index.html';
@@ -171,13 +176,10 @@ const server = http.createServer(async (req, res) => {
       try {
         const snap = JSON.parse(await bodyOf(req));
         if (!snap || !snap.t || !snap.ratings) { sendJson(res, 400, { error: 'bad snapshot' }); return; }
-        const list = readHistory();
-        const dup = list.find((h) => h.t === snap.t);
-        if (!dup) {
-          list.push(snap);
-          list.sort((a, b) => new Date(a.t).getTime() - new Date(b.t).getTime());
-          writeHistory(list.slice(-MAX_HISTORY));
-        }
+        const list = readHistory().filter((h) => histKey(h) !== histKey(snap));
+        list.push(snap);
+        list.sort((a, b) => new Date(a.t).getTime() - new Date(b.t).getTime());
+        writeHistory(list.slice(-MAX_HISTORY));
         sendJson(res, 200, { ok: true, count: list.length });
       } catch (e) { sendJson(res, 400, { error: String(e && e.message ? e.message : e) }); }
       return;

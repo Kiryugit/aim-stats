@@ -3,3 +3,6 @@ data/history.json
 *.log
 .DS_Store
 dist-netlify/
+data/snapshot.json
+dist-netlify.zip
+data/history.backup.json

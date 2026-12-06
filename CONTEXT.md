@@ -187,6 +187,23 @@ meta.model 关键参数：`playerC=1`、`scenarioC=0.25`、`ratingC=0.3`、`roun
 
 ---
 
+## 十一之三、历史快照的粒度（v1.5.0）
+
+- `snapshotOf()` 现在多带两个字段：`day`（本地日期 YYYY-MM-DD）和 `perScenario`（场景名 → 分数）。
+  分数是 `ensureScores()` 异步补的，所以 `sync()` 里补完还要 `attachScenarioScores()` 回填一次。
+- 去重键从「时间戳」改成「账号 + day」，服务端（py/js 两份）同键**原地替换**，前端 `pushHistory()` 同日替换最后一条。
+  以前按时间戳追加，连点三次同步就三条同分钟记录，趋势图全是毛刺；实测现在点 3 次仍是 1 条/天。
+- 老记录没有 `day`/`perScenario`，按 `t` 的前 10 位当日期兜底；它们不会参与场景级趋势。
+
+## 十一之四、仓库瘦身（v1.5.0）
+
+- `data/snapshot.json`（1.39 MB）是生成器的中间产物，和 `snapshot.js` 内容完全一样 —— 已移出版本库并 gitignore。
+  `tools/snapshot.mjs` 的增量模式在没有 json 时改从 `snapshot.js` 里抠 JSON，CI 上照常能只更新单个账号。
+- `dist-netlify.zip`（625 KB）是当初交付给用户的打包产物，误提交进了仓库，已移除。仓库体积 4.1 MB → 2.1 MB。
+- `tools/audit.mjs`：扫「声明了但没人调用」的函数 + CSS 里从未出现的类名。当前 app.js 已清零。
+
+---
+
 ## 十二、待办
 
 - Pages 上的实时数据依赖 Cloudflare Worker，目前是可选部署，没有默认开启。

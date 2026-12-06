@@ -680,7 +680,30 @@
   }
 
   /* ------------------------------------------------------------- history */
-  function snapshotOf(player, results) {
+  /** 本地日期键（YYYY-MM-DD）—— 历史按"天"去重，跨时区也不会错位 */
+  function dayKey(d) {
+    const x = d instanceof Date ? d : new Date(d || Date.now());
+    if (isNaN(x.getTime())) return '';
+    const p = (n) => String(n).padStart(2, '0');
+    return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}`;
+  }
+
+  /** 每个场景的当前分数（场景名 → 分数）。用名字当键，趋势页不用再 join 场景表 */
+  function perScenarioOf(results) {
+    const out = {};
+    if (!results || !Array.isArray(results.rows)) return out;
+    for (const r of results.rows) {
+      if (!r) continue;
+      const name = r.name || r.scenario;
+      if (!name) continue;
+      const v = r.score != null ? r.score : (r.checkedScore != null ? r.checkedScore : null);
+      if (v == null || !isFinite(v)) continue;
+      out[name] = Math.round(v * 100) / 100;
+    }
+    return out;
+  }
+
+  function snapshotOf(player, results, day) {
     if (!player) return null;
     const pick = (id) => {
       const r = player.ratings[id];
@@ -688,13 +711,15 @@
     };
     return {
       t: new Date().toISOString(),
+      day: dayKey(day || new Date()),
       publication: player.publication,
       builtAt: player.builtAt,
       collectedAt: player.collectedAt,
       scenarios: player.scenarios,
       ratings: { career: pick('career'), skill: pick('skill'), consistency: pick('consistency'), versatility: pick('versatility') },
       kinds: player.kinds.reduce((o, k) => { o[k.id] = { value: k.value, rank: k.rank }; return o; }, {}),
-      totalCareer: results ? results.rows.reduce((s, r) => s + r.careerPoints, 0) : null
+      totalCareer: results ? results.rows.reduce((s, r) => s + r.careerPoints, 0) : null,
+      perScenario: perScenarioOf(results)
     };
   }
 
@@ -793,7 +818,7 @@
     areasRadar, kindsBars, labelRows, bandsData, resultsStats,
     scenarioAnchors, estimatePoints, calibrate, targetPosition,
     upsidePlayed, sortUpside, upsideUnplayed, computeSkill, simulate, baseline, simulateDelta,
-    snapshotOf, historySeries, historyDelta, methodNotes
+    snapshotOf, dayKey, perScenarioOf, historySeries, historyDelta, methodNotes
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

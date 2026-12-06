@@ -65,8 +65,14 @@ def write_history(items):
         json.dump(items, f, ensure_ascii=False, indent=1)
 
 
+def hist_key(snap):
+    """历史去重键：账号 + 日期。前端会带 day，老记录退化成 t 的前 10 位。"""
+    pid = str(snap.get('playerId') or '')
+    day = snap.get('day') or str(snap.get('t') or '')[:10]
+    return (pid, day)
+
+
 def fetch(url, method='GET', body=None, accept='application/json'):
-    """最小转发，返回 (status, content_type, bytes)。"""
     req = Request(url, method=method, data=body)
     req.add_header('accept', accept)
     req.add_header('user-agent', UA)
@@ -177,10 +183,12 @@ class Handler(BaseHTTPRequestHandler):
             if not snap or 't' not in snap or 'ratings' not in snap:
                 return self.send_json(400, {'error': 'bad snapshot'})
             items = read_history()
-            if not any(h.get('t') == snap['t'] for h in items):
-                items.append(snap)
-                items.sort(key=lambda h: str(h.get('t')))
-                write_history(items[-MAX_HISTORY:])
+            key = hist_key(snap)
+            # 同一账号同一天只保留最新一条（旧记录没有 day 字段就按 t 的日期算）
+            items = [h for h in items if hist_key(h) != key]
+            items.append(snap)
+            items.sort(key=lambda h: str(h.get('t')))
+            write_history(items[-MAX_HISTORY:])
             return self.send_json(200, {'ok': True, 'count': len(items)})
         except Exception as e:
             return self.send_json(400, {'error': str(e)})
