@@ -7,10 +7,10 @@
 <title>KiryuZ · EVXL 实力数据台</title>
 <!-- 版本号与更新时间：底栏正中显示的那一串。
      改完代码跑 node tools/version.mjs 会自动 bump 并刷新时间，别手写别的格式。 -->
-<meta name="evxl-version" content="1.5.0">
-<meta name="evxl-built" content="2026-12-06T18:38+08:00">
+<meta name="evxl-version" content="1.6.0">
+<meta name="evxl-built" content="2026-12-06T19:03+08:00">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2305090f'/%3E%3Cpath d='M9 8v16M9 16l8-8M12 13l7 11' stroke='%239fdcff' stroke-width='2.4' fill='none' stroke-linecap='square'/%3E%3Ccircle cx='23' cy='10' r='2.6' fill='%235bf2dc'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=1.5.0">
+<link rel="stylesheet" href="css/style.css?v=1.6.0">
 </head>
 <body data-accent="ice" data-density="compact">
 
@@ -70,12 +70,10 @@
 
   <nav class="tabs" id="tabs" role="tablist" aria-label="数据台页签">
     <button class="tab is-active" id="tab-overview" data-tab="overview" role="tab" aria-selected="true" aria-controls="scr-overview" tabindex="0"><span class="cn">总览</span>Overview</button>
-    <button class="tab" id="tab-skills" data-tab="skills" role="tab" aria-selected="false" aria-controls="scr-skills" tabindex="-1"><span class="cn">技能</span>Skills</button>
+    <button class="tab" id="tab-skills" data-tab="skills" role="tab" aria-selected="false" aria-controls="scr-skills" tabindex="-1"><span class="cn">结构</span>Structure</button>
     <button class="tab" id="tab-results" data-tab="results" role="tab" aria-selected="false" aria-controls="scr-results" tabindex="-1"><span class="cn">成绩</span>Results</button>
     <button class="tab" id="tab-train" data-tab="train" role="tab" aria-selected="false" aria-controls="scr-train" tabindex="-1"><span class="cn">训练</span>Training</button>
-    <button class="tab" id="tab-planner" data-tab="planner" role="tab" aria-selected="false" aria-controls="scr-planner" tabindex="-1"><span class="cn">提升</span>Planner</button>
     <button class="tab" id="tab-history" data-tab="history" role="tab" aria-selected="false" aria-controls="scr-history" tabindex="-1"><span class="cn">趋势</span>History</button>
-    <button class="tab" id="tab-method" data-tab="method" role="tab" aria-selected="false" aria-controls="scr-method" tabindex="-1"><span class="cn">算法</span>Method</button>
   </nav>
 
   <div class="top-actions">
@@ -93,9 +91,8 @@
   <section class="screen" id="scr-skills" role="tabpanel" aria-labelledby="tab-skills"></section>
   <section class="screen" id="scr-results" role="tabpanel" aria-labelledby="tab-results"></section>
   <section class="screen" id="scr-train" role="tabpanel" aria-labelledby="tab-train"></section>
-  <section class="screen" id="scr-planner" role="tabpanel" aria-labelledby="tab-planner"></section>
   <section class="screen" id="scr-history" role="tabpanel" aria-labelledby="tab-history"></section>
-  <section class="screen" id="scr-method" role="tabpanel" aria-labelledby="tab-method"></section>
+  <section class="screen" id="scr-method" role="tabpanel"></section>
 </main>
 
 <footer class="bottombar">
@@ -182,6 +179,14 @@
   </div>
 
   <div class="group">
+    <h3>说明</h3>
+    <div class="actions">
+      <button id="dbg-method">算法怎么算的 →</button>
+    </div>
+    <div class="note">公式、模型参数、关于（站长账号入口）都在那一页。</div>
+  </div>
+
+  <div class="group">
     <h3>数据</h3>
     <div class="actions">
       <button id="dbg-share">导出分享图</button>
@@ -196,12 +201,12 @@
   </div>
 </aside>
 
-<script src="js/core.js?v=1.5.0"></script>
-<script src="js/bench.js?v=1.5.0"></script>
-<script src="js/skills.js?v=1.5.0"></script>
-<script src="js/goals.js?v=1.5.0"></script>
-<script src="js/charts.js?v=1.5.0"></script>
-<script src="js/share.js?v=1.5.0"></script>
-<script src="js/app.js?v=1.5.0"></script>
+<script src="js/core.js?v=1.6.0"></script>
+<script src="js/bench.js?v=1.6.0"></script>
+<script src="js/skills.js?v=1.6.0"></script>
+<script src="js/goals.js?v=1.6.0"></script>
+<script src="js/charts.js?v=1.6.0"></script>
+<script src="js/share.js?v=1.6.0"></script>
+<script src="js/app.js?v=1.6.0"></script>
 </body>
 </html>

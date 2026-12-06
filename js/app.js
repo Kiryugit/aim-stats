@@ -1196,10 +1196,11 @@
 
   /* ---------------------------------------------------------- 训练页：技能领域 */
   function trainViewBar() {
-    const v = state.ui.train.view === 'bench' ? 'bench' : 'skills';
+    const v = state.ui.train.view === 'bench' ? 'bench' : state.ui.train.view === 'plan' ? 'plan' : 'skills';
     return `<div class="seg">
       <button data-act="train-view" data-view="skills" class="${v === 'skills' ? 'is-on' : ''}">按技能领域</button>
       <button data-act="train-view" data-view="bench" class="${v === 'bench' ? 'is-on' : ''}">按 Benchmark 档位</button>
+      <button data-act="train-view" data-view="plan" class="${v === 'plan' ? 'is-on' : ''}">按提升计划</button>
     </div>`;
   }
 
@@ -1207,6 +1208,7 @@
     const host = $('scr-train');
     if (!host) return;
     if (state.ui.train.view === 'bench') { renderBenchView(); return; }
+    if (state.ui.train.view === 'plan') { renderPlanner(); return; }
     preserveScroll(() => { host.innerHTML = skillsTrainHtml(); });
   }
 
@@ -1875,7 +1877,8 @@
     renderSkills();
     renderResults();
     renderTrain();
-    renderPlanner();
+    // 提升计划现在是训练页的第三个视图，不在这页就别白画
+    if (state.ui.train.view === 'plan') renderPlanner();
     renderHistory();
     renderMethod();
     updateFoot();
@@ -2719,21 +2722,20 @@
 
     return `
       <div class="section-head">
-        <div class="section-title"><h2>领域与细分</h2><span class="en">AREAS · LABELS · ${labels.length}</span></div>
-        <div class="section-note">全面性 = 6 个瞄准领域 Top% 的平均 · 至少 ${C.fmtInt(p.ratings.versatility ? p.ratings.versatility.minAreas : 4)} 个领域 · 点雷达顶点或表格行直达训练</div>
+        <div class="section-title"><h2>结构 · 技能构成</h2><span class="en">STRUCTURE · ${labels.length}</span></div>
+        <div class="section-note">全面性 = 6 个瞄准领域 Top% 的平均 · 至少 ${C.fmtInt(p.ratings.versatility ? p.ratings.versatility.minAreas : 4)} 个领域 · 点表格行直达训练（雷达在总览页）</div>
       </div>
 
       <div class="wb wb-skills">
         <div class="wb-side">
           <div class="panel">
-            <div class="panel-head"><div class="panel-title">实力雷达</div><div class="panel-tools"><span class="hint">点顶点直达训练</span></div></div>
-            ${radar ? CH.radar(radar.axes, { width: 600, height: 276, radius: 90, interactive: true, showValues: true }) : '<div class="empty">暂无</div>'}
+            <div class="panel-head"><div class="panel-title">领域概览</div><div class="panel-tools"><span class="hint">雷达在总览页，这里只留数字</span></div></div>
             ${radar ? `
-            <div class="stat-row is-compact" style="margin-top:6px">
+            <div class="stat-row is-compact">
               <div class="stat"><span class="k">最强领域</span><span class="v">${esc(best ? best.name : '—')}</span><span class="sub">Top ${C.fmtPct(best && best.topPercent)}</span></div>
               <div class="stat"><span class="k">最弱领域</span><span class="v">${esc(worst ? worst.name : '—')}</span><span class="sub">Top ${C.fmtPct(worst && worst.topPercent)}</span></div>
               <div class="stat"><span class="k">全面性</span><span class="v">${C.fmtNum(radar.value)}</span><span class="sub">至少 ${C.fmtInt(radar.minAreas)} 领域</span></div>
-            </div>` : ''}
+            </div>` : '<div class="empty is-slim">暂无</div>'}
           </div>
           <div class="panel">
             <div class="panel-head"><div class="panel-title">7 个技能</div><div class="panel-tools"><span class="hint">条长 = 占榜首</span></div></div>
@@ -2945,11 +2947,12 @@
   }
 
   function renderPlanner() {
-    const host = $('scr-planner');
+    const host = $('scr-train');
     const p = state.player, meta = state.meta;
+    if (!host) return;
     if (!p) { host.innerHTML = emptyState(); return; }
     if (!state.scenarios) {
-      host.innerHTML = `<div class="section-head"><div class="section-title"><h2>提升计划</h2><span class="en">PLANNER</span></div></div>${emptyState('正在载入场景价值表（2307 个场景）…')}`;
+      host.innerHTML = `<div class="section-head"><div class="section-title"><h2>训练 · 提升计划</h2><span class="en">TRAINING · PLAN</span></div>${trainViewBar()}</div>${emptyState('正在载入场景价值表（2307 个场景）…')}`;
       return;
     }
     preserveScroll(() => { host.innerHTML = plannerHtml(p, meta); });
@@ -3046,7 +3049,8 @@
 
     return `
       <div class="section-head">
-        <div class="section-title"><h2>提升计划</h2><span class="en">PLANNER</span></div>
+        <div class="section-title"><h2>训练 · 提升计划</h2><span class="en">TRAINING · PLAN</span></div>
+        ${trainViewBar()}
         <div class="section-note">勾选场景 → 实时预估四项总评变化 · 估算基于场景积分锚点 × 你的校准系数 ${C.fmtNum(state.cal.k, 3)}（${state.cal.samples} 条样本）</div>
       </div>
       <div class="panel" style="margin-bottom:var(--sp-3)">
@@ -3287,8 +3291,9 @@
     host.innerHTML = `
       <div class="section-head">
         <div class="section-title"><h2>它是怎么算出「个人实力」的</h2><span class="en">METHOD</span></div>
-        <div class="section-note">以下参数直接读自 evxl 当前发布版本的 meta 接口 · 版本 ${esc(meta ? meta.publication : '—')}</div>
+        <button class="chip" data-act="goto" data-tab="overview">← 返回总览</button>
       </div>
+      <div class="section-note" style="margin:-6px 0 var(--sp-3)">以下参数直接读自 evxl 当前发布版本的 meta 接口 · 版本 ${esc(meta ? meta.publication : '—')}</div>
 
       <div class="panel" style="margin-bottom:var(--sp-3)">
         <div class="panel-head"><div class="panel-title"><b>00</b> 核心公式</div></div>
@@ -3369,11 +3374,15 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
   /* 深链：页签 ⇄ 地址栏。用 #/train 这种 hash 而不是 /train，
      因为 Pages 是纯静态托管，没有服务端重写，路径式路由一刷新就 404；
      hash 也不受 file:// 双击打开的限制（history.pushState 在 file:// 下会抛 SecurityError）。 */
-  const TAB_IDS = ['overview', 'skills', 'results', 'train', 'planner', 'history', 'method'];
+  const TAB_IDS = ['overview', 'skills', 'results', 'train', 'history', 'method'];
+  // 导航栏上真正有按钮的页签（算法页挂在设置面板里，不算一格）
+  const NAV_IDS = ['overview', 'skills', 'results', 'train', 'history'];
 
   function tabFromHash() {
     const m = /^#\/?([a-z]+)/i.exec(location.hash || '');
     const t = m ? m[1].toLowerCase() : '';
+    // 老链接 #/planner 已经并进训练页的「按提升计划」视图
+    if (t === 'planner') { state.ui.train.view = 'plan'; return 'train'; }
     return TAB_IDS.indexOf(t) >= 0 ? t : '';
   }
 
@@ -3407,15 +3416,19 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       b.tabIndex = on ? 0 : -1;
     });
     document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('is-active', s.id === 'scr-' + tab));
-    // 工作台页签（训练/技能/成绩/提升/趋势）收掉底部留白，保证一屏
-    $("main").classList.toggle("is-tight", ["train", "skills", "results", "planner", "history"].includes(tab));
+    // 算法页没有自己的导航格（入口在设置面板里），高亮「总览」当锚点，不然顶上会一格都不亮
+    if (tab === 'method') {
+      const b = document.getElementById('tab-overview');
+      if (b) { b.classList.add('is-active'); b.setAttribute('aria-selected', 'true'); b.tabIndex = 0; }
+    }
+    // 工作台页签（训练/技能/成绩/趋势）收掉底部留白，保证一屏
+    $("main").classList.toggle("is-tight", ["train", "skills", "results", "history"].includes(tab));
     // 只有真的换页签才回到顶部；同一页内切领域/切视角不该把用户滚动位置清掉
     if (changed && !(opts && opts.keepScroll)) $('main').scrollTop = 0;
     if (!(opts && opts.fromHash)) writeHash(tab, changed);
-    if (tab === 'planner') ensureScenarios();
     if (tab === 'results') ensureScores();
     if (tab === 'train') {
-      if (!state.scenarios) ensureScenarios();
+      if (!state.scenarios && (state.ui.train.view === 'skills' || state.ui.train.view === 'plan')) ensureScenarios();
       if (state.ui.train.view === 'bench' && !state.benchTree && !state.benchLoading) loadBench(false);
     }
   }
@@ -3559,8 +3572,8 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
         return;
       }
       if (e.key === 'r' || e.key === 'R') { sync({ manual: true }); return; }
-      const idx = ['1', '2', '3', '4', '5', '6', '7'].indexOf(e.key);
-      if (idx >= 0) switchTab(['overview', 'skills', 'results', 'train', 'planner', 'history', 'method'][idx]);
+      const idx = ['1', '2', '3', '4', '5'].indexOf(e.key);
+      if (idx >= 0) switchTab(NAV_IDS[idx]);
     });
 
     $('main').addEventListener('click', (e) => {
@@ -3622,8 +3635,10 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       if (act === 'share') { exportShare(); return; }
       if (act === 'open-settings') { toggleSettings(); return; }
       if (act === 'train-view') {
-        state.ui.train.view = t.dataset.view === 'bench' ? 'bench' : 'skills';
+        const v = t.dataset.view;
+        state.ui.train.view = v === 'bench' ? 'bench' : v === 'plan' ? 'plan' : 'skills';
         if (state.ui.train.view === 'bench' && !state.benchTree && !state.benchLoading) loadBench(false);
+        else if (state.ui.train.view === 'plan' && !state.scenarios) { ensureScenarios(); renderTrain(); }
         else renderTrain();
         return;
       }
@@ -3773,6 +3788,12 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     $('dbg-export').addEventListener('click', exportJson);
     $('dbg-export-csv').addEventListener('click', exportCsv);
     $('dbg-share').addEventListener('click', exportShare);
+    const methodBtn = $('dbg-method');
+    if (methodBtn) methodBtn.addEventListener('click', () => {
+      document.body.classList.remove('debug-open');
+      switchTab('method');
+      renderMethod();
+    });
     $('dbg-clear-cache').addEventListener('click', () => { try { localStorage.removeItem(CACHE_KEY); } catch (e) {} toast('缓存已清空'); });
     $('dbg-clear-history').addEventListener('click', async () => {
       if (!confirm('确定清空全部历史快照？此操作不可撤销。')) return;

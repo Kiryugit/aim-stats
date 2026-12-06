@@ -1910,3 +1910,13 @@ textarea:focus-visible {
     animation-duration: 2.4s !important;
   }
 }
+
+/* 导航从 7 格收到 5 格后，窄窗口仍然会挤 —— 先压字距，再退掉英文小标 */
+@media (max-width: 1180px) {
+  .tab { padding: 9px 9px; letter-spacing: .12em; }
+  .tab .cn { margin-right: 4px; }
+}
+@media (max-width: 1040px) {
+  .tab { padding: 9px 8px; font-size: 0; }
+  .tab .cn { font-size: var(--fs-sm); margin-right: 0; letter-spacing: .1em; }
+}
