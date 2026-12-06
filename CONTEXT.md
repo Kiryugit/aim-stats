@@ -364,6 +364,20 @@ meta.model 关键参数：`playerC=1`、`scenarioC=0.25`、`ratingC=0.3`、`roun
 
 ---
 
+## 十一之十三、复制改由「松手」判定（v1.10.7）
+
+- 病灶：v1.10.5 还是靠 click 来复制，长按跳走之后靠 700ms 时间窗吞 click。窗口是"猜"出来的：
+  用户按住超过 700ms 再松手、或新标签页抢焦点把 click 延后，click 就漏过去了，复制照样发生。
+- 反过来做：**复制不再等 click**，由 `pointerup` 当场判定——
+  - 短按（没触发、没拖拽、按住 < `LP_GO_MS+60`）→ 立刻 `copyScene()`；
+  - 长按已触发 / 拖拽 / 按住过久 → 一个字都不复制；
+  - 松手时记 `lastPointerCopyAt`，随后 1500ms 内到达的 click 一律忽略，click 分支只留给键盘 Enter 与辅助技术；
+  - 兜底：click 到达时若 `lp` 还挂着且 `lp.fired`（松手事件被新标签吃掉），先 `lpEnd()` 再吞掉这次 click。
+- 复制逻辑收成 `copyScene(node, txt)` 一处，pointerup 与 click 共用，避免两份 toast 文案走岔。
+- 合成事件实测：单击 = 1 次复制；长按 0.7s = 0；长按 2.4s = 0；拖拽 = 0；紧接着再来一次单击 = 1。
+
+---
+
 ## 十二、待办
 
 - Pages 上的实时数据依赖 Cloudflare Worker，目前是可选部署，没有默认开启。

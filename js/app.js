@@ -449,6 +449,29 @@
     return true;
   }
 
+  /* ── 复制只由「松手的那一下」决定 ────────────────────────────────────────
+     以前是靠 click 来复制的：长按跳走之后再回来、或浏览器把 click 派得晚一点，
+     700ms 的拦截窗一过就照样复制。现在反过来——
+       pointerup 当场判定：短按 → 立刻复制；长按已触发 / 拖拽 → 一个字都不复制；
+       随后紧跟的 click 一律忽略（只留给键盘 Enter 和辅助技术）。
+     最后 setTimeout 才动手，是因为 copyText 是异步的，直接用 .then 会和 click 抢时序。 */
+  let lastPointerCopyAt = -1e9;
+
+  function copyScene(node, txt) {
+    if (!txt) return;
+    copyText(txt).then((ok) => {
+      if (ok) {
+        toast('已复制：' + txt, 'ok');
+        if (node) {
+          node.classList.add('is-copied');
+          setTimeout(() => node.classList.remove('is-copied'), 900);
+        }
+      } else {
+        toast('复制失败，浏览器不允许访问剪贴板', 'err');
+      }
+    });
+  }
+
   /** 倒数：按 0.1s 一档向上取整显示，触发瞬间正好落到 0.0s */
   function lpCountdown() {
     if (!lp) return;
@@ -573,7 +596,16 @@
       lp.el.classList.remove('is-pressing');
     }
   });
-  document.addEventListener('pointerup', lpEnd);
+  document.addEventListener('pointerup', (e) => {
+    if (!lp) return;
+    const fired = lp.fired, moved = lp.moved, node = lp.el, name = lp.name;
+    const alive = performance.now() - lp.t0;
+    lpEnd();
+    lastPointerCopyAt = performance.now();   // 松手这一下已经由我们处理，之后的 click 一律不认
+    if (fired || moved) return;       // 长按已跳 B 站 / 拖拽 → 这次松手不复制
+    if (alive > LP_GO_MS + 60) return; // 按住很久但触发被别的分支吃掉了，也别当成单击
+    copyScene(node, name);
+  });
   document.addEventListener('pointercancel', lpEnd);
 
   /* 长按跳转后紧跟的那一下 click：在捕获阶段就掐掉，不进 #main 的 data-act 分发。
@@ -3844,20 +3876,13 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       if (act === 'hero-range') { hideHeroTip(); cycleHeroRange(); return; }
       if (act === 'train-weak') { hideHeroPopAll(); gotoBestScenario(t.dataset.card); return; }
       if (act === 'copy') {
-        // 长按已经跳转 B 站了，这次松手产生的 click 不能再复制
-        if (lpBlockedClick()) return;
+        /* 鼠标 / 触屏的单击已经在 pointerup 里复制过了；这里只留给键盘 Enter 与辅助技术。
+           所以长按跳转之后松手那一下，不论多晚到达都不会再复制。 */
+        if (lp && lp.fired) { lpEnd(); return; }   // 长按已触发（松手事件可能被新标签吃掉了）
+        if (performance.now() - lastPointerCopyAt < 1500) return;
         // 刚拖拽过标签区就松手不算点击
         if (justDragged) { justDragged = false; return; }
-        const txt = t.dataset.copy || '';
-        copyText(txt).then((ok) => {
-          if (ok) {
-            toast('已复制：' + txt, 'ok');
-            t.classList.add('is-copied');
-            setTimeout(() => t.classList.remove('is-copied'), 900);
-          } else {
-            toast('复制失败，浏览器不允许访问剪贴板', 'err');
-          }
-        });
+        copyScene(t, t.dataset.copy || '');
         return;
       }
       if (act === 'goto') { switchTab(t.dataset.tab); return; }
