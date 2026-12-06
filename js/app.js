@@ -3805,6 +3805,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
 
     /* 输入格式说明弹层：设置面板和引导页各有一个入口，指向同一层 */
     bindIdHelp();
+    bindShot();
 
     /* 横向溢出容器：鼠标滚轮 → 横向滚动。
        按用户要求「名称不要滚动，只要标签滚动」：只有 .tags（和通用 .hscroll）可滚，
@@ -4177,23 +4178,80 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     return SHARE.renderPortrait(Object.assign({}, d, { plan: plan.items, site: 'kiryugit.github.io/aim-stats' }));
   }
 
+  /* 分享图预览：点按钮不再直接把文件塞进下载文件夹，先弹一张原图。
+     想存就右键「图片另存为」，或者在这里开新标签 / 点保存。 */
+  const shot = { url: '', name: '' };
+
+  function openShot() {
+    const s = $('shot');
+    if (!s) return;
+    s.hidden = false;
+    const x = $('shot-x');
+    if (x) { try { x.focus(); } catch (e) {} }
+  }
+
+  function closeShot() {
+    const s = $('shot');
+    if (!s || s.hidden) return;
+    s.hidden = true;
+    const img = $('shot-img');
+    if (img) img.removeAttribute('src');       // 别让已撤销的 blob 留在 DOM 里
+    if (shot.url) { try { URL.revokeObjectURL(shot.url); } catch (e) {} shot.url = ''; }
+  }
+
+  async function showShot(canvas, name, label) {
+    const out = await SHARE.toUrl(canvas);
+    if (!out) { toast('生成失败，浏览器没给出图片', 'err'); return; }
+    closeShot();                                // 先清掉上一张的 blob
+    shot.url = out.url;
+    shot.name = name;
+    $('shot-img').src = shot.url;
+    $('shot-title').textContent = label + '预览';
+    $('shot-meta').textContent = `${label} · ${canvas.width}×${canvas.height} · ${name}`;
+    openShot();
+  }
+
+  function bindShot() {
+    const s = $('shot');
+    if (!s) return;
+    const mask = $('shot-mask'), x = $('shot-x');
+    if (mask) mask.addEventListener('click', closeShot);
+    if (x) x.addEventListener('click', closeShot);
+    $('shot-open').addEventListener('click', () => {
+      if (!shot.url) return;
+      const w = window.open(shot.url, '_blank', 'noopener');
+      if (!w) toast('浏览器拦截了新窗口，请允许弹窗', 'err');
+    });
+    $('shot-save').addEventListener('click', () => {
+      if (!shot.url) return;
+      const a = document.createElement('a');
+      a.href = shot.url;
+      a.download = shot.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      toast('已存到下载文件夹：' + shot.name, 'ok');
+    });
+    // 捕获阶段先关弹层，别让 Esc 顺手关掉别的
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !s.hidden) { e.stopPropagation(); e.preventDefault(); closeShot(); }
+    }, true);
+  }
+
   async function exportShare() {
     // 等字体就绪再绘制：Canvas 用的是系统字体，但页面若加载了 web font，
     // 没就绪就画会用回退字体，文字宽度算错导致重叠 / 溢出
     try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
     const canvas = shareCanvas();
     if (!canvas) { toast('还没有数据', 'err'); return; }
-    const ok = await SHARE.download(canvas, SHARE.fileName(state.player));
-    toast(ok ? '分享图已导出（1200×675 PNG）' : '导出失败', ok ? 'ok' : 'err');
+    await showShot(canvas, SHARE.fileName(state.player), '分享图');
   }
 
   async function exportSharePortrait() {
     try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
     const canvas = sharePortraitCanvas();
     if (!canvas) { toast('还没有数据', 'err'); return; }
-    const name = SHARE.fileName(state.player).replace('.png', '-竖版.png');
-    const ok = await SHARE.download(canvas, name);
-    toast(ok ? '竖版卡已导出（1080×1920 PNG）' : '导出失败', ok ? 'ok' : 'err');
+    await showShot(canvas, SHARE.fileName(state.player).replace('.png', '-竖版.png'), '竖版卡');
   }
 
   function renderAccountsPanel() {

@@ -2154,3 +2154,23 @@ tr.prof-row:focus-visible { outline-offset: -2px; }
   .fmt-row { grid-template-columns: minmax(0, 1fr); }
 }
 .sheet { z-index: calc(var(--z-overlay) + 10); }
+
+/* 分享图预览：比说明弹层宽，图本身给足高度，方便右键存原图 */
+.sheet-card.is-shot { width: min(880px, 100%); max-height: min(92vh, 900px); }
+.shot-stage {
+  margin-top: 6px; border-radius: 10px; overflow: auto; max-height: 64vh;
+  border: 1px solid rgba(255, 255, 255, .08); background: #050b10;
+}
+.shot-stage img { display: block; width: 100%; height: auto; }
+.shot-meta {
+  margin-top: 8px; font-family: var(--mono); font-size: var(--fs-micro);
+  letter-spacing: .06em; color: var(--muted);
+}
+.shot-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.shot-actions button {
+  flex: 1 1 160px; padding: 9px 12px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line-strong); background: rgba(159, 220, 255, .08);
+  color: #dff4ff; font: 700 12px var(--font); letter-spacing: .04em;
+}
+.shot-actions button:hover { background: rgba(159, 220, 255, .18); }
+.shot-actions #shot-save { border-color: var(--line-strong); color: var(--accent); }

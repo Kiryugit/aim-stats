@@ -399,6 +399,16 @@
     });
   }
 
+  /* 先给一张能看的原图，存不存由用户决定：返回 blob 的临时地址 */
+  function toUrl(canvas) {
+    return new Promise((resolve) => {
+      canvas.toBlob((blob) => {
+        if (!blob) { resolve(null); return; }
+        resolve({ url: URL.createObjectURL(blob), blob });
+      }, 'image/png');
+    });
+  }
+
   async function copy(canvas) {
     if (!navigator.clipboard || !window.ClipboardItem) return false;
     const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
@@ -409,5 +419,5 @@
     } catch (e) { return false; }
   }
 
-  root.EVXL_SHARE = { W, H, PW, PH, render, renderPortrait, download, copy, fileName };
+  root.EVXL_SHARE = { W, H, PW, PH, render, renderPortrait, download, toUrl, copy, fileName };
 })(typeof window !== 'undefined' ? window : globalThis);
