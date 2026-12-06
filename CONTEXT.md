@@ -308,6 +308,26 @@ meta.model 关键参数：`playerC=1`、`scenarioC=0.25`、`ratingC=0.3`、`roun
 
 ---
 
+## 十一之十、页签点了不跳转（v1.10.4）
+
+- 现象：点顶栏任一页签，高亮（下划线）跟着走，内容却一直停在总览。
+- 根因不是事件没绑上，是 CSS：v1.9.0 为「总览不再一屏化」写了一行
+  `#scr-overview { display: block !important; }`。而 `.screen` 正是靠 `display:none` 隐藏非当前页，
+  这条 `!important` 把总览钉成常显，加上它在 DOM 里排第一，就把后四页整块盖住了。
+- 修法：改成 `#scr-overview.is-active { display: block; }`，并在原处留注释：这里不许再写 `!important`。
+  **教训：`!important` 只配用来压第三方样式，压自家布局规则一定会埋雷。**
+- 顺手加固 `switchTab()`：
+  - 入参先收敛（去掉历史遗留的 `tab-` 前缀）+ 白名单校验，任何调用方传错都退化成「什么也不做」而不是半途失败；
+  - 页签点击 `data-tab` 缺失时用 `id.replace(/^tab-/,'')` 兜底；
+  - 换页同时把 `#main.scrollTop` 与 `window.scrollY` 归零（将来改成整页滚动也不会失灵），
+    **同一页签再点一次回顶部**（长页滚到底再点，没反应会让人以为坏了）；
+  - `ensureScores()` / `ensureScenarios()` / `loadBench()` 包 try/catch + toast，
+    数据加载抛错不会再出现「高亮切了、内容空着」。
+- 验证口径：逐个点五个页签，断言 `document.querySelectorAll('.screen')` 里只有一块可见、且 hash 同步成 `#/xxx`；
+  前进 / 后退、直接打开 `#/history` 深链都能落位。
+
+---
+
 ## 十二、待办
 
 - Pages 上的实时数据依赖 Cloudflare Worker，目前是可选部署，没有默认开启。

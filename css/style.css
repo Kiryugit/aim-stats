@@ -1961,7 +1961,10 @@ textarea:focus-visible {
    的写法（用 !important 的地方是覆盖 flex/min-height 这类被多轮补丁写死的值）。
    ========================================================================== */
 
-#scr-overview { display: block !important; }
+/* 注意：这里**不能**写 `#scr-overview { display:block !important }`。
+   `.screen` 靠 `display:none` 隐藏非当前页，这条 important 会让总览永远显示、
+   盖在后面三页上面 —— 表现就是「点页签只变高亮，内容还停在总览」（v1.9.0 踩过）。 */
+#scr-overview.is-active { display: block; }
 #scr-overview > .ov-main,
 #scr-overview > .ov-bottom { flex: none !important; min-height: 0 !important; }
 #scr-overview .ov-col { align-content: start !important; grid-auto-rows: auto; }

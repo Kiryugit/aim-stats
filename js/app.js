@@ -3566,9 +3566,18 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
   }
 
   function switchTab(tab, opts) {
-    if (!tab) return;
+    /* 兜底：历史上页签有两套命名（DOM 上是 tab-overview + data-tab="overview"），
+       任何调用方误传 id、或在 <span> 上取值取错，都在这里收敛，别整页静默不动。 */
+    tab = String(tab == null ? '' : tab).replace(/^tab-/, '').trim();
+    if (!tab || TAB_IDS.indexOf(tab) < 0) return;
     hideHeroPopAll();
     const changed = state.tab !== tab;
+    // 同一页签再点一次：回到顶部（长页上滚到底再点页签，不动会让人以为点坏了）
+    if (!changed) {
+      if (opts && (opts.fromHash || opts.keepScroll)) return;
+      const m = $('main');
+      if (m && m.scrollTop > 8) { m.scrollTop = 0; return; }
+    }
     state.tab = tab;
     document.querySelectorAll('#tabs .tab').forEach((b) => {
       const on = b.dataset.tab === tab;
@@ -3585,12 +3594,22 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     // 工作台页签（训练/技能/成绩/趋势）收掉底部留白，保证一屏
     $("main").classList.toggle("is-tight", ["train", "skills", "results", "history"].includes(tab));
     // 只有真的换页签才回到顶部；同一页内切领域/切视角不该把用户滚动位置清掉
-    if (changed && !(opts && opts.keepScroll)) $('main').scrollTop = 0;
+    if (changed && !(opts && opts.keepScroll)) {
+      const m = $('main');
+      if (m) m.scrollTop = 0;
+      // 窄屏 / 未来改布局时页面可能整体滚动，#main 不再是滚动容器，这里一并归零
+      if (window.scrollY > 0) { try { window.scrollTo(0, 0); } catch (e) {} }
+    }
     if (!(opts && opts.fromHash)) writeHash(tab, changed);
-    if (tab === 'results') ensureScores();
-    if (tab === 'train') {
-      if (!state.scenarios && (state.ui.train.view === 'skills' || state.ui.train.view === 'plan')) ensureScenarios();
-      if (state.ui.train.view === 'bench' && !state.benchTree && !state.benchLoading) loadBench(false);
+    /* 懒加载失败不能让页签停在「高亮切了、内容空着」的半路，兜住异常给个提示 */
+    try {
+      if (tab === 'results') ensureScores();
+      if (tab === 'train') {
+        if (!state.scenarios && (state.ui.train.view === 'skills' || state.ui.train.view === 'plan')) ensureScenarios();
+        if (state.ui.train.view === 'bench' && !state.benchTree && !state.benchLoading) loadBench(false);
+      }
+    } catch (e) {
+      if (typeof toast === 'function') toast('这一页的数据没加载出来：' + ((e && e.message) || '未知错误'), 'err');
     }
   }
 
@@ -3650,7 +3669,10 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
   function bindEvents() {
     $('tabs').addEventListener('click', (e) => {
       const b = e.target.closest('.tab');
-      if (b) switchTab(b.dataset.tab);
+      if (!b) return;
+      // data-tab 与 id 是两套命名，谁缺就用另一个兜上
+      const id = b.dataset.tab || String(b.id || '').replace(/^tab-/, '');
+      switchTab(id);
     });
 
     /* 页签键盘操作（WAI-ARIA Tabs 模式）：左右箭头循环切换，Home / End 到首尾。
