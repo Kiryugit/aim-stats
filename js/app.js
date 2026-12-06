@@ -1717,7 +1717,7 @@
           </div>
           ${headRow}
           <div class="tr-list" data-scroll="train-list">
-            ${list.slice(0, 200).map((r) => (listMode === 'played' ? trainRowPlayed : trainRowUnplayed)(r, r.__area)).join('') || `<div class="empty">${q ? '七个领域里都没有叫「' + esc(ui.q.trim()) + '」的场景' : '没有匹配的场景'}</div>`}
+            ${list.slice(0, 200).map((r) => (listMode === 'played' ? trainRowPlayed : trainRowUnplayed)(r, r.__area)).join('') || `<div class="empty">${q ? '七个领域里都没有叫「' + esc(ui.q.trim()) + '」的场景' : '没有匹配的场景 · 换个关键词或切一下筛选'}</div>`}
             ${otherHtml}
           </div>
           <div class="hint" style="margin-top:var(--sp-1)"><b>大</b> = 分数不够还得加强练（Top% &gt; 5%）· <b>中</b> = 及格中上加把劲能冲分（1%–5%）· <b>小</b> = 分数足够高不用花大把时间（≤1%）· <b>冲前十</b> = 分数够了但名次还在前十外 · <b>点表头或「↑↓」切换正序 / 倒序</b> · 点 ▶ 直接开打</div>
@@ -1926,7 +1926,7 @@
           </div>
         </div>
         <div class="hint" style="margin-bottom:var(--sp-1)">色块 = 档位（从左到右递增）· 亮起的格数 = 你当前所在档位 · 最后一格半亮 = 距下一档的进度 · 右上角下拉可给该子分类设「目标档位」</div>
-        ${treeHtml || '<div class="empty">没有匹配的场景</div>'}
+        ${treeHtml || '<div class="empty">没有匹配的场景 · 换个关键词或切一下筛选</div>'}
       </div>`;
 
     host.innerHTML = head + overall + goalsPanelHtml(tree, diff, bench) + modeBar + quickPanel + treePanel;
@@ -2370,7 +2370,7 @@
       </div>
       <div class="section-head">
         <div class="section-title"><h2>结构分析</h2><span class="en">STRUCTURE</span></div>
-        <div class="section-note">${delta ? `上次快照以来：${C.fmtDate(delta.since, true)}` : '首次同步 · 之后每次同步都会记入趋势'} · 数据版本 ${esc(p.publication || '—')}</div>
+        <div class="section-note">${delta ? `距上次快照 ${C.fmtDate(delta.since, true)}` : '首次同步 · 之后每次同步都会记入趋势'} · 数据版本 ${esc(p.publication || '—')}</div>
       </div>
       <div class="ov-main">
         <div class="ov-col">${radarPanel}${bandPanel}</div>
@@ -3109,11 +3109,11 @@
                   <td class="n">${r.skillWeight ? r.skillWeight.toFixed(3) : '—'}</td>
                   <td class="n">${C.fmtNum(r.skillPoints)}</td>
                   ${hasScore ? `<td class="n">${r.score == null ? '—' : C.fmtNum(r.score)}</td>` : ''}
-                </tr>`).join('') || `<tr><td colspan="${hasScore ? 9 : 8}" class="muted">没有匹配的成绩</td></tr>`}
+                </tr>`).join('') || `<tr><td colspan="${hasScore ? 9 : 8}" class="muted">没有符合条件的成绩 · 清空搜索或筛选再看看</td></tr>`}
             </tbody>
           </table>
         </div>
-        <div class="hint" style="margin-top:var(--sp-1)">权重 = 0.86^名次序（按积分降序）· Peak 分 = 积分 × 100 × 权重 · <b>点任意表头切换正序 / 倒序</b>（再点一次反向）</div>
+        <div class="hint" style="margin-top:var(--sp-1)">权重 0.86^名次（名次越靠前，权重越高）· Peak 分 = 积分 × 100 × 权重 · <b>点表头排序，再点一次反向</b></div>
       </div>`;
   }
 
@@ -4169,7 +4169,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
   }
 
   async function recordNow() {
-    if (!state.player) { toast('还没有数据', 'err'); return; }
+    if (!state.player) { toast('还没拿到数据，先点一次同步', 'err'); return; }
     if (Object.keys(goalsForPlayer()).length && !state.benchTree) { try { await loadBench(false); } catch (e) {} }
     const snap = buildSnapshot();
     await pushHistory(snap, true);
@@ -4367,14 +4367,14 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     // 没就绪就画会用回退字体，文字宽度算错导致重叠 / 溢出
     try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
     const canvas = shareCanvas();
-    if (!canvas) { toast('还没有数据', 'err'); return; }
+    if (!canvas) { toast('还没拿到数据，先点一次同步', 'err'); return; }
     await showShot(canvas, SHARE.fileName(state.player), '分享图');
   }
 
   async function exportSharePortrait() {
     try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
     const canvas = sharePortraitCanvas();
-    if (!canvas) { toast('还没有数据', 'err'); return; }
+    if (!canvas) { toast('还没拿到数据，先点一次同步', 'err'); return; }
     await showShot(canvas, SHARE.fileName(state.player).replace('.png', '-竖版.png'), '竖版卡');
   }
 
