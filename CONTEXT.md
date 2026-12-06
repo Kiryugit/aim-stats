@@ -1,0 +1,152 @@
+# 开发上下文
+
+这份文件记录**为什么这么做**和**哪里会炸**，不是使用说明。使用看 `README.md`。
+内容整理自 2026-12-04 / 12-05 两天的开发记录，去掉了临时调试细节。
+
+---
+
+## 一、三种运行模式（按能力排序）
+
+| 模式 | 怎么开 | evxl 评分 | benchmark 档位 |
+|---|---|---|---|
+| 本地服务 | 双击 `start.bat`（`node server.js`） | 实时（`/api` 代理） | 实时，153 个全量（`/kvk` 代理） |
+| Pages + 自定义代理 | 部署 `deploy/cloudflare-worker.js`，地址填进设置面板 | 实时 | 实时 |
+| GitHub Pages | 直接打开网址 | **快照** | 快照里烤进去的热门 12 个 |
+
+`file://` 双击也能开，读 `data/snapshot.js`，两种数据都是快照。
+
+---
+
+## 二、跨域真相（别再试直连）
+
+- `api.evxl.app` **只放行 `localhost`（任意端口）和 `evxl.app`**。
+  `https://kiryugit.github.io` → 403，`file://`（null origin）→ 403，`127.0.0.1` 也会被拒。
+  2026-12-06 复测确认。
+- `kovaaks.com/webapp-backend/**` **只允许 kovaaks.com 自己调用**，任何第三方来源都会被拦。
+- 结论：浏览器端不存在"直连拿到实时数据"这条路。曾经的 `mode=direct` 分支在 github.io 上必然失败。
+
+---
+
+## 三、数据源
+
+| 用途 | 接口 |
+|---|---|
+| 模型参数 / 榜单锚点 / 标签定义 | `/ratings/kovaaks/meta` |
+| 四项总评 + kind + label | `/ratings/kovaaks/player?playerId=` |
+| 成绩明细 | `/ratings/kovaaks/player/results?playerId=` |
+| 实际分数 | `/ratings/kovaaks/player/scores?playerId=&leaderboardIds=`（**每批 ≤50 个**） |
+| 场景积分锚点 | `/ratings/kovaaks/scenarios`（2307 行） |
+| benchmark 清单与热度 | evxl 前端包的静态数组（153 个）+ `/api/views/benchmarks` |
+
+账号：`KiryuZ` = `76561198204010675`，game = `kovaaks`。
+
+---
+
+## 四、评分模型（已用 237 条成绩反推验证）
+
+```
+careerPoints ≈ pointsForFirst × 名次^(-0.32)      // 实测 0.314–0.328
+Experience   = Σ careerPoints
+Peak         = Σ careerPoints × 100 × 0.86^(排序序号)
+Avg Perf     = Experience ÷ 已打场景数
+Versatility  = 六领域 Top% 平均（未打领域按 100% 计）
+```
+
+meta.model 关键参数：`playerC=1`、`scenarioC=0.25`、`ratingC=0.3`、`rounds=24`、`minScenarios=16`。
+`skillDecay=0.86`。
+
+---
+
+## 五、KovaaK benchmark 接口的三个坑
+
+1. **`score` 是显示值的 100 倍**（`1446300` 对应 `14,463`），而 `rank_maxes` 是显示值。不除会全部判成满档。
+2. **category key 带尾随空格**用来区分同名子分类（`Speed` 与 `Speed `），必须按定义表顺序映射，不能按 key 名匹配。
+3. **两种返回形态**：Viscose 直接给 14 个子分类；Voltaic 只给 3 个顶层分类，要按定义表的
+   `scenarioCount` 顺序切分场景。代码里是三分支自适应。
+
+其它：
+- 用假 steamId `00000000000000000` 也能拿到完整场景结构（无成绩时用）。
+- `benchmarkId` 必须用真实 id（定义表 `difficulties[].id`，如 `2335`），用 `1` 会 404。
+- 一键开图：`steam://run/824270/?action=jump-to-scenario;name=<encodeURIComponent(场景名)>;mode=challenge`
+- 整个播放列表：`steam://run/824270/?action=jump-to-playlist;sharecode=<sharecode>`
+
+---
+
+## 六、部署
+
+- 仓库 `Kiryugit/aim-stats`（公开），分支 `main`，Pages 用 branch + `/ (root)`，legacy 构建。
+- `.nojekyll` 必须随仓库提交，否则 `_` 开头的路径会被 Jekyll 吃掉。
+- 快照由 `.github/workflows/refresh-snapshot.yml` 每 6 小时重抓并提交。加新账号要改
+  `data/accounts.json` 再手动跑一次 workflow。
+- 快照体积随账号数线性增长：单账号约 1.1MB，两个账号 1.4MB。
+
+---
+
+## 七、布局约定（一屏化的关键数值）
+
+这些数字是量出来的，不是猜的，改之前先看原因：
+
+- `.wb-main .tr-list { max-height: calc(100vh - 335px) }` —— 900px 视口实测刚好一屏。
+  250/290 都会溢出，因为 `.main` 还有 26px 上 + 40px 下 padding。
+- 技能页用 `calc(100vh - 505px)`，**不能**沿用训练页的 335，否则"3 个动作"整块被裁。
+- 矮屏（`max-height: 800px`）左右两栏都要内部滚动，否则左栏固定高度压不动。
+- `≤1180px` 回退单列堆叠，列表取消高度限制。
+- `.main.is-tight` 收掉底部 40px padding —— 这是 5 个页签从"差 30~60px"到"正好一屏"的开关。
+- `.tr-list` 是 grid，容器有富余高度时行会被 stretch，必须 `align-content: start`。
+
+---
+
+## 八、术语与分档（方向容易搞反）
+
+**提升空间**（衡量"现在练得够不够"，不是"能多拿多少分"）：
+
+| 档 | 阈值 | 颜色 |
+|---|---|---|
+| 大 | Top% > 5% | 绿（该练） |
+| 中 | 1% < Top% ≤ 5% | 黄（可冲） |
+| 小 | Top% ≤ 1% | 红（够用） |
+| 冲前十 | Top% ≤ 1% 且名次 > 10 | 青（分数够但仍要练） |
+
+未打过的场景一律算"大"。排序按 Top% 降序，最该练的排最前。
+
+**熟练度**（绝对 Top%，不与别人比）：≤0.5% 较好 · 0.5–1.5% 中等 · >1.5% 不足。
+
+**强度条**是相对自己最强领域归一化的：`log10(100/Top%) ÷ max`。
+早期用 `100 - topPercent` 会让 Top 0.13% 和 Top 4.0% 的条几乎一样长，视觉上误导成并列第一。
+
+---
+
+## 九、已知坑
+
+- **上游会抖**：`api.evxl.app` 每 10~20 分钟返 502，持续几十秒。回归测试前先探活
+  `meta` / `player` / `player/results` 三个接口全 200，否则大概率白跑。
+- **日志里出现过 `127.0.0.1` 静态模式整页失败**：`apiGet()` 的 catch 回退调 `snapGet()` 时快照还没加载
+  （`loadSnapshot()` 靠 `<script>` 注入），`window.EVXL_SNAPSHOT` 是 undefined。修复是回退前先 `await loadSnapshot()`。
+- **`String.replace(a, b)` 只替换第一处**，批量替换要用 `split(a).join(b)`。
+- **`kvkProgress()` 遇 404 不要立刻 `return null`**，会绕过快照兜底；要记 `sawNotFound` 试完全部来源再回退。
+- **静态托管上不要探测 `/__evxl_ping` 和 `/kvk/*`**，必然 404 留一堆控制台报错，只在 localhost 上探测。
+- **git 走沙箱代理连不上 github.com**（`api.github.com`、`codeload`、`*.github.io` 正常）。
+  需要 `export -n http_proxy https_proxy HTTP_PROXY HTTPS_PROXY` 后直连。
+- **判断 `git fetch` 是否成功不能用管道**：`if git fetch | tail -3; then` 的退出码是 `tail` 的，恒为 0，
+  曾因此把三个文件 reset 回旧版本。要 `git fetch > log 2>&1; echo $?`。
+- 本地跑快照脚本要 `env -u http_proxy -u https_proxy node tools/snapshot.mjs`，代理会挡 Node 的 fetch。
+
+---
+
+## 十、验证方式
+
+不要靠截图猜布局，用 CDP + Node 量：
+
+- 几何：`getBoundingClientRect()` 相对 `.main` 的 top/bottom，一眼看出哪块越界。
+- 回归指标：`needsScroll`（是否一屏）、`tinyText`（<10px 文本数）、`clipped`（截断数），目标全为 0。
+- 三种模式都要过一遍：`localhost:8787` 代理模式、假域名模拟 Pages、`file://` 双击。
+- 控制台必须零报错。
+
+---
+
+## 十一、待办
+
+- Pages 上的实时数据依赖 Cloudflare Worker，目前是可选部署，没有默认开启。
+- 站内还有几处配色不统一：7 个技能 / 3 个动作的条形图仍是青/琥珀/红的老配色，
+  与领域明细表的绿/黄/红（熟练度）阈值相同但色值不同。
+- 没有自动化测试，纯函数层（`core.js`）尚无回归保护。

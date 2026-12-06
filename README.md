@@ -68,9 +68,12 @@
 
 数据台会按 **自定义代理 → 本地代理 → 直连 → 静态快照** 的顺序自动挑一个能用的，右上角状态会显示当前用的是哪种。
 
-- **evxl 评分数据**：接口放行了跨域，GitHub Pages 上能**直连拿到实时数据**；快照只在直连失败时兜底。
+- **evxl 评分数据**：`api.evxl.app` 只放行 `localhost` 和 `evxl.app` 两种来源，
+  `kiryugit.github.io` 会被 403 挡掉（2026-12-06 实测）。
+  所以 **Pages 上读的永远是内置快照**，不是实时数据；想要实时得靠本地服务或自定义代理。
 - **KovaaK benchmark 档位**：这个接口只允许 kovaaks.com 自己调用，浏览器直接访问会被拦。
-  所以离线时用快照里烤好的热门 benchmark；想要**任意 benchmark 的实时档位**，部署一个 2 分钟的免费代理：
+  所以离线时用快照里烤好的热门 benchmark；想要**任意 benchmark 的实时档位**，部署一个 2 分钟的免费代理
+  （`deploy/cloudflare-worker.js` 同时代理 `/ratings/*` 和 `/kvk/*`，部署后两项都实时）：
 
 1. 打开 Cloudflare → Workers & Pages → Create Worker
 2. 粘贴 `deploy/cloudflare-worker.js` 的内容 → Deploy

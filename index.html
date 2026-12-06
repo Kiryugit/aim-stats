@@ -37,18 +37,18 @@
     </div>
   </div>
 
-  <nav class="tabs" id="tabs" role="tablist">
-    <button class="tab is-active" data-tab="overview" role="tab"><span class="cn">总览</span>Overview</button>
-    <button class="tab" data-tab="skills" role="tab"><span class="cn">技能</span>Skills</button>
-    <button class="tab" data-tab="results" role="tab"><span class="cn">成绩</span>Results</button>
-    <button class="tab" data-tab="train" role="tab"><span class="cn">训练</span>Training</button>
-    <button class="tab" data-tab="planner" role="tab"><span class="cn">提升</span>Planner</button>
-    <button class="tab" data-tab="history" role="tab"><span class="cn">趋势</span>History</button>
-    <button class="tab" data-tab="method" role="tab"><span class="cn">算法</span>Method</button>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="数据台页签">
+    <button class="tab is-active" id="tab-overview" data-tab="overview" role="tab" aria-selected="true" aria-controls="scr-overview" tabindex="0"><span class="cn">总览</span>Overview</button>
+    <button class="tab" id="tab-skills" data-tab="skills" role="tab" aria-selected="false" aria-controls="scr-skills" tabindex="-1"><span class="cn">技能</span>Skills</button>
+    <button class="tab" id="tab-results" data-tab="results" role="tab" aria-selected="false" aria-controls="scr-results" tabindex="-1"><span class="cn">成绩</span>Results</button>
+    <button class="tab" id="tab-train" data-tab="train" role="tab" aria-selected="false" aria-controls="scr-train" tabindex="-1"><span class="cn">训练</span>Training</button>
+    <button class="tab" id="tab-planner" data-tab="planner" role="tab" aria-selected="false" aria-controls="scr-planner" tabindex="-1"><span class="cn">提升</span>Planner</button>
+    <button class="tab" id="tab-history" data-tab="history" role="tab" aria-selected="false" aria-controls="scr-history" tabindex="-1"><span class="cn">趋势</span>History</button>
+    <button class="tab" id="tab-method" data-tab="method" role="tab" aria-selected="false" aria-controls="scr-method" tabindex="-1"><span class="cn">算法</span>Method</button>
   </nav>
 
   <div class="top-actions">
-    <div class="status" id="status"><i></i><span class="txt" id="status-txt">连接中</span></div>
+    <div class="status" id="status" role="status" aria-live="polite" aria-atomic="true"><i aria-hidden="true"></i><span class="txt" id="status-txt">连接中</span></div>
     <button class="chip" id="btn-share" title="把雷达 + 四项总评导出成一张图">分享图</button>
     <button class="chip is-primary" id="btn-refresh" title="立即同步 (R)">同步</button>
     <button class="chip" id="btn-settings" title="设置面板 (D)">设置</button>
@@ -58,13 +58,13 @@
 <div class="loading-bar" id="loadingbar"><i></i></div>
 
 <main class="main" id="main">
-  <section class="screen is-active" id="scr-overview"></section>
-  <section class="screen" id="scr-skills"></section>
-  <section class="screen" id="scr-results"></section>
-  <section class="screen" id="scr-train"></section>
-  <section class="screen" id="scr-planner"></section>
-  <section class="screen" id="scr-history"></section>
-  <section class="screen" id="scr-method"></section>
+  <section class="screen is-active" id="scr-overview" role="tabpanel" aria-labelledby="tab-overview"></section>
+  <section class="screen" id="scr-skills" role="tabpanel" aria-labelledby="tab-skills"></section>
+  <section class="screen" id="scr-results" role="tabpanel" aria-labelledby="tab-results"></section>
+  <section class="screen" id="scr-train" role="tabpanel" aria-labelledby="tab-train"></section>
+  <section class="screen" id="scr-planner" role="tabpanel" aria-labelledby="tab-planner"></section>
+  <section class="screen" id="scr-history" role="tabpanel" aria-labelledby="tab-history"></section>
+  <section class="screen" id="scr-method" role="tabpanel" aria-labelledby="tab-method"></section>
 </main>
 
 <footer class="bottombar">
@@ -79,7 +79,7 @@
   </div>
 </footer>
 
-<div class="toast-wrap" id="toasts"></div>
+<div class="toast-wrap" id="toasts" role="status" aria-live="polite"></div>
 
 <aside class="debug" id="debug" aria-label="设置面板">
   <button class="close" id="dbg-close" title="关闭">✕</button>

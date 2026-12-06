@@ -3116,7 +3116,12 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     hideHeroPopAll();
     const changed = state.tab !== tab;
     state.tab = tab;
-    document.querySelectorAll('#tabs .tab').forEach((b) => b.classList.toggle('is-active', b.dataset.tab === tab));
+    document.querySelectorAll('#tabs .tab').forEach((b) => {
+      const on = b.dataset.tab === tab;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
     document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('is-active', s.id === 'scr-' + tab));
     // 工作台页签（训练/技能/成绩/提升/趋势）收掉底部留白，保证一屏
     $("main").classList.toggle("is-tight", ["train", "skills", "results", "planner", "history"].includes(tab));
@@ -3159,6 +3164,25 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     $('tabs').addEventListener('click', (e) => {
       const b = e.target.closest('.tab');
       if (b) switchTab(b.dataset.tab);
+    });
+
+    /* 页签键盘操作（WAI-ARIA Tabs 模式）：左右箭头循环切换，Home / End 到首尾。
+       Tab 键只落在当前页签上，进入内容区用 Tab，回页签用 Shift+Tab。 */
+    $('tabs').addEventListener('keydown', (e) => {
+      const b = e.target.closest('.tab');
+      if (!b) return;
+      const list = Array.from(document.querySelectorAll('#tabs .tab'));
+      const i = list.indexOf(b);
+      let n = -1;
+      if (e.key === 'ArrowRight') n = (i + 1) % list.length;
+      else if (e.key === 'ArrowLeft') n = (i - 1 + list.length) % list.length;
+      else if (e.key === 'Home') n = 0;
+      else if (e.key === 'End') n = list.length - 1;
+      if (n < 0) return;
+      e.preventDefault();
+      const next = list[n];
+      switchTab(next.dataset.tab);
+      next.focus();
     });
 
     $('btn-refresh').addEventListener('click', () => sync({ manual: true }));
