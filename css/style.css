@@ -38,6 +38,13 @@
   --pf-low-rgb: 255, 107, 107;
   --pf-hi-rgb: 183, 155, 255;
 
+  /* 四类动作的固定色：雷达图、训练页动作标签、分享图共用一套，
+     以前这三处各写各的十六进制，改一个颜色要翻三个文件。 */
+  --act-clicking: #ff7d8f;
+  --act-tracking: #b79bff;
+  --act-switching: #5bf2dc;
+  --act-movement: #ffc15a;
+
   --line: rgba(255, 255, 255, .09);
   --line-2: rgba(159, 220, 255, .18);
   --line-strong: rgba(159, 220, 255, .34);
@@ -1067,10 +1074,10 @@ body.debug-open .debug { transform: none; }
 .kind-chip:hover { color: var(--ink); border-color: var(--line-strong); background: var(--panel-2); }
 .kind-chip.is-on { color: var(--ink); border-color: var(--line-strong); background: var(--accent-soft); }
 .kind-chip.is-on span { color: var(--accent); }
-.kind-chip.is-clicking { --c: #ff7d8f; }
-.kind-chip.is-tracking { --c: #b79bff; }
-.kind-chip.is-switching { --c: var(--cyan); }
-.kind-chip.is-movement { --c: var(--amber); }
+.kind-chip.is-clicking { --c: var(--act-clicking); }
+.kind-chip.is-tracking { --c: var(--act-tracking); }
+.kind-chip.is-switching { --c: var(--act-switching); }
+.kind-chip.is-movement { --c: var(--act-movement); }
 
 .lab-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .lab-chip {
@@ -1306,10 +1313,10 @@ td.name.is-copy > span.is-copied {
   font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .08em; color: var(--muted);
 }
 .radar-legend .lg i { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--c, var(--accent)); box-sizing: border-box; }
-.radar-legend .lg.is-clicking { --c: #ff7d8f; }
-.radar-legend .lg.is-tracking { --c: #b79bff; }
-.radar-legend .lg.is-switching { --c: #5bf2dc; }
-.radar-legend .lg.is-movement { --c: #ffc15a; }
+.radar-legend .lg.is-clicking { --c: var(--act-clicking); }
+.radar-legend .lg.is-tracking { --c: var(--act-tracking); }
+.radar-legend .lg.is-switching { --c: var(--act-switching); }
+.radar-legend .lg.is-movement { --c: var(--act-movement); }
 
 /* ============================================================ 训练页 · 一屏工作台 */
 .wb {

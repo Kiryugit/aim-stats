@@ -37,7 +37,20 @@
   }
 
   /** 动作类型配色：点击 / 跟踪 / 切换 / 移动 —— 与 evxl 网页雷达一致 */
-  const RADAR_ACTION_COLOR = { clicking: '#ff7d8f', tracking: '#b79bff', switching: '#5bf2dc', movement: '#ffc15a' };
+  // 动作色统一从 CSS token 取（--act-*），分享图与页面用同一套，
+  // 拿不到就退回写死值，保证 file:// 直开也不炸。
+  const cssVar = (name, fb) => {
+    try {
+      const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return v || fb;
+    } catch (e) { return fb; }
+  };
+  const RADAR_ACTION_COLOR = {
+    clicking: cssVar('--act-clicking', '#ff7d8f'),
+    tracking: cssVar('--act-tracking', '#b79bff'),
+    switching: cssVar('--act-switching', '#5bf2dc'),
+    movement: cssVar('--act-movement', '#ffc15a')
+  };
   const RADAR_STROKE = '#8fd3ff';
 
   function radar(axes, opts) {
@@ -64,7 +77,7 @@
       ? ` tabindex="0" role="button" aria-label="切到训练页看 ${esc(a.name)}（Top ${C.fmtPct(a.topPercent)}）"`
       : '');
     // 搜索命中：顶点 / 标签改用绿色，和左侧领域排行的绿色高亮保持一致
-    const HIT_COLOR = '#5fe3a1';
+    const HIT_COLOR = cssVar('--pf-good', '#5fe3a1');
     const isHit = (a) => !!(o.hits && o.hits.has && o.hits.has(a.id));
     const colorOf = (a) => (isHit(a) ? HIT_COLOR : (RADAR_ACTION_COLOR[a.action] || RADAR_STROKE));
 
