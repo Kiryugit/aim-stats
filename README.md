@@ -79,23 +79,32 @@
 
 ## 三、实时数据（可选）
 
-数据台会按 **自定义代理 → 公用代理 → 本地代理 → 直连 → 静态快照** 的顺序自动挑一个能用的，右上角状态会显示当前用的是哪种。
+数据台会按 **自定义代理 → 同源 /api → 公用代理 → 本地代理 → 直连 → 静态快照** 的顺序自动挑一个能用的，右上角状态会显示当前用的是哪种。
 
-> 静态托管上没填代理时，会自动试本仓库的公用 Worker（`https://evxl-proxy.kiryuzzz.workers.dev`），
-> 所以 Pages 上换任何账号都能实时取数；连不上（比如网络到不了 `*.workers.dev`）才会退回内置快照。
+> `*.workers.dev` 在中国大陆很多网络下会被按 SNI 直接掐断（DNS 也返回假 IP，`nslookup` 出来是 Facebook 的地址）。
+> 这种网络里唯一的稳定通道是**同源 `/api` 转发**：见下面「国内网络：Netlify 镜像」。
 
 - **evxl 评分数据**：`api.evxl.app` 只放行 `localhost` 和 `evxl.app` 两种来源，
-  `kiryugit.github.io` 会被 403 挡掉（2026-12-06 实测）。
-  所以 **Pages 上读的永远是内置快照**，不是实时数据；想要实时得靠本地服务或自定义代理。
+  `kiryugit.github.io` 会被 403 挡掉（2026-12-06 实测）。浏览器端绕不过，必须有服务端转发。
 - **KovaaK benchmark 档位**：这个接口只允许 kovaaks.com 自己调用，浏览器直接访问会被拦。
-  所以离线时用快照里烤好的热门 benchmark；想要**任意 benchmark 的实时档位**，部署一个 2 分钟的免费代理
-  （`deploy/cloudflare-worker.js` 同时代理 `/ratings/*`、`/kvk/*` 和 `/steam/id/*`，部署后三项都实时）：
+  想要**任意 benchmark 的实时档位**，需要一条转发（`deploy/cloudflare-worker.js` 同时处理 `/ratings/*`、`/kvk/*`、`/steam/id/*`）：
 
 1. 打开 Cloudflare → Workers & Pages → Create Worker
 2. 粘贴 `deploy/cloudflare-worker.js` 的内容 → Deploy
 3. 复制 Worker 网址，填到数据台「设置 → 自定义代理」里
 
 本地服务模式（`start.bat`）自带代理，153 个 benchmark 全部实时，`/api/steam/id/<名字>` 也能用。
+
+### 国内网络：Netlify 镜像
+
+GitHub Pages 只能托管静态文件，没法做服务端转发；Cloudflare Worker 又被掐。想在这种网络里也能查任意账号：
+
+1. `node tools/netlify-pack.mjs` → 生成 `dist-netlify/`（带 `_redirects`）
+2. 把这个文件夹整个拖进 <https://app.netlify.com/drop>
+3. 拿到 `xxx.netlify.app` 就是能用的镜像：`/api/*` 在服务端转到 `api.evxl.app`，
+   `/api/steam/id/*` 转到 Steam 的资料页 XML（`netlify.app` 实测可直连，不像 `workers.dev` / `vercel.app` / `pages.dev`）。
+
+静态站会自动探测同源 `/api`，探测通了就整站走实时数据 —— 不需要在设置里填任何东西。
 
 ---
 

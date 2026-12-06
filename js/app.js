@@ -321,18 +321,24 @@
     const bases = [];
     const push = (b) => { if (b && bases.indexOf(b) < 0) bases.push(b.replace(/\/$/, '')); };
     push(state.cfg.proxyUrl);
-    push(PUBLIC_RESOLVER);
     push(location.protocol.startsWith('http') ? '/api' : 'http://localhost:8787/api');
+    push(PUBLIC_RESOLVER);   // 最后才试：国内网络按 SNI 掐断 *.workers.dev，会白等 5 秒
 
     for (const base of bases) {
       try {
         const ctl = new AbortController();
         const timer = setTimeout(() => ctl.abort(), 5000);
-        const res = await fetch(base + '/steam/id/' + encodeURIComponent(name), { headers: { accept: 'application/json' }, signal: ctl.signal });
+        const res = await fetch(base + '/steam/id/' + encodeURIComponent(name), { headers: { accept: 'application/json, text/xml' }, signal: ctl.signal });
         clearTimeout(timer);
         if (!res.ok) continue;
-        const j = await res.json();
-        const id = (j && (j.steamid || j.steamId || j.id)) || '';
+        const body = await res.text();
+        // 两种上游：自建/Worker 返回 {"steamid":"…"}，纯转发（Netlify 的 _redirects）原样返回 Steam 的 XML
+        let id = '';
+        try { const j = JSON.parse(body); id = (j && (j.steamid || j.steamId || j.id)) || ''; } catch (e) { /* 不是 JSON */ }
+        if (!/^\d{17}$/.test(String(id))) {
+          const m = body.match(/<steamID64>\s*(\d{17})\s*<\/steamID64>/) || body.match(/<steamID>\s*(\d{17})\s*<\/steamID>/);
+          id = m ? m[1] : '';
+        }
         if (/^\d{17}$/.test(String(id))) return String(id);
       } catch (e) { /* 换下一条通道 */ }
     }
@@ -638,10 +644,16 @@
       state.api = { base: '/api', mode: 'proxy', note: '本地代理 /api → api.evxl.app' };
       return state.api;
     }
-    // 公用 Worker：静态托管上没人填代理时自动用它，这样访客查任意账号都能实时取数。
-    // 只在非 localhost 上试（localhost 有更近的 /api），超时压到 3 秒，连不上就往下走。
+    // 同源 /api：任何带服务端转发规则的静态托管（Netlify 的 _redirects、Vercel rewrite、自建 Nginx）都能用，
+    // 这是国内网络下唯一稳定的通道 —— Cloudflare 的 *.workers.dev 会被按 SNI 直接掐断。
+    // 探测失败就是一次 404，代价很小，所以静态站也照试。
     const isStatic = location.protocol.startsWith('http') &&
       location.hostname !== 'localhost' && location.hostname !== '127.0.0.1' && location.hostname !== '[::1]';
+    if (isStatic && await probe(location.origin + '/api', 2500)) {
+      state.api = { base: '/api', mode: 'proxy', note: '同源 /api 转发（实时）' };
+      return state.api;
+    }
+    // 公用 Worker：连得上就用（国外网络、或走了代理的网络）
     if (isStatic && state.cfg.proxyUrl !== PUBLIC_RESOLVER && await probe(PUBLIC_RESOLVER, 3000)) {
       state.api = { base: PUBLIC_RESOLVER, mode: 'proxy', note: '公用代理 ' + PUBLIC_RESOLVER + '（实时）' };
       return state.api;
@@ -1886,7 +1898,11 @@
 
   function emptyState(msg) {
     if (state.error) {
-      return `<div class="empty">${esc(msg || '加载失败')}<br><br>${esc(String(state.error.message || state.error))}<br><br>请确认已用 <b>启动.bat</b> 打开（本地代理），或检查网络</div>`;
+      const snap = state.api && state.api.mode === 'snapshot';
+      const tail = snap
+        ? '当前是<b>静态快照</b>模式：只烤了站长的号。想查任意账号，三条路 —— ① 本地双击 <b>启动.bat</b> ② 在「设置 → 数据源 → 高级：自定义代理」填一个能用的代理地址 ③ 用支持 /api 转发的镜像（见 README）。'
+        : '检查网络，或在「设置 → 数据源」里换个通道。';
+      return `<div class="empty">${esc(msg || '取数失败')}<br><br>${esc(String(state.error.message || state.error))}<br><br>${tail}</div>`;
     }
     return `<div class="empty">${esc(msg || '正在连接 evxl 数据…')}</div>`;
   }

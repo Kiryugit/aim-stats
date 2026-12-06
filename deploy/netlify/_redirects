@@ -1,0 +1,9 @@
+# Netlify 站点根目录的转发规则：把 /api/* 变成服务端代理，浏览器看到的是同源请求，
+# 于是没有 CORS 问题，也不依赖被墙的 *.workers.dev。
+# 用法：把这个文件和站点一起拖进 Netlify Drop（或放进 publish 目录），线上就会自动生效。
+
+# Steam 自定义链接 → 原样转发 Steam 的 XML 资料页（前端自己解析出 steamID64）
+/api/steam/id/*  https://steamcommunity.com/id/:splat/?xml=1  200
+
+# evxl 评分数据
+/api/*  https://api.evxl.app/:splat  200
