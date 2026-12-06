@@ -2038,3 +2038,73 @@ textarea:focus-visible {
 .tbl-ladder .gap { white-space: nowrap; }
 .tbl-ladder .gap i { font-style: normal; color: var(--muted); font-size: var(--fs-xs); margin-right: 2px; }
 .tbl-ladder th.n, .tbl-ladder td.n { white-space: nowrap; }
+
+/* ==========================================================================
+   v1.10.0 · 输入格式说明（弹层）
+   原来是设置面板里的一行 .note：四条 17 位 URL 挤成四行、还会被省略号截断。
+   现在正文只留一句「支持哪几类」，具体例子放进 #idhelp 弹层。
+   ========================================================================== */
+
+/* 设置面板里的一行入口 */
+.id-help-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.id-help-row .ih-tx { flex: 1 1 auto; min-width: 0; color: #6f8b98; font-size: var(--fs-xs); line-height: 1.5; }
+
+/* 引导页里的文字入口 */
+.wl-fmt {
+  margin-left: 2px; padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; color: var(--accent); text-decoration: underline; text-underline-offset: 3px;
+  text-decoration-color: rgba(91, 242, 220, .35);
+}
+.wl-fmt:hover { text-decoration-color: var(--accent); }
+
+/* 弹层本体 */
+.sheet {
+  position: fixed; inset: 0; z-index: 90;
+  display: flex; align-items: center; justify-content: center; padding: 24px;
+}
+.sheet[hidden] { display: none; }
+.sheet-mask { position: absolute; inset: 0; background: rgba(2, 6, 11, .72); backdrop-filter: var(--blur-overlay); }
+.sheet-card {
+  position: relative; width: min(620px, 100%); max-height: min(86vh, 720px); overflow: auto;
+  padding: 26px 26px 22px; border-radius: 14px;
+  border: 1px solid rgba(159, 220, 255, .16); background: linear-gradient(180deg, rgba(12, 22, 32, .98), rgba(7, 14, 21, .98));
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .55);
+  animation: sheetIn .22s ease both;
+}
+@keyframes sheetIn { from { opacity: 0; transform: translateY(10px) scale(.99); } to { opacity: 1; transform: none; } }
+.sheet-x {
+  position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .03);
+  color: var(--dim); font-size: 13px; line-height: 1; cursor: pointer;
+}
+.sheet-x:hover { color: #fff; border-color: rgba(255, 255, 255, .25); }
+.sheet-kicker { margin: 0 0 6px; font-family: var(--mono); font-size: var(--fs-micro); letter-spacing: .22em; color: var(--accent); }
+.sheet-card h2 { margin: 0 0 8px; font-size: 20px; letter-spacing: .04em; color: #eaf8ff; }
+.sheet-lead { margin: 0 0 16px; font-size: var(--fs-sm); line-height: 1.7; color: var(--dim); }
+
+/* 四种写法：左标签 / 右例子 + 一句说明，长 URL 允许换行而不是被截断 */
+.fmt { margin: 0; display: grid; gap: 10px; }
+.fmt-row {
+  display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 4px 14px;
+  padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, .025);
+  border: 1px solid rgba(255, 255, 255, .05);
+}
+.fmt-row dt { font-size: var(--fs-xs); font-weight: 700; color: #eaf8ff; letter-spacing: .02em; }
+.fmt-row dd { margin: 0; min-width: 0; }
+.fmt-row code {
+  display: block; font-family: var(--mono); font-size: var(--fs-xs); color: var(--accent);
+  overflow-wrap: anywhere; word-break: break-all; line-height: 1.5;
+}
+.fmt-row dd i { display: block; margin-top: 4px; font-style: normal; font-size: var(--fs-micro); color: var(--muted); line-height: 1.6; }
+.sheet-foot {
+  margin: 16px 0 0; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .07);
+  font-size: var(--fs-micro); line-height: 1.8; color: var(--muted);
+}
+.sheet-foot code { font-family: var(--mono); color: var(--dim); }
+
+@media (max-width: 640px) {
+  .sheet { padding: 12px; align-items: flex-end; }
+  .sheet-card { padding: 20px 18px 18px; }
+  .fmt-row { grid-template-columns: minmax(0, 1fr); }
+}
+.sheet { z-index: calc(var(--z-overlay) + 10); }

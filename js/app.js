@@ -3619,6 +3619,34 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     }
   }
 
+  /* 输入格式说明（#idhelp）：设置面板的「写法说明」和引导页的「能看到哪几种写法？」共用一层。
+     以前这些例子是挤在设置面板里的一行小字，四条长链接被换行 + 省略号吃掉，所以单独拆出来。 */
+  function bindIdHelp() {
+    const sheet = $('idhelp');
+    if (!sheet) return;
+    const mask = $('idhelp-mask'), x = $('idhelp-x');
+    let lastFocus = null;
+    const open = () => {
+      lastFocus = document.activeElement;
+      sheet.hidden = false;
+      if (x) { try { x.focus(); } catch (e) {} }
+    };
+    const close = () => {
+      if (sheet.hidden) return;
+      sheet.hidden = true;
+      if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} }
+    };
+    [$('dbg-id-help'), $('wl-fmt')].forEach((b) => {
+      if (b) b.addEventListener('click', (e) => { e.preventDefault(); open(); });
+    });
+    if (mask) mask.addEventListener('click', close);
+    if (x) x.addEventListener('click', close);
+    // 捕获阶段先关弹层，别让 Esc 顺手把引导页也关了
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !sheet.hidden) { e.stopPropagation(); e.preventDefault(); close(); }
+    }, true);
+  }
+
   function bindEvents() {
     $('tabs').addEventListener('click', (e) => {
       const b = e.target.closest('.tab');
@@ -3662,6 +3690,9 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     $('btn-share').addEventListener('click', () => exportShare());
     $('btn-settings').addEventListener('click', toggleSettings);
     $('dbg-close').addEventListener('click', () => document.body.classList.remove('debug-open'));
+
+    /* 输入格式说明弹层：设置面板和引导页各有一个入口，指向同一层 */
+    bindIdHelp();
 
     /* 横向溢出容器：鼠标滚轮 → 横向滚动。
        按用户要求「名称不要滚动，只要标签滚动」：只有 .tags（和通用 .hscroll）可滚，

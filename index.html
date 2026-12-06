@@ -7,10 +7,10 @@
 <title>KiryuZ · EVXL 实力数据台</title>
 <!-- 版本号与更新时间：底栏正中显示的那一串。
      改完代码跑 node tools/version.mjs 会自动 bump 并刷新时间，别手写别的格式。 -->
-<meta name="evxl-version" content="1.9.5">
-<meta name="evxl-built" content="2026-12-06T21:23+08:00">
+<meta name="evxl-version" content="1.10.1">
+<meta name="evxl-built" content="2026-12-06T22:48+08:00">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2305090f'/%3E%3Cpath d='M9 8v16M9 16l8-8M12 13l7 11' stroke='%239fdcff' stroke-width='2.4' fill='none' stroke-linecap='square'/%3E%3Ccircle cx='23' cy='10' r='2.6' fill='%235bf2dc'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=1.9.5">
+<link rel="stylesheet" href="css/style.css?v=1.10.1">
 </head>
 <body data-accent="ice" data-density="compact">
 
@@ -38,7 +38,7 @@
       <input type="text" id="wl-input" placeholder="76561198… 或 steamcommunity.com/id/你的自定义链接" spellcheck="false" aria-label="SteamID64 或个人资料链接">
       <button type="submit" id="wl-go">开始</button>
     </form>
-    <p class="wl-hint" id="wl-hint" role="status" aria-live="polite">还不知道 SteamID64？登录 Steam 后打开「个人资料」，地址栏里那串 17 位数字就是。</p>
+    <p class="wl-hint" id="wl-hint" role="status" aria-live="polite">还不知道 SteamID64？登录 Steam 后打开「个人资料」，地址栏里那串 17 位数字就是。 <button type="button" class="wl-fmt" id="wl-fmt">能看到哪几种写法？</button></p>
 
     <ol class="wl-steps">
       <li><b>01</b><span>拿到 ID</span><i>SteamID64、Steam 资料链接、evxl 链接都认</i></li>
@@ -124,7 +124,10 @@
       <input type="text" id="dbg-new-name" placeholder="备注名（可选）" spellcheck="false">
       <button id="dbg-add">添加并切换</button>
     </div>
-    <div class="note">四种写法都认：<b>76561198320332604</b>、<b>steamcommunity.com/id/bogwee</b>、<b>steamcommunity.com/profiles/7656…</b>、<b>beta.evxl.app/u/bogwee</b>。自定义链接会自动换成 SteamID64。</div>
+    <div class="id-help-row">
+      <span class="ih-tx">支持 SteamID64、Steam 资料链接、evxl 链接</span>
+      <button type="button" class="chip is-mini" id="dbg-id-help" title="看四种写法的具体例子">写法说明</button>
+    </div>
     <label><span>游戏</span>
       <select class="select" id="dbg-game">
         <option value="kovaaks">KovaaK's</option>
@@ -202,12 +205,44 @@
   </div>
 </aside>
 
-<script src="js/core.js?v=1.9.5"></script>
-<script src="js/bench.js?v=1.9.5"></script>
-<script src="js/skills.js?v=1.9.5"></script>
-<script src="js/goals.js?v=1.9.5"></script>
-<script src="js/charts.js?v=1.9.5"></script>
-<script src="js/share.js?v=1.9.5"></script>
-<script src="js/app.js?v=1.9.5"></script>
+<!-- 输入格式说明：从设置面板 / 引导页的「写法说明」按钮打开。
+     以前这段是塞在设置面板里的一行小字，四条 17 位 URL 挤成四行、中间还会被省略号截掉，
+     所以单独做成弹层，一次把四种写法、例子、以及什么时候会失败讲清楚。 -->
+<div class="sheet" id="idhelp" hidden>
+  <div class="sheet-mask" id="idhelp-mask"></div>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="idhelp-title">
+    <button type="button" class="sheet-x" id="idhelp-x" aria-label="关闭">✕</button>
+    <p class="sheet-kicker">STEAM ID · 输入格式</p>
+    <h2 id="idhelp-title">这个框能填四种东西</h2>
+    <p class="sheet-lead">整条链接直接粘进来就行，会自动把 ID 抠出来。自定义链接要先拿去 Steam 查一次，所以会慢一两秒。</p>
+    <dl class="fmt">
+      <div class="fmt-row">
+        <dt>SteamID64</dt>
+        <dd><code>76561198320332604</code><i>17 位纯数字，最直接，不用联网查</i></dd>
+      </div>
+      <div class="fmt-row">
+        <dt>资料链接</dt>
+        <dd><code>steamcommunity.com/profiles/76561198320332604</code><i>地址里带数字的那种，直接取数字</i></dd>
+      </div>
+      <div class="fmt-row">
+        <dt>自定义链接</dt>
+        <dd><code>steamcommunity.com/id/bogwee</code><i>会先换成 SteamID64；资料设成私密时会查不到</i></dd>
+      </div>
+      <div class="fmt-row">
+        <dt>evxl 昵称页</dt>
+        <dd><code>beta.evxl.app/u/bogwee</code><i>evxl 那边看到的地址，也认</i></dd>
+      </div>
+    </dl>
+    <p class="sheet-foot">找不到那串数字：登录 Steam → 头像菜单「个人资料」→ 看地址栏，<b>/profiles/</b> 后面那 17 位就是。实在不行在资料页按 <b>Ctrl+U</b> 搜 <code>steamid</code>。</p>
+  </div>
+</div>
+
+<script src="js/core.js?v=1.10.1"></script>
+<script src="js/bench.js?v=1.10.1"></script>
+<script src="js/skills.js?v=1.10.1"></script>
+<script src="js/goals.js?v=1.10.1"></script>
+<script src="js/charts.js?v=1.10.1"></script>
+<script src="js/share.js?v=1.10.1"></script>
+<script src="js/app.js?v=1.10.1"></script>
 </body>
 </html>

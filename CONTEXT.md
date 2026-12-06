@@ -281,6 +281,20 @@ meta.model 关键参数：`playerC=1`、`scenarioC=0.25`、`ratingC=0.3`、`roun
 
 ---
 
+## 十一之九、输入格式说明弹层（v1.10.0）
+
+- 起因：设置面板账号区原来那行 `.note` 把四种写法（含两条 17 位 URL）塞进一行，换行四次，
+  中间还被省略号截成 `steamcommunity.com/profiles/7656…`，等于没讲清楚。
+- 现在正文只留一句「支持 SteamID64、Steam 资料链接、evxl 链接」+ 一枚「写法说明」chip（`#dbg-id-help`）；
+  引导页那行小字末尾多一个「能看到哪几种写法？」文字按钮（`#wl-fmt`）。两个入口都开同一层 `#idhelp`。
+- 弹层结构：`.sheet > .sheet-mask + .sheet-card`，`<dl class="fmt">` 四行 = 左标签 / 右 `<code>` 例子 + 一句限制。
+  `code` 用 `overflow-wrap:anywhere`，所以长 URL 是换行不是截断（这次的教训就这一条）。
+- 交互：`bindIdHelp()` 里绑开关；**Esc 用捕获阶段 + `stopPropagation`**，否则会把引导页一起关掉。
+  `z-index: calc(var(--z-overlay) + 10)`，压过引导页（两者原本同为 90，靠 DOM 顺序也能赢，但别赌这个）。
+- 关弹层后焦点回上一个触发按钮；`hidden` 属性控制显隐（`.sheet[hidden]{display:none}`）。
+
+---
+
 ## 十二、待办
 
 - Pages 上的实时数据依赖 Cloudflare Worker，目前是可选部署，没有默认开启。
