@@ -2107,70 +2107,76 @@
     const radarPanel = `
       <div class="panel">
         <div class="panel-head">
-          <div class="panel-title"><b>01</b> 领域雷达 · 点顶点直达训练</div>
+          <div class="panel-title">领域雷达<span class="pt-en">RADAR</span></div>
           <div class="panel-tools">
             <span class="hint">越靠外越强</span>
             <button class="chip" data-act="goto-train-skills">去练这个领域</button>
-            <button class="chip is-primary" data-act="share">导出分享图</button>
           </div>
         </div>
-        ${areas.length ? CH.radar(trainAxes(areas), { width: 470, height: 206, radius: 70, interactive: true, showValues: true }) : '<div class="empty">暂无领域数据</div>'}
+        <div class="radar-wrap">${areas.length ? CH.radar(trainAxes(areas), { width: 470, height: 206, radius: 70, interactive: true, showValues: true }) : '<div class="empty">暂无领域数据</div>'}</div>
       </div>`;
 
-    const ladders = ['skill', 'career', 'consistency', 'versatility'].map((k) => {
-      const l = C.rankLadder(p, meta, k);
-      if (!l) return '';
-      const r = p.ratings[k];
-      // 下一个还没到的档位：越靠前越好 → 找「比当前好一档」的那一格
-      let next = null;
-      if (r && r.value != null) {
-        const v = Number(r.value);
-        const pool = l.lowerIsBetter
-          ? l.steps.filter((s) => s.value < v).sort((a, b) => b.value - a.value)
-          : l.steps.filter((s) => s.value > v).sort((a, b) => a.value - b.value);
-        if (pool[0]) next = { rank: pool[0].rank, value: pool[0].value, gap: Math.abs(pool[0].value - v) };
-      }
+    /* 名次门槛：原来是四张小图的 log 阶梯，六档刻度 + 当前值挤在 268px 宽的格子里，
+       宽屏也照样压字。改成一张表：一行一个指标，只保留「当前 / 下一档 / 还差」三个数。 */
+    const ladderRows = ['skill', 'career', 'consistency', 'versatility'].map((k) => {
+      const c = cards.find((x) => x.id === k);
+      if (!c) return '';
+      const ms2 = c.milestone;
+      const gap = c.gapToMilestone;
+      const unranked = !(c.rank > 0);
+      const goalCell = unranked ? '<span class="muted">未进入排名</span>'
+        : ms2 ? `<span class="mono">#${C.fmtInt(ms2.rank)}</span> · <span class="mono">${C.fmtNum(ms2.value)}</span>`
+          : '<span class="muted">无门槛数据</span>';
+      const gapCell = unranked ? '<span class="muted">—</span>'
+        : (ms2 && gap != null) ? `<span class="gap"><i>${c.lowerIsBetter ? '↓' : '↑'}</i><b>${C.fmtNum(Math.abs(gap))}</b> 分</span>`
+          : '<span class="muted">—</span>';
       return `
-        <div class="ladder-item">
-          <div class="hint ladder-top">
-            <span><b style="color:var(--accent)">${esc(r ? r.label : k)}</b> · 当前 ${C.fmtNum(r && r.value)}</span>
-            <span>${l.lowerIsBetter ? '越低越好' : '越高越好'}</span>
-          </div>
-          ${CH.rankLadder(l, { width: 268, height: 92 })}
-          <div class="ladder-next">${next
-            ? `距 <b>#${C.fmtInt(next.rank)}</b> 还差 <b>${C.fmtNum(next.gap)}</b> 分（需 ${C.fmtNum(next.value)}）`
-            : '<span class="muted">已在最高档位</span>'}</div>
-        </div>`;
+        <tr>
+          <td class="name"><b>${esc(c.cn)}</b><small>${esc(c.short || '')} · ${c.lowerIsBetter ? '越低越强' : '越高越强'}</small></td>
+          <td class="n">${c.value != null ? C.fmtNum(c.value) : '—'}</td>
+          <td class="n">${unranked ? '—' : `#${C.fmtInt(c.rank)}`}<small>${unranked ? '' : `Top ${C.fmtPct(c.topPercent)}`}</small></td>
+          <td class="n">${goalCell}</td>
+          <td class="n is-strong">${gapCell}</td>
+        </tr>`;
     }).join('');
 
     const ladderPanel = `
-      <div class="panel ov-panel">
+      <div class="panel">
         <div class="panel-head">
-          <div class="panel-title"><b>02</b> 名次阶梯 · 距离各档位还差多少</div>
-          <div class="panel-tools"><span class="hint">上排数字 = 该名次所需分数</span></div>
+          <div class="panel-title">名次门槛<span class="pt-en">THRESHOLDS</span></div>
+          <div class="panel-tools"><span class="hint">「下一档」右侧 = 该名次所需分数 · ↑要涨 ↓要降</span></div>
         </div>
-        <div class="ladder-grid">${ladders || '<div class="empty">暂无门槛数据</div>'}</div>
+        <table class="tbl tbl-ladder">
+          <thead><tr>
+            <th scope="col">指标</th>
+            <th scope="col" class="n">当前</th>
+            <th scope="col" class="n">名次</th>
+            <th scope="col" class="n">下一档</th>
+            <th scope="col" class="n">还差</th>
+          </tr></thead>
+          <tbody>${ladderRows || '<tr><td colspan="5" class="muted">暂无门槛数据</td></tr>'}</tbody>
+        </table>
       </div>`;
 
+    /* 名次分布：原来柱状图 + 色块条讲的是同一件事，柱状图 y 轴还没刻度（看着像缺数据）。
+       现在只留色块条，图例改成「区间 · 数量」两段对齐。 */
+    const bandLegend = bands && bands.share.length ? `
+      <div class="stack" style="height:20px">${bands.share.map((b, i) => `<i style="width:${b.share.toFixed(2)}%;background:${SHARE_COLORS[i % SHARE_COLORS.length]}" title="${esc(b.label)} · ${b.count} 条"></i>`).join('')}</div>
+      <div class="band-legend">${bands.share.map((b, i) => `<span><i style="background:${SHARE_COLORS[i % SHARE_COLORS.length]}"></i><em>${esc(b.label)}</em><b>${b.count}</b></span>`).join('')}</div>` : '<div class="empty">暂无分布数据</div>';
+
     const bandPanel = `
-      <div class="panel ov-panel">
+      <div class="panel">
         <div class="panel-head">
-          <div class="panel-title"><b>03</b> 名次分布 · ${C.fmtInt(bands ? bands.total : 0)} 条成绩</div>
-          <div class="panel-tools"><span class="hint">按名次带统计</span></div>
+          <div class="panel-title">名次分布<span class="pt-en">DISTRIBUTION</span></div>
+          <div class="panel-tools"><span class="hint">${C.fmtInt(bands ? bands.total : 0)} 条成绩 · 按 Top% 分段</span></div>
         </div>
-        ${bands ? bandCols(bands) : '<div class="empty">暂无数据</div>'}
-        ${bands && bands.share.length ? `
-          <div style="margin-top:var(--sp-1)">
-            <div class="hint" style="margin-bottom:4px">按 Top% 分布</div>
-            <div class="stack">${bands.share.map((b, i) => `<i style="width:${b.share.toFixed(2)}%;background:${SHARE_COLORS[i % SHARE_COLORS.length]}" title="${esc(b.label)} · ${b.count} 条"></i>`).join('')}</div>
-            <div class="stack-legend">${bands.share.map((b, i) => `<span><i style="background:${SHARE_COLORS[i % SHARE_COLORS.length]}"></i>${esc(b.label)} ${b.count}</span>`).join('')}</div>
-          </div>` : ''}
+        ${bandLegend}
       </div>`;
 
     const concPanel = `
-      <div class="panel ov-panel">
+      <div class="panel">
         <div class="panel-head">
-          <div class="panel-title"><b>04</b> 积分集中度 · 经验由谁贡献</div>
+          <div class="panel-title">积分集中度<span class="pt-en">CONCENTRATION</span></div>
           <div class="panel-tools"><span class="hint">${stats ? `前 10 条占 ${C.fmtNum(stats.shareTop10, 1)}%` : ''}</span></div>
         </div>
         ${stats ? CH.cumulativeChart(stats.cumulative, { width: 620, height: 112 }) : '<div class="empty">暂无成绩明细</div>'}
@@ -2183,75 +2189,84 @@
           </div>` : ''}
       </div>`;
 
-    /* 颜色图例：每个技能一个颜色 + 该技能下的场景数 + 一个代表场景 */
+    /* 技能配色说明：原来单独占一个面板（还带「场景数」表头），为了解释"场景名为什么是彩色的"。
+       现在压成 05 面板底部的一行小图例，颜色跟名字还是同一套。 */
     const allRows = (state.results && state.results.rows) || [];
     const legendRows = SKILL_GLOW_ORDER.map((sid) => {
       const g = SKILL_GLOW[sid];
       const mine = allRows.filter((r) => skillOf(r) === sid);
       return { sid, c: g.c, cn: g.cn, n: mine.length, sample: mine.length ? mine[0].name : '' };
     }).filter((x) => x.n > 0);
-    const glowLegend = `
-      <div class="panel ov-panel ov-legend">
-        <div class="panel-head">
-          <div class="panel-title">配色 · 技能</div>
-          <div class="panel-tools"><span class="hint">场景数</span></div>
-        </div>
-        <div class="lg-list is-fill">
-          ${legendRows.map((x) => `
-            <div class="lg-row" title="${esc(x.sample ? x.cn + ' · 例如 ' + x.sample : x.cn)}">
-              <i class="lg-dot" style="--glow:${x.c}"></i>
-              <span class="lg-cn">${esc(x.cn)}</span>
-              <span class="lg-n">${C.fmtInt(x.n)}</span>
-            </div>`).join('') || '<div class="empty is-slim">暂无成绩数据</div>'}
-        </div>
-      </div>`;
+    const glowInline = legendRows.length ? `
+      <div class="glow-inline">
+        <span class="gi-hint">名字配色 = 技能</span>
+        ${legendRows.map((x) => `<span class="gi" title="${esc(x.sample ? x.cn + ' · 例如 ' + x.sample : x.cn)}"><i style="--glow:${x.c}"></i>${esc(x.cn)}<b>${C.fmtInt(x.n)}</b></span>`).join('')}
+      </div>` : '';
 
     const topResults = (p.highlights && p.highlights.topResults) || [];
     const tui = state.ui.top;
     const topSorted = sortRows(topResults, tui.sort, tui.dir);
     const topPanel = `
-      <div class="panel ov-panel">
+      <div class="panel">
         <div class="panel-head">
-          <div class="panel-title"><b>05</b> 最高价值成绩 · TOP ${Math.min(8, topResults.length)}</div>
-          <div class="panel-tools"><button class="chip" data-act="goto" data-tab="results">全部成绩</button></div>
+          <div class="panel-title">最高价值成绩<span class="pt-en">TOP SCORES</span></div>
+          <div class="panel-tools">
+            <span class="hint">按积分贡献排序 · 前 ${Math.min(10, topResults.length)} 条</span>
+            <button class="chip" data-act="goto" data-tab="results">全部成绩</button>
+          </div>
         </div>
-        <div class="table-wrap is-fill">
-          <table class="tbl">
-            <thead><tr>
-              <th scope="col" style="width:30px"></th>
-              ${th('top', 'name', '场景')}
-              ${th('top', 'position', '名次', true)}
-              ${th('top', 'topPercent', 'Top%', true)}
-              ${th('top', 'points', '积分', true)}
-            </tr></thead>
-            <tbody>
-              ${topSorted.slice(0, 8).map((r) => `
-                <tr>
-                  <td>${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}</td>
-                  ${glowName(r.name, r)}
-                  <td class="n"><span class="pos-badge ${r.position <= 3 ? 'is-podium' : ''}">#${C.fmtInt(r.position)}</span></td>
-                  <td class="n">${C.fmtPct(r.topPercent)}</td>
-                  <td class="n">${C.fmtNum(r.points)}</td>
-                </tr>`).join('') || '<tr><td colspan="5" class="muted">暂无</td></tr>'}
-            </tbody>
-          </table>
-        </div>
+        <table class="tbl">
+          <thead><tr>
+            <th scope="col" style="width:30px"></th>
+            ${th('top', 'name', '场景')}
+            ${th('top', 'position', '名次', true)}
+            ${th('top', 'topPercent', 'Top%', true)}
+            ${th('top', 'points', '积分', true)}
+          </tr></thead>
+          <tbody>
+            ${topSorted.slice(0, 10).map((r) => `
+              <tr>
+                <td>${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}</td>
+                ${glowName(r.name, r)}
+                <td class="n"><span class="pos-badge ${r.position <= 3 ? 'is-podium' : ''}">#${C.fmtInt(r.position)}</span></td>
+                <td class="n">${C.fmtPct(r.topPercent)}</td>
+                <td class="n">${C.fmtNum(r.points)}</td>
+              </tr>`).join('') || '<tr><td colspan="5" class="muted">暂无</td></tr>'}
+          </tbody>
+        </table>
+        ${glowInline}
       </div>`;
 
     const labels = C.labelRows(p, meta);
     const bestLabel = labels[0], worstLabel = labels[labels.length - 1];
     const family = p.highlights && p.highlights.bestFamily;
     const specPanel = `
-      <div class="panel ov-panel">
+      <div class="panel">
         <div class="panel-head">
-          <div class="panel-title"><b>06</b> 专精与短板</div>
+          <div class="panel-title">专精与短板<span class="pt-en">NICHE</span></div>
           <div class="panel-tools"><button class="chip" data-act="goto" data-tab="skills">细分标签</button></div>
         </div>
-        <div class="stat-row is-compact">
-          <div class="stat"><span class="k">最强细分</span><span class="v" style="font-size:var(--fs-sm)">${esc(bestLabel ? bestLabel.name : '—')}</span><span class="sub">${bestLabel ? `Top ${C.fmtPct(bestLabel.topPercent)} · #${C.fmtInt(bestLabel.rank)}` : ''}</span></div>
-          <div class="stat"><span class="k">最弱细分</span><span class="v" style="font-size:var(--fs-sm)">${esc(worstLabel ? worstLabel.name : '—')}</span><span class="sub">${worstLabel ? `Top ${C.fmtPct(worstLabel.topPercent)} · #${C.fmtInt(worstLabel.rank)}` : ''}</span></div>
-          <div class="stat"><span class="k">最佳家族</span><span class="v" style="font-size:var(--fs-sm)">${esc(family ? family.name : '—')}</span><span class="sub">${family ? `${family.played} 场景 · 最好 #${C.fmtInt(family.bestPosition)}` : ''}</span></div>
-          <div class="stat"><span class="k">细分标签数</span><span class="v">${labels.length}<small>个</small></span><span class="sub">已建立排名</span></div>
+        <div class="spec-grid">
+          <div class="spec-cell">
+            <span class="k">最强细分</span>
+            <span class="v">${esc(bestLabel ? bestLabel.name : '—')}</span>
+            <span class="sub">${bestLabel ? `Top ${C.fmtPct(bestLabel.topPercent)} · #${C.fmtInt(bestLabel.rank)}` : ''}</span>
+          </div>
+          <div class="spec-cell">
+            <span class="k">最弱细分</span>
+            <span class="v">${esc(worstLabel ? worstLabel.name : '—')}</span>
+            <span class="sub">${worstLabel ? `Top ${C.fmtPct(worstLabel.topPercent)} · #${C.fmtInt(worstLabel.rank)}` : ''}</span>
+          </div>
+          <div class="spec-cell">
+            <span class="k">最佳家族</span>
+            <span class="v">${esc(family ? family.name : '—')}</span>
+            <span class="sub">${family ? `${family.played} 场景 · 最好 #${C.fmtInt(family.bestPosition)}` : ''}</span>
+          </div>
+          <div class="spec-cell">
+            <span class="k">细分标签数</span>
+            <span class="v">${labels.length}<small>个</small></span>
+            <span class="sub">已建立排名</span>
+          </div>
         </div>
         <div style="margin-top:var(--sp-2)">
           <div class="hint" style="margin-bottom:6px">最强 3 个细分（Top%）</div>
@@ -2271,11 +2286,10 @@
         <div class="section-note">${delta ? `上次快照以来：${C.fmtDate(delta.since, true)}` : '首次同步 · 之后每次同步都会记入趋势'} · 数据版本 ${esc(p.publication || '—')}</div>
       </div>
       <div class="ov-main">
-        <div class="ov-col">${radarPanel}</div>
-        <div class="ov-col">${ladderPanel}</div>
-        <div class="ov-col">${bandPanel}</div>
+        <div class="ov-col">${radarPanel}${bandPanel}</div>
+        <div class="ov-col">${ladderPanel}${concPanel}</div>
       </div>
-      <div class="ov-bottom">${glowLegend}${topPanel}${concPanel}${specPanel}</div>
+      <div class="ov-bottom">${specPanel}${topPanel}</div>
     `;
     playIntro(host);
   }
@@ -2584,7 +2598,7 @@
       prog = (worse && endRank < worse)
         ? Math.max(2, Math.min(100, ((lr(worse) - lr(c.rank)) / (lr(worse) - lr(endRank))) * 100))
         : 100;
-      const msNote = `冲击 #${ms.rank} 还需 ${C.fmtNum(Math.abs(c.gapToMilestone))}`;
+      const msNote = `到 #${ms.rank} 还差 ${C.fmtNum(Math.abs(c.gapToMilestone))} 分`;
       if (goal && goal < c.rank) {
         const gap = c.rank - goal;
         const eta = heroEta(gap, c.id);
