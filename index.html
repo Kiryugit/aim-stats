@@ -7,8 +7,8 @@
 <title>KiryuZ · EVXL 实力数据台</title>
 <!-- 版本号与更新时间：底栏正中显示的那一串。
      改完代码跑 node tools/version.mjs 会自动 bump 并刷新时间，别手写别的格式。 -->
-<meta name="evxl-version" content="1.2.1">
-<meta name="evxl-built" content="2026-12-06T14:13+08:00">
+<meta name="evxl-version" content="1.3.0">
+<meta name="evxl-built" content="2026-12-06T15:18+08:00">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2305090f'/%3E%3Cpath d='M9 8v16M9 16l8-8M12 13l7 11' stroke='%239fdcff' stroke-width='2.4' fill='none' stroke-linecap='square'/%3E%3Ccircle cx='23' cy='10' r='2.6' fill='%235bf2dc'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -24,6 +24,33 @@
   <div class="bg-vignette"></div>
   <div class="grain"></div>
   <div class="sweep"></div>
+</div>
+
+<!-- 首次进入的引导页：没有账号时铺满全屏，不展示任何人的数据。
+     拿到 SteamID64 之后隐藏，之后可以在设置面板里继续加号。 -->
+<div class="welcome" id="welcome" hidden>
+  <div class="wl-card">
+    <p class="wl-kicker">EVXL · KOVAAK'S · PLAYER RATINGS</p>
+    <h1 class="wl-title">实力数据台<span>把 evxl 的评分读成能练的东西</span></h1>
+    <p class="wl-lead">填你的 SteamID64，或者直接把 Steam / evxl 个人资料链接粘进来 —— 自动换成 ID。不用注册，不用授权，只读。</p>
+
+    <form class="wl-form" id="wl-form" autocomplete="off">
+      <input type="text" id="wl-input" placeholder="76561198… 或 steamcommunity.com/id/你的自定义链接" spellcheck="false" aria-label="SteamID64 或个人资料链接">
+      <button type="submit" id="wl-go">开始</button>
+    </form>
+    <p class="wl-hint" id="wl-hint" role="status" aria-live="polite">还不知道 SteamID64？登录 Steam 后打开「个人资料」，地址栏里那串 17 位数字就是。</p>
+
+    <ol class="wl-steps">
+      <li><b>01</b><span>拿到 ID</span><i>SteamID64、Steam 资料链接、evxl 链接都认</i></li>
+      <li><b>02</b><span>自动取数</span><i>向 evxl 拉最新评分，5 分钟自动同步一次</i></li>
+      <li><b>03</b><span>照着练</span><i>哪项拖后腿、打哪个场景最涨分，都算好了</i></li>
+    </ol>
+
+    <div class="wl-foot">
+      <span>只读 · 数据来自 evxl.app · 不登录、不存密码</span>
+      <button type="button" class="wl-owner" id="wl-owner">看看站长自己的数据 →</button>
+    </div>
+  </div>
 </div>
 
 <div class="vertical" id="vertical" aria-hidden="true">EVXL · KOVAAK'S · PLAYER RATINGS · LIVE</div>
@@ -96,11 +123,11 @@
     <h3>账号与游戏</h3>
     <div class="acct-list" id="dbg-accounts"></div>
     <div class="acct-add">
-      <input type="text" id="dbg-new-id" placeholder="粘贴 evxl 个人资料链接或 SteamID64" spellcheck="false">
+      <input type="text" id="dbg-new-id" placeholder="SteamID64 / Steam 资料链接 / evxl 链接" spellcheck="false">
       <input type="text" id="dbg-new-name" placeholder="备注名（可选）" spellcheck="false">
       <button id="dbg-add">添加并切换</button>
     </div>
-    <div class="note">例如 <b>https://beta.evxl.app/u/76561198320332604</b> —— 直接整条粘贴进来就行，网址里的数字就是账号。</div>
+    <div class="note">四种写法都认：<b>76561198320332604</b>、<b>steamcommunity.com/id/bogwee</b>、<b>steamcommunity.com/profiles/7656…</b>、<b>beta.evxl.app/u/bogwee</b>。自定义链接会自动换成 SteamID64。</div>
     <label><span>游戏</span>
       <select class="select" id="dbg-game">
         <option value="kovaaks">KovaaK's</option>

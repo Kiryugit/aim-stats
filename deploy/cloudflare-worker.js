@@ -14,15 +14,32 @@
  * 路由约定（与 server.js 保持一致）：
  *   <worker>/ratings/*  -> https://api.evxl.app/ratings/*
  *   <worker>/kvk/*      -> https://kovaaks.com/webapp-backend/benchmarks/*
+ *   <worker>/steam/id/<自定义链接>  -> 去 steamcommunity 的 XML 资料页里取 steamID64，返回 {"steamid":"7656…"}
  */
 const UPSTREAM_RATINGS = 'https://api.evxl.app';
 const UPSTREAM_KVK = 'https://kovaaks.com/webapp-backend/benchmarks';
+const UPSTREAM_STEAM = 'https://steamcommunity.com/id';
 
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET,OPTIONS',
   'access-control-allow-headers': 'content-type,accept'
 };
+
+/** 自定义链接 → SteamID64：抓 XML 资料页，正则取 <steamID64>。
+    只认合法的 vanity（字母数字和 _ . -），别让这里变成任意抓取代理。 */
+async function resolveVanity(vanity) {
+  const xml = await fetch(`${UPSTREAM_STEAM}/${encodeURIComponent(vanity)}/?xml=1`, {
+    headers: { 'user-agent': 'Mozilla/5.0 (compatible; evxl-dashboard)' }
+  });
+  const text = await xml.text();
+  const m = text.match(/<steamID64>\s*(\d{17})\s*<\/steamID64>/) || text.match(/<steamID>\s*(\d{17})\s*<\/steamID>/);
+  if (!m) return new Response(JSON.stringify({ error: 'not found' }), { status: 404, headers: { ...CORS, 'content-type': 'application/json' } });
+  return new Response(JSON.stringify({ steamid: m[1] }), {
+    status: 200,
+    headers: { ...CORS, 'content-type': 'application/json', 'cache-control': 'public, max-age=86400' }
+  });
+}
 
 export default {
   async fetch(request) {
@@ -32,8 +49,15 @@ export default {
       return new Response(null, { status: 204, headers: CORS });
     }
 
-    // 只转发这两个白名单前缀，避免被当成开放代理滥用
+    // 只转发白名单前缀，避免被当成开放代理滥用
     let target = null;
+    if (url.pathname.startsWith('/steam/id/')) {
+      const vanity = decodeURIComponent(url.pathname.slice('/steam/id/'.length)).trim();
+      if (!/^[A-Za-z0-9_.-]{1,64}$/.test(vanity)) {
+        return new Response(JSON.stringify({ error: 'bad vanity' }), { status: 400, headers: { ...CORS, 'content-type': 'application/json' } });
+      }
+      return resolveVanity(vanity);
+    }
     if (url.pathname.startsWith('/ratings/')) {
       target = UPSTREAM_RATINGS + url.pathname + url.search;
     } else if (url.pathname.startsWith('/kvk/')) {

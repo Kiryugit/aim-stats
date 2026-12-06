@@ -153,7 +153,23 @@ meta.model 关键参数：`playerC=1`、`scenarioC=0.25`、`ratingC=0.3`、`roun
 
 ---
 
-## 十一、待办
+## 十一、首访引导与账号（v1.3.0）
+
+- `DEFAULT_CFG.playerId` 是空串，`loadAccounts()` 的 fallback 是 `[]`。
+  **任何人（包括站长）的数据都不进默认配置**，`boot()` 发现账号为空就显示 `#welcome` 全屏引导层，
+  并且不读缓存、不 `resolveApi()`、不 `sync()` —— 否则引导层底下会闪一下上一个人的数据。
+- 站长的号在常量 `OWNER_ID` / `OWNER_NAME`，只由「算法 → 关于」的按钮（`#method-owner`）和引导页页脚按钮调用。
+- 解析链：`parsePlayerRefEx()`（纯函数，认 17 位数字 / `/u/<id>` / `/profiles/<id>` / `/id/<vanity>` / 裸昵称）
+  → `resolveVanity()`（依次试 `cfg.proxyUrl`、`PUBLIC_RESOLVER`、`/api`）→ `addAndOpen()` → `switchAccount()`。
+- `PUBLIC_RESOLVER = https://evxl-proxy.kiryuzzz.workers.dev`，它的 `/steam/id/<名字>` 抓
+  `steamcommunity.com/id/<名字>/?xml=1` 里的 `<steamID64>`。**本机直连 steamcommunity 会被重置**（curl 35），
+  所以本地调试只能走 Worker，别以为是代码错。
+- 截图注意：`.welcome` 用了 `backdrop-filter`，内置浏览器截图会**整层不绘制**（DOM/AX 都正常、几何也对）。
+  截图前先注入 `*{backdrop-filter:none!important;animation:none!important;transition:none!important}`。
+
+---
+
+## 十二、待办
 
 - Pages 上的实时数据依赖 Cloudflare Worker，目前是可选部署，没有默认开启。
 - 站内还有几处配色不统一：7 个技能 / 3 个动作的条形图仍是青/琥珀/红的老配色，

@@ -1792,6 +1792,91 @@ textarea:focus-visible {
   outline-offset: 1px;
 }
 
+/* 9) 首次进入引导页：铺满全屏，挡住底下所有数据，先把「你还没加号」这件事说清楚 */
+.welcome {
+  position: fixed; inset: 0; z-index: var(--z-overlay);
+  display: grid; place-items: center; padding: 24px;
+  /* 底下是全站背景层，这里只压一层很薄的暗，避免和装饰层打架 */
+  background: radial-gradient(900px 620px at 50% 42%, rgba(12, 26, 40, .92), rgba(4, 8, 13, .97) 70%);
+  backdrop-filter: var(--blur-overlay);
+  -webkit-backdrop-filter: var(--blur-overlay);
+}
+.welcome[hidden] { display: none; }
+.wl-card {
+  width: min(760px, 100%); padding: clamp(24px, 3.4vw, 44px);
+  border: 1px solid var(--line); border-radius: 18px;
+  background: linear-gradient(180deg, rgba(16, 30, 44, .86), rgba(8, 14, 21, .92));
+  box-shadow: 0 30px 90px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .05);
+  animation: wlIn .5s cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes wlIn { from { opacity: 0; transform: translateY(14px) scale(.99); } to { opacity: 1; transform: none; } }
+.wl-kicker {
+  margin: 0 0 14px; font-family: var(--mono); font-size: var(--fs-micro);
+  letter-spacing: .22em; color: var(--accent); opacity: .85;
+}
+.wl-title {
+  margin: 0 0 12px; font-family: var(--mono); font-weight: 800;
+  font-size: clamp(26px, 3.4vw, 40px); letter-spacing: -.01em; line-height: 1.12; color: var(--ink);
+}
+.wl-title span {
+  display: block; margin-top: 10px; font-family: inherit; font-weight: 400;
+  font-size: var(--fs-sm); letter-spacing: .02em; color: var(--muted);
+}
+.wl-lead { margin: 0 0 20px; font-size: var(--fs-md); line-height: 1.7; color: var(--muted); max-width: 60ch; }
+.wl-form { display: flex; gap: 8px; flex-wrap: wrap; }
+.wl-form input {
+  flex: 1 1 320px; min-width: 0; padding: 13px 14px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: rgba(4, 10, 16, .7); color: var(--ink);
+  font-family: var(--mono); font-size: var(--fs-sm); letter-spacing: .01em;
+}
+.wl-form input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px rgba(159, 220, 255, .12); }
+.wl-form button {
+  flex: 0 0 auto; padding: 13px 26px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--accent); color: #04121a; font-weight: 800;
+  font-family: var(--mono); font-size: var(--fs-sm); letter-spacing: .1em;
+  background: linear-gradient(180deg, #bfe9ff, var(--accent));
+  box-shadow: 0 8px 24px rgba(159, 220, 255, .22);
+}
+.wl-form button:disabled { opacity: .6; cursor: progress; }
+.wl-hint { margin: 10px 0 0; font-size: var(--fs-micro); line-height: 1.6; color: var(--muted); min-height: 1.6em; }
+.wl-hint.is-warn { color: var(--pink); }
+.wl-hint.is-ok { color: var(--accent); }
+.wl-steps {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  margin: 22px 0 0; padding: 0; list-style: none;
+}
+.wl-steps li {
+  padding: 12px 13px; border: 1px solid var(--line); border-radius: 10px;
+  background: rgba(255, 255, 255, .02);
+}
+.wl-steps b { display: block; font-family: var(--mono); font-size: var(--fs-micro); letter-spacing: .14em; color: var(--accent); opacity: .7; }
+.wl-steps span { display: block; margin: 4px 0 3px; font-size: var(--fs-sm); font-weight: 700; color: var(--ink); }
+.wl-steps i { display: block; font-style: normal; font-size: var(--fs-micro); line-height: 1.55; color: var(--muted); }
+.wl-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line);
+  font-size: var(--fs-micro); color: var(--muted);
+}
+.wl-owner {
+  padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer;
+  background: transparent; color: var(--accent); font-family: var(--mono);
+  font-size: var(--fs-micro); letter-spacing: .06em;
+}
+.wl-owner:hover { border-color: var(--accent); background: rgba(159, 220, 255, .08); }
+@media (max-width: 720px) {
+  .wl-steps { grid-template-columns: 1fr; }
+  .wl-form button { flex: 1 1 100%; }
+}
+
+/* 10) 算法页尾部的「关于」：唯一保留站长入口的地方 */
+.about-card { padding: var(--sp-4); }
+.about-lead { margin: 0; font-size: var(--fs-md); line-height: 1.8; color: var(--muted); max-width: 82ch; }
+.about-lead b { color: var(--ink); }
+.about-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--sp-3); }
+.about-actions .chip { text-decoration: none; }
+.about-note { margin: var(--sp-2) 0 0; font-size: var(--fs-micro); color: var(--muted); }
+
 /* ------------------------------------------------------------ 降低动效
    系统开启「减少动态效果」时：装饰层全停，功能性指示保留但放慢。
    设置面板里的单项开关（body.no-grain 等）不受影响，两者可以叠加。 */

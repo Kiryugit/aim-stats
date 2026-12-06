@@ -27,8 +27,16 @@
   const KVK_DIRECT = 'https://kovaaks.com/webapp-backend/benchmarks';
   const GAMES = [{ id: 'kovaaks', name: "KovaaK's" }];
 
+  /* 站长自己的 SteamID64：只给「关于」里的专属按钮和快照兜底用，绝不写进默认配置。
+     默认 playerId 留空 —— 第一次打开站的人看到的是引导页，而不是站长的数据。 */
+  const OWNER_ID = '76561198204010675';
+  const OWNER_NAME = 'KiryuZ';
+  /* 公开的 SteamID64 解析通道（站长自己部署的 Worker，只做 /steam/id/<自定义链接> → SteamID64）。
+     访客没填自定义代理时也走这条，否则「粘贴资料链接」在 GitHub Pages 上无人可解。 */
+  const PUBLIC_RESOLVER = 'https://evxl-proxy.kiryuzzz.workers.dev';
+
   const DEFAULT_CFG = {
-    playerId: '76561198204010675',
+    playerId: '',
     game: 'kovaaks',
     proxyUrl: '',
     accent: 'ice',
@@ -268,31 +276,87 @@
 
   /* 账号列表：本地保存，切换后自动重新拉数据 */
   /**
-   * 把用户填的东西解析成 SteamID64。
-   * 支持：纯数字 76561198320332604、evxl 个人资料链接 https://beta.evxl.app/u/76561198320332604、
-   * 任意含 /u/<数字> 的链接、带参数或结尾斜杠的变体。解析不出来返回 null。
+   * 把用户填的东西认出来。
+   * 支持：
+   *   · 纯数字 76561198320332604
+   *   · evxl 链接 https://beta.evxl.app/u/76561198320332604（以及任意含 /u/<数字> 的变体）
+   *   · Steam 数字资料 https://steamcommunity.com/profiles/76561198…
+   *   · Steam 自定义链接 https://steamcommunity.com/id/bogwee、evxl 昵称页 beta.evxl.app/u/bogwee
+   * 返回 { id } 或 { vanity }，都认不出来返回 null。纯函数，不发请求。
    */
-  function parsePlayerRef(raw) {
+  function parsePlayerRefEx(raw) {
     const s = String(raw || '').trim();
     if (!s) return null;
-    if (/^\d{5,20}$/.test(s)) return s;
-    const m = s.match(/\/u\/(\d{5,20})/) || s.match(/[?&](?:playerId|steamId|steamid|id)=(\d{5,20})/i);
-    if (m) return m[1];
-    const loose = s.match(/(\d{17})/);
-    return loose ? loose[1] : null;
+    const num = (x) => (/^\d{5,20}$/.test(x) ? { id: x } : null);
+
+    const direct = num(s);
+    if (direct) return direct;
+
+    // 数字 ID：链接里任意位置的 17 位数字（/u/、/profiles/、查询参数都覆盖）
+    const m = s.match(/\/u\/(\d{5,20})/) || s.match(/[?&](?:playerId|steamId|steamid|id)=(\d{5,20})/i) ||
+      s.match(/\/profiles\/(\d{5,20})/i);
+    if (m) return { id: m[1] };
+
+    // 昵称：steamcommunity.com/id/<vanity>、beta.evxl.app/u/<vanity>、或直接一个昵称
+    const van = s.match(/steamcommunity\.com\/id\/([A-Za-z0-9_.-]+)/i) ||
+      s.match(/evxl\.app\/u\/([A-Za-z0-9_.-]+)/i) ||
+      (/^[A-Za-z][A-Za-z0-9_.-]{1,63}$/.test(s) ? [null, s] : null);
+    if (van) return { vanity: van[1] };
+
+    const loose = s.match(/(\d{17})/);   // 兜底：整段文字里只要有一串 17 位数字
+    return loose ? { id: loose[1] } : null;
+  }
+
+  /** 老接口：只要 SteamID64，解析不出来返回 null */
+  function parsePlayerRef(raw) {
+    const r = parsePlayerRefEx(raw);
+    return r && r.id ? r.id : null;
+  }
+
+  /** 昵称 → SteamID64。依次试：自定义代理 → 公用解析 Worker → 本地代理。
+      都拿不到就抛错，由调用方把话说清楚（别让人以为是网络卡了）。 */
+  async function resolveVanity(vanity) {
+    const name = String(vanity || '').trim();
+    if (!name) return '';
+    const bases = [];
+    const push = (b) => { if (b && bases.indexOf(b) < 0) bases.push(b.replace(/\/$/, '')); };
+    push(state.cfg.proxyUrl);
+    push(PUBLIC_RESOLVER);
+    push(location.protocol.startsWith('http') ? '/api' : 'http://localhost:8787/api');
+
+    for (const base of bases) {
+      try {
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 5000);
+        const res = await fetch(base + '/steam/id/' + encodeURIComponent(name), { headers: { accept: 'application/json' }, signal: ctl.signal });
+        clearTimeout(timer);
+        if (!res.ok) continue;
+        const j = await res.json();
+        const id = (j && (j.steamid || j.steamId || j.id)) || '';
+        if (/^\d{17}$/.test(String(id))) return String(id);
+      } catch (e) { /* 换下一条通道 */ }
+    }
+    throw new Error('没查到「' + name + '」对应的 SteamID64 —— 可能是自定义链接写错了，或者这个资料设了私密。可以直接去 Steam 个人资料页复制那串 17 位数字。');
+  }
+
+  /** 统一入口：填什么都不用管，返回 SteamID64；失败抛错（带人话） */
+  async function resolvePlayerRef(raw) {
+    const r = parsePlayerRefEx(raw);
+    if (!r) throw new Error('认不出这个输入 —— 填 17 位 SteamID64，或者整条粘贴 Steam / evxl 的个人资料链接。');
+    if (r.id) return r.id;
+    return resolveVanity(r.vanity);
   }
 
   function loadAccounts() {
-    const fallback = [{ playerId: DEFAULT_CFG.playerId, name: 'KiryuZ', game: 'kovaaks' }];
+    // 没有 fallback：第一次打开就是空列表 → 引导页。站长的号只在「关于」里手动加。
     try {
       const raw = localStorage.getItem(ACCOUNTS_KEY);
-      if (!raw) return fallback;
+      if (!raw) return [];
       const list = JSON.parse(raw);
-      if (!Array.isArray(list) || !list.length) return fallback;
-      const clean = list.filter((a) => a && /^\d{5,20}$/.test(String(a.playerId)))
+      if (!Array.isArray(list) || !list.length) return [];
+      return list.filter((a) => a && /^\d{5,20}$/.test(String(a.playerId)))
         .map((a) => ({ playerId: String(a.playerId), name: String(a.name || ''), game: a.game || 'kovaaks' }));
-      return clean.length ? clean : fallback;
-    } catch (e) { return fallback; }
+    } catch (e) { return []; }
   }
   function saveAccounts() { try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(state.accounts)); } catch (e) {} }
   function activeAccount() {
@@ -3193,7 +3257,29 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
             </tbody>
           </table>
         </div>
+      </div>
+
+      <div class="section-head">
+        <div class="section-title"><h2>关于</h2><span class="en">ABOUT</span></div>
+      </div>
+      <div class="panel about-card">
+        <p class="about-lead">EVXL 实力数据台把 <b>beta.evxl.app</b> 的公开评分重新排布成能直接照着练的东西：哪项拖后腿、打哪个场景最涨分、离目标还差多少。纯静态、零依赖、只读 —— 你的账号只存在这台浏览器的 localStorage 里，不上传、不登录、不碰 Steam 密码。</p>
+        <div class="about-actions">
+          <button class="chip is-primary" id="method-owner">载入站长 KiryuZ 的数据</button>
+          <a class="chip" href="https://beta.evxl.app/u/kiryuz" target="_blank" rel="noopener">站长的 evxl 主页</a>
+          <a class="chip" href="https://github.com/Kiryugit/aim-stats" target="_blank" rel="noopener">源码 · GitHub</a>
+        </div>
+        <p class="about-note">换号、加号、清缓存都在右上角「设置」（快捷键 <b>D</b>）。</p>
       </div>`;
+
+    const ob = $('method-owner');
+    if (ob) {
+      ob.addEventListener('click', async () => {
+        ob.disabled = true;
+        try { await addAndOpen(OWNER_ID, OWNER_NAME); toast('已载入站长的数据', 'ok'); }
+        finally { ob.disabled = false; }
+      });
+    }
   }
 
   const PARAM_CN = {
@@ -3591,18 +3677,20 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
         return;
       }
     });
-    $('dbg-add').addEventListener('click', () => {
+    $('dbg-add').addEventListener('click', async () => {
       const raw = $('dbg-new-id').value.trim();
       const name = $('dbg-new-name').value.trim();
-      const id = parsePlayerRef(raw);
-      if (!id) { toast('填 SteamID64（17 位数字）或 evxl 个人资料链接', 'err'); return; }
-      if (!state.accounts.some((a) => a.playerId === id)) {
-        state.accounts.push({ playerId: id, name, game: state.cfg.game });
-        saveAccounts();
-      }
-      $('dbg-new-id').value = '';
-      $('dbg-new-name').value = '';
-      switchAccount(id);
+      if (!raw) { toast('填 SteamID64，或直接粘贴 Steam / evxl 个人资料链接', 'err'); return; }
+      const btn = $('dbg-add');
+      btn.disabled = true;
+      try {
+        const id = await resolvePlayerRef(raw);
+        $('dbg-new-id').value = '';
+        $('dbg-new-name').value = '';
+        await addAndOpen(id, name);
+      } catch (e) {
+        toast((e && e.message) || '没认出这个输入', 'err');
+      } finally { btn.disabled = false; }
     });
     $('dbg-accents').addEventListener('click', (e) => {
       const b = e.target.closest('button[data-accent]');
@@ -3753,24 +3841,118 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     toast('已导出 CSV', 'ok');
   }
 
+  /* ------------------------------------------------------------- 第一次进入
+     没有任何账号 → 铺满全屏的引导页。站长的数据不进默认列表，只能从「关于」里手动加。 */
+  function showWelcome() {
+    const w = $('welcome');
+    if (!w) return;
+    w.hidden = false;
+    document.body.classList.add('is-welcome');
+    setTimeout(() => { const i = $('wl-input'); if (i) i.focus(); }, 80);
+  }
+  function hideWelcome() {
+    const w = $('welcome');
+    if (w) w.hidden = true;
+    document.body.classList.remove('is-welcome');
+  }
+  function wlHint(msg, kind) {
+    const h = $('wl-hint');
+    if (!h) return;
+    h.className = 'wl-hint' + (kind ? ' is-' + kind : '');
+    h.textContent = msg;
+  }
+
+  /** 加号 → 切过去（引导页 / 设置面板 / 关于页共用一条路） */
+  async function addAndOpen(playerId, name) {
+    const pid = String(playerId || '').trim();
+    if (!/^\d{17}$/.test(pid)) { toast('SteamID64 应该是 17 位数字', 'err'); return false; }
+    const acc = state.accounts.find((a) => a.playerId === pid);
+    if (acc) { if (name && !acc.name) acc.name = name; }
+    else state.accounts.push({ playerId: pid, name: name || '', game: state.cfg.game || 'kovaaks' });
+    saveAccounts();
+    hideWelcome();
+    state.cfg.game = state.cfg.game || 'kovaaks';
+    await switchAccount(pid);
+    // 备注名留空 → 用 evxl 上的显示名回填，账号列表和标题才不会是一片数字
+    const cur = state.accounts.find((a) => a.playerId === pid);
+    if (cur && !cur.name && state.player) { cur.name = state.player.name || ''; saveAccounts(); renderAccountsPanel(); }
+    renderAll();
+    return true;
+  }
+
+  function initWelcome() {
+    const form = $('wl-form');
+    if (!form) return;
+    const input = $('wl-input');
+    const go = $('wl-go');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const raw = (input.value || '').trim();
+      if (!raw) { wlHint('先填 SteamID64 或粘贴个人资料链接', 'warn'); input.focus(); return; }
+      go.disabled = true;
+      const label = go.textContent;
+      go.textContent = '取数中';
+      const looksVanity = !!parsePlayerRefEx(raw) && !parsePlayerRefEx(raw).id;
+      wlHint(looksVanity ? '正在把自定义链接换成 SteamID64…' : '正在拉取你的评分…');
+      try {
+        const id = await resolvePlayerRef(raw);
+        wlHint('SteamID64 · ' + id, 'ok');
+        await addAndOpen(id, '');
+        toast('已载入 · 可以开始看了', 'ok');
+      } catch (err) {
+        wlHint((err && err.message) || '没取到数据，换个 ID 试试', 'warn');
+      } finally {
+        go.disabled = false;
+        go.textContent = label;
+      }
+    });
+    const owner = $('wl-owner');
+    if (owner) owner.addEventListener('click', () => addAndOpen(OWNER_ID, OWNER_NAME).then(() => toast('已载入站长的数据', 'ok')));
+  }
+
   /* ------------------------------------------------------------- 启动 */
+  let timersStarted = false;
+  function startTimers() {
+    if (timersStarted) return;
+    timersStarted = true;
+    setInterval(() => {
+      updateFoot();
+      if (state.nextSyncAt && Date.now() >= state.nextSyncAt && !document.hidden && state.cfg.playerId) sync({});
+    }, 1000);
+    // 定期把面板里的连接方式同步出来
+    setInterval(() => { if (state.cfg.playerId) syncDebugPanel(); }, 5000);
+  }
+
   async function boot() {
     applyFx();
     loadUi();
     loadBenchPref();
-    // 保证当前账号在账号列表里
-    if (!state.accounts.some((a) => a.playerId === state.cfg.playerId)) {
+    // 保证当前账号在账号列表里（老版本 localStorage 只存了 playerId 的情况）
+    if (state.cfg.playerId && !state.accounts.some((a) => a.playerId === state.cfg.playerId)) {
       state.accounts.unshift({ playerId: state.cfg.playerId, name: '', game: state.cfg.game });
       saveAccounts();
     }
     bindEvents();
     paintVersion();
-    const cached = loadCache();
+    initWelcome();
+
+    const hasAcct = state.accounts.length > 0;
+    if (!hasAcct) {
+      // 谁的数据都不留：连 playerId 也清空，避免渲染阶段请求到上一个人的号
+      state.cfg.playerId = '';
+      state.player = null; state.results = null; state.history = []; state.meta = null; state.scenarios = null;
+    }
+    // 没账号时不读缓存（缓存里是别人的数据，先闪一下再被引导页盖住很难看）
+    const cached = hasAcct ? loadCache() : false;
     renderAll();
     // 深链：#/train 直接打开对应页签；没带 hash 就把默认页签补进地址栏
     const t0 = tabFromHash();
     if (t0 && t0 !== state.tab) switchTab(t0, { fromHash: true });
     else writeHash(state.tab, false);
+    startTimers();
+
+    if (!hasAcct) { showWelcome(); setStatus('', '待添加账号'); syncDebugPanel(); return; }
+
     ensureScores();
     await resolveApi();
     await loadHistory();
@@ -3779,12 +3961,6 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     // 预热 benchmark 分类定义（很小，218KB），切到训练页时就不用等
     ensureBenchDefs();
     syncDebugPanel();
-    setInterval(() => {
-      updateFoot();
-      if (state.nextSyncAt && Date.now() >= state.nextSyncAt && !document.hidden) sync({});
-    }, 1000);
-    // 定期把面板里的连接方式同步出来
-    setInterval(syncDebugPanel, 5000);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

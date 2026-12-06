@@ -123,6 +123,24 @@ async function proxyKvk(req, res, url) {
   }
 }
 
+/** Steam 自定义链接 → SteamID64（本地调试用；线上走 Worker 的 /steam/id/） */
+async function proxySteam(req, res, url) {
+  const vanity = decodeURIComponent(url.pathname.replace(/^\/api\/steam\/id\//, '')).trim();
+  if (!/^[A-Za-z0-9_.-]{1,64}$/.test(vanity)) { sendJson(res, 400, { error: 'bad vanity' }); return; }
+  try {
+    const upstream = await fetch('https://steamcommunity.com/id/' + encodeURIComponent(vanity) + '/?xml=1', {
+      headers: { 'user-agent': 'Mozilla/5.0 (compatible; evxl-dashboard-local)' },
+      cache: 'no-store'
+    });
+    const text = await upstream.text();
+    const m = text.match(/<steamID64>\s*(\d{17})\s*<\/steamID64>/) || text.match(/<steamID>\s*(\d{17})\s*<\/steamID>/);
+    if (!m) { sendJson(res, 404, { error: 'not found', vanity }); return; }
+    sendJson(res, 200, { steamid: m[1] });
+  } catch (e) {
+    sendJson(res, 502, { error: 'steam upstream failed', detail: String(e && e.message ? e.message : e) });
+  }
+}
+
 function serveStatic(req, res, url) {
   let rel = decodeURIComponent(url.pathname);
   if (rel === '/' || rel === '') rel = '/index.html';
@@ -168,6 +186,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (url.pathname.startsWith('/api/steam/id/')) { await proxySteam(req, res, url); return; }
   if (url.pathname.startsWith('/api/')) { await proxy(req, res, url); return; }
   if (url.pathname.startsWith('/kvk/')) { await proxyKvk(req, res, url); return; }
 

@@ -37,6 +37,19 @@
 
 直接双击 `index.html` 也能用（读 `data/snapshot.js`），只是拿不到实时数据。
 
+### 第一次打开：引导页
+
+站点不预置任何人的数据。第一次进来看到的是引导页，填 **SteamID64** 即可：
+
+- 直接填 17 位数字：`76561198320332604`
+- 或整条粘贴资料链接，自动换成 ID：
+  - `steamcommunity.com/id/<自定义链接>` / `steamcommunity.com/profiles/<17 位数字>`
+  - `beta.evxl.app/u/<自定义链接或数字>`
+- 站长自己的号不在默认列表里，只在「算法 → 关于」的专属按钮里。
+
+> 自定义链接（`/id/xxx` 这种不含数字的）需要服务端解析一下：优先用你在「设置 → 自定义代理」里填的 Worker，
+> 没填就走本仓库公开的 `evxl-proxy` Worker（`/steam/id/<名字>` 路由，抓 Steam 资料页里的 `<steamID64>`）。
+
 ---
 
 ## 二、页面有什么
@@ -73,13 +86,13 @@
   所以 **Pages 上读的永远是内置快照**，不是实时数据；想要实时得靠本地服务或自定义代理。
 - **KovaaK benchmark 档位**：这个接口只允许 kovaaks.com 自己调用，浏览器直接访问会被拦。
   所以离线时用快照里烤好的热门 benchmark；想要**任意 benchmark 的实时档位**，部署一个 2 分钟的免费代理
-  （`deploy/cloudflare-worker.js` 同时代理 `/ratings/*` 和 `/kvk/*`，部署后两项都实时）：
+  （`deploy/cloudflare-worker.js` 同时代理 `/ratings/*`、`/kvk/*` 和 `/steam/id/*`，部署后三项都实时）：
 
 1. 打开 Cloudflare → Workers & Pages → Create Worker
 2. 粘贴 `deploy/cloudflare-worker.js` 的内容 → Deploy
 3. 复制 Worker 网址，填到数据台「设置 → 自定义代理」里
 
-本地服务模式（`start.bat`）自带代理，153 个 benchmark 全部实时。
+本地服务模式（`start.bat`）自带代理，153 个 benchmark 全部实时，`/api/steam/id/<名字>` 也能用。
 
 ---
 
