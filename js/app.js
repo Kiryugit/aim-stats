@@ -612,10 +612,10 @@
 
   async function resolveApi() {
     const want = 'auto'; // 固定自动：自定义代理 → 本地代理 → 直连 → 静态快照
-    const probe = async (base) => {
+    const probe = async (base, ms) => {
       try {
         const ctl = new AbortController();
-        const timer = setTimeout(() => ctl.abort(), 4000);
+        const timer = setTimeout(() => ctl.abort(), ms || 4000);
         const res = await fetch(base.replace(/\/$/, '') + '/ratings/' + state.cfg.game + '/meta', { signal: ctl.signal, headers: { accept: 'application/json' } });
         clearTimeout(timer);
         return res.ok;
@@ -638,6 +638,15 @@
       state.api = { base: '/api', mode: 'proxy', note: '本地代理 /api → api.evxl.app' };
       return state.api;
     }
+    // 公用 Worker：静态托管上没人填代理时自动用它，这样访客查任意账号都能实时取数。
+    // 只在非 localhost 上试（localhost 有更近的 /api），超时压到 3 秒，连不上就往下走。
+    const isStatic = location.protocol.startsWith('http') &&
+      location.hostname !== 'localhost' && location.hostname !== '127.0.0.1' && location.hostname !== '[::1]';
+    if (isStatic && state.cfg.proxyUrl !== PUBLIC_RESOLVER && await probe(PUBLIC_RESOLVER, 3000)) {
+      state.api = { base: PUBLIC_RESOLVER, mode: 'proxy', note: '公用代理 ' + PUBLIC_RESOLVER + '（实时）' };
+      return state.api;
+    }
+
     // auto：同源代理 → 本地 8787 → 直连 → 静态快照
     // 只在 localhost 上探测代理：GitHub Pages 等静态托管对不存在的路径一律 404，
     // 探测会白白在控制台留下一条报错，而静态模式下本来也不需要代理。
@@ -684,7 +693,7 @@
       const s = snapGet(path);
       if (s) return s;
       if (!state.api.base) {
-        throw new Error('线上快照里还没有这个账号的数据 —— 让站长把他的 SteamID 加进 data/accounts.json（或贴 evxl 个人资料链接给站长），约 1 分钟后就有了');
+        throw new Error('取不到这个账号的实时数据：静态快照里只烤了站长的号。请在「设置 → 数据源 → 高级：自定义代理」填上 Worker 地址（部署方法见 README），或本地用 启动.bat 打开 —— 填好后任何 SteamID64 都能查。');
       }
     }
     try {
