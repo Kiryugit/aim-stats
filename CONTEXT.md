@@ -328,6 +328,25 @@ meta.model 关键参数：`playerC=1`、`scenarioC=0.25`、`ratingC=0.3`、`roun
 
 ---
 
+## 十一之十一、长按跳转之后不许再复制（v1.10.5）
+
+- 手势约定：场景名**点一下 = 复制**，**按住 0.6s = 开 B 站搜这个项目**（`#lp-tip` 倒计时条）。
+- 老实现的问题：`lpSuppressClick` 是个一次性布尔，靠「松手后的那次 click」把它用掉。
+  两个漏点——① 新标签页抢焦点时那次 click 根本不会回到本页，开关就一直挂着，
+  把下一次真心点击吃掉（表现为「第一次点复制没反应」）；② 按住超过 1.5s 时，
+  `doneTimer` 直接把长按状态清了，松手时已经没人记得这次是长按，复制又冒出来。
+- 现在的口径：
+  - `lpEnd()` 里按「松手时刻」记 `lpFiredAt`，并从松手开始算 `LP_BLOCK_MS = 700ms` 的封禁窗口；
+  - `click` 在**捕获阶段**统一掐掉（`preventDefault + stopPropagation`），赶在 `#main` 的 `data-act` 分发之前，
+    所以复制、排序、跳转一个都不会误触发；
+  - `lpBlockedClick()` 一用即清，并带 700ms 过期判断 —— 绝不留到下一次点击；
+  - `doneTimer` 只收提示、不再结束手势，`lp` 一定活到 `pointerup`；
+  - 新的 `pointerdown` 会作废上一轮残留的封禁状态（新按下 = 新意图）。
+- 自测口径（合成 PointerEvent）：短按 → click 放行；长按 0.7s → click 被拦；紧接着再点一次 → 放行；
+  按住 2s → click 被拦；按住后横拖 60px → 长按取消、click 放行。
+
+---
+
 ## 十二、待办
 
 - Pages 上的实时数据依赖 Cloudflare Worker，目前是可选部署，没有默认开启。

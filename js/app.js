@@ -424,6 +424,11 @@
   const LP_TIP_MS = 60;
   const LP_GO_MS = 600;
   const LP_MOVE_TOL = 8;
+  /* 长按触发跳转后，松手那一下的 click 不能再当复制用。
+     click 是紧跟着 pointerup 来的，正常在几毫秒内到达；留 700ms 兜底是因为
+     新标签页会抢焦点，click 有时直接落到 B 站那边，我们收不到 —— 那也不能让它
+     一直挂着把下一次真心的点击吃掉。 */
+  const LP_BLOCK_MS = 700;
 
   function biliSearchUrl(name) {
     return 'https://search.bilibili.com/all?keyword=' + encodeURIComponent(name) +
@@ -431,8 +436,18 @@
   }
 
   let lp = null;              // 进行中的长按 { el, name, x, y, t0, moved, fired, tipTimer, goTimer, raf }
-  let lpSuppressClick = false; // 长按已触发 → 吞掉下一次 click
+  let lpSuppressClick = false; // 松手后那一次 click 要吞掉（长按已经跳转了，别再复制一遍）
   let lpFiredAt = 0;
+  let lpBlockTimer = 0;
+
+  /** 长按刚触发过 → 现在这次 click 不该被当成复制 */
+  function lpBlockedClick() {
+    if (!lpSuppressClick) return false;
+    if (Date.now() - lpFiredAt > LP_BLOCK_MS) { lpSuppressClick = false; return false; }
+    lpSuppressClick = false;          // 一次性，用完就清，绝不留给下一次点击
+    clearTimeout(lpBlockTimer);
+    return true;
+  }
 
   /** 倒数：按 0.1s 一档向上取整显示，触发瞬间正好落到 0.0s */
   function lpCountdown() {
@@ -488,10 +503,19 @@
 
   function lpEnd() {
     if (!lp) return;
+    const fired = lp.fired;
     lpClearTimers();
     hideLpTip();
     if (lp.el) lp.el.classList.remove('is-pressing');
     lp = null;
+    /* 计时从「松手」开始算，而不是从触发那一刻：按住不放的人和立刻松手的人，
+       要吞的都是同一次 click。 */
+    if (fired) {
+      lpSuppressClick = true;
+      lpFiredAt = Date.now();
+      clearTimeout(lpBlockTimer);
+      lpBlockTimer = setTimeout(() => { lpSuppressClick = false; }, LP_BLOCK_MS + 200);
+    }
   }
 
   document.addEventListener('pointerdown', (e) => {
@@ -501,6 +525,9 @@
     const name = t.dataset.copy || '';
     if (!name) return;
     lpEnd();
+    // 新的按下 = 新的意图：上一次长按留下的「吞 click」状态在这里作废
+    lpSuppressClick = false;
+    clearTimeout(lpBlockTimer);
     lp = { el: t, name, x: e.clientX, y: e.clientY, t0: performance.now(), moved: false, fired: false, tipTimer: 0, goTimer: 0, doneTimer: 0, raf: 0 };
     lp.tipTimer = setTimeout(() => {
       if (!lp || lp.moved || lp.fired) return;
@@ -519,8 +546,14 @@
         const cd = tip.querySelector('.lp-cd');
         if (cd) cd.textContent = '0.0s';
       }
-      // 提示留到松手（或 1.5s 兜底）再收，不然一闪根本看不见
-      lp.doneTimer = setTimeout(lpEnd, 1500);
+      // 提示留到松手（或 1.5s 兜底）再收，不然一闪根本看不见。
+      // 注意这里只收提示、不结束手势：lp 要留到 pointerup，否则按住超过 1.5s 的人
+      // 松手时已经没人记得「这次是长按」，复制又冒出来了。
+      lp.doneTimer = setTimeout(() => {
+        if (!lp || !lp.fired) return;
+        hideLpTip();
+        if (lp.el) lp.el.classList.remove('is-pressing');
+      }, 1500);
       const url = biliSearchUrl(lp.name);
       const win = window.open(url, '_blank', 'noopener');
       if (win) {
@@ -542,6 +575,15 @@
   });
   document.addEventListener('pointerup', lpEnd);
   document.addEventListener('pointercancel', lpEnd);
+
+  /* 长按跳转后紧跟的那一下 click：在捕获阶段就掐掉，不进 #main 的 data-act 分发。
+     放在捕获阶段是为了赶在复制 / 排序 / 跳转任何分支之前。 */
+  document.addEventListener('click', (e) => {
+    if (!lpSuppressClick) return;
+    if (!lpBlockedClick()) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
   // 长按已触发后新标签页会抢走焦点，这时不要把提示收掉
   window.addEventListener('blur', () => { if (lp && !lp.fired) lpEnd(); });
   // 触屏长按默认会弹系统菜单，长按已触发时顺手拦掉
@@ -3800,7 +3842,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       if (act === 'train-weak') { hideHeroPopAll(); gotoBestScenario(t.dataset.card); return; }
       if (act === 'copy') {
         // 长按已经跳转 B 站了，这次松手产生的 click 不能再复制
-        if (lpSuppressClick) { lpSuppressClick = false; return; }
+        if (lpBlockedClick()) return;
         // 刚拖拽过标签区就松手不算点击
         if (justDragged) { justDragged = false; return; }
         const txt = t.dataset.copy || '';
