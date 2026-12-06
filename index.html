@@ -7,8 +7,8 @@
 <title>KiryuZ · EVXL 实力数据台</title>
 <!-- 版本号与更新时间：底栏正中显示的那一串。
      改完代码跑 node tools/version.mjs 会自动 bump 并刷新时间，别手写别的格式。 -->
-<meta name="evxl-version" content="1.3.3">
-<meta name="evxl-built" content="2026-12-06T16:53+08:00">
+<meta name="evxl-version" content="1.3.4">
+<meta name="evxl-built" content="2026-12-06T17:06+08:00">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2305090f'/%3E%3Cpath d='M9 8v16M9 16l8-8M12 13l7 11' stroke='%239fdcff' stroke-width='2.4' fill='none' stroke-linecap='square'/%3E%3Ccircle cx='23' cy='10' r='2.6' fill='%235bf2dc'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -139,7 +139,7 @@
   <div class="group">
     <h3>数据源</h3>
     <div class="note" id="dbg-api-note">—</div>
-    <div class="note">自动选最快最安全的通道（代理 → 直连 → 内置快照），每 5 分钟自动同步一次，不用管。</div>
+    <div class="note">本地跑（双击 启动.bat）＝实时全量；网页版是只读静态快照，只烤了固定几个号。</div>
     <div class="actions">
       <button id="dbg-sync">立即同步</button>
       <button id="dbg-snapshot">记录快照</button>
@@ -147,7 +147,7 @@
     <details class="adv">
       <summary>高级：自定义代理</summary>
       <label><span>代理地址</span><input type="text" id="dbg-proxy" placeholder="https://你的代理.workers.dev" spellcheck="false"></label>
-      <div class="note">只有想看全部 153 个 benchmark 的实时档位才需要填（见 README「实时数据」）。留空就用内置快照。</div>
+      <div class="note">只想让网页版也能查任意号时才要填（自建转发地址）。留空就是纯快照。</div>
     </details>
   </div>
 

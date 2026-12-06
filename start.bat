@@ -1,12 +1,3 @@
 @echo off
-chcp 65001 >nul
-title EVXL Dashboard
-cd /d "%~dp0"
-where node >nul 2>nul
-if errorlevel 1 (
-  echo [ERROR] Node.js not found. Install from https://nodejs.org/ then run this again.
-  pause
-  exit /b 1
-)
-node server.js --open
-pause
+rem 英文文件名兼容入口，真正逻辑在 启动.bat
+call "%~dp0启动.bat" %*

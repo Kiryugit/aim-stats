@@ -652,6 +652,16 @@
       state.api = { base: '/api', mode: 'proxy', note: '同源 /api 转发（实时）' };
       return state.api;
     }
+    // 纯静态托管（GitHub Pages 这类没配转发规则的）：直连也是白试 —— api.evxl.app 会把
+    // Origin: https://xxx.github.io 直接 403 掉，等 3 秒再报 CORS 错只是让人干等。
+    // 这里直接认命走快照，页面秒开；号不在快照里时由 emptyState() 给出出口。
+    if (isStatic) {
+      const snap0 = await loadSnapshot();
+      state.api = snap0
+        ? { base: null, mode: 'snapshot', note: '静态快照 data/snapshot.js · 生成于 ' + (snap0.generatedAt || '').slice(0, 16).replace('T', ' ') }
+        : { base: DIRECT_BASE, mode: 'direct', note: '没有快照，只能试着直连 api.evxl.app' };
+      return state.api;
+    }
 
     // auto：同源代理 → 本地 8787 → 直连 → 静态快照
     // 只在 localhost 上探测代理：GitHub Pages 等静态托管对不存在的路径一律 404，
@@ -699,7 +709,7 @@
       const s = snapGet(path);
       if (s) return s;
       if (!state.api.base) {
-        throw new Error('取不到这个账号的实时数据：静态快照里只烤了站长的号。请在「设置 → 数据源 → 高级：自定义代理」填上 Worker 地址（部署方法见 README），或本地用 启动.bat 打开 —— 填好后任何 SteamID64 都能查。');
+        throw new Error('这个账号不在静态快照里（快照只烤了固定几个号）。');
       }
     }
     try {
@@ -715,6 +725,13 @@
       if (s) {
         state.api = { base: null, mode: 'snapshot', note: '实时接口不可用，已回退到静态快照' };
         return s;
+      }
+      // 直连失败（CORS / 403）且快照里也没这个号 → 切到快照模式，让 emptyState 给出口面板
+      const onStaticHost = location.protocol.startsWith('http') &&
+        !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+      if (onStaticHost) {
+        state.api = { base: null, mode: 'snapshot', note: '实时接口不可用，快照里也没有这个号' };
+        throw new Error('这个账号不在静态快照里（快照只烤了固定几个号）。');
       }
       throw e;
     }
@@ -1892,7 +1909,7 @@
 
   function emptyState(msg) {
     // 静态快照模式且这个号不在快照里：别甩一串报错，直接给出口
-    if (state.error && state.api && state.api.mode === 'snapshot' && state.cfg.playerId) {
+    if (state.error && state.cfg.playerId && state.api && (!state.api.base || state.api.mode === 'snapshot')) {
       const id = state.cfg.playerId;
       const url = 'https://beta.evxl.app/u/' + encodeURIComponent(id) + '/ratings';
       return `<div class="empty">
