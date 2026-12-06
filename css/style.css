@@ -94,7 +94,7 @@
      --fs-lg     区块标题 / 主要数值
      --fs-xl     大数值
      --fs-2xl    英雄数值 */
-  --fs-micro: 10px;
+  --fs-micro: 10.5px;
   --fs-xs: 11px;
   --fs-sm: 12.5px;
   --fs-md: 14px;
@@ -531,8 +531,8 @@ body.no-letterbox .main { bottom: 0; }
 .bar-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .bar-name .t { font-size: var(--fs-sm); font-weight: 700; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bar-name .s { font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .08em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bar-track { position: relative; height: 8px; background: rgba(255, 255, 255, .06); border-radius: 2px; overflow: hidden; }
-.bar-track > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: linear-gradient(90deg, var(--accent-2), var(--accent)); box-shadow: 0 0 10px var(--glow); transition: width .6s cubic-bezier(.2, .8, .2, 1); }
+.bar-track { position: relative; height: 8px; background: rgba(255, 255, 255, .06); border-radius: 3px; overflow: hidden; }
+.bar-track > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, var(--accent-2), var(--accent)); box-shadow: 0 0 10px var(--glow); transition: width .6s cubic-bezier(.2, .8, .2, 1); }
 .bar-track > i.is-weak { background: linear-gradient(90deg, rgba(255, 125, 158, .55), var(--down)); box-shadow: 0 0 10px rgba(255, 125, 158, .3); }
 .bar-track > i.is-warn { background: linear-gradient(90deg, rgba(var(--pf-mid-rgb), .5), var(--amber)); box-shadow: 0 0 10px rgba(var(--pf-mid-rgb), .28); }
 /* 技能 / 动作条形图改用和领域明细表同一套分档色（绿 / 琥珀 / 红）。
@@ -1365,7 +1365,7 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
   display: grid; grid-template-columns: 20px minmax(0, 1fr) 130px 68px 68px 172px;
   gap: 8px; padding: 0 6px 6px; margin-bottom: 4px;
   border-bottom: 1px solid var(--line);
-  font-family: var(--mono); font-size: var(--fs-micro); letter-spacing: .16em; text-transform: uppercase; color: var(--muted);
+  font-family: var(--mono); font-size: var(--fs-micro); letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
   position: sticky; top: 0; background: var(--panel-solid); z-index: var(--z-content);
 }
 .tr-head span:nth-child(n+3) { text-align: right; }
