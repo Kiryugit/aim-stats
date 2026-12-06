@@ -733,6 +733,12 @@ table.tbl tbody tr.prof-row:hover { background: rgba(159, 220, 255, .07); }
 
 /* ------------------------------------------------------------ 杂项 */
 .empty { display: grid; place-items: center; gap: 10px; min-height: 180px; padding: 28px; text-align: center; color: var(--muted); font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .12em; border: 1px dashed var(--line); border-radius: var(--radius); }
+
+/* 快照里没有这个号时的出口面板：一句结论 + 两个按钮 + 一句怎么才能在这里看 */
+.empty-sub { max-width: 62ch; font-size: var(--fs-micro); line-height: 1.8; letter-spacing: .02em; color: var(--muted); }
+.empty-sub b { color: var(--ink); }
+.empty-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 4px 0; }
+.empty-actions .chip { text-decoration: none; }
 .loading-bar { position: fixed; top: var(--bar-h); left: 0; right: 0; height: 2px; z-index: var(--z-progress); background: transparent; overflow: hidden; }
 .loading-bar > i { position: absolute; top: 0; bottom: 0; width: 34%; background: linear-gradient(90deg, transparent, var(--accent), transparent); animation: slide 1.1s ease-in-out infinite; opacity: 0; }
 .loading-bar.is-on > i { opacity: 1; }

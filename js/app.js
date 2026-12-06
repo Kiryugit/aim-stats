@@ -31,9 +31,9 @@
      默认 playerId 留空 —— 第一次打开站的人看到的是引导页，而不是站长的数据。 */
   const OWNER_ID = '76561198204010675';
   const OWNER_NAME = 'KiryuZ';
-  /* 公开的 SteamID64 解析通道（站长自己部署的 Worker，只做 /steam/id/<自定义链接> → SteamID64）。
-     访客没填自定义代理时也走这条，否则「粘贴资料链接」在 GitHub Pages 上无人可解。 */
-  const PUBLIC_RESOLVER = 'https://evxl-proxy.kiryuzzz.workers.dev';
+  /* 注意：不要再往这里塞 *.workers.dev 之类的「公用解析通道」。
+     国内网络会按 SNI 直接掐断这些域名（DNS 还是假 IP），探测只会白等 3~5 秒 + 留一条控制台报错。
+     实时取数只有两种正经通道：① 同源 /api 转发（Netlify、自建 Nginx）② 本地 server.js。 */
 
   const DEFAULT_CFG = {
     playerId: '',
@@ -322,7 +322,6 @@
     const push = (b) => { if (b && bases.indexOf(b) < 0) bases.push(b.replace(/\/$/, '')); };
     push(state.cfg.proxyUrl);
     push(location.protocol.startsWith('http') ? '/api' : 'http://localhost:8787/api');
-    push(PUBLIC_RESOLVER);   // 最后才试：国内网络按 SNI 掐断 *.workers.dev，会白等 5 秒
 
     for (const base of bases) {
       try {
@@ -649,13 +648,8 @@
     // 探测失败就是一次 404，代价很小，所以静态站也照试。
     const isStatic = location.protocol.startsWith('http') &&
       location.hostname !== 'localhost' && location.hostname !== '127.0.0.1' && location.hostname !== '[::1]';
-    if (isStatic && await probe(location.origin + '/api', 2500)) {
+    if (isStatic && await probe(location.origin + '/api', 2000)) {
       state.api = { base: '/api', mode: 'proxy', note: '同源 /api 转发（实时）' };
-      return state.api;
-    }
-    // 公用 Worker：连得上就用（国外网络、或走了代理的网络）
-    if (isStatic && state.cfg.proxyUrl !== PUBLIC_RESOLVER && await probe(PUBLIC_RESOLVER, 3000)) {
-      state.api = { base: PUBLIC_RESOLVER, mode: 'proxy', note: '公用代理 ' + PUBLIC_RESOLVER + '（实时）' };
       return state.api;
     }
 
@@ -1897,11 +1891,22 @@
   }
 
   function emptyState(msg) {
+    // 静态快照模式且这个号不在快照里：别甩一串报错，直接给出口
+    if (state.error && state.api && state.api.mode === 'snapshot' && state.cfg.playerId) {
+      const id = state.cfg.playerId;
+      const url = 'https://beta.evxl.app/u/' + encodeURIComponent(id) + '/ratings';
+      return `<div class="empty">
+        这个账号不在内置快照里
+        <div class="empty-sub">网页版是只读静态站，快照里只烤了固定几个号（每 6 小时刷新一次）。两条路：</div>
+        <div class="empty-actions">
+          <a class="chip is-primary" href="${url}" target="_blank" rel="noopener">在 evxl 上看他的评分 →</a>
+          <a class="chip" href="https://beta.evxl.app/u/${encodeURIComponent(id)}" target="_blank" rel="noopener">资料页</a>
+        </div>
+        <div class="empty-sub">想在这个数据台里直接看：本地双击 <b>启动.bat</b>，任意 SteamID64 都能实时查。</div>
+      </div>`;
+    }
     if (state.error) {
-      const snap = state.api && state.api.mode === 'snapshot';
-      const tail = snap
-        ? '当前是<b>静态快照</b>模式：只烤了站长的号。想查任意账号，三条路 —— ① 本地双击 <b>启动.bat</b> ② 在「设置 → 数据源 → 高级：自定义代理」填一个能用的代理地址 ③ 用支持 /api 转发的镜像（见 README）。'
-        : '检查网络，或在「设置 → 数据源」里换个通道。';
+      const tail = '检查网络，或在「设置 → 数据源」里换个通道。';
       return `<div class="empty">${esc(msg || '取数失败')}<br><br>${esc(String(state.error.message || state.error))}<br><br>${tail}</div>`;
     }
     return `<div class="empty">${esc(msg || '正在连接 evxl 数据…')}</div>`;
