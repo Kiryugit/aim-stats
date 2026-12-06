@@ -1,0 +1,57 @@
+name: ci
+
+# 每次 push 到 main 先过一道闸：语法 + 纯函数单测。
+# 只做"改坏了会静默出错"的检查，不做视觉回归 —— 那些靠人眼和浏览器实测。
+# 失败时 Pages 仍然会部署（那是另一个 workflow），所以这里挂了要当回事看。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 语法检查（浏览器端脚本按 CommonJS 解析）
+        run: |
+          set -e
+          for f in js/*.js server.js; do
+            echo "check $f"
+            node --check "$f"
+          done
+
+      - name: 语法检查（Worker 是 ESM，要按模块解析）
+        run: |
+          set -e
+          cp deploy/cloudflare-worker.js /tmp/worker.mjs
+          node --check /tmp/worker.mjs
+
+      - name: 纯函数单测
+        run: node --test test/*.test.js
+
+      - name: 样式表花括号配平（防手滑删一半）
+        run: |
+          node -e '
+            const fs = require("fs");
+            const css = fs.readFileSync("css/style.css", "utf8");
+            let depth = 0, max = 0;
+            for (const ch of css) {
+              if (ch === "{") depth++;
+              if (ch === "}") depth--;
+              max = Math.max(max, depth);
+              if (depth < 0) { console.error("多余的 }"); process.exit(1); }
+            }
+            if (depth !== 0) { console.error("花括号没配平，差 " + depth + " 个"); process.exit(1); }
+            console.log("样式表 OK，最大嵌套 " + max + " 层");
+          '
