@@ -7,10 +7,10 @@
 <title>KiryuZ · EVXL 实力数据台</title>
 <!-- 版本号与更新时间：底栏正中显示的那一串。
      改完代码跑 node tools/version.mjs 会自动 bump 并刷新时间，别手写别的格式。 -->
-<meta name="evxl-version" content="1.13.5">
-<meta name="evxl-built" content="2026-12-07T02:50+08:00">
+<meta name="evxl-version" content="1.14.2">
+<meta name="evxl-built" content="2026-12-07T03:02+08:00">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2305090f'/%3E%3Cpath d='M9 8v16M9 16l8-8M12 13l7 11' stroke='%239fdcff' stroke-width='2.4' fill='none' stroke-linecap='square'/%3E%3Ccircle cx='23' cy='10' r='2.6' fill='%235bf2dc'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=1.13.5">
+<link rel="stylesheet" href="css/style.css?v=1.14.2">
 </head>
 <body data-accent="ice" data-density="compact">
 
@@ -112,9 +112,8 @@
 <div class="toast-wrap" id="toasts" role="status" aria-live="polite"></div>
 
 <aside class="debug" id="debug" aria-label="设置">
-  <button class="close" id="dbg-close" title="关闭">✕</button>
+  <button class="close" id="dbg-close" title="关闭 (Esc)">✕</button>
   <h2>设置</h2>
-  <p class="lead">D 开关 · 改动自动保存</p>
 
   <div class="group">
     <h3>账号</h3>
@@ -128,39 +127,38 @@
       </div>
       <div class="id-help-row">
         <span class="ih-tx">四种写法都认</span>
-        <button type="button" class="chip is-mini" id="dbg-id-help" title="看四种写法的具体例子">写法说明</button>
+        <button type="button" class="act is-mini" id="dbg-id-help" title="看四种写法的具体例子">写法说明</button>
       </div>
     </details>
   </div>
 
   <div class="group">
     <h3>同步与数据</h3>
-    <div class="note" id="dbg-api-note">—</div>
-    <div class="note" id="dbg-note">—</div>
+    <dl class="kv">
+      <div><dt>上次同步</dt><dd id="kv-at">—</dd></div>
+      <div><dt>数据</dt><dd id="kv-data">—</dd></div>
+      <div><dt>成绩</dt><dd id="kv-rows">—</dd></div>
+      <div><dt>场景</dt><dd id="kv-scen">—</dd></div>
+      <div><dt>历史</dt><dd id="kv-hist">—</dd></div>
+      <div><dt>目标</dt><dd id="kv-goals">—</dd></div>
+    </dl>
+    <p class="note" id="dbg-api-note">—</p>
+    <p class="note is-warn" id="dbg-note" hidden></p>
     <div class="actions">
-      <button id="dbg-sync">立即同步</button>
-      <button id="dbg-snapshot">记录快照</button>
+      <button class="act is-primary" id="dbg-sync">立即同步</button>
+      <button class="act" id="dbg-snapshot">记录快照</button>
     </div>
-    <details class="adv">
-      <summary>导出</summary>
-      <div class="actions is-grid">
-        <button id="dbg-share" title="先预览原图，再决定存不存">分享图</button>
-        <button id="dbg-share-portrait" title="先预览原图，再决定存不存">竖版卡</button>
-        <button id="dbg-export">JSON</button>
-        <button id="dbg-export-csv">成绩 CSV</button>
-      </div>
-    </details>
-    <details class="adv">
-      <summary>清理</summary>
-      <div class="actions">
-        <button id="dbg-clear-cache">清空缓存</button>
-        <button id="dbg-clear-history">清空历史</button>
-      </div>
-    </details>
-    <details class="adv">
-      <summary>自定义代理</summary>
-      <input type="text" id="dbg-proxy" placeholder="https://你的代理.workers.dev" spellcheck="false">
-    </details>
+  </div>
+
+  <div class="group">
+    <h3>导出</h3>
+    <div class="actions is-grid">
+      <button class="act" id="dbg-share" title="先预览原图，再决定存不存">分享图</button>
+      <button class="act" id="dbg-share-portrait" title="先预览原图，再决定存不存">竖版卡</button>
+      <button class="act" id="dbg-export">JSON</button>
+      <button class="act" id="dbg-export-csv">成绩 CSV</button>
+    </div>
+    <p class="hint">都先给预览，存不存自己定。</p>
   </div>
 
   <div class="group">
@@ -168,17 +166,21 @@
     <div class="row">
       <span class="row-lb">主色</span>
       <span class="swatches" id="dbg-accents">
-        <button data-accent="ice" style="background:#9fdcff" title="冰蓝"></button>
-        <button data-accent="cyan" style="background:#5bf2dc" title="青"></button>
-        <button data-accent="pink" style="background:#fa96c8" title="粉"></button>
-        <button data-accent="lime" style="background:#d8ff5a" title="荧光"></button>
+        <button type="button" data-accent="ice" style="--c:#9fdcff" title="冰蓝"><i></i><em>冰蓝</em></button>
+        <button type="button" data-accent="cyan" style="--c:#5bf2dc" title="青"><i></i><em>青</em></button>
+        <button type="button" data-accent="pink" style="--c:#fa96c8" title="粉"><i></i><em>粉</em></button>
+        <button type="button" data-accent="lime" style="--c:#d8ff5a" title="荧光"><i></i><em>荧光</em></button>
       </span>
     </div>
     <div class="row">
       <span class="row-lb">密度</span>
-      <select class="select" id="dbg-density">
+      <div class="seg" id="dbg-seg" role="group" aria-label="密度">
+        <button type="button" data-density="compact">紧凑</button>
+        <button type="button" data-density="standard">舒适</button>
+      </div>
+      <select id="dbg-density" hidden tabindex="-1" aria-hidden="true">
         <option value="compact">紧凑</option>
-        <option value="standard">标准</option>
+        <option value="standard">舒适</option>
       </select>
     </div>
     <details class="adv">
@@ -196,9 +198,28 @@
     </details>
   </div>
 
+  <div class="group">
+    <details class="adv">
+      <summary>高级</summary>
+      <div class="sub">
+        <h4>自定义代理</h4>
+        <input type="text" id="dbg-proxy" placeholder="https://你的代理.workers.dev" spellcheck="false">
+      </div>
+      <div class="sub">
+        <h4>危险操作</h4>
+        <div class="actions">
+          <button class="act is-danger" id="dbg-clear-cache">清空缓存</button>
+          <button class="act is-danger" id="dbg-clear-history">清空历史</button>
+        </div>
+      </div>
+    </details>
+  </div>
+
   <div class="group is-last">
     <button type="button" class="link-btn" id="dbg-method">算法怎么算的 →</button>
+    <p class="hint">改动即时生效并自动保存 · D 开关 · Esc 关闭</p>
   </div>
+  <div class="saved" id="dbg-saved" role="status" aria-live="polite">已保存</div>
 </aside>
 
 <!-- 输入格式说明：从设置面板 / 引导页的「写法说明」按钮打开。
@@ -253,12 +274,12 @@
   </div>
 </div>
 
-<script src="js/core.js?v=1.13.5"></script>
-<script src="js/bench.js?v=1.13.5"></script>
-<script src="js/skills.js?v=1.13.5"></script>
-<script src="js/goals.js?v=1.13.5"></script>
-<script src="js/charts.js?v=1.13.5"></script>
-<script src="js/share.js?v=1.13.5"></script>
-<script src="js/app.js?v=1.13.5"></script>
+<script src="js/core.js?v=1.14.2"></script>
+<script src="js/bench.js?v=1.14.2"></script>
+<script src="js/skills.js?v=1.14.2"></script>
+<script src="js/goals.js?v=1.14.2"></script>
+<script src="js/charts.js?v=1.14.2"></script>
+<script src="js/share.js?v=1.14.2"></script>
+<script src="js/app.js?v=1.14.2"></script>
 </body>
 </html>

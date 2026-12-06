@@ -4049,12 +4049,13 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
         state.cfg.density = e.target.value === 'standard' ? 'standard' : 'compact';
         saveCfg();
         applyFx();
-        toast(state.cfg.density === 'compact' ? '已切到紧凑密度' : '已切到标准密度', 'ok');
+        syncDebugPanel();
+        savedPing();
       }
       if (id.startsWith('fx-')) {
         const k = id.slice(3);
         state.cfg.fx[k] = e.target.checked;
-        saveCfg(); applyFx();
+        saveCfg(); applyFx(); savedPing();
       }
     });
     dbg.addEventListener('click', (e) => {
@@ -4090,7 +4091,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     $('dbg-accents').addEventListener('click', (e) => {
       const b = e.target.closest('button[data-accent]');
       if (!b) return;
-      state.cfg.accent = b.dataset.accent; saveCfg(); applyFx(); syncDebugPanel();
+      state.cfg.accent = b.dataset.accent; saveCfg(); applyFx(); syncDebugPanel(); savedPing();
     });
     $('dbg-sync').addEventListener('click', () => sync({ manual: true }));
     $('dbg-snapshot').addEventListener('click', () => recordNow());
@@ -4105,14 +4106,66 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       switchTab('method');
       renderMethod();
     });
-    $('dbg-clear-cache').addEventListener('click', () => { try { localStorage.removeItem(CACHE_KEY); } catch (e) {} toast('缓存已清空'); });
+    $('dbg-clear-cache').addEventListener('click', () => {
+      if (!armDanger($('dbg-clear-cache'), '清空缓存')) return;
+      try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
+      toast('缓存已清空');
+    });
     $('dbg-clear-history').addEventListener('click', async () => {
-      if (!confirm('确定清空全部历史快照？此操作不可撤销。')) return;
+      if (!armDanger($('dbg-clear-history'), '清空历史')) return;
       state.history = [];
       try { localStorage.removeItem(HIST_KEY); } catch (e) {}
       if (state.api.mode === 'proxy') { try { await fetch(historyUrl(), { method: 'DELETE' }); } catch (e) {} }
       renderHistory(); toast('历史已清空');
     });
+
+    // 密度分段控件：点一下写回隐藏的 select 再派 change，老的分支逻辑不用动
+    const seg = $('dbg-seg');
+    if (seg) seg.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-density]');
+      if (!b) return;
+      const sel = $('dbg-density');
+      if (!sel || sel.value === b.dataset.density) return;
+      sel.value = b.dataset.density;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    // 面板里的键盘：Esc 关面板，Tab 锁在面板内
+    document.addEventListener('keydown', (e) => {
+      if (!document.body.classList.contains('debug-open')) return;
+      const shotOpen = $('shot') && !$('shot').hidden;
+      if (e.key === 'Escape' && !shotOpen) { e.stopPropagation(); e.preventDefault(); document.body.classList.remove('debug-open'); return; }
+      if (e.key !== 'Tab' || shotOpen) return;
+      const f = [...dbg.querySelectorAll('button, input, select, summary, a[href]')]
+        .filter((el) => !el.disabled && el.offsetParent !== null && !el.hidden);
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (!dbg.contains(document.activeElement)) { e.preventDefault(); first.focus(); return; }
+      if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    }, true);
+  }
+
+  /* 破坏性按钮点两次才生效：第一次变成「再点一次」，3 秒没跟上就复原 */
+  function armDanger(btn, label) {
+    if (!btn) return true;
+    if (btn.dataset.armed === '1') {
+      delete btn.dataset.armed;
+      clearTimeout(+btn.dataset.timer || 0);
+      btn.classList.remove('is-armed');
+      btn.textContent = label;
+      return true;
+    }
+    if (btn.dataset.timer) clearTimeout(+btn.dataset.timer);
+    btn.dataset.armed = '1';
+    btn.classList.add('is-armed');
+    btn.textContent = '再点一次';
+    btn.dataset.timer = String(setTimeout(() => {
+      delete btn.dataset.armed; delete btn.dataset.timer;
+      btn.classList.remove('is-armed');
+      btn.textContent = label;
+    }, 3000));
+    return false;
   }
 
   async function recordNow() {
@@ -4347,18 +4400,49 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     }).join('');
   }
 
+  /* 面板底部的「已保存」：改完选项亮 1.4 秒，不用全局 toast 打断视线 */
+  var savedTimer = 0;
+  function savedPing() {
+    const el = $('dbg-saved');
+    if (!el) return;
+    el.classList.add('is-on');
+    clearTimeout(savedTimer);
+    savedTimer = setTimeout(() => el.classList.remove('is-on'), 1400);
+  }
+
   function syncDebugPanel() {
     const px = $('dbg-proxy'); if (px && document.activeElement !== px) px.value = state.cfg.proxyUrl || '';
     const gm = $('dbg-game'); if (gm) gm.value = state.cfg.game;
     const dn = $('dbg-density'); if (dn) dn.value = state.cfg.density === 'standard' ? 'standard' : 'compact';
+    const seg = $('dbg-seg');
+    if (seg) {
+      const cur = state.cfg.density === 'standard' ? 'standard' : 'compact';
+      seg.querySelectorAll('button[data-density]').forEach((b) => b.classList.toggle('is-on', b.dataset.density === cur));
+    }
     const note = $('dbg-api-note'); if (note) note.textContent = '当前：' + (state.api.note || '未连接');
     for (const k in state.cfg.fx) { const elx = $('fx-' + k); if (elx) elx.checked = state.cfg.fx[k] !== false; }
     document.querySelectorAll('#dbg-accents button').forEach((b) => b.classList.toggle('is-on', b.dataset.accent === state.cfg.accent));
     renderAccountsPanel();
+
+    // 数字用键值对摊开，别再塞成一句长句
     const p = state.player;
-    $('dbg-note').innerHTML = p
-      ? `缓存：${state.stale ? '显示的是本地缓存' : '最新'} · 历史 ${state.history.length} 条 · 成绩 ${state.results ? state.results.rows.length : 0} 条 · 场景 ${state.scenarios ? state.scenarios.length : 0} 个 · 目标 ${Object.keys(goalsForPlayer()).length} 个`
-      : '尚未取得数据';
+    const kv = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+    if (p) {
+      const at = (state.meta && state.meta.collectedAt) || p.collectedAt;
+      kv('kv-at', at ? C.fmtDate(at, true).slice(5) : '—');
+      kv('kv-data', state.stale ? '本地缓存' : '最新');
+      kv('kv-rows', (state.results ? state.results.rows.length : 0) + ' 条');
+      kv('kv-scen', (state.scenarios ? state.scenarios.length : 0) + ' 个');
+      kv('kv-hist', state.history.length + ' 条');
+      kv('kv-goals', Object.keys(goalsForPlayer()).length + ' 个');
+    } else {
+      ['kv-at', 'kv-data', 'kv-rows', 'kv-scen', 'kv-hist', 'kv-goals'].forEach((id) => kv(id, '—'));
+    }
+    const dn2 = $('dbg-note');
+    if (dn2) {
+      dn2.hidden = !state.stale;
+      dn2.textContent = state.stale ? '显示的是本地缓存，实时通道可能连不上。' : '';
+    }
   }
 
   function download(name, text, mime) {
