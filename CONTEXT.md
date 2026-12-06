@@ -84,6 +84,19 @@ meta.model 关键参数：`playerC=1`、`scenarioC=0.25`、`ratingC=0.3`、`roun
   大改版用 `--major`，要指定就 `--set 1.4.2`），它会把版本号和当前时间一起写进去。
   页面只读这两行，不读 git 信息 —— 所以忘了跑脚本，底栏就会一直停在上一个版本。
 
+### 推送通道（2026-12-06 实测）
+
+- 正常路线：本机 DNS 把 `github.com` 打到黑洞，必须走 `gh-tunnel.js`（127.0.0.1:8899，
+  把自己的 CONNECT 头剥掉再转发，别原样灌给 GitHub），然后
+  `git -c http.proxy=http://127.0.0.1:8899 push origin main`。
+- **但 github.com:443 会被整段掐掉**（`schannel: server closed abruptly` / `failed to receive handshake`），
+  而 `api.github.com` 一直通。这时用 GitHub REST API 手动造一个提交，tree 用本地 `git rev-parse HEAD^{tree}` 校验：
+  `POST /git/blobs`（内容用 `git cat-file blob HEAD:<path>` 取，保证是仓库里的 LF 版本）→
+  `POST /git/trees`（带 `base_tree`）→ `POST /git/commits`（parent = 远端 head）→ `PATCH /git/refs/heads/main`。
+  **判断是否成功的方法**：API 返回的 tree sha 要和本地 `HEAD^{tree}` 完全相等。
+- 副作用：远端多了一个新 sha，本地 `main` 仍停在自己的提交上（tree 相同、parent 相同，只是元数据不同）。
+  等 github.com 恢复后先 `git fetch`，再 `git reset --hard origin/main`，两边就一致了。
+
 ---
 
 ## 七、布局约定（一屏化的关键数值）
