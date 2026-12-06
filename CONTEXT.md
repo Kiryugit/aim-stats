@@ -347,6 +347,23 @@ meta.model 关键参数：`playerC=1`、`scenarioC=0.25`、`ratingC=0.3`、`roun
 
 ---
 
+## 十一之十二、界面体检与分档色收敛（v1.10.6）
+
+- 用本地 skill `ui-ux-pro-max` 过了一遍（产品 / 风格 / 图表 / UX 四类检索），结论写在 `docs/ui-audit.md`：
+  产品定位 `Analytics Dashboard` → Data-Dense + Dark Mode，与现有方向一致，**不换风格**。
+- 真正动手只做「同一页里两套颜色标准」这一件事：
+  - `:root` 新增 `--pf-good/mid/low` + `--pf-*-rgb` 三分量（半透明叠色 `rgba(var(--pf-good-rgb), .28)` 也能跟着换）；
+  - `style.css` 里 60 余处 `rgba(95,227,161,…)` / `rgba(255,193,90,…)` / `rgba(255,107,107,…)` 全部换成 token；
+  - 「7 个技能 / 3 个动作」条形图从 青+琥珀+粉红 改成 绿/琥珀/红，与领域明细表同一套档（类名 `is-good/is-mid/is-low`）。
+- 顺手补了键盘通路（原来只有鼠标）：
+  - 雷达顶点 `<circle>` 加 `tabindex="0" role="button" aria-label`，可交互时 `<svg role="group">`（否则 `role="img"` 会把内部按钮对读屏吞掉）；
+  - 领域明细行 `<tr>` 加 `tabindex="0"`；
+  - `#main` 的 Enter/空格处理从「只认 `[data-act="sort"]`」扩到「所有非原生控件的 `[data-act]`」。
+- 实测对比度：`--ink` 18.4、`--muted` 6.7、`--dim` 6.0、分档三色 12.3/12.4/7.2，均过 4.5；
+  `--faint` 2.85 只用于装饰描边，未承载文字。
+
+---
+
 ## 十二、待办
 
 - Pages 上的实时数据依赖 Cloudflare Worker，目前是可选部署，没有默认开启。

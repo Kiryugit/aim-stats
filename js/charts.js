@@ -57,6 +57,12 @@
       return d + 'Z';
     };
     const hit = (a) => (o.interactive ? ` data-act="${esc(o.act)}" data-kind="${esc(a.id)}" style="cursor:pointer"` : '');
+    /* 雷达顶点只有鼠标能点：键盘用户按 Tab 根本到不了这些圈子上。
+       大命中圈补 tabindex + role=button，svg 自身在可交互时也从 img 降级成 group，
+       否则读屏会把整张图当成一张图片、里面的按钮全被吞掉。 */
+    const hitA11y = (a) => (o.interactive
+      ? ` tabindex="0" role="button" aria-label="切到训练页看 ${esc(a.name)}（Top ${C.fmtPct(a.topPercent)}）"`
+      : '');
     // 搜索命中：顶点 / 标签改用绿色，和左侧领域排行的绿色高亮保持一致
     const HIT_COLOR = '#5fe3a1';
     const isHit = (a) => !!(o.hits && o.hits.has && o.hits.has(a.id));
@@ -64,7 +70,7 @@
 
     // 读屏要说得出「哪个领域多强」，只报「领域雷达图」等于什么都没说
     const radarLabel = axes.map((a) => `${a.name.replace(/ (clicking|tracking|switching)$/i, '')} ${a.played ? 'Top ' + C.fmtPct(a.topPercent) : '未打过'}`).join('，');
-    let s = `<svg class="chart${o.interactive ? ' is-interactive' : ''}" viewBox="0 0 ${o.width} ${o.height}" role="img" aria-label="${esc('领域雷达图，共 ' + axes.length + ' 个领域：' + radarLabel)}">`;
+    let s = `<svg class="chart${o.interactive ? ' is-interactive' : ''}" viewBox="0 0 ${o.width} ${o.height}" role="${o.interactive ? 'group' : 'img'}" aria-label="${esc('领域雷达图，共 ' + axes.length + ' 个领域：' + radarLabel)}">`;
     s += `<title>领域实力雷达</title>`;
     // 环：4 圈多边形
     for (const rr of [0.25, 0.5, 0.75, 1]) {
@@ -86,7 +92,7 @@
       const ht = isHit(a) ? ' is-hit' : '';
       const col = colorOf(a);
       s += `<circle class="dot${sel}${ht}" cx="${f1(x)}" cy="${f1(y)}" r="${sel ? 6 : 4.5}" style="stroke:${col}"${hit(a)}><title>${esc(a.name)} · Top ${C.fmtPct(a.topPercent)}</title></circle>`;
-      if (o.interactive) s += `<circle class="hit" cx="${f1(x)}" cy="${f1(y)}" r="15"${hit(a)}></circle>`;
+      if (o.interactive) s += `<circle class="hit" cx="${f1(x)}" cy="${f1(y)}" r="15"${hit(a)}${hitA11y(a)}></circle>`;
     });
     // 标签：领域名按动作类型着色，Top% 用灰色
     axes.forEach((a, i) => {

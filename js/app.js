@@ -2842,7 +2842,7 @@
     const areaRows = areaList.map((a) => {
       const pf = S.proficiency(a.topPercent, a.played);
       return `
-      <tr class="prof-row is-${pf.id}" data-act="train-kind" data-kind="${esc(a.id)}" style="cursor:pointer" title="点这一行 → 去训练页看这个领域该练什么">
+      <tr class="prof-row is-${pf.id}" data-act="train-kind" data-kind="${esc(a.id)}" tabindex="0" style="cursor:pointer" title="点这一行 → 去训练页看这个领域该练什么">
         <td class="name">${esc(a.name)}</td>
         <td>${skillTags([a.id])}</td>
         <td class="n">${a.played ? C.fmtPct(a.topPercent) : '未打过'}</td>
@@ -2883,13 +2883,13 @@
           <div class="panel">
             <div class="panel-head"><div class="panel-title">7 个技能</div><div class="panel-tools"><span class="hint">条长 = 占榜首</span></div></div>
             <div class="bars">
-              ${skillKinds.map((k) => barRow(k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, k.pctOfLeader || 0, `${C.fmtNum(k.pctOfLeader, 1)}<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-weak' : k.topPercent > 0.5 ? 'is-warn' : '')).join('')}
+              ${skillKinds.map((k) => barRow(k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, k.pctOfLeader || 0, `${C.fmtNum(k.pctOfLeader, 1)}<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-low' : k.topPercent > 0.5 ? 'is-mid' : 'is-good')).join('')}
             </div>
             <div class="panel-head" style="margin-top:var(--sp-3)"><div class="panel-title">3 个动作</div></div>
             <div class="bars">
-              ${actionKinds.map((k) => barRow(k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, k.pctOfLeader || 0, `${C.fmtNum(k.pctOfLeader, 1)}<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-weak' : k.topPercent > 0.5 ? 'is-warn' : '')).join('')}
+              ${actionKinds.map((k) => barRow(k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, k.pctOfLeader || 0, `${C.fmtNum(k.pctOfLeader, 1)}<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-low' : k.topPercent > 0.5 ? 'is-mid' : 'is-good')).join('')}
             </div>
-            <div class="hint" style="margin-top:var(--sp-1)">颜色：青 = Top 0.5% 以内 · 琥珀 = 0.5–1.5% · 红 = 超过 1.5%</div>
+            <div class="hint" style="margin-top:var(--sp-1)">颜色：绿 = Top 0.5% 以内 · 琥珀 = 0.5–1.5% · 红 = 超过 1.5%（和右下领域明细表同一套档）</div>
           </div>
         </div>
 
@@ -3740,14 +3740,17 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     window.addEventListener('hashchange', onHashNav);
     window.addEventListener('popstate', onHashNav);
 
-    /* 可排序表头的键盘操作：Enter / 空格等同一次点击。
-       训练页那套 div 网格（thSpan）也带 data-act="sort"，一并覆盖。 */
+    /* 非原生控件上的 [data-act]（表头、雷达顶点、领域行…）：Enter / 空格等同一次点击。
+       以前只管 [data-act="sort"]，雷达和表格行补了 tabindex 之后键盘能聚焦、却按了没反应。 */
     $('main').addEventListener('keydown', (e) => {
       if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
-      const t = e.target && e.target.closest ? e.target.closest('[data-act="sort"]') : null;
+      const t = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
       if (!t) return;
+      // <button>/<a> 自己会派发 click，再手动触发就重复了
+      if (/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) return;
       e.preventDefault();
-      t.click();
+      if (typeof t.click === 'function') t.click();
+      else t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     });
 
     $('btn-refresh').addEventListener('click', () => sync({ manual: true }));
