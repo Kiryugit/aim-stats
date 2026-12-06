@@ -195,12 +195,16 @@
   function sortRows(list, key, dir, get) {
     return list.slice().sort((x, y) => cmpVal(get ? get(x, key) : x[key], get ? get(y, key) : y[key], dir));
   }
-  /** 表头单元格（<table> 用） */
+  /** 表头单元格（<table> 用）
+      aria-sort 只标在当前排序那一列（none / ascending / descending），
+      读屏软件念表头时会带出「已按此列升序」，比只看箭头可靠。
+      tabindex=0 + 下面的 Enter/Space 处理，让键盘也能排序，不必依赖鼠标。 */
   function th(tbl, key, label, numeric) {
     const ui = state.ui[tbl] || {};
     const on = ui.sort === key;
     const arrow = on ? (ui.dir === 'asc' ? '▲' : '▼') : '';
-    return `<th data-act="sort" data-tbl="${tbl}" data-key="${key}" class="${on ? 'is-sorted' : ''}" ${numeric ? 'style="text-align:right"' : ''} title="点击切换正序 / 倒序">${esc(label)}<span class="arrow">${arrow}</span></th>`;
+    const ariaSort = on ? (ui.dir === 'asc' ? 'ascending' : 'descending') : 'none';
+    return `<th scope="col" data-act="sort" data-tbl="${tbl}" data-key="${key}" class="${on ? 'is-sorted' : ''}" aria-sort="${ariaSort}" tabindex="0"${numeric ? ' style="text-align:right"' : ''} title="点击或按 Enter 切换正序 / 倒序">${esc(label)}<span class="arrow" aria-hidden="true">${arrow}</span></th>`;
   }
   /** 表头单元格（训练列表的 div 网格用） */
   function thSpan(tbl, key, label) {
@@ -1970,7 +1974,7 @@
         <div class="table-wrap is-fill">
           <table class="tbl">
             <thead><tr>
-              <th style="width:30px"></th>
+              <th scope="col" style="width:30px"></th>
               ${th('top', 'name', '场景')}
               ${th('top', 'position', '名次', true)}
               ${th('top', 'topPercent', 'Top%', true)}
@@ -2534,7 +2538,7 @@
                 ${th('areas', 'rank', '名次', true)}
                 ${th('areas', 'population', '人数', true)}
                 ${th('areas', 'score', '强度', true)}
-                <th style="text-align:right">熟练度</th>
+                <th scope="col" style="text-align:right">熟练度</th>
               </tr></thead>
                 <tbody>${areaRows || '<tr><td colspan="7" class="muted">暂无</td></tr>'}</tbody>
               </table>
@@ -2569,7 +2573,7 @@
                   ${th('labels', 'population', '人数', true)}
                   ${th('labels', 'pctOfLeader', '占榜首', true)}
                   ${th('labels', 'scenarios', '场景', true)}
-                  <th style="text-align:right">熟练度</th>
+                  <th scope="col" style="text-align:right">熟练度</th>
                 </tr></thead>
                 <tbody>
                   ${sorted.map((l) => {
@@ -2665,7 +2669,7 @@
         <div class="table-wrap is-fill" data-scroll="res-table">
           <table class="tbl">
             <thead><tr>
-              <th style="width:30px"></th>
+              <th scope="col" style="width:30px"></th>
               ${th('results', 'name', '场景')}
               ${th('results', 'position', '名次', true)}
               ${th('results', 'players', '人数', true)}
@@ -3111,6 +3115,36 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
   };
 
   /* ------------------------------------------------------------- 交互 */
+
+  /* 深链：页签 ⇄ 地址栏。用 #/train 这种 hash 而不是 /train，
+     因为 Pages 是纯静态托管，没有服务端重写，路径式路由一刷新就 404；
+     hash 也不受 file:// 双击打开的限制（history.pushState 在 file:// 下会抛 SecurityError）。 */
+  const TAB_IDS = ['overview', 'skills', 'results', 'train', 'planner', 'history', 'method'];
+
+  function tabFromHash() {
+    const m = /^#\/?([a-z]+)/i.exec(location.hash || '');
+    const t = m ? m[1].toLowerCase() : '';
+    return TAB_IDS.indexOf(t) >= 0 ? t : '';
+  }
+
+  /** 把当前页签写进地址栏：换页用 push（返回键能退回上一页），同页重渲染用 replace（不污染历史） */
+  function writeHash(tab, push) {
+    const h = '#/' + tab;
+    if (location.hash === h) return;
+    try {
+      if (push && location.protocol !== 'file:') history.pushState({ tab }, '', h);
+      else history.replaceState({ tab }, '', h);
+    } catch (e) {
+      try { location.hash = h; } catch (e2) {}
+    }
+  }
+
+  /** 浏览器前进 / 后退 / 手动改 hash → 跟着切页签（与当前页相同就不动，避免二次渲染） */
+  function onHashNav() {
+    const t = tabFromHash();
+    if (t && t !== state.tab) switchTab(t, { fromHash: true });
+  }
+
   function switchTab(tab, opts) {
     if (!tab) return;
     hideHeroPopAll();
@@ -3127,6 +3161,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     $("main").classList.toggle("is-tight", ["train", "skills", "results", "planner", "history"].includes(tab));
     // 只有真的换页签才回到顶部；同一页内切领域/切视角不该把用户滚动位置清掉
     if (changed && !(opts && opts.keepScroll)) $('main').scrollTop = 0;
+    if (!(opts && opts.fromHash)) writeHash(tab, changed);
     if (tab === 'planner') ensureScenarios();
     if (tab === 'results') ensureScores();
     if (tab === 'train') {
@@ -3183,6 +3218,20 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       const next = list[n];
       switchTab(next.dataset.tab);
       next.focus();
+    });
+
+    /* 地址栏 ⇄ 页签：前进 / 后退 / 手动改 hash 都能切页 */
+    window.addEventListener('hashchange', onHashNav);
+    window.addEventListener('popstate', onHashNav);
+
+    /* 可排序表头的键盘操作：Enter / 空格等同一次点击。
+       训练页那套 div 网格（thSpan）也带 data-act="sort"，一并覆盖。 */
+    $('main').addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+      const t = e.target && e.target.closest ? e.target.closest('[data-act="sort"]') : null;
+      if (!t) return;
+      e.preventDefault();
+      t.click();
     });
 
     $('btn-refresh').addEventListener('click', () => sync({ manual: true }));
@@ -3294,6 +3343,10 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
         const tbl = t.dataset.tbl, key = t.dataset.key;
         setSort(tbl, key);
         renderTable(tbl);
+        /* 排序会重渲染整张表，旧表头节点被销毁，焦点掉回 body —— 键盘用户按一次就"失位"了。
+           把焦点还给同一列；:focus-visible 只在键盘操作时描边，鼠标点击不会闪框。 */
+        const again = document.querySelector(`[data-act="sort"][data-tbl="${tbl}"][data-key="${key}"]`);
+        if (again) { try { again.focus({ preventScroll: true }); } catch (e) { again.focus(); } }
         return;
       }
       if (act === 'sort-dir') {
@@ -3620,6 +3673,10 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     bindEvents();
     const cached = loadCache();
     renderAll();
+    // 深链：#/train 直接打开对应页签；没带 hash 就把默认页签补进地址栏
+    const t0 = tabFromHash();
+    if (t0 && t0 !== state.tab) switchTab(t0, { fromHash: true });
+    else writeHash(state.tab, false);
     ensureScores();
     await resolveApi();
     await loadHistory();

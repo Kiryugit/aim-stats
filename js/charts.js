@@ -62,7 +62,9 @@
     const isHit = (a) => !!(o.hits && o.hits.has && o.hits.has(a.id));
     const colorOf = (a) => (isHit(a) ? HIT_COLOR : (RADAR_ACTION_COLOR[a.action] || RADAR_STROKE));
 
-    let s = `<svg class="chart${o.interactive ? ' is-interactive' : ''}" viewBox="0 0 ${o.width} ${o.height}" role="img" aria-label="领域雷达图">`;
+    // 读屏要说得出「哪个领域多强」，只报「领域雷达图」等于什么都没说
+    const radarLabel = axes.map((a) => `${a.name.replace(/ (clicking|tracking|switching)$/i, '')} ${a.played ? 'Top ' + C.fmtPct(a.topPercent) : '未打过'}`).join('，');
+    let s = `<svg class="chart${o.interactive ? ' is-interactive' : ''}" viewBox="0 0 ${o.width} ${o.height}" role="img" aria-label="${esc('领域雷达图，共 ' + axes.length + ' 个领域：' + radarLabel)}">`;
     s += `<title>领域实力雷达</title>`;
     // 环：4 圈多边形
     for (const rr of [0.25, 0.5, 0.75, 1]) {
@@ -185,10 +187,18 @@
     if (pts.length === 1 && o.demo) {
       pts = demoSeries(pts, { steps: o.demoSteps, stepDays: o.demoStepDays, invert: o.invert });
     }
+    /* 读屏拿不到图形，所以把关键数值塞进 aria-label：
+       多少点、最新值、区间。演示段（demo）不算进统计，避免把假数据说成真的。 */
+    const realPts = pts.filter((p) => !p.demo);
+    const statPts = realPts.length ? realPts : pts;
+    const vMin = Math.min(...statPts.map((p) => p.value));
+    const vMax = Math.max(...statPts.map((p) => p.value));
+    const vLast = statPts[statPts.length - 1].value;
+    const ariaLabel = `${o.label || '趋势'}走势图：${statPts.length} 个数据点，最新 ${C.fmtNum(vLast)}${o.unit}，区间 ${C.fmtNum(vMin)}${o.unit} 至 ${C.fmtNum(vMax)}${o.unit}`;
     if (pts.length === 1) {
       const p = pts[0];
       const cx = o.width / 2, cy = o.height / 2;
-      return `<svg class="chart" viewBox="0 0 ${o.width} ${o.height}" role="img" aria-label="${esc(o.label || '趋势')}">
+      return `<svg class="chart" viewBox="0 0 ${o.width} ${o.height}" role="img" aria-label="${esc(ariaLabel)}">
         <line class="grid-line" x1="40" y1="${cy}" x2="${o.width - 14}" y2="${cy}"/>
         <circle class="dot" cx="${cx}" cy="${cy}" r="5"><title>${C.fmtDate(p.t, true)} · ${C.fmtNum(p.value)}${o.unit}</title></circle>
         <text class="label-strong" x="${cx}" y="${cy - 14}" text-anchor="middle">${C.fmtNum(p.value)}${o.unit}</text>
@@ -217,7 +227,7 @@
     const hasDemo = split > 0;
     const uid = ++demoUid;
 
-    let s = `<svg class="chart${hasDemo ? ' has-demo' : ''}" viewBox="0 0 ${o.width} ${o.height}" role="img" aria-label="${esc(o.label || '趋势')}">`;
+    let s = `<svg class="chart${hasDemo ? ' has-demo' : ''}" viewBox="0 0 ${o.width} ${o.height}" role="img" aria-label="${esc(ariaLabel)}">`;
     if (hasDemo) {
       s += `<defs><pattern id="demoHatch${uid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
         <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(159,220,255,.30)" stroke-width="1.6"/>
