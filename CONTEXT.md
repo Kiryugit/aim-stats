@@ -378,6 +378,16 @@ meta.model 关键参数：`playerC=1`、`scenarioC=0.25`、`ratingC=0.3`、`roun
 
 ---
 
+## 十一之十四、示例 ID 换成假号（v1.10.8）
+
+- 「这个框能填四种东西」弹层里的示例原来是真实账号（一个 SteamID64 + 一个自定义昵称），
+  等于把别人的地址印在页面上。现在统一成一眼看得出是样例的假值：
+  `76561190000000000`、`steamcommunity.com/id/exampleplayer`、`beta.evxl.app/u/exampleplayer`。
+- 同款替换同步到 `README.md` 与 `parsePlayerRefEx()` 的注释，避免文档里继续带着真号。
+- 解析逻辑没动：四种写法照旧全认，只是示例不再是真人。
+
+---
+
 ## 十二、待办
 
 - Pages 上的实时数据依赖 Cloudflare Worker，目前是可选部署，没有默认开启。

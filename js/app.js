@@ -279,10 +279,10 @@
   /**
    * 把用户填的东西认出来。
    * 支持：
-   *   · 纯数字 76561198320332604
-   *   · evxl 链接 https://beta.evxl.app/u/76561198320332604（以及任意含 /u/<数字> 的变体）
+   *   · 纯数字 76561190000000000
+   *   · evxl 链接 https://beta.evxl.app/u/76561190000000000（以及任意含 /u/<数字> 的变体）
    *   · Steam 数字资料 https://steamcommunity.com/profiles/76561198…
-   *   · Steam 自定义链接 https://steamcommunity.com/id/bogwee、evxl 昵称页 beta.evxl.app/u/bogwee
+   *   · Steam 自定义链接 https://steamcommunity.com/id/exampleplayer、evxl 昵称页 beta.evxl.app/u/exampleplayer
    * 返回 { id } 或 { vanity }，都认不出来返回 null。纯函数，不发请求。
    */
   function parsePlayerRefEx(raw) {
