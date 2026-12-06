@@ -7,10 +7,10 @@
 <title>KiryuZ · EVXL 实力数据台</title>
 <!-- 版本号与更新时间：底栏正中显示的那一串。
      改完代码跑 node tools/version.mjs 会自动 bump 并刷新时间，别手写别的格式。 -->
-<meta name="evxl-version" content="1.10.9">
-<meta name="evxl-built" content="2026-12-07T01:07+08:00">
+<meta name="evxl-version" content="1.11.0">
+<meta name="evxl-built" content="2026-12-07T01:47+08:00">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2305090f'/%3E%3Cpath d='M9 8v16M9 16l8-8M12 13l7 11' stroke='%239fdcff' stroke-width='2.4' fill='none' stroke-linecap='square'/%3E%3Ccircle cx='23' cy='10' r='2.6' fill='%235bf2dc'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=1.10.9">
+<link rel="stylesheet" href="css/style.css?v=1.11.0">
 </head>
 <body data-accent="ice" data-density="compact">
 
@@ -80,7 +80,7 @@
     <div class="status" id="status" role="status" aria-live="polite" aria-atomic="true"><i aria-hidden="true"></i><span class="txt" id="status-txt">连接中</span></div>
     <button class="chip" id="btn-share" title="把雷达 + 四项总评导出成一张图">分享图</button>
     <button class="chip is-primary" id="btn-refresh" title="立即同步 (R)">同步</button>
-    <button class="chip" id="btn-settings" title="设置面板 (D)">设置</button>
+    <button class="chip" id="btn-settings" title="设置 (D)">设置</button>
   </div>
 </header>
 
@@ -111,97 +111,93 @@
 
 <div class="toast-wrap" id="toasts" role="status" aria-live="polite"></div>
 
-<aside class="debug" id="debug" aria-label="设置面板">
+<aside class="debug" id="debug" aria-label="设置">
   <button class="close" id="dbg-close" title="关闭">✕</button>
-  <h2>设置面板</h2>
-  <p class="lead">按 <b>D</b> 开关 · 改动自动保存</p>
+  <h2>设置</h2>
+  <p class="lead">D 开关 · 改动自动保存</p>
 
   <div class="group">
-    <h3>账号与游戏</h3>
+    <h3>账号</h3>
     <div class="acct-list" id="dbg-accounts"></div>
-    <div class="acct-add">
-      <input type="text" id="dbg-new-id" placeholder="SteamID64 / Steam 资料链接 / evxl 链接" spellcheck="false">
-      <input type="text" id="dbg-new-name" placeholder="备注名（可选）" spellcheck="false">
-      <button id="dbg-add">添加并切换</button>
-    </div>
-    <div class="id-help-row">
-      <span class="ih-tx">支持 SteamID64、Steam 资料链接、evxl 链接</span>
-      <button type="button" class="chip is-mini" id="dbg-id-help" title="看四种写法的具体例子">写法说明</button>
-    </div>
-    <label><span>游戏</span>
-      <select class="select" id="dbg-game">
-        <option value="kovaaks">KovaaK's</option>
-      </select>
-    </label>
-    <div class="note">evxl 目前只发布 kovaaks 的评分；它以后加了新游戏，这里会出现对应选项。</div>
+    <details class="adv">
+      <summary>添加 / 导入账号</summary>
+      <div class="acct-add">
+        <input type="text" id="dbg-new-id" placeholder="SteamID64 / 资料链接 / evxl 链接" spellcheck="false">
+        <input type="text" id="dbg-new-name" placeholder="备注名（可选）" spellcheck="false">
+        <button id="dbg-add">添加并切换</button>
+      </div>
+      <div class="id-help-row">
+        <span class="ih-tx">四种写法都认</span>
+        <button type="button" class="chip is-mini" id="dbg-id-help" title="看四种写法的具体例子">写法说明</button>
+      </div>
+    </details>
   </div>
 
   <div class="group">
-    <h3>数据源</h3>
+    <h3>同步与数据</h3>
     <div class="note" id="dbg-api-note">—</div>
-    <div class="note">本地跑（双击 启动.bat）＝实时全量；网页版是只读静态快照，只烤了固定几个号。</div>
+    <div class="note" id="dbg-note">—</div>
     <div class="actions">
       <button id="dbg-sync">立即同步</button>
       <button id="dbg-snapshot">记录快照</button>
     </div>
     <details class="adv">
-      <summary>高级：自定义代理</summary>
-      <label><span>代理地址</span><input type="text" id="dbg-proxy" placeholder="https://你的代理.workers.dev" spellcheck="false"></label>
-      <div class="note">只想让网页版也能查任意号时才要填（自建转发地址）。留空就是纯快照。</div>
+      <summary>导出</summary>
+      <div class="actions is-grid">
+        <button id="dbg-share">分享图</button>
+        <button id="dbg-share-portrait">竖版卡</button>
+        <button id="dbg-export">JSON</button>
+        <button id="dbg-export-csv">成绩 CSV</button>
+      </div>
+    </details>
+    <details class="adv">
+      <summary>清理</summary>
+      <div class="actions">
+        <button id="dbg-clear-cache">清空缓存</button>
+        <button id="dbg-clear-history">清空历史</button>
+      </div>
+    </details>
+    <details class="adv">
+      <summary>自定义代理</summary>
+      <input type="text" id="dbg-proxy" placeholder="https://你的代理.workers.dev" spellcheck="false">
     </details>
   </div>
 
   <div class="group">
-    <h3>视觉</h3>
-    <label><span>主色</span>
+    <h3>外观</h3>
+    <div class="row">
+      <span class="row-lb">主色</span>
       <span class="swatches" id="dbg-accents">
         <button data-accent="ice" style="background:#9fdcff" title="冰蓝"></button>
         <button data-accent="cyan" style="background:#5bf2dc" title="青"></button>
         <button data-accent="pink" style="background:#fa96c8" title="粉"></button>
         <button data-accent="lime" style="background:#d8ff5a" title="荧光"></button>
       </span>
-    </label>
-    <label><span>密度</span>
+    </div>
+    <div class="row">
+      <span class="row-lb">密度</span>
       <select class="select" id="dbg-density">
-        <option value="compact">紧凑（一屏放更多）</option>
-        <option value="standard">标准（间距更松）</option>
+        <option value="compact">紧凑</option>
+        <option value="standard">标准</option>
       </select>
-    </label>
-    <div class="note">紧凑会缩小间距、表格行高和总览大数字；默认紧凑。</div>
+    </div>
     <details class="adv">
-      <summary>高级：背景动效</summary>
-      <label><span>胶片颗粒</span><input type="checkbox" id="fx-grain"></label>
-      <label><span>掠光</span><input type="checkbox" id="fx-sweep"></label>
-      <label><span>光球</span><input type="checkbox" id="fx-orbs"></label>
-      <label><span>网格漂移</span><input type="checkbox" id="fx-grid"></label>
-      <label><span>扫描线</span><input type="checkbox" id="fx-scan"></label>
-      <label><span>取景框角标</span><input type="checkbox" id="fx-frame"></label>
-      <label><span>竖排标签</span><input type="checkbox" id="fx-vertical"></label>
-      <label><span>底部状态栏</span><input type="checkbox" id="fx-letterbox"></label>
+      <summary>背景动效</summary>
+      <div class="fx-grid">
+        <label><input type="checkbox" id="fx-grain"><span>胶片颗粒</span></label>
+        <label><input type="checkbox" id="fx-sweep"><span>掠光</span></label>
+        <label><input type="checkbox" id="fx-orbs"><span>光球</span></label>
+        <label><input type="checkbox" id="fx-grid"><span>网格漂移</span></label>
+        <label><input type="checkbox" id="fx-scan"><span>扫描线</span></label>
+        <label><input type="checkbox" id="fx-frame"><span>取景框</span></label>
+        <label><input type="checkbox" id="fx-vertical"><span>竖排标签</span></label>
+        <label><input type="checkbox" id="fx-letterbox"><span>状态栏</span></label>
+      </div>
     </details>
   </div>
 
-  <div class="group">
-    <h3>说明</h3>
-    <div class="actions">
-      <button id="dbg-method">算法怎么算的 →</button>
-    </div>
-    <div class="note">公式、模型参数、关于（站长账号入口）都在那一页。</div>
-  </div>
-
-  <div class="group">
-    <h3>数据</h3>
-    <div class="actions">
-      <button id="dbg-share">导出分享图</button>
-      <button id="dbg-share-portrait">导出竖版卡</button>
-      <button id="dbg-export">导出 JSON</button>
-      <button id="dbg-export-csv">导出成绩 CSV</button>
-    </div>
-    <div class="actions">
-      <button id="dbg-clear-cache">清空缓存</button>
-      <button id="dbg-clear-history">清空历史</button>
-    </div>
-    <div class="note" id="dbg-note">—</div>
+  <div class="group is-last">
+    <button type="button" class="link-btn" id="dbg-method">算法怎么算的 →</button>
   </div>
 </aside>
 
@@ -237,12 +233,12 @@
   </div>
 </div>
 
-<script src="js/core.js?v=1.10.9"></script>
-<script src="js/bench.js?v=1.10.9"></script>
-<script src="js/skills.js?v=1.10.9"></script>
-<script src="js/goals.js?v=1.10.9"></script>
-<script src="js/charts.js?v=1.10.9"></script>
-<script src="js/share.js?v=1.10.9"></script>
-<script src="js/app.js?v=1.10.9"></script>
+<script src="js/core.js?v=1.11.0"></script>
+<script src="js/bench.js?v=1.11.0"></script>
+<script src="js/skills.js?v=1.11.0"></script>
+<script src="js/goals.js?v=1.11.0"></script>
+<script src="js/charts.js?v=1.11.0"></script>
+<script src="js/share.js?v=1.11.0"></script>
+<script src="js/app.js?v=1.11.0"></script>
 </body>
 </html>
