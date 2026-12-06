@@ -1772,7 +1772,7 @@
     if (bn) bn.textContent = p && p.name ? `${p.name} · 数据台` : 'EVXL · 数据台';
     const bm = document.querySelector('.brand-mark');
     if (bm) bm.textContent = p && p.name ? p.name.slice(0, 2).toUpperCase() : 'EV';
-    $('foot-pub').innerHTML = p ? `PUB <b>${esc(p.publication || '—')}</b> · 采集 ${C.fmtDate(p.collectedAt)}` : 'PUB —';
+    $('foot-pub').innerHTML = p ? `PUB <b class="pub-id">${esc(p.publication || '—')}</b> · 采集 ${C.fmtDate(p.collectedAt)}` : 'PUB —';
     const src = $('foot-src');
     if (src && p && p.name) {
       src.href = `https://beta.evxl.app/u/${encodeURIComponent(p.name)}/ratings`;
@@ -1788,6 +1788,19 @@
       const m = String(Math.floor(left / 60)).padStart(2, '0'), s = String(left % 60).padStart(2, '0');
       $('foot-next').innerHTML = `NEXT <b>${m}:${s}</b>`;
     }
+  }
+
+  /* 版本号：值写在 index.html 的 <meta name="evxl-version"> / "evxl-built" 里，
+     由 tools/version.mjs 在提交前刷新。读不到就显示「—」，不因为忘了 bump 就报错。 */
+  function paintVersion() {
+    const el = $('foot-ver');
+    if (!el) return;
+    const meta = (n) => { const m = document.querySelector(`meta[name="${n}"]`); return m ? String(m.content || '') : ''; };
+    const v = meta('evxl-version');
+    const built = meta('evxl-built');
+    const when = built ? C.fmtDate(built, true) : '—';
+    el.textContent = `v${v || '—'} · ${when}`;
+    el.title = `站点版本 v${v || '—'} · 部署于 ${when}`;
   }
 
   function applyFx() {
@@ -3671,6 +3684,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       saveAccounts();
     }
     bindEvents();
+    paintVersion();
     const cached = loadCache();
     renderAll();
     // 深链：#/train 直接打开对应页签；没带 hash 就把默认页签补进地址栏

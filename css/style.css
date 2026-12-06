@@ -256,15 +256,35 @@ body.no-vertical .vertical { display: none; }
 /* ------------------------------------------------------------ 底栏 */
 .bottombar {
   position: fixed; bottom: 0; left: 0; right: 0; height: var(--bar-h); z-index: var(--z-chrome);
-  display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 22px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; padding: 0 22px;
   background: rgba(4, 9, 15, .82); border-top: 1px solid var(--line-2);
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .14em; color: var(--faint);
 }
-.bottombar .grp { display: flex; align-items: center; gap: 14px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.bottombar .grp { display: flex; align-items: center; gap: 14px; min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; }
+/* 内容不许被压扁：窄了就在组末尾截断，而不是把 SYNC/NEXT 的数字啃掉 */
+.bottombar .grp > * { flex: 0 0 auto; }
 .bottombar b { color: var(--accent); font-weight: 700; }
 .bottombar a { color: var(--accent); text-decoration: none; }
 .bottombar a:hover { text-decoration: underline; }
+/* 版本号：置底正中。底栏用 `1fr auto 1fr` 三列网格，中列永远落在真正的 50%，
+   不受左右两组文字长短影响；超窄屏左右只截断自己的溢出，不会盖到中间。 */
+.bottombar .ver {
+  justify-self: center; grid-column: 2; align-self: center;
+  line-height: var(--bar-h);
+  white-space: nowrap; letter-spacing: .16em; color: var(--faint);
+}
+.bottombar .grp:first-of-type { grid-column: 1; }
+.bottombar .grp:last-of-type { grid-column: 3; justify-self: end; }
+/* 三块都钉在第一行 —— 自动布局是稀疏排布，不写死会被挤到第二行去 */
+.bottombar > * { grid-row: 1; }
+@media (max-width: 620px) { .bottombar .ver { display: none; } }
+/* 窄屏：先砍掉最左边的快捷键提示和 PUB 那串长哈希，再收紧字距，保证版本号有位置 */
+@media (max-width: 1180px) {
+  .bottombar .keys, .bottombar .pub-id, .bottombar .lbl { display: none; }
+  .bottombar { letter-spacing: .06em; }
+  .bottombar .grp { gap: 10px; }
+}
 body.no-letterbox .bottombar { display: none; }
 
 /* ------------------------------------------------------------ 主区 */

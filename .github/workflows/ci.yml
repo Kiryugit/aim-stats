@@ -40,6 +40,19 @@ jobs:
       - name: 纯函数单测
         run: node --test test/*.test.js
 
+      - name: 底栏版本号存在且格式正确
+        run: |
+          node -e '
+            const fs = require("fs");
+            const html = fs.readFileSync("index.html", "utf8");
+            const v = html.match(/<meta name="evxl-version" content="([^"]*)">/);
+            const b = html.match(/<meta name="evxl-built" content="([^"]*)">/);
+            if (!v || !b) { console.error("缺 evxl-version / evxl-built，跑 node tools/version.mjs"); process.exit(1); }
+            if (!/^\d+\.\d+\.\d+$/.test(v[1])) { console.error("版本号不是 x.y.z：" + v[1]); process.exit(1); }
+            if (isNaN(Date.parse(b[1]))) { console.error("更新时间不是合法 ISO：" + b[1]); process.exit(1); }
+            console.log("版本 " + v[1] + " · " + b[1]);
+          '
+
       - name: 样式表花括号配平（防手滑删一半）
         run: |
           node -e '

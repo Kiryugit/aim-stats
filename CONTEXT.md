@@ -79,6 +79,10 @@ meta.model 关键参数：`playerC=1`、`scenarioC=0.25`、`ratingC=0.3`、`roun
 - 快照由 `.github/workflows/refresh-snapshot.yml` 每 6 小时重抓并提交。加新账号要改
   `data/accounts.json` 再手动跑一次 workflow。
 - 快照体积随账号数线性增长：单账号约 1.1MB，两个账号 1.4MB。
+- 底栏正中的版本号来自 `index.html` 里两行 meta：`evxl-version` / `evxl-built`。
+  **每次改动提交前跑一次 `node tools/version.mjs`**（补丁号 +1；加功能用 `--minor`，
+  大改版用 `--major`，要指定就 `--set 1.4.2`），它会把版本号和当前时间一起写进去。
+  页面只读这两行，不读 git 信息 —— 所以忘了跑脚本，底栏就会一直停在上一个版本。
 
 ---
 

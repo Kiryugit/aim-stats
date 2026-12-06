@@ -129,8 +129,12 @@ data/accounts.json    快照要抓哪些账号
 data/snapshot.js      静态快照（GitHub Pages / file:// 的数据源：评分 + 场景 + 热门 benchmark 档位 + 定义表）
 server.js             本地零依赖服务（静态 + /api 代理 + /history）
 tools/snapshot.mjs    生成快照的脚本（GitHub Actions 调用）
+tools/version.mjs     改完代码跑一次，刷新底栏正中的版本号与更新时间
 deploy/cloudflare-worker.js  可选的实时代理
 ```
+
+页面底栏正中显示 `v版本号 · 更新时间`，值写在 `index.html` 的两行 meta 里，由
+`node tools/version.mjs` 维护（默认补丁号 +1，`--minor` / `--major` / `--set x.y.z` 可选）。
 
 ---
 

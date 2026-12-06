@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05090f">
 <title>KiryuZ · EVXL 实力数据台</title>
+<!-- 版本号与更新时间：底栏正中显示的那一串。
+     改完代码跑 node tools/version.mjs 会自动 bump 并刷新时间，别手写别的格式。 -->
+<meta name="evxl-version" content="1.1.0">
+<meta name="evxl-built" content="2026-12-06T13:34+08:00">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2305090f'/%3E%3Cpath d='M9 8v16M9 16l8-8M12 13l7 11' stroke='%239fdcff' stroke-width='2.4' fill='none' stroke-linecap='square'/%3E%3Ccircle cx='23' cy='10' r='2.6' fill='%235bf2dc'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -69,7 +73,7 @@
 
 <footer class="bottombar">
   <div class="grp">
-    <span>SOURCE <a id="foot-src" href="https://beta.evxl.app/u/kiryuz/ratings" target="_blank" rel="noopener">beta.evxl.app/u/kiryuz/ratings</a></span>
+    <span><span class="lbl">SOURCE </span><a id="foot-src" href="https://beta.evxl.app/u/kiryuz/ratings" target="_blank" rel="noopener">beta.evxl.app/u/kiryuz/ratings</a></span>
     <span id="foot-pub">PUB —</span>
   </div>
   <div class="grp">
@@ -77,6 +81,8 @@
     <span id="foot-next">NEXT —</span>
     <span class="keys"><b>D</b> 设置 · <b>R</b> 同步 · <b>1-7</b> 页签</span>
   </div>
+  <!-- 版本号：置底正中，绝对定位（两侧文字长短变化时不会把它挤偏） -->
+  <span class="ver" id="foot-ver" title="站点版本 · 部署时间">v— · —</span>
 </footer>
 
 <div class="toast-wrap" id="toasts" role="status" aria-live="polite"></div>
