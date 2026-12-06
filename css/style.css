@@ -250,34 +250,56 @@ body.no-vertical .vertical { display: none; }
   -webkit-backdrop-filter: var(--blur-hud); backdrop-filter: var(--blur-hud);
 }
 
-.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+/* 品牌标记：几何准星环，不再放字母方块。同步时环转一圈（见 .is-syncing） */
 .brand-mark {
-  width: 26px; height: 26px; flex: 0 0 26px; display: grid; place-items: center;
-  font-family: var(--mono); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .02em;
-  color: var(--accent); border: 1px solid rgba(159, 220, 255, .26); border-radius: 8px;
-  background: linear-gradient(150deg, rgba(159, 220, 255, .16), rgba(159, 220, 255, .02) 70%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+  width: 24px; height: 24px; flex: 0 0 24px; display: grid; place-items: center;
+  color: var(--accent);
 }
-.brand-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.brand-name { font-size: var(--fs-md); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
-.brand-sub { font-family: var(--mono); font-size: var(--fs-micro); color: var(--dim); letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand-mark svg { width: 100%; height: 100%; display: block; }
+.topbar.is-syncing .brand-mark svg { animation: markSpin .95s linear infinite; }
+@keyframes markSpin { to { transform: rotate(360deg); } }
+.brand-text { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.brand-name { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.brand-name b { font-size: var(--fs-md); font-weight: 700; letter-spacing: .01em; color: var(--ink); }
+.brand-tag { font-size: var(--fs-micro); font-weight: 500; color: var(--muted); letter-spacing: .04em; }
+.brand-sub { font-family: var(--mono); font-size: 9.5px; color: var(--faint); letter-spacing: .1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 可复制的 SteamID64。等宽小胶囊，平时几乎隐形，悬停才亮；复制后临时变青 */
+.uid-chip {
+  flex: 0 0 auto; margin-left: 2px; padding: 3px 7px; border-radius: 6px;
+  font-family: var(--mono); font-size: 9.5px; letter-spacing: .06em; color: var(--faint);
+  background: transparent; border: 1px solid transparent; cursor: pointer;
+  transition: color .16s ease, border-color .16s ease, background .16s ease;
+}
+.uid-chip:hover { color: var(--dim); border-color: rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .03); }
+.uid-chip.is-copied { color: var(--accent-2); border-color: rgba(91, 242, 220, .38); background: rgba(91, 242, 220, .07); }
 
-.tabs { display: flex; align-items: center; gap: 2px; margin-left: 6px; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+/* 导航：分段开关 + 一块会滑动的实心片。片由 app.js 按当前页签量出位置。 */
+.tabs {
+  position: relative; display: flex; align-items: center; gap: 2px; padding: 3px;
+  margin-left: 14px; flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none;
+  border-radius: 10px; background: rgba(255, 255, 255, .032);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .055);
+}
 .tabs::-webkit-scrollbar { display: none; }
+.tab-ind {
+  position: absolute; top: 3px; left: 0; height: calc(100% - 6px); width: 0; opacity: 0;
+  border-radius: 8px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(159, 220, 255, .19), rgba(159, 220, 255, .08));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 4px 14px -9px var(--glow);
+  transition: transform .26s cubic-bezier(.22, .8, .24, 1), width .26s cubic-bezier(.22, .8, .24, 1), opacity .2s ease;
+}
 .tab {
-  position: relative; flex: 0 0 auto; padding: 8px 11px; border: 0; background: transparent;
-  border-radius: 8px; cursor: pointer;
-  font-family: var(--mono); font-size: var(--fs-micro); font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
-  color: var(--dim); transition: color .18s ease, background .18s ease;
+  position: relative; z-index: 1; flex: 0 0 auto; display: flex; align-items: baseline; gap: 5px;
+  padding: 6px 11px; border: 0; background: transparent; border-radius: 8px; cursor: pointer;
+  transition: color .18s ease;
 }
-.tab:hover { color: var(--muted); background: rgba(255, 255, 255, .035); }
-.tab.is-active { color: rgba(214, 232, 245, .85); background: transparent; }
-.tab.is-active .cn { color: var(--accent); font-weight: 700; }
-.tab.is-active::after {
-  content: ""; position: absolute; left: 11px; right: 11px; bottom: 2px; height: 2px; border-radius: 2px;
-  background: var(--accent); opacity: .9; box-shadow: 0 0 10px var(--glow);
-}
-.tab .cn { font-family: var(--font); letter-spacing: .02em; margin-right: 7px; font-size: var(--fs-sm); font-weight: 600; }
+.tab:hover { background: rgba(255, 255, 255, .035); }
+.tab .cn { font-family: var(--font); font-size: 12.5px; font-weight: 600; letter-spacing: .01em; color: var(--dim); transition: color .18s ease; }
+.tab .en { font-family: var(--mono); font-size: 8.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); opacity: .75; transition: color .18s ease, opacity .18s ease; }
+.tab:hover .cn { color: var(--ink); }
+.tab.is-active .cn { color: var(--ink); }
+.tab.is-active .en { color: var(--accent); opacity: 1; }
 
 .top-actions { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
 .top-actions::before { content: ""; width: 1px; height: 16px; margin-right: 8px; background: rgba(255, 255, 255, .09); }
@@ -2045,12 +2067,12 @@ tr.prof-row:focus-visible { outline-offset: -2px; }
 
 /* 导航从 7 格收到 5 格后，窄窗口仍然会挤 —— 先压字距，再退掉英文小标 */
 @media (max-width: 1180px) {
-  .tab { padding: 7px 9px; letter-spacing: .08em; }
-  .tab .cn { margin-right: 5px; }
+  .tab { padding: 6px 9px; }
 }
+/* 1040 以下英文小标退场，只留中文——显式隐藏，不再靠 0 号字糊过去 */
 @media (max-width: 1040px) {
-  .tab { padding: 7px 8px; font-size: 0; }
-  .tab .cn { font-size: var(--fs-sm); margin-right: 0; letter-spacing: .02em; }
+  .tab .en { display: none; }
+  .tab { padding: 6px 10px; }
 }
 
 /* 手机竖屏：顶栏先保住导航和「同步」，副标题、状态文字、分隔线依次退场；
@@ -2058,9 +2080,10 @@ tr.prof-row:focus-visible { outline-offset: -2px; }
 @media (max-width: 720px) {
   .topbar { padding: 0 12px; gap: 8px; }
   .brand-sub { display: none; }
-  .brand-name { font-size: var(--fs-sm); letter-spacing: .08em; }
-  .tabs { margin-left: 2px; }
-  .tab { padding: 7px 7px; }
+  .uid-chip { display: none; }
+  .brand-name b { font-size: var(--fs-sm); }
+  .tabs { margin-left: 2px; padding: 2px; }
+  .tab { padding: 6px 8px; }
   .tab .cn { font-size: 12px; }
   .status span.txt { display: none; }
   .status { padding-right: 2px; }
@@ -2085,8 +2108,8 @@ tr.prof-row:focus-visible { outline-offset: -2px; }
   .brand-text { display: none; }
   #btn-share { display: none; }
   .top-actions { gap: 4px; }
-  .tab { padding: 7px 6px; }
-  .tab .cn { letter-spacing: 0; }
+  .tab { padding: 6px 7px; }
+  .tab .cn { font-size: 12px; }
 }
 
 /* --------------------------------------------------- 今日训练清单

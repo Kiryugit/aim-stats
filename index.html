@@ -7,10 +7,10 @@
 <title>KiryuZ · EVXL 实力数据台</title>
 <!-- 版本号与更新时间：底栏正中显示的那一串。
      改完代码跑 node tools/version.mjs 会自动 bump 并刷新时间，别手写别的格式。 -->
-<meta name="evxl-version" content="1.14.9">
-<meta name="evxl-built" content="2026-12-07T03:19+08:00">
+<meta name="evxl-version" content="1.14.10">
+<meta name="evxl-built" content="2026-12-07T03:33+08:00">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2305090f'/%3E%3Cpath d='M9 8v16M9 16l8-8M12 13l7 11' stroke='%239fdcff' stroke-width='2.4' fill='none' stroke-linecap='square'/%3E%3Ccircle cx='23' cy='10' r='2.6' fill='%235bf2dc'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=1.14.9">
+<link rel="stylesheet" href="css/style.css?v=1.14.10">
 </head>
 <body data-accent="ice" data-density="compact">
 
@@ -61,19 +61,27 @@
 
 <header class="topbar">
   <div class="brand">
-    <div class="brand-mark">KZ</div>
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25">
+        <circle cx="12" cy="12" r="8.3" opacity=".42" />
+        <path d="M12 1.4v4.4M12 18.2v4.4M1.4 12h4.4M18.2 12h4.4" stroke-linecap="round" />
+        <circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none" />
+      </svg>
+    </span>
     <div class="brand-text">
-      <div class="brand-name">KiryuZ · 数据台</div>
+      <div class="brand-name"><b id="brand-name">KiryuZ</b><span class="brand-tag">数据台</span></div>
       <div class="brand-sub" id="brand-sub">EVXL RATINGS · KOVAAK'S</div>
     </div>
+    <button class="uid-chip" id="btn-uid" type="button" title="点击复制 SteamID64"><span id="uid-txt">—</span></button>
   </div>
 
   <nav class="tabs" id="tabs" role="tablist" aria-label="数据台页签">
-    <button class="tab is-active" id="tab-overview" data-tab="overview" role="tab" aria-selected="true" aria-controls="scr-overview" tabindex="0"><span class="cn">总览</span>Overview</button>
-    <button class="tab" id="tab-skills" data-tab="skills" role="tab" aria-selected="false" aria-controls="scr-skills" tabindex="-1"><span class="cn">结构</span>Structure</button>
-    <button class="tab" id="tab-results" data-tab="results" role="tab" aria-selected="false" aria-controls="scr-results" tabindex="-1"><span class="cn">成绩</span>Results</button>
-    <button class="tab" id="tab-train" data-tab="train" role="tab" aria-selected="false" aria-controls="scr-train" tabindex="-1"><span class="cn">训练</span>Training</button>
-    <button class="tab" id="tab-history" data-tab="history" role="tab" aria-selected="false" aria-controls="scr-history" tabindex="-1"><span class="cn">趋势</span>History</button>
+    <span class="tab-ind" id="tab-ind" aria-hidden="true"></span>
+    <button class="tab is-active" id="tab-overview" data-tab="overview" role="tab" aria-selected="true" aria-controls="scr-overview" tabindex="0"><span class="cn">总览</span><span class="en">Overview</span></button>
+    <button class="tab" id="tab-skills" data-tab="skills" role="tab" aria-selected="false" aria-controls="scr-skills" tabindex="-1"><span class="cn">结构</span><span class="en">Structure</span></button>
+    <button class="tab" id="tab-results" data-tab="results" role="tab" aria-selected="false" aria-controls="scr-results" tabindex="-1"><span class="cn">成绩</span><span class="en">Results</span></button>
+    <button class="tab" id="tab-train" data-tab="train" role="tab" aria-selected="false" aria-controls="scr-train" tabindex="-1"><span class="cn">训练</span><span class="en">Training</span></button>
+    <button class="tab" id="tab-history" data-tab="history" role="tab" aria-selected="false" aria-controls="scr-history" tabindex="-1"><span class="cn">趋势</span><span class="en">History</span></button>
   </nav>
 
   <div class="top-actions">
@@ -274,12 +282,12 @@
   </div>
 </div>
 
-<script src="js/core.js?v=1.14.9"></script>
-<script src="js/bench.js?v=1.14.9"></script>
-<script src="js/skills.js?v=1.14.9"></script>
-<script src="js/goals.js?v=1.14.9"></script>
-<script src="js/charts.js?v=1.14.9"></script>
-<script src="js/share.js?v=1.14.9"></script>
-<script src="js/app.js?v=1.14.9"></script>
+<script src="js/core.js?v=1.14.10"></script>
+<script src="js/bench.js?v=1.14.10"></script>
+<script src="js/skills.js?v=1.14.10"></script>
+<script src="js/goals.js?v=1.14.10"></script>
+<script src="js/charts.js?v=1.14.10"></script>
+<script src="js/share.js?v=1.14.10"></script>
+<script src="js/app.js?v=1.14.10"></script>
 </body>
 </html>

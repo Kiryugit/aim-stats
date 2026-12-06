@@ -415,6 +415,53 @@
     } catch (e) { return false; }
   }
 
+  /* ------------------------------------------------------------------ 顶栏：可复制的 SteamID、滑动的页签指示片 */
+
+  /** 品牌区那枚小胶囊显示当前账号的 SteamID64；没有账号就退回「—」并禁用 */
+  function syncUidChip() {
+    const btn = $('btn-uid');
+    const txt = $('uid-txt');
+    if (!btn || !txt) return;
+    const id = (state.player && state.player.playerId) || '';
+    if (btn.classList.contains('is-copied')) return;
+    // 17 位数字全量铺在顶栏太重，只露头尾；完整值留给 title 和复制
+    txt.textContent = id ? id.slice(0, 4) + '…' + id.slice(-4) : '—';
+    btn.disabled = !id;
+    btn.title = id ? '点击复制 SteamID64：' + id : '还没有账号数据，先同步一次';
+  }
+
+  function bindUidChip() {
+    const btn = $('btn-uid');
+    if (!btn) return;
+    let timer = 0;
+    btn.addEventListener('click', async () => {
+      const id = (state.player && state.player.playerId) || '';
+      const txt = $('uid-txt');
+      if (!id) { toast('还没拿到 SteamID，先点一次同步', 'err'); return; }
+      const ok = await copyText(id);
+      if (!ok) { toast('复制失败 —— 浏览器不让写剪贴板，手动选中吧', 'err'); return; }
+      btn.classList.add('is-copied');
+      if (txt) txt.textContent = '已复制';
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        btn.classList.remove('is-copied');
+        if (txt) txt.textContent = id.slice(0, 4) + '…' + id.slice(-4);
+      }, 1300);
+    });
+  }
+
+  /** 选中片滑到当前页签下面。宽度用实测 offsetWidth，中文/英文切换都不会错位。 */
+  function syncTabInd() {
+    const wrap = $('tabs');
+    const ind = $('tab-ind');
+    if (!wrap || !ind) return;
+    const active = wrap.querySelector('.tab.is-active');
+    if (!active) { ind.style.opacity = '0'; return; }
+    ind.style.width = Math.round(active.offsetWidth) + 'px';
+    ind.style.transform = 'translateX(' + Math.round(active.offsetLeft) + 'px)';
+    ind.style.opacity = '1';
+  }
+
   /* ------------------------------------------------------------------ 长按跳转 B 站搜索
      场景名的两种手势：
        · 单击（按下 → 松开 < 600ms）  → 复制场景名（原有行为）
@@ -2006,6 +2053,9 @@
     const s = $('status');
     s.className = 'status' + (kind === 'loading' ? ' is-loading' : kind === 'error' ? ' is-error' : '');
     $('status-txt').textContent = txt;
+    // 同步时左上角标记转一圈，把「正在拉数据」写进品牌区，不用另起一个转圈图标
+    const bar = document.querySelector('.topbar');
+    if (bar) bar.classList.toggle('is-syncing', kind === 'loading');
   }
 
   /* ------------------------------------------------------------- 渲染入口 */
@@ -2061,14 +2111,14 @@
 
   function updateChrome() {
     const p = state.player;
+    // 副行只留「游戏 · 来源」，账号名和 SteamID 各归其位，不再一行塞三样
     $('brand-sub').textContent = p
-      ? `${p.name || 'PLAYER'} · ${p.playerId} · ${(p.game || 'kovaaks').toUpperCase()}`
+      ? `${(p.game || 'kovaaks').toUpperCase()} · EVXL RATINGS`
       : 'EVXL RATINGS · KOVAAK\'S';
     // 左上角品牌区跟随当前账号（切换账号后不再残留上一个人的名字）
-    const bn = document.querySelector('.brand-name');
-    if (bn) bn.textContent = p && p.name ? `${p.name} · 数据台` : 'EVXL · 数据台';
-    const bm = document.querySelector('.brand-mark');
-    if (bm) bm.textContent = p && p.name ? p.name.slice(0, 2).toUpperCase() : 'EV';
+    const bn = document.getElementById('brand-name');
+    if (bn) bn.textContent = p && p.name ? p.name : 'EVXL';
+    syncUidChip();
     $('foot-pub').innerHTML = p ? `PUB <b class="pub-id">${esc(p.publication || '—')}</b> · 采集 ${C.fmtDate(p.collectedAt)}` : 'PUB —';
     const src = $('foot-src');
     if (src && p && p.name) {
@@ -3676,6 +3726,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       b.setAttribute('aria-selected', on ? 'true' : 'false');
       b.tabIndex = on ? 0 : -1;
     });
+    syncTabInd();
     document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('is-active', s.id === 'scr-' + tab));
     // 算法页没有自己的导航格（入口在设置面板里），高亮「总览」当锚点，不然顶上会一格都不亮
     if (tab === 'method') {
@@ -3805,6 +3856,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     $('btn-refresh').addEventListener('click', () => sync({ manual: true }));
     $('btn-share').addEventListener('click', () => exportShare());
     $('btn-settings').addEventListener('click', toggleSettings);
+    bindUidChip();
     $('dbg-close').addEventListener('click', () => document.body.classList.remove('debug-open'));
 
     /* 输入格式说明弹层：设置面板和引导页各有一个入口，指向同一层 */
@@ -3870,7 +3922,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     }, true);
 
     // 渲染完成 / 窗口尺寸变化后，同步所有标签区的遮罩状态
-    window.addEventListener('resize', () => syncAllHscroll());
+    window.addEventListener('resize', () => { syncAllHscroll(); syncTabInd(); });
     syncAllHscroll();
 
     document.addEventListener('keydown', (e) => {
@@ -4602,6 +4654,9 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     const t0 = tabFromHash();
     if (t0 && t0 !== state.tab) switchTab(t0, { fromHash: true });
     else writeHash(state.tab, false);
+    // 选中片要等字体落地才量得准（首屏字体未就绪时中文宽度会偏窄）
+    syncTabInd();
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncTabInd); } catch (e) {}
     startTimers();
 
     if (!hasAcct) { showWelcome(); setStatus('', '待添加账号'); syncDebugPanel(); return; }
