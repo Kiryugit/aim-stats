@@ -1837,6 +1837,10 @@
       });
       if (weakest === strongest) { weakest = null; strongest = null; }
     }
+    // 主次：Peak 是这套模型的招牌指标，单独占一行当"战绩卡"，其余三项压成窄幅。
+    // 四张等权卡会让眼睛找不到第一落点，这是"看着成熟"和"看着像仪表盘"的分界。
+    const lead = cards.find((c) => c.id === 'skill') || cards[0];
+    const subs = cards.filter((c) => c !== lead);
     const focusOf = (c) => (c === weakest ? 'weak' : c === strongest ? 'strong' : '');
     const areas = S.areas(p);
     const bands = C.bandsData(p);
@@ -1871,7 +1875,9 @@
         </button>
       </div>`;
 
-    const hero = `<div class="grid g-4">${cards.map((c) => heroCard(c, meta, hist, delta, focusOf(c))).join('')}</div>`;
+    const hero = `
+      ${heroCard(lead, meta, hist, delta, focusOf(lead), true)}
+      <div class="grid g-3 hero-subs">${subs.map((c) => heroCard(c, meta, hist, delta, focusOf(c))).join('')}</div>`;
 
     const radarPanel = `
       <div class="panel">
@@ -2046,6 +2052,7 @@
       </div>
       <div class="ov-bottom">${glowLegend}${topPanel}${concPanel}${specPanel}</div>
     `;
+    playIntro(host);
   }
 
   const SHARE_COLORS = ['#5bf2dc', '#9fdcff', '#d8ff5a', '#ffc15a', '#fa96c8', '#7e9aa8'];
@@ -2335,7 +2342,7 @@
     toast('已跳到训练页 · ' + (cardId === 'versatility' ? '覆盖最少的领域：' : '最需提升：') + (target.cn || target.name), 'ok');
   }
 
-  function heroCard(c, meta, hist, delta, focus) {
+  function heroCard(c, meta, hist, delta, focus, lead) {
     const range = state.hero.range;
     const series = heroSeries(c.id, range);
     const hd = delta && delta.ratings ? delta.ratings[c.id] : null;
@@ -2375,8 +2382,7 @@
     const spark = series.length > 1
       ? `<span class="hero-spark" data-act="hero-range" data-card="${esc(c.id)}" title="悬停看数值 · 点击切换范围（当前：${HERO_RANGE_CN[range]}）">${CH.sparkline(series, { width: 78, height: 20, invert: c.lowerIsBetter })}</span>`
       : '';
-    return `
-      <div class="panel hero-card${focus ? ' is-' + focus : ''}">
+    const body = `
         <div class="hero-top">
           <div class="hero-label">
             <span class="en">${esc(c.label)}</span>
@@ -2385,14 +2391,88 @@
           <button class="delta-btn" data-act="hero-delta" data-card="${esc(c.id)}" title="点击查看变化明细">${badge}</button>
         </div>
         <div class="hero-valrow">
-          <div class="hero-value">${C.fmtNum(c.value)}${c.lowerIsBetter ? '<small>Top% 均值</small>' : ''}</div>
+          <div class="hero-value"><span class="num" data-count-to="${esc(String(c.value))}">${C.fmtNum(c.value)}</span>${c.lowerIsBetter ? '<small>Top% 均值</small>' : ''}</div>
           ${goalChip}
         </div>
         <div class="hero-rank"><b>#${C.fmtInt(c.rank)}</b><span>/ ${C.fmtInt(c.population)} 人 · Top ${C.fmtPct(c.topPercent)}</span></div>
         <div class="progress"><i style="width:${prog.toFixed(1)}%"></i></div>
-        <div class="progress-note"><span title="${esc(noteTip)}">${esc(note)}</span>${spark}</div>
-        <div class="hero-foot"><span class="hf-l"><span>${esc(c.short || '')}</span>${focusBadge}</span><span class="hf-r"><span class="muted">${c.lowerIsBetter ? '越低越强' : '越高越强'}</span><button class="chip is-mini" data-act="train-weak" data-card="${esc(c.id)}" title="跳到训练页，直接定位到最能涨这一项的那个场景">去练</button></span></div>
+        <div class="progress-note"><span title="${esc(noteTip)}">${esc(note)}</span>${spark}</div>`;
+    const foot = `<div class="hero-foot"><span class="hf-l"><span>${esc(c.short || '')}</span>${focusBadge}</span><span class="hf-r"><span class="muted">${c.lowerIsBetter ? '越低越强' : '越高越强'}</span><button class="chip is-mini" data-act="train-weak" data-card="${esc(c.id)}" title="跳到训练页，直接定位到最能涨这一项的那个场景">去练</button></span></div>`;
+    if (lead) {
+      return `<div class="panel hero-card is-lead${focus ? ' is-' + focus : ''}">
+        ${rankRing(c.topPercent, c.rank)}
+        <div class="hero-main">${body}</div>
+        ${foot}
       </div>`;
+    }
+    return `<div class="panel hero-card${focus ? ' is-' + focus : ''}">${body}${foot}</div>`;
+  }
+
+  /* 名次光环：对数刻度的百分位表盘。
+     线性弧长会把 Top 0.32% 缩成看不见的一道，所以刻度按 log10 排：
+     走满四分之一圈 = 前进一个数量级（100% → 10% → 1% → 0.1% → 0.01%）。 */
+  function rankRing(topPercent, rank) {
+    const SZ = 126, R = 52, c = SZ / 2;
+    const circ = 2 * Math.PI * R;
+    const raw = Number(topPercent);
+    const p = raw > 0 ? Math.min(100, raw) : 100;
+    const f = Math.max(0, Math.min(1, (2 - Math.log10(p)) / 4));
+    const dash = circ * f;
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => {
+      const a = (t * 360 - 90) * Math.PI / 180;
+      const x1 = c + Math.cos(a) * (R - 7), y1 = c + Math.sin(a) * (R - 7);
+      const x2 = c + Math.cos(a) * (R + 1), y2 = c + Math.sin(a) * (R + 1);
+      return `<line class="ring-tick" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`;
+    }).join('');
+    const label = `名次百分位 Top ${C.fmtPct(p)}（对数刻度：半圈为前 1%，满圈为前 0.01%）`;
+    return `<div class="hero-ring" role="img" aria-label="${esc(label)}">
+      <svg viewBox="0 0 ${SZ} ${SZ}" aria-hidden="true">
+        <circle class="ring-track" cx="${c}" cy="${c}" r="${R}"/>
+        <circle class="ring-arc" cx="${c}" cy="${c}" r="${R}"
+          stroke-dasharray="${dash.toFixed(1)} ${(circ - dash).toFixed(1)}"
+          transform="rotate(-90 ${c} ${c})"/>
+        ${ticks}
+      </svg>
+      <div class="ring-mid">
+        <span class="ring-k">TOP</span>
+        <b class="ring-v">${esc(C.fmtPct(p))}</b>
+        ${rank ? `<span class="ring-r">#${esc(C.fmtInt(rank))}</span>` : ''}
+      </div>
+    </div>`;
+  }
+
+  /* 入场：数字从 0 滚到真值，光环从 0 画到目标弧长。
+     只在第一次渲染总览时跑 —— 每 5 分钟自动同步重渲染时再滚一遍会很烦。
+     prefers-reduced-motion 下整段跳过。 */
+  let introDone = false;
+  function playIntro(root) {
+    if (introDone || !root) return;
+    introDone = true;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    root.querySelectorAll('.hero-value .num[data-count-to]').forEach((el) => {
+      const to = Number(el.dataset.countTo);
+      if (!isFinite(to) || to <= 0) return;
+      const dur = 760, t0 = performance.now();
+      const tick = (now) => {
+        const k = Math.min(1, (now - t0) / dur);
+        el.textContent = C.fmtNum(to * (1 - Math.pow(1 - k, 3)));
+        if (k < 1) requestAnimationFrame(tick);
+        else el.textContent = C.fmtNum(to);
+      };
+      el.textContent = C.fmtNum(0);
+      requestAnimationFrame(tick);
+      // 兜底：某些环境（后台标签、省电模式）不跑 rAF，别让数字永远停在 0
+      setTimeout(() => { el.textContent = C.fmtNum(to); }, dur + 120);
+    });
+    const arc = root.querySelector('.ring-arc');
+    if (arc) {
+      const target = arc.getAttribute('stroke-dasharray');
+      const r = Number(arc.getAttribute('r')) || 52;
+      arc.setAttribute('stroke-dasharray', `0 ${(2 * Math.PI * r).toFixed(1)}`);
+      // 隔两帧再写目标值：起始值必须真的被采纳，否则不会补间
+      requestAnimationFrame(() => requestAnimationFrame(() => arc.setAttribute('stroke-dasharray', target)));
+      setTimeout(() => arc.setAttribute('stroke-dasharray', target), 1400);
+    }
   }
 
   /** 变化明细浮层的开合状态：记住是哪张卡开的，点同一张卡就收起 */
@@ -2694,7 +2774,7 @@
             </tr></thead>
             <tbody>
               ${list.map((r) => `
-                <tr>
+                <tr class="heat-row is-${S.proficiency(r.topPercent, true).id}">
                   <td>${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}</td>
                   ${glowName(r.name, r, '', r.lastPlace ? ' <span class="tag is-ghost">末位</span>' : '')}
                   <td class="n"><span class="pos-badge ${r.position <= 3 ? 'is-podium' : ''}">#${C.fmtInt(r.position)}</span></td>
