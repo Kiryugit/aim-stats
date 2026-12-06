@@ -429,6 +429,9 @@
      新标签页会抢焦点，click 有时直接落到 B 站那边，我们收不到 —— 那也不能让它
      一直挂着把下一次真心的点击吃掉。 */
   const LP_BLOCK_MS = 700;
+  /* 一次"单击"最多能按多久。真人点一下通常 80–150ms，400ms 已经是很慢的点法；
+     超过就当不是点击 —— 宁可少复制一次，也不能在长按松手时冒出「已复制」。 */
+  const LP_CLICK_MAX = 400;
 
   function biliSearchUrl(name) {
     return 'https://search.bilibili.com/all?keyword=' + encodeURIComponent(name) +
@@ -456,6 +459,10 @@
        随后紧跟的 click 一律忽略（只留给键盘 Enter 和辅助技术）。
      最后 setTimeout 才动手，是因为 copyText 是异步的，直接用 .then 会和 click 抢时序。 */
   let lastPointerCopyAt = -1e9;
+  /* 这一页刚才有没有长按触发过。真实设备上见过两种怪事：
+     一次按住里被派了两次 pointerdown（后一次把 lp 重置成"刚开始"）、
+     以及新标签页抢焦点后 click 延迟补派。只要 fire 过，接下来 1.5s 内谁也别想复制。 */
+  let lpLastFireAt = -1e9;
 
   function copyScene(node, txt) {
     if (!txt) return;
@@ -547,6 +554,10 @@
     if (!t) return;
     const name = t.dataset.copy || '';
     if (!name) return;
+    /* 同一次按住里偶尔会被派两次 pointerdown（触屏 + 合成鼠标那类）。
+       第二次如果照常重置计时，长按就变成"刚开始"，松手时才 100ms —— 于是又被判成单击。
+       所以只要还按着（lp 在、没触发、也没超过 3s 的僵尸态）就无视重复的按下。 */
+    if (lp && !lp.fired && performance.now() - lp.t0 < 3000) return;
     lpEnd();
     // 新的按下 = 新的意图：上一次长按留下的「吞 click」状态在这里作废
     lpSuppressClick = false;
@@ -563,6 +574,7 @@
       lp.fired = true;
       lpSuppressClick = true;
       lpFiredAt = Date.now();
+      lpLastFireAt = performance.now();
       const tip = $('lp-tip');
       if (tip) {
         tip.classList.add('is-full');                // 进度条叠满 → 整框亮起
@@ -602,8 +614,9 @@
     const alive = performance.now() - lp.t0;
     lpEnd();
     lastPointerCopyAt = performance.now();   // 松手这一下已经由我们处理，之后的 click 一律不认
-    if (fired || moved) return;       // 长按已跳 B 站 / 拖拽 → 这次松手不复制
-    if (alive > LP_GO_MS + 60) return; // 按住很久但触发被别的分支吃掉了，也别当成单击
+    if (fired || moved) return;              // 长按已跳 B 站 / 拖拽 → 这次松手不复制
+    if (alive > LP_CLICK_MAX) return;        // 400ms 以上就不算"单击"了，宁可不复制
+    if (performance.now() - lpLastFireAt < 1500) return;  // 刚长按过，这页暂时禁止复制
     copyScene(node, name);
   });
   document.addEventListener('pointercancel', lpEnd);
@@ -3876,13 +3889,9 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       if (act === 'hero-range') { hideHeroTip(); cycleHeroRange(); return; }
       if (act === 'train-weak') { hideHeroPopAll(); gotoBestScenario(t.dataset.card); return; }
       if (act === 'copy') {
-        /* 鼠标 / 触屏的单击已经在 pointerup 里复制过了；这里只留给键盘 Enter 与辅助技术。
-           所以长按跳转之后松手那一下，不论多晚到达都不会再复制。 */
-        if (lp && lp.fired) { lpEnd(); return; }   // 长按已触发（松手事件可能被新标签吃掉了）
-        if (performance.now() - lastPointerCopyAt < 1500) return;
-        // 刚拖拽过标签区就松手不算点击
-        if (justDragged) { justDragged = false; return; }
-        copyScene(t, t.dataset.copy || '');
+        /* 复制只在 pointerup 里发生 —— click 这条路彻底关掉。
+           原因：长按会把新标签页顶到前台，浏览器可能把这一下 click 拖到很晚才补派回来，
+           任何时间窗都会漏。既然指针点击已经由 pointerup 判定，这里就一个字节都不做。 */
         return;
       }
       if (act === 'goto') { switchTab(t.dataset.tab); return; }
