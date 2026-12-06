@@ -45,6 +45,17 @@
   --sp-3: 14px;
   --sp-4: 24px;
 
+  /* 视口高度的唯一来源：手机浏览器地址栏伸缩时 dvh 跟着变，vh 不会，
+     所以内部滚动区用 var(--vh) 算，别直接写 100vh。 */
+  --vh: 100vh;
+
+  /* 毛玻璃只留三档：贴在固定层上的 HUD、面板、大覆盖层。
+     值里必须带 blur()，因为整条 backdrop-filter 都用 var() 填 —— 只写 12px 是无效值。
+     别再新增数值：每多一个值就多一种合成效果，滚动时各算各的。 */
+  --blur-hud: blur(12px);
+  --blur-panel: blur(9px);
+  --blur-overlay: blur(20px);
+
   /* 密度相关的尺寸：标准值。body[data-density="compact"] 会整体覆盖成紧凑值 */
   --pad-panel-y: 16px;
   --pad-panel-x: 16px;
@@ -90,6 +101,12 @@
 
   --fs-title: 1;
   --fs-body: 1;
+}
+
+/* 支持 dvh 的浏览器（Chrome 108+ / Safari 15.4+ / Firefox 101+）用动态视口高度：
+   手机地址栏收起时不会算多，展开时不会把最后一行切掉。不支持的保持 100vh。 */
+@supports (height: 100dvh) {
+  :root { --vh: 100dvh; }
 }
 
 body[data-accent="cyan"] { --accent: var(--cyan); --accent-2: var(--ice); --accent-soft: rgba(91, 242, 220, .13); --glow: rgba(91, 242, 220, .32); --line-2: rgba(91, 242, 220, .18); --line-strong: rgba(91, 242, 220, .34); }
@@ -209,7 +226,7 @@ body.no-vertical .vertical { display: none; }
   display: flex; align-items: center; gap: 14px; padding: 0 22px;
   background: rgba(4, 9, 15, .82);
   border-bottom: 1px solid var(--line-2);
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: var(--blur-hud); backdrop-filter: var(--blur-hud);
 }
 
 .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
@@ -258,7 +275,7 @@ body.no-vertical .vertical { display: none; }
   position: fixed; bottom: 0; left: 0; right: 0; height: var(--bar-h); z-index: var(--z-chrome);
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; padding: 0 22px;
   background: rgba(4, 9, 15, .82); border-top: 1px solid var(--line-2);
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: var(--blur-hud); backdrop-filter: var(--blur-hud);
   font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .14em; color: var(--faint);
 }
 .bottombar .grp { display: flex; align-items: center; gap: 14px; min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; }
@@ -318,7 +335,7 @@ body.no-letterbox .main { bottom: 0; }
 .panel {
   position: relative; border: 1px solid var(--line); border-radius: var(--radius);
   background: var(--panel); padding: var(--pad-panel-y) var(--pad-panel-x) calc(var(--pad-panel-y) - 1px);
-  -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: var(--blur-panel); backdrop-filter: var(--blur-panel);
   min-width: 0;
 }
 .panel::before {
@@ -676,7 +693,7 @@ table.tbl tbody tr.prof-row:hover { background: rgba(159, 220, 255, .07); }
 @keyframes slide { from { left: -34%; } to { left: 100%; } }
 
 .toast-wrap { position: fixed; right: 22px; bottom: calc(var(--bar-h) + 18px); z-index: var(--z-toast); display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
-.toast { padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 3px; background: rgba(5, 12, 18, .94); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .08em; color: var(--ink); box-shadow: 0 12px 40px rgba(0, 0, 0, .55); animation: toastIn .26s ease both; max-width: 420px; }
+.toast { padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 3px; background: rgba(5, 12, 18, .94); -webkit-backdrop-filter: var(--blur-hud); backdrop-filter: var(--blur-hud); font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .08em; color: var(--ink); box-shadow: 0 12px 40px rgba(0, 0, 0, .55); animation: toastIn .26s ease both; max-width: 420px; }
 .toast.is-err { border-color: rgba(255, 125, 158, .5); color: #ffd5e0; }
 .toast.is-ok { border-color: rgba(91, 242, 220, .5); }
 @keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
@@ -685,7 +702,7 @@ table.tbl tbody tr.prof-row:hover { background: rgba(159, 220, 255, .07); }
 .debug {
   position: fixed; top: 0; right: 0; width: 356px; max-width: 94vw; height: 100%; z-index: var(--z-overlay);
   transform: translateX(101%); transition: transform .28s ease; overflow: auto;
-  background: rgba(5, 12, 18, .96); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  background: rgba(5, 12, 18, .96); -webkit-backdrop-filter: var(--blur-overlay); backdrop-filter: var(--blur-overlay);
   border-left: 1px solid var(--line-strong); box-shadow: -24px 0 70px rgba(0, 0, 0, .6);
   color: #cfe6f2; font: 500 12px/1.55 var(--font); padding: 22px 22px 40px;
 }
@@ -1135,7 +1152,7 @@ td.name.is-copy > span.is-copied {
 /* ------------------------------------------------------------ 技能页 · 细分标签（紧凑表格行）
    原来是一屏 9 个的九宫格卡片；改成表格行后一屏能放 30+ 个，而且表头能点着排序。
    熟练度用「左边缘色带 + 行底色 + 徽标」三重表达，颜色语义和九宫格一致。 */
-.lab-wrap { overflow-y: auto; overflow-x: auto; scrollbar-width: thin; max-height: calc(100vh - 545px); min-height: 180px; }
+.lab-wrap { overflow-y: auto; overflow-x: auto; scrollbar-width: thin; max-height: calc(var(--vh) - 545px); min-height: 180px; }
 .lab-wrap::-webkit-scrollbar { width: 6px; height: 6px; }
 .lab-wrap::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .14); border-radius: 3px; }
 table.tbl.lab-tbl td { padding: calc(var(--pad-cell-y) - 1px) var(--pad-cell-x); }
@@ -1156,7 +1173,7 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
 .panel.is-tight .tbl th { padding: 5px 8px; }
 .panel.is-tight .tbl td { padding: 4px 8px; }
 /* 列表自己滚动，页面不滚 —— 一屏看全。高度跟着视口走，矮屏也能滚 */
-.wb-main .tr-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; max-height: calc(100vh - 240px); }
+.wb-main .tr-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; max-height: calc(var(--vh) - 240px); }
 .wb-main .tr-list .tr-row { grid-template-columns: 20px minmax(0, 1fr) 130px 68px 68px 172px; }
 .wb-main .tr-list .tr-row.is-unplayed { grid-template-columns: 20px minmax(0, 1fr) 118px 88px 172px; }
 
@@ -1189,10 +1206,10 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
 }
 /* 矮屏（≤800px 高）：左右两栏各自内部滚动，页面本身不滚 */
 @media (max-height: 800px) and (min-width: 1181px) {
-  .wb-main .tr-list { max-height: calc(100vh - 420px); min-height: 0; }
+  .wb-main .tr-list { max-height: calc(var(--vh) - 420px); min-height: 0; }
   .wb-side .ar-row { padding: 2px 8px; }
-  .wb-side { max-height: calc(100vh - 210px); overflow-y: auto; scrollbar-width: thin; padding-right: 4px; }
-  .wb-main .tr-list { max-height: calc(100vh - 440px); min-height: 0; }
+  .wb-side { max-height: calc(var(--vh) - 210px); overflow-y: auto; scrollbar-width: thin; padding-right: 4px; }
+  .wb-main .tr-list { max-height: calc(var(--vh) - 440px); min-height: 0; }
   .wb-side .panel { padding: 12px 12px 11px; }
   .wb-side .panel-head { padding-bottom: 7px; margin-bottom: 9px; }
   .wb-side::-webkit-scrollbar { width: 5px; }
@@ -1244,11 +1261,11 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
 .wb-side .panel:nth-child(2) .bars:last-of-type,
 .wb-side .panel:nth-child(2) { min-width: 0; }
 @media (max-height: 940px) {
-  .wb-side > .panel:nth-of-type(2) { max-height: calc(100vh - 505px); overflow-y: auto; scrollbar-width: thin; }
+  .wb-side > .panel:nth-of-type(2) { max-height: calc(var(--vh) - 505px); overflow-y: auto; scrollbar-width: thin; }
   .wb-side .panel:nth-child(2)::-webkit-scrollbar { width: 5px; }
   .wb-side .panel:nth-child(2)::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); border-radius: 3px; }
 /* 技能页例外：左栏要完整显示 7 个技能 + 3 个动作，不裁。
-   （上面的 calc(100vh - 505px) 是给训练页左栏调的，技能页沿用会把"3 个动作"整块裁掉） */
+   （上面的 calc(var(--vh) - 505px) 是给训练页左栏调的，技能页沿用会把"3 个动作"整块裁掉） */
 .wb-skills .wb-side > .panel:nth-of-type(2) { max-height: none; overflow: visible; }
 }
 
@@ -1323,7 +1340,7 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
    问题：每页内容按自然高度堆在 .main 里，内容少的页面底部留 100–260px 空白
    （实测 1080p：训练 264px / 趋势 226px / 总览 104px / 成绩 76px / 提升 56px）。
    做法：.main 变成 flex 列 → 激活的 .screen 撑满剩余高度 → 各页根容器 flex:1，
-   内部滚动区用 flex 拿高度，不再靠 calc(100vh - 魔法数)。 */
+   内部滚动区用 flex 拿高度，不再靠 calc(var(--vh) - 魔法数)。 */
 
 /* ---- 基础层 ---- */
 .main { display: flex; flex-direction: column; }

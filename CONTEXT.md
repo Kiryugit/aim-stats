@@ -90,13 +90,18 @@ meta.model 关键参数：`playerC=1`、`scenarioC=0.25`、`ratingC=0.3`、`roun
 
 这些数字是量出来的，不是猜的，改之前先看原因：
 
-- `.wb-main .tr-list { max-height: calc(100vh - 335px) }` —— 900px 视口实测刚好一屏。
+- 内部滚动区的最大高度一律写成 `calc(var(--vh) - N)`，**不要写 100vh**：
+  `--vh` 在支持的浏览器里是 `100dvh`（手机地址栏伸缩时跟着变），不支持才退回 `100vh`。
+- `.wb-main .tr-list { max-height: calc(var(--vh) - 335px) }` —— 900px 视口实测刚好一屏。
   250/290 都会溢出，因为 `.main` 还有 26px 上 + 40px 下 padding。
-- 技能页用 `calc(100vh - 505px)`，**不能**沿用训练页的 335，否则"3 个动作"整块被裁。
+- 技能页用 `calc(var(--vh) - 505px)`，**不能**沿用训练页的 335，否则"3 个动作"整块被裁。
 - 矮屏（`max-height: 800px`）左右两栏都要内部滚动，否则左栏固定高度压不动。
 - `≤1180px` 回退单列堆叠，列表取消高度限制。
 - `.main.is-tight` 收掉底部 40px padding —— 这是 5 个页签从"差 30~60px"到"正好一屏"的开关。
 - `.tr-list` 是 grid，容器有富余高度时行会被 stretch，必须 `align-content: start`。
+- 毛玻璃只有三档 token：`--blur-hud`（顶栏 / 底栏 / toast，12px）、`--blur-panel`（面板，9px）、
+  `--blur-overlay`（设置抽屉，20px）。值里自带 `blur()`，因为整条属性都用 `var()` 填。
+  面板那层别删：`--panel` 只有 2.8% 白，全靠这 9px 把漂移的网格糊掉，删了会看到网格线横穿卡片。
 
 ---
 
