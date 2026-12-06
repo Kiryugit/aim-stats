@@ -114,6 +114,7 @@
     history: [],
     plan: loadPlan(),
     goals: loadGoals(),
+    planDone: loadPlanDone(),
     hero: loadHero(),
     tab: 'overview',
     loading: false,
@@ -858,6 +859,9 @@
     const snap = C.snapshotOf(state.player, state.results);
     snap.playerId = state.player.playerId;
     snap.game = state.player.game || state.cfg.game;
+    // 分数已经拉到过就顺手带上逐场景分数 —— 否则同一天覆盖记录时会把已补的 perScenario 冲掉
+    const ps = C.perScenarioOf(state.results);
+    if (Object.keys(ps).length) snap.perScenario = ps;
     const goals = goalsForPlayer();
     if (state.benchTree && Object.keys(goals).length) snap.goals = G.snapshot(state.benchTree, goals);
     return snap;
@@ -889,8 +893,14 @@
       // 有目标档位时，先把 benchmark 分类拉下来，这样快照里能带上目标进度
       if (Object.keys(goalsForPlayer()).length) { try { await loadBench(false); } catch (e) {} }
 
+      // 先把逐场景分数补齐再写快照 —— 否则同一天覆盖记录时会写进一条没有场景分数的快照，
+      // 趋势页的场景矩阵就会显示"只有 1 天"，等异步回填又赶不上这次渲染
+      try { await ensureScores(); } catch (e) {}
+
       const snap = buildSnapshot();
       const recorded = await pushHistory(snap, manual && opts.forceSnapshot);
+      // 刚写进去的那条如果还没带场景分数，这里补一次，别让趋势页等到下次同步
+      attachScenarioScores();
 
       renderAll();
       setStatus(state.api.mode === 'snapshot' ? 'warn' : 'ok', state.api.mode === 'snapshot' ? '快照' : '实时');
@@ -917,19 +927,27 @@
    * 分数是同步之后才异步补齐的（ensureScores），所以场景级历史要在补完之后回填一次。
    * 服务端按「账号+日期」去重，同一个 day 再 POST 一次就是原地更新，不会多出记录。
    */
-  function attachScenarioScores() {
-    if (!state.results || !state.history || !state.history.length) return;
+  function hydrateLastScenario() {
+    if (!state.results || !state.history || !state.history.length) return false;
     const ps = C.perScenarioOf(state.results);
-    if (!Object.keys(ps).length) return;
+    if (!Object.keys(ps).length) return false;
     const last = state.history[state.history.length - 1];
-    if (!last) return;
-    if (JSON.stringify(last.perScenario || {}) === JSON.stringify(ps)) return;
+    if (!last) return false;
+    if (JSON.stringify(last.perScenario || {}) === JSON.stringify(ps)) return false;
     last.perScenario = ps;
     const i = (state.historyAll || []).indexOf(last);
     if (i >= 0) state.historyAll[i] = last;
     persistHistory();
+    return true;
+  }
+
+  function attachScenarioScores() {
+    // 趋势页自己渲染前也会调 hydrateLastScenario，这里只在真补上了东西时才需要重画
+    if (!hydrateLastScenario()) return;
+    if (state.tab === 'hist') renderHistory();
     if (state.api.mode === 'proxy') {
       try {
+        const last = state.history[state.history.length - 1];
         fetch(historyUrl(), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(last) }).catch(() => {});
       } catch (e) {}
     }
@@ -1202,6 +1220,73 @@
       <button data-act="train-view" data-view="bench" class="${v === 'bench' ? 'is-on' : ''}">按 Benchmark 档位</button>
       <button data-act="train-view" data-view="plan" class="${v === 'plan' ? 'is-on' : ''}">按提升计划</button>
     </div>`;
+  }
+
+  /* -------------------------------------------------- 今日训练清单 */
+  const PLAN_DONE_KEY = 'evxl.planDone.v1';
+
+  function loadPlanDone() {
+    try { const o = JSON.parse(localStorage.getItem(PLAN_DONE_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
+  }
+  function savePlanDone() {
+    try { localStorage.setItem(PLAN_DONE_KEY, JSON.stringify(state.planDone)); } catch (e) {}
+  }
+  function planDoneKey() {
+    const p = state.player;
+    const id = p ? (p.playerId || p.id || 'anon') : 'anon';
+    return id + '|' + (C.dayKey(new Date()) || '');
+  }
+  function planDoneList() {
+    const v = state.planDone[planDoneKey()];
+    return Array.isArray(v) ? v : [];
+  }
+
+  function dailyPlanHtml() {
+    const p = state.player;
+    if (!p) return '';
+    const areas = S.areas(p);
+    const plan = C.dailyPlan(
+      (state.results.rows || []).map((r) => ({
+        name: r.name,
+        score: r.score != null ? r.score : r.checkedScore,
+        topPercent: r.topPercent,
+        skills: r.skills
+      })),
+      areas,
+      C.scenarioTrend(state.history)
+    );
+    if (!plan.items.length) return '';
+    const done = planDoneList();
+    const doneN = plan.items.filter((it) => done.indexOf(it.name) >= 0).length;
+    const cnOf = (id) => {
+      const a = areas.find((x) => x.id === id);
+      return a ? (a.cn || a.name) : id;
+    };
+    const weakCn = plan.weakKinds.map((k) => cnOf(k.id)).join('、');
+
+    const rows = plan.items.map((it) => {
+      const isDone = done.indexOf(it.name) >= 0;
+      const hasTarget = it.target != null && it.score != null;
+      return `
+        <button class="dp-row${isDone ? ' is-done' : ''}" data-act="plan-done" data-name="${esc(it.name)}" title="点一下标记练完（今天有效）">
+          <span class="dp-box">${isDone ? '✓' : ''}</span>
+          <span class="dp-nm">${esc(it.name)}</span>
+          <span class="dp-v">${it.score == null ? '—' : C.fmtNum(it.score)}</span>
+          <span class="dp-arrow">${hasTarget ? '→' : ''}</span>
+          <span class="dp-t">${hasTarget ? C.fmtNum(it.target) : ''}</span>
+          <span class="dp-tag is-${it.tag}">${esc(it.reason)}</span>
+        </button>`;
+    }).join('');
+
+    return `
+      <div class="panel daily-plan">
+        <div class="panel-head">
+          <div class="panel-title">今日训练清单 · ${plan.items.length} 个</div>
+          <div class="panel-tools"><span class="hint">练完 ${doneN}/${plan.items.length} · 当天记住</span></div>
+        </div>
+        <div class="dp-list">${rows}</div>
+        <div class="hint" style="margin-top:var(--sp-1)">挑法：<b>短板领域优先</b>（你现在最弱的 ${esc(weakCn || '两个')}）· 其次是<b>平台期</b>（最近几次没动的场景）· 再次是<b>离个人最好只差一点</b>的。分数右边的数字是要冲的目标：先破个人最好，破过了就 +3%（网页快照版读不到实际分数，只给场景、不给目标分）。清单每天自动换，勾选只记本机。</div>
+      </div>`;
   }
 
   function renderTrain() {
@@ -1480,6 +1565,8 @@
         <div class="section-title"><h2>训练 · 按技能领域</h2><span class="en">TRAINING</span></div>
         ${trainViewBar()}
       </div>
+
+      ${dailyPlanHtml()}
 
       <div class="wb">
         <div class="wb-side">
@@ -3108,6 +3195,62 @@
   }
 
   /* ------------------------------------------------------------- 趋势 */
+  /* ------------------------------------------------- 趋势：场景矩阵 */
+  function scenarioMatrixHtml() {
+    hydrateLastScenario(); // 顺手补齐当天记录的场景分数，别让矩阵空着
+    const tr = C.scenarioTrend(state.history);
+    const head = (extra) => `
+      <div class="panel-head">
+        <div class="panel-title">场景矩阵 · 逐场景进步</div>
+        <div class="panel-tools"><span class="hint">${extra}</span></div>
+      </div>`;
+
+    if (!tr.count) {
+      return `<div class="panel mx-panel">${head('0 天')}
+        <div class="empty">还没有带场景分数的快照。<b>同步一次</b>、等分数回填后，这里会按天列出每个场景的变化 —— 现在库里只有四项总评的历史，没有逐场景的底数。</div>
+      </div>`;
+    }
+
+    const all = !!state.ui.hist.matrixAll;
+    const baseline = tr.count < 2;
+    // 只有 1 天时谈不上"变化"，按场景名排更好找；有 ≥2 天才按变化幅度排
+    const ordered = baseline ? tr.rows.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))) : tr.rows;
+    const list = all ? ordered : ordered.slice(0, 12);
+    const body = list.map((r) => {
+      const pct = Math.abs(r.pct);
+      const judge = baseline ? '<span class="tag is-ghost">基线</span>'
+        : r.flat ? '<span class="tag is-flat">平台期</span>'
+          : r.pct > 0.5 ? '<span class="tag is-up">进步</span>'
+            : r.pct < -0.5 ? '<span class="tag is-down">退步</span>'
+              : '<span class="tag is-ghost">持平</span>';
+      const spark = r.points >= 2
+        ? CH.sparkline(r.series.map((v, i) => ({ t: tr.days[i], value: v })), { width: 96, height: 26 })
+        : '<span class="muted">—</span>';
+      return `<tr>
+        <td class="mx-nm">${esc(r.name)}</td>
+        ${baseline ? '' : `<td class="mx-sp">${spark}</td>`}
+        <td class="num">${C.fmtNum(r.last)}</td>
+        <td class="num muted">${C.fmtNum(r.best)}</td>
+        ${baseline ? '' : `<td class="num ${r.pct > 0 ? 'up' : r.pct < 0 ? 'down' : ''}">${pct < 0.05 ? '±0' : C.fmtSigned(r.pct) + '%'}</td>`}
+        <td>${judge}</td>
+      </tr>`;
+    }).join('');
+
+    return `<div class="panel mx-panel">${head(`${tr.count} 天 · ${tr.rows.length} 个场景${tr.flatCount ? ' · 平台期 ' + tr.flatCount : ''}`)}
+      ${baseline ? `<div class="hint" style="margin-bottom:var(--sp-2)">现在只有 1 天数据，这张表就是<b>基线</b>：等明天再同步，才会出现“变化”和“走势”两列。趋势页上面那四条折线是四项总评，这张表才是逐场景。</div>` : ''}
+      <div class="table-wrap">
+        <table class="tbl mx">
+          <thead><tr><th>场景</th>${baseline ? '' : '<th>走势</th>'}<th>最近</th><th>个人最好</th>${baseline ? '' : '<th>变化</th>'}<th>判断</th></tr></thead>
+          <tbody>${body}</tbody>
+        </table>
+      </div>
+      <div class="mx-foot">
+        <span class="hint">${baseline ? '基线 = 第一天的成绩，还没有对比对象' : '平台期 = 最近 3 次波动 &lt;1% 且没刷新个人最好 · 按“平台期 → 变化幅度”排序'}</span>
+        ${ordered.length > 12 ? `<button class="chip" data-act="matrix-all">${all ? '只看前 12 个' : '展开全部 ' + ordered.length + ' 个'}</button>` : ''}
+      </div>
+    </div>`;
+  }
+
   function renderHistory() {
     const host = $('scr-history');
     const hs = C.historySeries(state.history);
@@ -3243,6 +3386,10 @@
             <div class="stat"><span class="k">场景数</span><span class="v">${delta.dScenarios >= 0 ? '+' : ''}${delta.dScenarios}</span><span class="sub">新增 / 减少</span></div>
           </div>
         </div>` : ''}
+
+      ${(() => {
+        try { return scenarioMatrixHtml(); } catch (e) { return `<div class="panel mx-panel"><div class="empty">场景矩阵渲染出错：${esc(String((e && e.message) || e))}</div></div>`; }
+      })()}
 
       <div class="wb wb-history${hs.count <= 3 ? ' is-sparse' : ''}">
         <div class="wb-main wb-main-hist">
@@ -3632,6 +3779,21 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       }
       if (act === 'clear-plan') { state.plan = []; savePlan(); renderPlanner(); return; }
       if (act === 'snapshot') { recordNow(); return; }
+      if (act === 'plan-done') {
+        const k = planDoneKey();
+        const name = t.dataset.name || '';
+        const list = planDoneList().slice();
+        const at = list.indexOf(name);
+        if (at >= 0) list.splice(at, 1); else list.push(name);
+        state.planDone[k] = list;
+        // 只留最近 10 天，别让 localStorage 无限长（按日期排，不按账号名）
+        const keys = Object.keys(state.planDone).sort((a, b) => String(a).slice(-10).localeCompare(String(b).slice(-10)));
+        while (keys.length > 10) delete state.planDone[keys.shift()];
+        savePlanDone();
+        renderTrain();
+        return;
+      }
+      if (act === 'matrix-all') { state.ui.hist.matrixAll = !state.ui.hist.matrixAll; renderHistory(); return; }
       if (act === 'share') { exportShare(); return; }
       if (act === 'open-settings') { toggleSettings(); return; }
       if (act === 'train-view') {
@@ -3788,6 +3950,8 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     $('dbg-export').addEventListener('click', exportJson);
     $('dbg-export-csv').addEventListener('click', exportCsv);
     $('dbg-share').addEventListener('click', exportShare);
+    const spBtn = $('dbg-share-portrait');
+    if (spBtn) spBtn.addEventListener('click', exportSharePortrait);
     const methodBtn = $('dbg-method');
     if (methodBtn) methodBtn.addEventListener('click', () => {
       document.body.classList.remove('debug-open');
@@ -3814,7 +3978,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
   }
 
   /* ---------------------------------------------------------- 分享图 */
-  function shareCanvas() {
+  function shareData() {
     const p = state.player;
     if (!p) return null;
     const meta = state.meta;
@@ -3835,14 +3999,36 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     const summary = best && worst
       ? `最强 ${best.short}（Top ${C.fmtPct(best.topPercent)}）· 最弱 ${worst.short}（Top ${C.fmtPct(worst.topPercent)}）· ${C.fmtInt(p.scenarios)} 个场景`
       : '';
-    return SHARE.render({
+    return {
       player: p,
       cards,
       radarAxes: trainAxes(areas),
       accent: state.cfg.accent || 'ice',
       summary,
       stamp: '生成于 ' + C.fmtDate(new Date().toISOString(), true)
-    });
+    };
+  }
+
+  function shareCanvas() {
+    const d = shareData();
+    return d ? SHARE.render(d) : null;
+  }
+
+  /** 竖版卡：横版的全部信息 + 今日训练清单，给小红书 / 视频号封面用 */
+  function sharePortraitCanvas() {
+    const d = shareData();
+    if (!d) return null;
+    const plan = C.dailyPlan(
+      (state.results.rows || []).map((r) => ({
+        name: r.name,
+        score: r.score != null ? r.score : r.checkedScore,
+        topPercent: r.topPercent,
+        skills: r.skills
+      })),
+      S.areas(state.player),
+      C.scenarioTrend(state.history)
+    );
+    return SHARE.renderPortrait(Object.assign({}, d, { plan: plan.items, site: 'kiryugit.github.io/aim-stats' }));
   }
 
   async function exportShare() {
@@ -3853,6 +4039,15 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     if (!canvas) { toast('还没有数据', 'err'); return; }
     const ok = await SHARE.download(canvas, SHARE.fileName(state.player));
     toast(ok ? '分享图已导出（1200×675 PNG）' : '导出失败', ok ? 'ok' : 'err');
+  }
+
+  async function exportSharePortrait() {
+    try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
+    const canvas = sharePortraitCanvas();
+    if (!canvas) { toast('还没有数据', 'err'); return; }
+    const name = SHARE.fileName(state.player).replace('.png', '-竖版.png');
+    const ok = await SHARE.download(canvas, name);
+    toast(ok ? '竖版卡已导出（1080×1920 PNG）' : '导出失败', ok ? 'ok' : 'err');
   }
 
   function renderAccountsPanel() {
@@ -4041,6 +4236,8 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     await resolveApi();
     await loadHistory();
     attachScenarioScores();
+    // 历史是 await 之后才到的，上面那次 renderAll 画的还是空的趋势页 → 这里补画一次
+    renderHistory();
     if (cached) { setStatus('loading', '更新中'); renderAll(); }
     await sync({});
     // 预热 benchmark 分类定义（很小，218KB），切到训练页时就不用等

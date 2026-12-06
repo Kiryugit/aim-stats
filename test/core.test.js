@@ -82,3 +82,59 @@ test('simulate：只吃 careerPoints > 0 的修改项', () => {
   const out2 = C.simulate(results, [{ leaderboardId: 'a', careerPoints: 9 }], meta);
   assert.strictEqual(out2.career.value, 9); // 正分替换生效
 });
+
+test('scenarioTrend：只吃带 perScenario 的快照，按时间排', () => {
+  const hist = [
+    { t: '2026-12-06T02:00:00Z', day: '2026-12-06', perScenario: { A: 110, B: 50 } },
+    { t: '2026-12-04T02:00:00Z', day: '2026-12-04', perScenario: { A: 100 } }, // 没有 B → 该点是 null
+    { t: '2026-12-02T02:00:00Z', day: '2026-12-02' } // 老记录，忽略
+  ];
+  const tr = C.scenarioTrend(hist);
+  assert.strictEqual(tr.count, 2);
+  assert.deepStrictEqual(tr.days, ['2026-12-04', '2026-12-06']);
+  const a = tr.rows.find((r) => r.name === 'A');
+  assert.strictEqual(a.last, 110);
+  assert.strictEqual(a.first, 100);
+  assert.strictEqual(a.best, 110);
+  assert.strictEqual(a.points, 2);
+  const b = tr.rows.find((r) => r.name === 'B');
+  assert.deepStrictEqual(b.series, [null, 50]); // 缺的那天留空，不补 0
+});
+
+test('scenarioTrend：平台期要满足「≥3 个点 + 波动 <1% + 没破最好」', () => {
+  const mk = (vals) => vals.map((v, i) => ({
+    t: `2026-12-0${i + 1}T00:00:00Z`, day: `2026-12-0${i + 1}`, perScenario: { S: v }
+  }));
+  assert.strictEqual(C.scenarioTrend(mk([100, 100.2, 100.4])).flatCount, 1); // 稳定 → 平台期
+  assert.strictEqual(C.scenarioTrend(mk([100, 100.2])).flatCount, 0);       // 点太少不算
+  assert.strictEqual(C.scenarioTrend(mk([100, 100, 120])).flatCount, 0);    // 破了最好不算
+  assert.strictEqual(C.scenarioTrend(mk([100, 130, 130])).flatCount, 0);    // 最好仍是 130
+});
+
+test('dailyPlan：短板领域 + 平台期优先，缺数据不崩', () => {
+  const rows = [
+    { name: 'A', score: 100, topPercent: 5, skills: ['static_clicking'] },
+    { name: 'B', score: 100, topPercent: 5, skills: ['movement'] },
+    { name: 'C', score: 100, topPercent: 0.2, skills: ['static_clicking'] }
+  ];
+  const kinds = [
+    { id: 'static_clicking', rank: 900, population: 1000 }, // 弱
+    { id: 'movement', rank: 100, population: 1000 }         // 强
+  ];
+  const plan = C.dailyPlan(rows, kinds, { rows: [] });
+  assert.deepStrictEqual(plan.weakKinds.map((k) => k.id), ['static_clicking', 'movement']);
+  assert.strictEqual(plan.items[0].name, 'A'); // 短板命中 + 名次空间大
+  assert.match(plan.items[0].reason, /短板领域/);
+  assert.strictEqual(plan.items.length, 3);
+  assert.deepStrictEqual(C.dailyPlan([], kinds, { rows: [] }), { weakKinds: [], items: [] });
+});
+
+test('dailyPlan：快照模式没有 score 也能出清单，只是不给目标分', () => {
+  const rows = [{ name: 'A', score: null, topPercent: 12, skills: ['static_clicking'] }];
+  const kinds = [{ id: 'static_clicking', rank: 900, population: 1000, cn: '静态点击' }];
+  const plan = C.dailyPlan(rows, kinds, { rows: [] });
+  assert.strictEqual(plan.items.length, 1);
+  assert.strictEqual(plan.items[0].score, null);
+  assert.strictEqual(plan.items[0].target, null);
+  assert.strictEqual(plan.items[0].reason, '短板领域：静态点击'); // 用调用方传进来的中文名
+});

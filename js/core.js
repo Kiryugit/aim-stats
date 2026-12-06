@@ -751,6 +751,121 @@
     return { since: a.t, to: b.t, ratings: out, dScenarios: (b.scenarios || 0) - (a.scenarios || 0) };
   }
 
+  /**
+   * 场景级趋势：把历史快照里的 perScenario 摊成「场景 × 天」的矩阵。
+   * 只认带 perScenario 的快照 —— 老记录没这个字段，硬算会得出"所有场景都是 0"的假象。
+   */
+  function scenarioTrend(history) {
+    const list = (history || [])
+      .filter((h) => h && h.perScenario && Object.keys(h.perScenario).length)
+      .slice()
+      .sort((a, b) => new Date(a.t).getTime() - new Date(b.t).getTime());
+    const days = list.map((h) => h.day || String(h.t || '').slice(0, 10));
+    const names = new Set();
+    for (const h of list) for (const n in h.perScenario) names.add(n);
+    const rows = [];
+    for (const name of names) {
+      const series = list.map((h) => (h.perScenario[name] == null ? null : h.perScenario[name]));
+      const vals = series.filter((v) => v != null && isFinite(v));
+      if (!vals.length) continue;
+      const last = vals[vals.length - 1];
+      const first = vals[0];
+      const best = Math.max(...vals);
+      const delta = last - first;
+      const pct = first ? (delta / first) * 100 : 0;
+      // 平台期：至少 3 个点、最近 3 次之间波动 <1%，而且没刷新历史最好
+      const recent = series.slice(-3).filter((v) => v != null);
+      const spread = recent.length >= 2 ? (Math.max(...recent) - Math.min(...recent)) : 0;
+      const flat = recent.length >= 3 && Math.max(...recent) > 0 && (spread / Math.max(...recent)) * 100 < 1 && last < best * 1.0001;
+      rows.push({ name, series, last, first, best, delta, pct, flat, points: vals.length });
+    }
+    // 平台期排前面，其次按变化幅度（涨跌都算）排
+    rows.sort((a, b) => (b.flat - a.flat) || (Math.abs(b.pct) - Math.abs(a.pct)));
+    return { days, rows, count: list.length, flatCount: rows.filter((r) => r.flat).length };
+  }
+
+  /** 名次百分位：越小越好，用来挑「最弱的领域」 */
+  function kindPercentile(rank, population) {
+    if (!rank || !population) return 1;
+    return clamp(rank / population, 0, 1);
+  }
+
+  /**
+   * 今日训练清单：从已打过的场景里挑 5 个，按「短板匹配 / 平台期 / 快破个人最好」加权。
+   * 纯函数，输入都是规范化后的数据，方便单测。
+   *   rows   结果行（name / score / topPercent / skills / position）
+   *   kinds  玩家类别（id / rank / population）
+   *   trend  scenarioTrend() 的返回值
+   */
+  function dailyPlan(rows, kinds, trend, opts) {
+    const o = Object.assign({ limit: 5 }, opts || {});
+    // 快照模式拿不到实际分数（score 为 null），但名次 / 领域还在 —— 那种情况也要能出清单，只是没有目标分
+    const pool = (rows || []).filter((r) => r && r.name && ((r.score != null && isFinite(r.score)) || r.topPercent != null));
+    if (!pool.length) return { weakKinds: [], items: [] };
+
+    // 最弱的两个领域（按名次百分位，越大越弱）
+    const weak = (kinds || [])
+      .filter((k) => k && k.rank && k.population)
+      .map((k) => ({ ...k, pct: kindPercentile(k.rank, k.population) }))
+      .sort((a, b) => b.pct - a.pct)
+      .slice(0, 2);
+    const weakIds = weak.map((k) => k.id);
+    // 领域的中文名由调用方传进来（core 里只有四项总评的 KIND_CN）
+    const cnOf = (id) => {
+      const hit = (kinds || []).find((k) => k && k.id === id);
+      return (hit && (hit.cn || hit.name)) || id;
+    };
+
+    const tmap = new Map(((trend && trend.rows) || []).map((t) => [t.name, t]));
+
+    const scored = pool.map((r) => {
+      const skills = Array.isArray(r.skills) ? r.skills : [];
+      const hit = weakIds.filter((id) => skills.indexOf(id) >= 0);
+      const t = tmap.get(r.name) || null;
+
+      // 1) 短板匹配：命中一个 +0.4，两个 +0.55
+      const weakFit = hit.length >= 2 ? 0.55 : hit.length === 1 ? 0.4 : 0;
+      // 2) 平台期：真停了才给分，点太少不给
+      const stagnant = t && t.flat ? 0.3 : 0;
+      // 3) 离个人最好只差一点点：差 0–3% 给 0.2，3–8% 给 0.1
+      const hasScore = r.score != null && isFinite(r.score);
+      const best = t ? t.best : (hasScore ? r.score : null);
+      const gapPct = hasScore && best > 0 ? ((best - r.score) / best) * 100 : 0;
+      const nearPb = gapPct > 0 ? (gapPct <= 3 ? 0.2 : gapPct <= 8 ? 0.1 : 0) : 0;
+      // 4) 名次还有空间：Top% 超过 1% 才给一点
+      const room = r.topPercent != null && r.topPercent > 1 ? 0.1 : 0;
+
+      const score = weakFit + stagnant + nearPb + room;
+      const hitName = hit.map(cnOf).join('、');
+      // 理由只讲最强的那一条，别堆砌
+      let reason = '';
+      let tag = '';
+      if (hit.length && (weakFit >= stagnant || !t || t.flat)) {
+        reason = '短板领域：' + hitName;
+        tag = 'weak';
+      } else if (stagnant) {
+        reason = '平台期 · 最近几次没动';
+        tag = 'flat';
+      } else if (nearPb) {
+        reason = '离个人最好只差 ' + gapPct.toFixed(1) + '%';
+        tag = 'pb';
+      } else {
+        reason = '名次还有空间 · Top ' + (r.topPercent == null ? '—' : fmtPct(r.topPercent));
+        tag = 'room';
+      }
+      // 目标：先破个人最好，破过了就 +3%；没有分数（快照模式）就没有目标
+      const target = !hasScore ? null : best > r.score ? best : r.score * 1.03;
+      return {
+        name: r.name, score: hasScore ? r.score : null, best, target, gapPct, reason, tag,
+        weight: score, weakHit: hit.length, topPercent: r.topPercent
+      };
+    });
+
+    scored.sort((a, b) => b.weight - a.weight || (b.topPercent || 0) - (a.topPercent || 0));
+    const items = scored.slice(0, o.limit);
+    return { weakKinds: weak, items };
+  }
+
   /* ------------------------------------------------------- 算法说明数据 */
   function methodNotes(meta) {
     const m = (meta && meta.model) || {};
@@ -818,7 +933,8 @@
     areasRadar, kindsBars, labelRows, bandsData, resultsStats,
     scenarioAnchors, estimatePoints, calibrate, targetPosition,
     upsidePlayed, sortUpside, upsideUnplayed, computeSkill, simulate, baseline, simulateDelta,
-    snapshotOf, dayKey, perScenarioOf, historySeries, historyDelta, methodNotes
+    snapshotOf, dayKey, perScenarioOf, historySeries, historyDelta,
+    scenarioTrend, dailyPlan, kindPercentile, methodNotes
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

@@ -217,9 +217,43 @@ meta.model 关键参数：`playerC=1`、`scenarioC=0.25`、`ratingC=0.3`、`roun
 
 ---
 
+## 十一之六、场景矩阵与今日清单（v1.7.0 / 竖版卡 v1.8.2）
+
+- 纯函数（`core.js`，都有回归测试）：`scenarioTrend(history)` 把带 `perScenario` 的快照摊成"场景 × 天"，
+  算出 last / best / pct / **flat（平台期：≥3 个点、最近 3 次波动 <1%、没刷新最好）**；`dailyPlan(rows, kinds, trend)`
+  给已打场景打分：短板领域命中 0.4（双命中 0.55）+ 平台期 0.3 + 离个人最好 0–3% 0.2 / 3–8% 0.1 + Top% >1% 0.1。
+- 领域中文名由 app 侧传 `S.areas()` 的 `cn` 进去 —— `core.js` 里的 `KIND_CN` 只覆盖四项总评，不含 7 个领域。
+- 趋势页顶部「场景矩阵」：≥2 天才显示走势线和变化列，1 天时按场景名排、判断列写"基线"；
+  默认只列 12 个，展开状态存在 `state.ui.hist.matrixAll`。
+- 训练页顶部「今日训练清单」：5 个场景，目标 = 破个人最好，破过了就 +3%；勾选写 `localStorage['evxl.planDone.v1']`，
+  键是 `playerId|YYYY-MM-DD`，只保留最近 10 天。
+- **踩过的坑（很重要）**：`sync()` 里 `pushHistory()` 用的是当时的快照，而那会儿 `ensureScores()` 还没跑完，
+  写进去的记录 `perScenario` 是空的；等分数异步补齐时又只回填"最后一条"，于是趋势页永远显示"只有 1 天"。
+  修法是：`sync()` 里先 `await ensureScores()` 再 `buildSnapshot()`；`buildSnapshot()` 顺手带上 `perScenario`；
+  回填逻辑抽成 `hydrateLastScenario()`，`scenarioMatrixHtml()` 渲染前也调用一次（不会递归重画）。
+- `attachScenarioScores()` 只在真补到东西时才 `renderHistory()`（否则会和渲染互相触发）。
+
+---
+
+## 十一之七、竖版分享卡 1080×1920（v1.8.0）
+
+- `share.js` 里 `drawBackground(ctx, accent, w, h)` / `drawRadar(..., scale)` / `drawCard(..., accent, s)` 都加了缩放参数，
+  默认 1 时横版行为完全不变；`drawRadar` 的边界 clamp 改成读 `ctx.canvas.width`，竖版加宽才不会被裁。
+- `renderPortrait(data)`：`PW=1080, PH=1920, M=64`。头部 120 / 名字 232 / meta 286；四项总评 2×2 从 y=330 起、
+  卡高 205、间距 24、`s=1.2`；雷达 `cy=1090, R=235, s=1.35`（**上边要留 ~75px 给 "Static" 标签，否则压到第二排卡片上** —— 第一次就是撞在这）；
+  今日清单标题 y=1436、行高 60、共 5 行（到 1788）；页脚线 `PH-132`，两行站点与 stamp。
+- 竖版不画动作图例：雷达下方到清单之间没有空间，且 4 个动作在结构页已经讲清楚。
+- app 侧拆成 `shareData()` + `shareCanvas()` + `sharePortraitCanvas()`（竖版额外传 `plan: C.dailyPlan(...).items` 与 `site`）；
+  设置面板「数据」组有 `#dbg-share-portrait` 按钮，导出文件名在横版基础上加 `-竖版`。
+- 竖版卡涉及的都是 canvas 绘制，改完必须用独立预览页（`tools/portrait-preview.html`，临时文件，提交前删）+ 假数据截图核对，
+  不要拿站点整页截图去量：内置浏览器对 `position:fixed` 的 canvas 覆盖层不绘制，也截不到。
+
+---
+
 ## 十二、待办
 
 - Pages 上的实时数据依赖 Cloudflare Worker，目前是可选部署，没有默认开启。
 - 站内还有几处配色不统一：7 个技能 / 3 个动作的条形图仍是青/琥珀/红的老配色，
   与领域明细表的绿/黄/红（熟练度）阈值相同但色值不同。
-- 没有自动化测试，纯函数层（`core.js`）尚无回归保护。
+- 分享图现在有横版 1200×675 和竖版 1080×1920 两套，竖版带今日清单、适合小红书 / 短视频封面。
+- 静态站（快照模式）读不到 `results.rows[].score`，所以清单在那里只给场景、不给目标分（`dailyPlan` 允许 score 为 null）。

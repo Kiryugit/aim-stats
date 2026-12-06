@@ -51,33 +51,35 @@
     ctx.closePath();
   }
 
-  function drawBackground(ctx, accent) {
+  function drawBackground(ctx, accent, w, h) {
+    const W2 = w || W, H2 = h || H;
     ctx.fillStyle = '#05090f';
-    ctx.fillRect(0, 0, W, H);
-    const g = ctx.createRadialGradient(W * 0.78, H * 0.36, 20, W * 0.78, H * 0.36, W * 0.62);
+    ctx.fillRect(0, 0, W2, H2);
+    const g = ctx.createRadialGradient(W2 * 0.78, H2 * 0.36, 20, W2 * 0.78, H2 * 0.36, W2 * 0.62);
     g.addColorStop(0, accent + '2e');
     g.addColorStop(0.55, accent + '0c');
     g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, 0, W2, H2);
 
     ctx.strokeStyle = 'rgba(255,255,255,.035)';
     ctx.lineWidth = 1;
-    for (let x = 0; x <= W; x += 40) { ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); ctx.stroke(); }
-    for (let y = 0; y <= H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke(); }
+    for (let x = 0; x <= W2; x += 40) { ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H2); ctx.stroke(); }
+    for (let y = 0; y <= H2; y += 40) { ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W2, y + 0.5); ctx.stroke(); }
 
     // 取景框角标
     ctx.strokeStyle = accent + '88';
     ctx.lineWidth = 2;
     const m = 22, L = 26;
-    [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]].forEach(([x, y, dx, dy]) => {
+    [[m, m, 1, 1], [W2 - m, m, -1, 1], [m, H2 - m, 1, -1], [W2 - m, H2 - m, -1, -1]].forEach(([x, y, dx, dy]) => {
       ctx.beginPath();
       ctx.moveTo(x + dx * L, y); ctx.lineTo(x, y); ctx.lineTo(x, y + dy * L);
       ctx.stroke();
     });
   }
 
-  function drawRadar(ctx, axes, cx, cy, R, accent) {
+  function drawRadar(ctx, axes, cx, cy, R, accent, scale) {
+    const s = scale || 1;
     const n = axes.length;
     const ang = (i) => -Math.PI / 2 + (2 * Math.PI * i) / n;
     const pt = (i, r) => [cx + r * Math.cos(ang(i)), cy + r * Math.sin(ang(i))];
@@ -122,32 +124,37 @@
     axes.forEach((a, i) => {
       const [x, y] = shape[i];
       const col = ACTION_COLOR[a.action] || accent;
-      ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(x, y, 5 * s, 0, Math.PI * 2);
       ctx.fillStyle = '#05090f'; ctx.fill();
       ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.stroke();
 
-      let [lx, ly] = pt(i, R + 34);
+      let [lx, ly] = pt(i, R + 34 * s);
       const cos = Math.cos(ang(i));
       ctx.textAlign = Math.abs(cos) < 0.25 ? 'center' : cos > 0 ? 'left' : 'right';
       const short = String(a.name || '').replace(/ (clicking|tracking|switching)$/i, '');
       const sub = a.played ? 'Top ' + fPct(a.topPercent) : '未打过';
       // 量出文字宽度，把标签夹在画布内（左右各留 12px），防止贴边被裁
-      ctx.font = `700 17px ${FONT}`;
+      ctx.font = `700 ${17 * s}px ${FONT}`;
       const wMain = ctx.measureText(short).width;
-      ctx.font = `600 13px ${MONO}`;
+      ctx.font = `600 ${13 * s}px ${MONO}`;
       const wSub = ctx.measureText(sub).width;
       const half = Math.max(wMain, wSub) / 2;
-      if (ctx.textAlign === 'left') lx = Math.min(lx, W - 12 - half * 2);
-      else if (ctx.textAlign === 'right') lx = Math.max(lx, 12 + half * 2);
-      else lx = clampX(lx, half, 12);
+      // 竖版画布更宽，边界跟着画布走
+      const cw = ctx.canvas ? ctx.canvas.width : W;
+      const pad = 12 * s;
+      if (ctx.textAlign === 'left') lx = Math.min(lx, cw - pad - half * 2);
+      else if (ctx.textAlign === 'right') lx = Math.max(lx, pad + half * 2);
+      else lx = clampX(lx, half, pad);
       ctx.fillStyle = col;
-      fitText(ctx, short, lx, ly - 2, 150, FONT, 17, 11, 700);
+      fitText(ctx, short, lx, ly - 2 * s, 150 * s, FONT, 17 * s, 11, 700);
       ctx.fillStyle = 'rgba(234,248,255,.62)';
-      fitText(ctx, sub, lx, ly + 16, 150, MONO, 13, 9, 600);
+      fitText(ctx, sub, lx, ly + 16 * s, 150 * s, MONO, 13 * s, 9, 600);
     });
   }
 
-  function drawCard(ctx, c, x, y, w, h, accent) {
+  function drawCard(ctx, c, x, y, w, h, accent, s) {
+    const k = s || 1;
+    const pad = 16 * k;
     roundRect(ctx, x, y, w, h, 5);
     ctx.fillStyle = 'rgba(255,255,255,.035)';
     ctx.fill();
@@ -156,31 +163,31 @@
     ctx.stroke();
 
     ctx.textAlign = 'left';
-    const inner = w - 32;   // 卡片内可用宽度
+    const inner = w - pad * 2;   // 卡片内可用宽度
     ctx.fillStyle = accent;
-    fitText(ctx, String(c.label || '').toUpperCase(), x + 16, y + 26, inner, MONO, 12, 9, 700);
+    fitText(ctx, String(c.label || '').toUpperCase(), x + pad, y + 26 * k, inner, MONO, 12 * k, 9, 700);
     ctx.fillStyle = 'rgba(234,248,255,.5)';
-    fitText(ctx, c.cn || '', x + 16, y + 44, inner, MONO, 12, 9, 600);
+    fitText(ctx, c.cn || '', x + pad, y + 44 * k, inner, MONO, 12 * k, 9, 600);
 
     ctx.fillStyle = '#eaf8ff';
-    fitText(ctx, fNum(c.value), x + 16, y + 84, inner, FONT, 34, 20, 700);
+    fitText(ctx, fNum(c.value), x + pad, y + 84 * k, inner, FONT, 34 * k, 20, 700);
 
-    ctx.font = `600 13px ${MONO}`;
+    ctx.font = `600 ${13 * k}px ${MONO}`;
     ctx.fillStyle = 'rgba(234,248,255,.72)';
     const rankTxt = '#' + f(c.rank);
-    ctx.fillText(rankTxt, x + 16, y + 108);
+    ctx.fillText(rankTxt, x + pad, y + 108 * k);
     const rw = ctx.measureText(rankTxt).width;
     ctx.fillStyle = 'rgba(234,248,255,.42)';
     // 剩余宽度不够就缩小字号，绝不让「/ 人数 · Top%」溢出卡片
-    fitText(ctx, ` / ${f(c.population)} 人 · Top ${fPct(c.topPercent)}`, x + 16 + rw, y + 108, inner - rw, MONO, 13, 8.5, 600);
+    fitText(ctx, ` / ${f(c.population)} 人 · Top ${fPct(c.topPercent)}`, x + pad + rw, y + 108 * k, inner - rw, MONO, 13 * k, 8.5, 600);
 
     // 进度条
-    const bw = w - 32;
+    const bw = w - pad * 2;
     ctx.fillStyle = 'rgba(255,255,255,.07)';
-    ctx.fillRect(x + 16, y + h - 18, bw, 3);
+    ctx.fillRect(x + pad, y + h - 18 * k, bw, 3);
     const p = c.progress == null ? 0.5 : Math.max(0.04, Math.min(1, c.progress));
     ctx.fillStyle = accent;
-    ctx.fillRect(x + 16, y + h - 18, bw * p, 3);
+    ctx.fillRect(x + pad, y + h - 18 * k, bw * p, 3);
   }
 
   /**
@@ -263,6 +270,114 @@
     return canvas;
   }
 
+  /* 竖版分享卡：1080×1920，给小红书 / 视频号封面用。
+   data 同 render()，额外吃 data.plan（今日清单的 name / score / reason）。 */
+  const PW = 1080, PH = 1920;
+
+  function renderPortrait(data) {
+    const canvas = document.createElement('canvas');
+    canvas.width = PW; canvas.height = PH;
+    const ctx = canvas.getContext('2d');
+    const accent = ACCENTS[data.accent] || ACCENTS.ice;
+    const p = data.player || {};
+    const cards = data.cards || [];
+    const axes = data.radarAxes || [];
+    const plan = (data.plan || []).slice(0, 5);
+    const M = 64;
+
+    drawBackground(ctx, accent, PW, PH);
+
+    // 头部
+    ctx.textAlign = 'left';
+    ctx.font = `700 22px ${MONO}`;
+    ctx.fillStyle = accent;
+    ctx.fillText('EVXL RATINGS · KOVAAK\'S', M, 120);
+
+    ctx.fillStyle = '#eaf8ff';
+    fitText(ctx, String(p.name || 'PLAYER').toUpperCase(), M, 232, PW - M * 2, FONT, 88, 44, 700);
+
+    ctx.font = `600 24px ${MONO}`;
+    ctx.fillStyle = 'rgba(234,248,255,.5)';
+    const meta = [
+      p.playerId ? 'STEAMID ' + p.playerId : null,
+      p.scenarios != null ? p.scenarios + ' 个场景' : null,
+      p.publication ? 'PUB ' + p.publication : null
+    ].filter(Boolean).join('  ·  ');
+    fitText(ctx, meta, M, 286, PW - M * 2, MONO, 24, 14, 600);
+
+    // 四项总评 2×2
+    const gap = 24, cw = (PW - M * 2 - gap) / 2, chh = 205;
+    cards.slice(0, 4).forEach((c, i) => {
+      const col = i % 2, row = Math.floor(i / 2);
+      drawCard(ctx, c, M + col * (cw + gap), 330 + row * (chh + gap), cw, chh, accent, 1.2);
+    });
+
+    // 雷达（放大，标签跟着放大）—— 上边界要留出标签空间，别压到卡片上
+    if (axes.length) drawRadar(ctx, axes, PW / 2, 1090, 235, accent, 1.35);
+
+    // 今日清单
+    const top = 1436;
+    ctx.textAlign = 'left';
+    ctx.font = `700 26px ${FONT}`;
+    ctx.fillStyle = '#eaf8ff';
+    ctx.fillText('今日训练清单', M, top);
+    ctx.font = `600 20px ${MONO}`;
+    ctx.fillStyle = 'rgba(234,248,255,.45)';
+    ctx.textAlign = 'right';
+    ctx.fillText(plan.length ? plan.length + ' 个' : '', PW - M, top);
+
+    const rowH = 60;
+    plan.forEach((it, i) => {
+      const y = top + 26 + i * rowH;
+      const nameY = y + 28;
+      // 序号 / 勾选框
+      roundRect(ctx, M, y + 4, 28, 28, 4);
+      ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.textAlign = 'left';
+      ctx.font = `700 24px ${FONT}`;
+      ctx.fillStyle = '#eaf8ff';
+      fitText(ctx, it.name || '', M + 44, nameY, 620, FONT, 24, 14, 700);
+
+      // 右侧：现状 → 目标（没有分数就只写理由）
+      ctx.textAlign = 'right';
+      if (it.score != null && it.target != null) {
+        ctx.font = `600 19px ${MONO}`;
+        ctx.fillStyle = accent;
+        ctx.fillText(fNum(it.score) + ' → ' + fNum(it.target), PW - M, nameY - 2);
+        const wv = ctx.measureText(fNum(it.score) + ' → ' + fNum(it.target)).width;
+        ctx.font = `600 16px ${MONO}`;
+        ctx.fillStyle = 'rgba(234,248,255,.42)';
+        ctx.fillText(it.reason || '', PW - M - wv - 18, nameY - 2);
+      } else {
+        ctx.font = `600 18px ${MONO}`;
+        ctx.fillStyle = 'rgba(234,248,255,.5)';
+        ctx.fillText(it.reason || '', PW - M, nameY - 2);
+      }
+      if (i < plan.length - 1) {
+        ctx.beginPath();
+        ctx.moveTo(M, y + rowH - 12); ctx.lineTo(PW - M, y + rowH - 12);
+        ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1; ctx.stroke();
+      }
+    });
+
+    // 底部
+    ctx.beginPath(); ctx.moveTo(M, PH - 132); ctx.lineTo(PW - M, PH - 132);
+    ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.textAlign = 'left';
+    ctx.font = `600 22px ${MONO}`;
+    ctx.fillStyle = 'rgba(234,248,255,.52)';
+    ctx.fillText('数据 · evxl.app  ·  KovaaK\'s 全球排行榜', M, PH - 82);
+    ctx.font = `600 19px ${MONO}`;
+    ctx.fillStyle = 'rgba(234,248,255,.38)';
+    ctx.fillText(data.site || 'kiryugit.github.io/aim-stats', M, PH - 46);
+    ctx.textAlign = 'right';
+    ctx.font = `600 19px ${MONO}`;
+    ctx.fillStyle = 'rgba(234,248,255,.38)';
+    ctx.fillText(data.stamp || new Date().toISOString().slice(0, 10), PW - M, PH - 46);
+
+    return canvas;
+  }
+
   function fileName(player) {
     const n = (player && player.name ? player.name : 'player').replace(/[^\w\u4e00-\u9fa5-]+/g, '_');
     return `evxl-${n}-${new Date().toISOString().slice(0, 10)}.png`;
@@ -294,5 +409,5 @@
     } catch (e) { return false; }
   }
 
-  root.EVXL_SHARE = { W, H, render, download, copy, fileName };
+  root.EVXL_SHARE = { W, H, PW, PH, render, renderPortrait, download, copy, fileName };
 })(typeof window !== 'undefined' ? window : globalThis);
