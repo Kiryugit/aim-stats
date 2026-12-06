@@ -27,11 +27,18 @@
 和全部 153 个 benchmark 的定义表 —— 所以 Pages 上训练页的档位、目标、"还差多少分"都能正常用。
 想要全部 benchmark 的实时数据，见「三、实时数据」。
 
-### 2. 本地一键（实时数据，Windows）
+### 2. 本地一键（实时数据，推荐日常用）
 
-双击 `start.bat`（需要装 [Node.js](https://nodejs.org)）。它会起一个零依赖的本地服务并自动打开浏览器。
+双击 **`启动.bat`**。它会起一个本地服务（`http://localhost:8787`）并自动打开浏览器，**不用装任何东西**：
 
-`server.js` 做了两件事：把 `/api/*` 代理到 `api.evxl.app`（绕开 CORS），以及把历史快照存进 `data/history.json`。
+- 有 Python（Windows 上通常已经有了）→ 跑 `server.py`，纯标准库
+- 没有 Python 但有 Node → 跑 `server.js`
+- 两个都没有 → 提示去装 Python（一装就好，不用配）
+
+`启动.bat` / `start.bat` 是同一个入口（后者只是转调）。桌面快捷方式可以自己拖一个出来，指到 `启动.bat`。
+
+两个服务做的事情一样：把 `/api/*` 代理到 `api.evxl.app`（绕开 CORS）、`/kvk/*` 代理到 KovaaK's 官方 benchmark 接口、
+`/history` 把历史快照存进 `data/history.json`。
 
 ### 3. 纯静态双击打开
 
@@ -87,7 +94,7 @@
 |---|---|---|
 | 能看谁 | 快照里烤的固定几个号 | 任意 SteamID64 |
 | 数据 | 每 6 小时刷新一次的快照 | 实时 |
-| 需要配置 | 无 | 无（装了 Node 就行） |
+| 需要配置 | 无 | 无（不用装东西，Python 或 Node 有一个就行） |
 | 自动打开浏览器 | — | 是，`http://localhost:8787` |
 
 数据台会按 **自定义代理 → 同源 /api → 本地代理 → 直连 → 静态快照** 的顺序自动挑一个能用的，右上角状态会显示当前用的是哪种。
@@ -105,7 +112,7 @@
 2. 粘贴 `deploy/cloudflare-worker.js` 的内容 → Deploy
 3. 复制 Worker 网址，填到数据台「设置 → 自定义代理」里
 
-本地服务模式（`启动.bat`，英文名 `start.bat` 是同一个入口）自带代理，153 个 benchmark 全部实时，`/api/steam/id/<名字>` 也能用。
+本地服务模式（`启动.bat`）自带代理，153 个 benchmark 全部实时，`/api/steam/id/<名字>` 也能用。
 
 ### 国内网络：Netlify 镜像
 

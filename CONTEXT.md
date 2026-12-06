@@ -167,7 +167,7 @@ meta.model 关键参数：`playerC=1`、`scenarioC=0.25`、`ratingC=0.3`、`roun
 - 截图注意：`.welcome` 用了 `backdrop-filter`，内置浏览器截图会**整层不绘制**（DOM/AX 都正常、几何也对）。
   截图前先注入 `*{backdrop-filter:none!important;animation:none!important;transition:none!important}`。
 
-## 十一之二、静态站/本地两条线（v1.3.4）
+## 十一之二、静态站/本地两条线（v1.3.4 / v1.4.0）
 
 - `resolveApi()`：`isStatic`（http 且非 localhost）探测不到同源 `/api` 就**直接认命走快照**，
   不再试直连 —— `api.evxl.app` 对 `github.io`、`file://`（Origin: null）都返回 403，等 3 秒纯属折磨。
@@ -175,6 +175,12 @@ meta.model 关键参数：`playerC=1`、`scenarioC=0.25`、`ratingC=0.3`、`roun
   再抛「这个账号不在静态快照里」，这样 `emptyState()` 的出口面板才命中；
   只在 `mode==='snapshot'` 上判断会漏，因为失败时 mode 还停在 `direct`。
 - `启动.bat` 是正式入口（`start.bat` 只是转调它）。之前界面文案写「启动.bat」但仓库里只有 `start.bat`，用户会找不到。
+- **这台机器上没有 Node.js**（真实 PATH 里只有 Python 3.13）。所以 v1.4.0 加了 `server.py`：
+  纯标准库实现，接口与 `server.js` 一一对应（`/api/*`、`/kvk/*`、`/api/steam/id/*`、`/history`、`/__evxl_ping`、静态文件）。
+  `启动.bat` 的探测顺序是 `py -3` → `python` → `node` → 提示装 Python。
+- **`.bat` 必须存成 GBK（cp936）**。Write 工具默认写 UTF-8，cmd.exe 按 GBK 解析，
+  中文注释会把脚本撕成 `'EVXL' is not recognized` / `'ho' is not recognized` 这种乱码报错 ——
+  现象很怪，但原因就是这个。用 `[System.IO.File]::WriteAllText(path, text, Encoding.GetEncoding(936))` 写。
 - **静态资源必须带 `?v=` 版本参数**（`tools/version.mjs` 自动改写 `href/src`）。
   GitHub Pages 对 js 给 `max-age=600`，不带版本号升级时用户会拿到「新 HTML + 旧 JS」，改动静默失效 ——
   本轮就在这上面浪费了两轮，以为是逻辑没生效。
