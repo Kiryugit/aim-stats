@@ -228,6 +228,14 @@
     const uid = ++demoUid;
 
     let s = `<svg class="chart${hasDemo ? ' has-demo' : ''}" viewBox="0 0 ${o.width} ${o.height}" role="img" aria-label="${esc(ariaLabel)}">`;
+    /* 面积用竖向渐变而不是一层平铺色：贴线处亮、到底部彻底透明，
+       曲线才有"从地面长出来"的感觉，也不会把网格线闷住。 */
+    const gid = `ag${uid}`;
+    s += `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="rgba(159,220,255,.38)"/>
+      <stop offset="0.55" stop-color="rgba(159,220,255,.14)"/>
+      <stop offset="1" stop-color="rgba(159,220,255,0)"/>
+    </linearGradient></defs>`;
     if (hasDemo) {
       s += `<defs><pattern id="demoHatch${uid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
         <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(159,220,255,.30)" stroke-width="1.6"/>
@@ -245,11 +253,11 @@
       s += `<path class="line is-demo" d="${path(0, split)}"/>`;
       s += `<line class="demo-sep" x1="${coords[split][0].toFixed(1)}" y1="${padT}" x2="${coords[split][0].toFixed(1)}" y2="${(padT + h).toFixed(1)}"/>`;
       if (split < coords.length - 1) {
-        s += `<path class="area" d="${areaOf(split, coords.length - 1)}"/>`;
+        s += `<path class="area" d="${areaOf(split, coords.length - 1)}" style="fill:url(#${gid})"/>`;
         s += `<path class="line" d="${path(split, coords.length - 1)}"/>`;
       }
     } else {
-      s += `<path class="area" d="${areaOf(0, coords.length - 1)}"/>`;
+      s += `<path class="area" d="${areaOf(0, coords.length - 1)}" style="fill:url(#${gid})"/>`;
       s += `<path class="line" d="${path(0, coords.length - 1)}"/>`;
     }
     coords.forEach((c, i) => {
@@ -265,8 +273,18 @@
       }
       s += `<circle class="dot${p.demo ? ' is-demo' : ''}${isRealLast ? ' is-real-last' : ''}" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${p.demo ? 2.2 : (isRealLast ? 5.2 : 3)}"><title>${tip}</title></circle>`;
     });
+    /* 终点标注：曲线末端补一个实心点和数值 —— 图不用配图例也能看出"现在多少" */
+    const realIdx = pts.map((p, i) => i).filter((i) => !pts[i].demo);
+    const lastI = realIdx.length ? realIdx[realIdx.length - 1] : -1;
+    if (lastI >= 0 && coords.length > 1 && !(hasDemo && lastI === split)) {
+      const c = coords[lastI];
+      const lx = Math.min(c[0], o.width - padR);
+      const ly = Math.max(padT + 9, c[1] - 10);
+      const anchor = lx > o.width - 60 ? 'end' : 'middle';
+      s += `<circle class="dot is-last" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="4.2"><title>最新 ${C.fmtNum(pts[lastI].value)}${o.unit}</title></circle>`;
+      s += `<text class="label-strong is-endval" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}">${C.fmtNum(pts[lastI].value)}${o.unit}</text>`;
+    }
     if (hasDemo) {
-      // 真实起点标出来，让人一眼知道"从这里开始是真的"
       const c = coords[split];
       const nearRight = c[0] > o.width - 70;
       s += `<text class="tick" x="${(nearRight ? c[0] - 8 : c[0]).toFixed(1)}" y="${Math.max(padT + 8, c[1] - 9).toFixed(1)}" text-anchor="${nearRight ? 'end' : 'middle'}">真实起点</text>`;
