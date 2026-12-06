@@ -51,9 +51,12 @@ const sign = off >= 0 ? '+' : '-';
 const tz = `${sign}${p(Math.floor(Math.abs(off) / 60))}:${p(Math.abs(off) % 60)}`;
 const stamp = `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}T${p(now.getHours())}:${p(now.getMinutes())}${tz}`;
 
+/* 顺手给 css/js 的引用打上 ?v=版本号 —— GitHub Pages 会把 js 缓存 10 分钟，
+ * 不换 URL 的话用户刷新后拿到的是新 HTML + 旧 JS，改动静默失效。*/
 const out = html
   .replace(VER_RE, (_, a, _old, z) => a + next + z)
-  .replace(BUILT_RE, (_, a, _old, z) => a + stamp + z);
+  .replace(BUILT_RE, (_, a, _old, z) => a + stamp + z)
+  .replace(/((?:href|src)=")((?:css|js)\/[^"?#]+)(?:\?[^"]*)?(")/g, (_, p1, path, p3) => p1 + path + '?v=' + next + p3);
 
 writeFileSync(file, out);
 console.log(`${current} → ${next}  ·  ${stamp}`);
