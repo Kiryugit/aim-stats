@@ -439,3 +439,19 @@ meta.model 关键参数：`playerC=1`、`scenarioC=0.25`、`ratingC=0.3`、`roun
   与领域明细表的绿/黄/红（熟练度）阈值相同但色值不同。
 - 分享图现在有横版 1200×675 和竖版 1080×1920 两套，竖版带今日清单、适合小红书 / 短视频封面。
 - 静态站（快照模式）读不到 `results.rows[].score`，所以清单在那里只给场景、不给目标分（`dailyPlan` 允许 score 为 null）。
+## 十一之十八、JSON / CSV 也先预览（v1.13.0）
+
+导出不再"点一下文件就落进下载文件夹"，四类导出全部先给一份能看的预览：
+
+- 预览层从"只装图片"变成"三选一"：`#shot-stage`（图片）/ `#shot-code`（等宽原文）
+  / `#shot-table`（只读表格），由 `showShotBody(kind)` 用 `hidden` 互斥切换。
+  关闭时三块内容一并清空（`img.src`、`pre.textContent`、表格 `innerHTML`）。
+- `showTextShot(text, name, label, mime, asTable)`：文本统一用
+  `text/plain;charset=utf-8` 的 blob，这样「在新标签打开」是浏览器内联显示，
+  不会因为 `application/json` / `text/csv` 直接触发下载。
+- JSON：`<pre>` 显示前 200 行，脚注标注总行数、体积和"后面还有 N 行"。
+- CSV：自己写了个 `csvCells()` 解析（带引号转义），摊成表头 sticky 的只读表，
+  默认显示前 40 行，数字列右对齐；BOM 留在文本里给 Excel 认 UTF-8，
+  渲染表格前先剥掉。
+- 「保存到下载文件夹」仍是显式动作，文件名不变（`evxl-<player>-<date>.json` /
+  `evxl-results-<date>.csv`）。

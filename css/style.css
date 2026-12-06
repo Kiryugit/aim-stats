@@ -2162,6 +2162,28 @@ tr.prof-row:focus-visible { outline-offset: -2px; }
   border: 1px solid rgba(255, 255, 255, .08); background: #050b10;
 }
 .shot-stage img { display: block; width: 100%; height: auto; }
+
+/* 文本类预览（JSON / CSV）：等宽 + 可横滚，CSV 额外给一张只读表 */
+.shot-code {
+  margin: 6px 0 0; max-height: 62vh; overflow: auto; padding: 12px 14px;
+  border-radius: 10px; border: 1px solid rgba(255, 255, 255, .08); background: #050b10;
+  color: #cfe6f2; font: 11px/1.65 var(--mono); white-space: pre; tab-size: 2;
+}
+.shot-table-wrap {
+  margin-top: 6px; max-height: 62vh; overflow: auto;
+  border-radius: 10px; border: 1px solid rgba(255, 255, 255, .08); background: #050b10;
+}
+.shot-table-wrap table { border-collapse: collapse; width: 100%; font-size: var(--fs-xs); }
+.shot-table-wrap th, .shot-table-wrap td {
+  padding: 5px 10px; text-align: left; white-space: nowrap;
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
+}
+.shot-table-wrap th {
+  position: sticky; top: 0; z-index: 1; background: #081018; color: var(--dim);
+  font: 700 10px var(--mono); letter-spacing: .1em; text-transform: uppercase;
+}
+.shot-table-wrap td { color: #cfe6f2; font-family: var(--mono); }
+.shot-table-wrap td.is-num { text-align: right; }
 .shot-meta {
   margin-top: 8px; font-family: var(--mono); font-size: var(--fs-micro);
   letter-spacing: .06em; color: var(--muted);

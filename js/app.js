@@ -4178,9 +4178,9 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     return SHARE.renderPortrait(Object.assign({}, d, { plan: plan.items, site: 'kiryugit.github.io/aim-stats' }));
   }
 
-  /* 分享图预览：点按钮不再直接把文件塞进下载文件夹，先弹一张原图。
-     想存就右键「图片另存为」，或者在这里开新标签 / 点保存。 */
-  const shot = { url: '', name: '' };
+  /* 预览层：分享图 / 竖版卡 / JSON / CSV 共用。
+     点按钮不再直接把文件塞进下载文件夹，先给一份能看的，想存再存。 */
+  const shot = { url: '', name: '', kind: 'img' };
 
   function openShot() {
     const s = $('shot');
@@ -4190,12 +4190,24 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     if (x) { try { x.focus(); } catch (e) {} }
   }
 
+  /* kind: 'img' | 'code' | 'table' —— 三种预览体互斥显示 */
+  function showShotBody(kind) {
+    shot.kind = kind;
+    $('shot-stage').hidden = kind !== 'img';
+    $('shot-code').hidden = kind !== 'code';
+    $('shot-table').hidden = kind !== 'table';
+  }
+
   function closeShot() {
     const s = $('shot');
     if (!s || s.hidden) return;
     s.hidden = true;
     const img = $('shot-img');
     if (img) img.removeAttribute('src');       // 别让已撤销的 blob 留在 DOM 里
+    const code = $('shot-code');
+    if (code) code.textContent = '';
+    const tbl = $('shot-table');
+    if (tbl) tbl.innerHTML = '';
     if (shot.url) { try { URL.revokeObjectURL(shot.url); } catch (e) {} shot.url = ''; }
   }
 
@@ -4205,9 +4217,68 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     closeShot();                                // 先清掉上一张的 blob
     shot.url = out.url;
     shot.name = name;
+    showShotBody('img');
     $('shot-img').src = shot.url;
+    $('shot-kicker').textContent = 'PREVIEW · 原图';
     $('shot-title').textContent = label + '预览';
     $('shot-meta').textContent = `${label} · ${canvas.width}×${canvas.height} · ${name}`;
+    $('shot-foot').innerHTML = '想要自己选位置：在图片上右键 →「图片另存为」。<b>在新标签打开</b> 拿到的是原图，地址栏里那条 blob 链接关掉页面就失效。';
+    openShot();
+  }
+
+  /* 文本类预览：JSON 走等宽原文（只渲染前 200 行，剩下的靠新标签 / 保存），
+     CSV 额外摊成一张只读表 —— 一列列对齐才看得出哪行不对。 */
+  function csvCells(line) {
+    const out = [];
+    let cur = '', q = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (q) {
+        if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+        else cur += ch;
+      } else if (ch === '"') q = true;
+      else if (ch === ',') { out.push(cur); cur = ''; }
+      else cur += ch;
+    }
+    out.push(cur);
+    return out;
+  }
+
+  function showTextShot(text, name, label, mime, asTable) {
+    closeShot();
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });  // 纯文本 → 新标签直接显示
+    shot.url = URL.createObjectURL(blob);
+    shot.name = name;
+    shot.kind = asTable ? 'table' : 'code';
+    const bytes = blob.size;
+    const size = bytes > 1024 * 1024 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
+
+    if (asTable) {
+      const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.length);
+      const head = csvCells(lines[0] || '');
+      const MAX = 40;
+      const body = lines.slice(1, 1 + MAX).map((l) => csvCells(l));
+      const th = head.map((h) => `<th>${esc(h)}</th>`).join('');
+      const tr = body.map((cells) => '<tr>' + head.map((h, i) => {
+        const v = cells[i] == null ? '' : cells[i];
+        const num = /^-?\d+(\.\d+)?$/.test(v);
+        return `<td${num ? ' class="is-num"' : ''}>${esc(v)}</td>`;
+      }).join('') + '</tr>').join('');
+      $('shot-table').innerHTML = `<table><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table>`;
+      showShotBody('table');
+      $('shot-meta').textContent = `${label} · ${lines.length - 1} 行 × ${head.length} 列 · ${size} · 表里只显示前 ${Math.min(MAX, lines.length - 1)} 行`;
+      $('shot-foot').innerHTML = '表格只读，方便先扫一眼列对不对。<b>在新标签打开</b> 看完整原文，或直接保存成 CSV 用表格软件打开。';
+    } else {
+      const all = text.split(/\r?\n/);
+      const MAXL = 200;
+      const shown = all.slice(0, MAXL).join('\n');
+      $('shot-code').textContent = all.length > MAXL ? shown + `\n\n… 后面还有 ${all.length - MAXL} 行，完整内容看「在新标签打开」或保存` : shown;
+      showShotBody('code');
+      $('shot-meta').textContent = `${label} · ${all.length} 行 · ${size}${all.length > MAXL ? ` · 只显示前 ${MAXL} 行` : ''} · ${name}`;
+      $('shot-foot').innerHTML = '这里只是预览。<b>在新标签打开</b> 看全文（浏览器里可直接 Ctrl+F），或点保存拿到完整文件。';
+    }
+    $('shot-kicker').textContent = 'PREVIEW · 原文';
+    $('shot-title').textContent = label + '预览';
     openShot();
   }
 
@@ -4301,12 +4372,13 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
 
   function exportJson() {
     if (!state.player) { toast('没有数据可导出', 'err'); return; }
-    download(`evxl-${state.player.name || 'player'}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({
+    const text = JSON.stringify({
       exportedAt: new Date().toISOString(),
       source: `https://beta.evxl.app/u/${state.player.name || ''}/ratings`,
       player: state.playerRaw, meta: state.metaRaw, results: state.resultsRaw, history: state.history, goals: goalsForPlayer()
-    }, null, 2));
-    toast('已导出 JSON', 'ok');
+    }, null, 2);
+    const name = `evxl-${state.player.name || 'player'}-${new Date().toISOString().slice(0, 10)}.json`;
+    showTextShot(text, name, 'JSON', 'application/json', false);
   }
 
   function exportCsv() {
@@ -4320,8 +4392,10 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
         r.score == null ? '' : r.score, `"${r.skills.join('|')}"`, `"${r.actions.join('|')}"`
       ].join(','));
     }
-    download(`evxl-results-${new Date().toISOString().slice(0, 10)}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
-    toast('已导出 CSV', 'ok');
+    // 开头的 \uFEFF 是给 Excel 认 UTF-8 用的，预览表格时会先剥掉
+    const text = '\uFEFF' + lines.join('\n');
+    const name = `evxl-results-${new Date().toISOString().slice(0, 10)}.csv`;
+    showTextShot(text, name, '成绩 CSV', 'text/csv;charset=utf-8', true);
   }
 
   /* ------------------------------------------------------------- 第一次进入
