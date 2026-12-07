@@ -1900,11 +1900,19 @@
 
     const baked = bakedBenchNames();
     const offline = state.api.mode !== 'proxy' && !state.cfg.proxyUrl;
-    const options = defs.map((b) => {
+    /* 全平铺在一个原生列表里，第一次进来不知道从哪开始看。
+       按关注量倒序，再分成「热门 / 其它」两组，optgroup 自带分段视觉。 */
+    const sortedDefs = defs.slice().sort((a, b) => (b.views30d || 0) - (a.views30d || 0));
+    const optOne = (b) => {
       const has = baked.has(b.name);
       const mark = offline ? (has ? ' ✓ 离线可用' : ' · 需代理') : '';
       return `<option value="${esc(b.name)}"${b.name === bench.name ? ' selected' : ''}>${esc(b.name)}${b.views30d ? ` · ${(b.views30d / 1000).toFixed(1)}k 关注` : ''}${mark}</option>`;
-    }).join('');
+    };
+    const hotDefs = sortedDefs.filter((b) => (b.views30d || 0) >= 1000);
+    const restDefs = sortedDefs.filter((b) => (b.views30d || 0) < 1000);
+    const options =
+      (hotDefs.length ? `<optgroup label="热门 · 1k+ 关注">${hotDefs.map(optOne).join('')}</optgroup>` : '') +
+      (restDefs.length ? `<optgroup label="其它 Benchmark">${restDefs.map(optOne).join('')}</optgroup>` : '');
     const diffBtns = bench.difficulties.map((d) => `<button data-act="bm-diff" data-name="${esc(d.name)}" class="${d.name === diff.name ? 'is-on' : ''}">${esc(d.name)}</button>`).join('');
 
     const head = `
@@ -1923,7 +1931,10 @@
           </div>
         </div>
         <div class="bm-picker">
-          <select class="select" id="bm-select" data-filter="bm-select">${options}</select>
+          <div class="bm-pick">
+            <label class="bm-pick-lab" for="bm-select">当前</label>
+            <select class="select bm-select" id="bm-select" data-filter="bm-select">${options}</select>
+          </div>
           <div class="bm-diff">${diffBtns}</div>
         </div>
         <div class="bm-meta">
@@ -1969,7 +1980,7 @@
       <div class="panel" style="margin-bottom:var(--sp-3)">
         <div class="bm-head">
           <div class="bm-rank">
-            <div class="gem" style="background:${esc(tree.overall.color)};color:${esc(tree.overall.color)}">${tree.overall.idx}</div>
+            <div class="gem" style="background:${esc(tree.overall.color)}">${tree.overall.idx}</div>
             <div>
               <div class="nm">${esc(tree.overall.name)}</div>
               <div class="sub">${esc(bench.name)} · ${esc(diff.name)} · 总进度 ${fmtScore(tree.overall.score)}</div>
@@ -2045,11 +2056,11 @@
         <div class="grid g-7-5">
           <div>
             <div class="hint" style="margin-bottom:8px">各子分类的档位完成度 · 条越短越弱</div>
-            ${powerRows || '<div class="empty">没有已打的子分类</div>'}
+            ${powerRows || '<div class="empty is-slim">还没有子分类进度 · 打过的场景会出现在这里</div>'}
           </div>
           <div>
             <div class="hint" style="margin-bottom:8px">${mode === 'weak' ? '每个弱项挑 2 个最接近下一档的场景' : '每个强项挑 2 个分值最高的场景冲刺'}</div>
-            <div class="drill">${drillCards || '<div class="empty">暂无</div>'}</div>
+            <div class="drill">${drillCards || '<div class="empty is-slim">还没有可推的场景</div>'}</div>
           </div>
         </div>
       </div>`;
@@ -2060,7 +2071,7 @@
           <div class="panel-title"><b>04</b> 离下一档最近 · 优先打</div>
           <div class="panel-tools"><span class="hint">按"还差多少比例"排序</span></div>
         </div>
-        ${winRows || '<div class="empty">所有已打场景都已到顶</div>'}
+        ${winRows || '<div class="empty is-slim">所有已打场景都已到顶</div>'}
       </div>`;
 
     // 分类树

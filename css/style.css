@@ -2805,3 +2805,122 @@ body.no-sweep .am-row.is-on .ava.has-img { animation: none; }
   .tab .cn { font-size: 12px; }
   .top-actions .chip { padding: 0 7px; }
 }
+
+/* ============================================================
+   2026-12 · 可见性补丁
+   1) 下拉控件去掉原生箭头、自绘冰蓝 chevron —— 之前和一行灰字没区别，看不出能点
+   2) Benchmark 主选择器做成“字段”：CURRENT 标签 + 3px 冰蓝竖条 + 46px 高
+   3) 空状态从灰板换成带光晕与虚线圈的占位
+   4) 面板编号做成 chip，给每块面板一个定位色
+   ============================================================ */
+
+select.select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 30px;
+  border-color: var(--line-2);
+  background-color: rgba(159, 220, 255, .045);
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%239fdcff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease;
+}
+select.select:hover {
+  border-color: var(--line-strong);
+  background-color: rgba(159, 220, 255, .09);
+}
+select.select:focus,
+select.select:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(159, 220, 255, .12);
+}
+select.select optgroup {
+  background: #0a121b;
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .1em;
+}
+select.select option {
+  background: #0a121b;
+  color: var(--ink);
+}
+select.select option:checked {
+  background: rgba(159, 220, 255, .18);
+}
+
+/* 小号下拉（目标档位 / 手机排序）：箭头缩一档，别把文字挤掉 */
+.select.is-mini {
+  padding-right: 20px;
+  background-position: right 6px center;
+  background-size: 9px 6px;
+}
+
+/* Benchmark 主选择器 */
+.bm-pick { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.bm-pick-lab {
+  display: inline-grid; place-items: center;
+  height: 28px; padding: 0 9px;
+  font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .18em;
+  color: var(--accent); background: var(--accent-soft);
+  border: 1px solid rgba(159, 220, 255, .3); border-radius: 3px;
+}
+.bm-pick .bm-select {
+  width: 100%; height: 46px;
+  padding: 0 36px 0 14px;
+  font-family: var(--sans); font-size: 15px; font-weight: 600; letter-spacing: .01em;
+  color: var(--ink);
+  border: 1px solid var(--line-2);
+  border-left: 3px solid var(--accent);
+  border-radius: 5px;
+  background-color: rgba(159, 220, 255, .06);
+  background-image:
+    linear-gradient(90deg, rgba(159, 220, 255, .12), rgba(159, 220, 255, 0) 62%),
+    url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%239fdcff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat, no-repeat;
+  background-position: 0 0, right 14px center;
+  background-size: auto, 14px 9px;
+}
+.bm-pick .bm-select:hover { border-color: var(--accent); background-color: rgba(159, 220, 255, .1); }
+
+/* 空状态：一块会发光的占位，而不是一块死灰板 */
+.empty {
+  border: 1px dashed rgba(159, 220, 255, .2);
+  background:
+    radial-gradient(130% 150% at 50% -10%, rgba(159, 220, 255, .09), rgba(159, 220, 255, 0) 60%),
+    rgba(159, 220, 255, .012);
+  color: var(--dim);
+  letter-spacing: .06em;
+}
+.empty::before {
+  content: '';
+  width: 24px; height: 24px; border-radius: 50%;
+  border: 1px dashed rgba(159, 220, 255, .4);
+  box-shadow: inset 0 0 10px rgba(159, 220, 255, .16);
+}
+.empty.is-slim::before { display: none; }
+
+/* 面板编号：从一行小字变成有底的 chip */
+.panel-title > b:first-child {
+  display: inline-grid; place-items: center;
+  min-width: 26px; height: 18px; padding: 0 5px;
+  font-family: var(--mono); font-size: 9.5px; font-weight: 700; letter-spacing: .08em; line-height: 1;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid rgba(159, 220, 255, .32);
+  border-radius: 3px;
+}
+
+
+/* 档位徽记加一圈描边，No Rank 不再是一块糊住的灰块 */
+.bm-rank .gem {
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .16), 0 0 22px -6px currentColor;
+}
+
+@media (max-width: 720px) {
+  .bm-pick { grid-template-columns: minmax(0, 1fr); }
+  .bm-pick-lab { display: none; }
+  .bm-pick .bm-select { height: 44px; font-size: 14px; }
+}
