@@ -3097,3 +3097,58 @@ select.select option:checked {
   .tab { padding: 0 7px; }
   .tab .cn { letter-spacing: 0; }
 }
+/* ============================================================ v1.14.45 · 身份卡方块渐变底
+   红色区域（.panel.identity）原本是一块素面板，这里改成一张「玩家铭牌」：
+   1) 面板本体铺 22px 坐标纸网格，44s 匀速斜向漂移，位移正好是一格，循环无接缝；
+   2) ::after 叠 88px 粗网格 + 一道 22s 斜向光带，用 mix-blend-mode: screen 让光走过的地方
+      方块被提亮而不是盖上一层雾，读起来像扫描过数据格；
+   3) 头像边框做 7s 呼吸（悬停时交还给原来的高亮规则）。
+   动效全部只动 background-position / box-shadow，不触发重排；网格 alpha 压在 .06–.08，
+   保证数字仍是卡面最亮的一层。 */
+.identity {
+  position: relative; isolation: isolate; overflow: hidden;
+  background-image:
+    radial-gradient(78% 190% at 4% 50%, rgba(var(--accent-rgb), .16), transparent 64%),
+    repeating-linear-gradient(90deg, rgba(var(--accent-rgb), .075) 0 1px, transparent 1px 22px),
+    repeating-linear-gradient(180deg, rgba(var(--accent-rgb), .075) 0 1px, transparent 1px 22px),
+    var(--glass-wash);
+  background-repeat: no-repeat, repeat, repeat, no-repeat;
+  background-size: auto, 22px 22px, 22px 22px, auto;
+  animation: idGrid 44s linear infinite;
+}
+.identity::after {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  border-radius: inherit; mix-blend-mode: screen;
+  background-image:
+    linear-gradient(102deg, transparent 33%, rgba(var(--accent-rgb), .20) 45%, rgba(255, 255, 255, .07) 50%, rgba(var(--accent-rgb), .20) 55%, transparent 67%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .06) 0 1px, transparent 1px 88px),
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, .06) 0 1px, transparent 1px 88px);
+  background-repeat: no-repeat, repeat, repeat;
+  background-size: 240% 100%, 88px 88px, 88px 88px;
+  background-position: -60% 0, 0 0, 0 0;
+  animation: idSweep 22s linear infinite;
+}
+.identity > * { position: relative; z-index: 1; }
+.identity .avatar.has-img:not(:hover) { animation: idAva 7s ease-in-out infinite alternate; }
+@keyframes idGrid {
+  from { background-position: 0 0, 0 0, 0 0, 0 0; }
+  to   { background-position: 0 0, 22px -22px, -22px 22px, 0 0; }
+}
+@keyframes idSweep {
+  from { background-position: -60% 0, 0 0, 0 0; }
+  to   { background-position: 160% 0, -88px 0, 0 88px; }
+}
+@keyframes idAva {
+  from {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 0 0 1px rgba(91, 242, 220, .55), 0 0 12px -5px rgba(91, 242, 220, .45);
+  }
+  to {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 0 0 1px rgba(91, 242, 220, .88), 0 0 22px -4px rgba(91, 242, 220, .75);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .identity, .identity::after, .identity .avatar.has-img:not(:hover) { animation: none; }
+}
+@media (max-width: 560px) {
+  .identity { background-size: auto, 18px 18px, 18px 18px, auto; }
+}
