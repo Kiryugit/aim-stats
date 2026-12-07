@@ -1,6 +1,10 @@
 /* EVXL 个人数据台 · 风格融合
  * ObsTimer_Cinema：冰蓝主色、胶片颗粒、掠光、电影黑边、取景框角标、幽灵字、竖排标签
  * abs-menu：网格漂移、光球、等宽芯片、细线面板、字距标签
+ *
+ * 伪元素规约：子类覆盖 .panel::before / .identity::before 改形状时，
+ * 必须一次性复位 width / height / border / border-radius 四项，
+ * 否则继承父类的角标尺寸会留下"小棍 / 扫描线"残影（历史两次 bug）。
  */
 
 :root {
@@ -46,6 +50,8 @@
      以前这三处各写各的十六进制，改一个颜色要翻三个文件。 */
   --act-clicking: #ff7d8f;
   --act-clicking-rgb: 255, 125, 143;
+  /* 规约：--act-* 只表示"技能类别"，--up/--down 只表示"名次涨跌"，--pf-* 只表示"熟练度分档"。
+     三套语义不得混用（尤其禁止把 --act-clicking 当"坏/跌"用），否则读者会把技能色误读成好坏。 */
   --act-tracking: #b79bff;
   --act-switching: #5bf2dc;
   --act-movement: #ffc15a;
@@ -881,7 +887,7 @@ table.tbl tbody tr.prof-row:hover { background: rgba(var(--accent-rgb), .07); }
 .chart .line.is-2 { stroke: var(--accent-2); }
 .chart .area { fill: rgba(var(--accent-rgb), .1); }
 .chart .marker { fill: var(--accent); }
-.chart .tick { fill: var(--muted); font-size: var(--fs-micro); }
+.chart .tick { fill: var(--muted); font-size: var(--fs-xs); }
 
 /* ------------------------------------------------------------ 提升计划 */
 .plan-list { display: flex; flex-direction: column; gap: 8px; }
@@ -1481,7 +1487,7 @@ td.name.is-copy > span.is-copied {
   .goal-row { grid-template-columns: minmax(0, 1fr) 140px 120px 30px; }
   .goal-row .bar, .goal-row .have { display: none; }
 }
-@media (max-width: 700px) {
+@media (max-width: 720px) {
   .tr-row, .tr-head { grid-template-columns: 20px minmax(0, 1fr) 172px; }
   .tr-row .c:nth-child(3), .tr-head span:nth-child(3) { display: none; }
   .wb-main .tr-list .tr-row, .wb-main .tr-list .tr-row.is-unplayed { grid-template-columns: 20px minmax(0, 1fr) 172px; }
@@ -2671,7 +2677,7 @@ body.no-sweep .am-row.is-on .ava.has-img { animation: none; }
 .tf-gap { font: 700 var(--fs-nano) var(--mono); letter-spacing: .04em; color: var(--accent); padding: 2px 7px; border-radius: var(--radius); background: var(--accent-soft); white-space: nowrap; }
 .tf-act { display: flex; align-items: center; gap: 8px; }
 @keyframes tfIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-@media (max-width: 860px) {
+@media (max-width: 900px) {
   .tf { grid-template-columns: auto minmax(0, 1fr); row-gap: 10px; }
   .tf-nums, .tf-act { grid-column: 1 / -1; }
   .tf-act { justify-content: flex-start; }
@@ -2817,7 +2823,7 @@ body.no-sweep .am-row.is-on .ava.has-img { animation: none; }
   .play { width: 26px; height: 26px; }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 400px) {
   .tab { padding: 0 7px; }
   .tab .cn { font-size: var(--fs-sm); }
   .top-actions .chip { padding: 0 7px; }

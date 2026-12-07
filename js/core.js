@@ -28,10 +28,10 @@
     consistency: '经验总量 ÷ 已打场景数，也就是每条成绩的平均积分。'
   };
   const KIND_SHORT = {
-    skill: '刷最好成绩就能涨',
+    skill: '刷新 PB 即可涨分',
     versatility: '六领域 Top% 平均',
     career: '多打高分场景',
-    consistency: '别碰低分场景'
+    consistency: '低分场景提分慢'
   };
   const ACTION_CN = { clicking: '点击', tracking: '追踪', switching: '切换', movement: '移动' };
 

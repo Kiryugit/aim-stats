@@ -1506,7 +1506,7 @@
           <div class="panel-tools"><span class="hint">练完 ${doneN}/${plan.items.length}</span></div>
         </div>
         <div class="dp-list">${rows}</div>
-        <div class="hint rx-hint" style="margin-top:var(--sp-1)">挑法：<b>短板领域优先</b>（你现在最弱的 ${esc(weakCn || '两个')}）· 其次是<b>平台期</b>（最近几次没动的场景）· 再次是<b>离个人最好只差一点</b>的。分数右边的数字是要冲的目标：先破个人最好，破过了就 +3%（网页快照版读不到实际分数，只给场景、不给目标分）。清单每天自动换，勾选只记本机。</div>
+        <div class="hint rx-hint" style="margin-top:var(--sp-1)">挑法：<b>短板领域优先</b>（你现在最弱的 ${esc(weakCn || '两个')}）· 其次是<b>平台期</b>（最近几次没动的场景）· 再次是<b>离个人最好只差一点</b>的。分数右边的数字是要冲的目标：先破 PB，破过再 +3%（网页快照版读不到实际分数，只给场景、不给目标分）。清单每天自动换，勾选只记本机。</div>
       </div>`;
   }
 
@@ -1669,7 +1669,7 @@
     });
     /** 领域 id → 该领域里命中搜索词的条数（只有搜索时才有） */
     let hitAreas = null;
-    /** 两种清单各自跨领域命中多少条（去重后），给「没打过 / 打过还能冲」两个按钮用 */
+    /** 两种清单各自跨领域命中多少条（去重后），给「没打过 / 已打 · 可冲 PB」两个按钮用 */
     let hitTotals = null;
     let list;
     let listMode = wantMode;
@@ -1845,7 +1845,7 @@
             <div class="panel-tools">
               <div class="seg">
                 <button data-act="train-list" data-list="unplayed" class="${listMode === 'unplayed' ? 'is-on' : ''}">没打过 ${hitCount('unplayed')}</button>
-                <button data-act="train-list" data-list="played" class="${listMode === 'played' ? 'is-on' : ''}">打过还能冲 ${hitCount('played')}</button>
+                <button data-act="train-list" data-list="played" class="${listMode === 'played' ? 'is-on' : ''}">已打 · 可冲 PB ${hitCount('played')}</button>
               </div>
               <select class="select" data-filter="train-sort" style="width:auto">
                 ${listMode === 'played'
@@ -2948,7 +2948,7 @@
     }
     if (!target) { toast('还没有领域数据', 'err'); return; }
     gotoTrainKind(target.id);
-    toast('已跳到训练页 · ' + (cardId === 'versatility' ? '覆盖最少的领域：' : '最需提升：') + (target.cn || target.name), 'ok');
+    toast('已跳到训练页 · ' + (cardId === 'versatility' ? '覆盖最少的领域：' : '短板优先：') + (target.cn || target.name), 'ok');
   }
 
   function heroCard(c, meta, hist, delta, focus, lead) {
@@ -2983,7 +2983,7 @@
     const badge = hd ? deltaBadge(hd.dRank, hd.dValue, c.lowerIsBetter) : deltaBadge(c.deltaRank, c.deltaValue, c.lowerIsBetter);
     // 主次角标：紧跟 short 文案，不新增行高
     const focusBadge = focus === 'weak'
-      ? '<span class="hero-focus is-weak" title="四项总评里排名最靠后的一项">最需提升</span>'
+      ? '<span class="hero-focus is-weak" title="四项总评里排名最靠后的一项">短板优先</span>'
       : focus === 'strong' ? '<span class="hero-focus is-strong" title="四项总评里排名最靠前的一项">最强项</span>' : '';
     const goalChip = goal
       ? `<button class="goal-chip is-set" data-act="hero-goal" data-card="${esc(c.id)}" title="点击修改目标名次">目标 #${C.fmtInt(goal)}</button>`
@@ -3006,7 +3006,7 @@
         <div class="hero-rank"><b>#${C.fmtInt(c.rank)}</b><span>/ ${C.fmtInt(c.population)} 人 · Top ${C.fmtPct(c.topPercent)}</span></div>
         <div class="progress"><i style="width:${prog.toFixed(1)}%"></i></div>
         <div class="progress-note"><span title="${esc(noteTip)}">${esc(note)}</span>${spark}</div>`;
-    const foot = `<div class="hero-foot"><span class="hf-l"><span>${esc(c.short || '')}</span>${focusBadge}</span><span class="hf-r"><span class="muted">${c.lowerIsBetter ? '越低越强' : '越高越强'}</span><button class="chip is-mini" data-act="train-weak" data-card="${esc(c.id)}" title="跳到训练页，直接定位到最能涨这一项的那个场景">去练</button></span></div>`;
+    const foot = `<div class="hero-foot"><span class="hf-l"><span>${esc(c.short || '')}</span>${focusBadge}</span><span class="hf-r"><span class="muted">${c.lowerIsBetter ? 'Top% 越低越强' : '分数越高越强'}</span><button class="chip is-mini" data-act="train-weak" data-card="${esc(c.id)}" title="跳到训练页，直接定位到最能涨这一项的那个场景">去练</button></span></div>`;
     if (lead) {
       return `<div class="panel hero-card is-lead${focus ? ' is-' + focus : ''}">
         ${rankRing(c.topPercent, c.rank)}
@@ -3867,7 +3867,7 @@
 Experience     = Σ careerPoints
 Peak           = Σ careerPoints × 100 × 0.86^(排序序号)      ← 最好的成绩权重最大
 Avg Performance= Experience ÷ 已打场景数
-Versatility    = 六领域 Top% 的平均                        ← 越低越强，未打领域按 100% 计</div>
+Versatility    = 六领域 Top% 的平均                        ← Top% 越低越强，未打领域按 100% 计</div>
         <div class="hint" style="margin-top:var(--sp-1)">名次指数 0.32 是用你 237 条成绩反推拟合出来的（实测 0.314–0.328），官方模型里由迭代评分决定，所以每条会有小幅偏差。</div>
       </div>
 
