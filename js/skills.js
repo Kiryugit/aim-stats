@@ -21,8 +21,8 @@
     'precise_tracking', 'speed_switching', 'evasive_switching', 'movement'
   ];
   const KIND_CN = {
-    static_clicking: '静态点击', dynamic_clicking: '动态点击', reactive_tracking: '反应跟踪',
-    precise_tracking: '精准跟踪', speed_switching: '速度切换', evasive_switching: '躲避切换', movement: '移动'
+    static_clicking: '静态点击', dynamic_clicking: '动态点击', reactive_tracking: '反应追踪',
+    precise_tracking: '精准追踪', speed_switching: '速度切换', evasive_switching: '躲避切换', movement: '移动'
   };
   const KIND_SHORT = {
     static_clicking: 'Static', dynamic_clicking: 'Dynamic', reactive_tracking: 'Reactive',
@@ -32,7 +32,7 @@
     static_clicking: 'clicking', dynamic_clicking: 'clicking', reactive_tracking: 'tracking',
     precise_tracking: 'tracking', speed_switching: 'switching', evasive_switching: 'switching', movement: 'movement'
   };
-  const ACTION_CN = { clicking: '点击', tracking: '跟踪', switching: '切换', movement: '移动' };
+  const ACTION_CN = { clicking: '点击', tracking: '追踪', switching: '切换', movement: '移动' };
 
   /** evxl 网页上"按领域看成绩"的地址 */
   function evxlKindUrl(playerName, kindId) {
@@ -231,7 +231,7 @@
 
   /* ------------------------------------------------------------------ 熟练度 */
   /**
-   * 熟练度分档。沿用站内已有的 Top% 阈值（"7 个技能 / 3 个动作"的条形图用的就是这套），
+   * 熟练度分档。沿用站内已有的 Top% 阈值（"7 个技能 / 3 个大类"的条形图用的就是这套），
    * Top% 越低越强：
    *   较好 ≤ 0.5%  ·  中等 0.5–1.5%  ·  不足 > 1.5%  ·  未打过
    * id 用于着色：good / mid / low / none。

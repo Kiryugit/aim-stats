@@ -24,16 +24,16 @@
   const KIND_DESC = {
     skill: '最好的成绩权重最高，越弱的成绩权重越低（每条 ×0.86 递减）。想涨它就去刷新自己的最好成绩。',
     versatility: '六个瞄准领域的 Top% 平均值（越低越好）。没打过的领域按 Top 100% 计。',
-    career: '所有成绩积分的总和。高价值场景（强手多）的好名次权重最大。',
+    career: '所有成绩积分的总和。人多、强手多的场景，好名次权重更大。',
     consistency: '经验总量 ÷ 已打场景数。弱成绩会把它拉低，所以它考的是"稳定"。'
   };
   const KIND_SHORT = {
     skill: '刷最好成绩就能涨',
     versatility: '补最弱领域最能涨',
-    career: '多打高价值场景',
+    career: '多打高分场景',
     consistency: '少留烂成绩'
   };
-  const ACTION_CN = { clicking: '点击', tracking: '跟踪', switching: '切换', movement: '移动' };
+  const ACTION_CN = { clicking: '点击', tracking: '追踪', switching: '切换', movement: '移动' };
 
   /* ------------------------------------------------------------------ utils */
   const num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
@@ -568,7 +568,7 @@
     });
   }
 
-  /** 未打的高价值场景（按你当前最弱的领域筛选） */
+  /** 未打的高分场景（按你当前最弱的领域筛选） */
   function upsideUnplayed(results, scenarios, player, opts) {
     const played = new Set(results.rows.map((r) => r.leaderboardId));
     const weak = new Map();
@@ -879,12 +879,12 @@
       },
       {
         title: '场景分类',
-        body: '每个场景被打上"动作"（点击 / 跟踪 / 切换 / 移动）和"技能"标签（静态点击、动态点击、反应跟踪、精准跟踪、速度切换、躲避切换等），再往下还有 34 个细分 label（如 1 wall、Pasu、Micro、Air、Ground）。分类体系版本：' + (cls.taxonomy || '—') + '。',
+        body: '每个场景被打上"动作"（点击 / 追踪 / 切换 / 移动）和"技能"标签（静态点击、动态点击、反应追踪、精准追踪、速度切换、躲避切换等），再往下还有 34 个细分 label（如 1 wall、Pasu、Micro、Air、Ground）。分类体系版本：' + (cls.taxonomy || '—') + '。',
         facts: [['技能体系', cls.skills || '—'], ['带瞄准技能的成绩占比', cls.resultsWithAimSkill != null ? cls.resultsWithAimSkill + '%' : '—'], ['无技能标签的场景', cls.scenariosWithoutSkill != null ? String(cls.scenariosWithoutSkill) : '—']]
       },
       {
-        title: '场景价值',
-        body: `一个场景值多少分，由它前 ${m.plays ? m.plays.top : 100} 名成绩的强度决定，并用指数 ${m.plays ? m.plays.exponent : 0.125} 做"反垄断"修正——一个人霸榜会压低该场景价值。至少 ${m.plays ? m.plays.minCounts : 5} 人打过才计入。`,
+        title: '场景积分',
+        body: `一个场景值多少分，取决于它前 ${m.plays ? m.plays.top : 100} 名成绩有多强，并做了反垄断修正——一个人霸榜会压低场景分。至少 ${m.plays ? m.plays.minCounts : 5} 人打过才计入。`,
         facts: [['价值字段', 'value / pointsForFirst'], ['积分锚点', 'median / top10% / top1%']]
       },
       {

@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05090f">
-<title>KiryuZ · EVXL 实力数据台</title>
+<title>KiryuZ · EVXL 评分看板</title>
 <!-- 版本号与更新时间：底栏正中显示的那一串。
      改完代码跑 node tools/version.mjs 会自动 bump 并刷新时间，别手写别的格式。 -->
-<meta name="evxl-version" content="1.14.33">
-<meta name="evxl-built" content="2026-12-07T19:20+08:00">
+<meta name="evxl-version" content="1.14.34">
+<meta name="evxl-built" content="2026-12-07T19:33+08:00">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2305090f'/%3E%3Cpath d='M9 8v16M9 16l8-8M12 13l7 11' stroke='%239fdcff' stroke-width='2.4' fill='none' stroke-linecap='square'/%3E%3Ccircle cx='23' cy='10' r='2.6' fill='%235bf2dc'/%3E%3C/svg%3E">
 <meta name="description" content="把 evxl 的 KovaaK's 评分读成能练的东西：峰值实力、四项总评、名次门槛、场景强弱与技术短板，一屏看完。">
 <meta name="author" content="KiryuZ">
@@ -16,8 +16,8 @@
 
 <!-- 分享预览：Discord / 推特 / QQ / 微信 抓的是这几行，不涉及任何账号数据 -->
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="KiryuZ · 实力数据台">
-<meta property="og:title" content="KiryuZ · 实力数据台 — KovaaK's 评分看板">
+<meta property="og:site_name" content="KiryuZ · 评分看板">
+<meta property="og:title" content="KiryuZ · 评分看板 — KovaaK's 评分看板">
 <meta property="og:description" content="峰值实力、四项总评、名次门槛、场景强弱与技术短板，一屏看完。输入 SteamID64 即可查自己的号。">
 <meta property="og:url" content="https://kiryugit.github.io/aim-stats/">
 <meta property="og:image" content="https://kiryugit.github.io/aim-stats/assets/og-cover.jpg">
@@ -26,11 +26,11 @@
 <meta property="og:image:alt" content="冷色数据舱风格的评分看板封面">
 <meta property="og:locale" content="zh_CN">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="KiryuZ · 实力数据台 — KovaaK's 评分看板">
+<meta name="twitter:title" content="KiryuZ · 评分看板 — KovaaK's 评分看板">
 <meta name="twitter:description" content="峰值实力、四项总评、名次门槛、场景强弱与技术短板，一屏看完。">
 <meta name="twitter:image" content="https://kiryugit.github.io/aim-stats/assets/og-cover.jpg">
 
-<link rel="stylesheet" href="css/style.css?v=1.14.33">
+<link rel="stylesheet" href="css/style.css?v=1.14.34">
 </head>
 <body data-accent="ice" data-density="compact">
 
@@ -51,7 +51,7 @@
 <div class="welcome" id="welcome" hidden>
   <div class="wl-card">
     <p class="wl-kicker">EVXL · KOVAAK'S · PLAYER RATINGS</p>
-    <h1 class="wl-title">实力数据台<span>把 evxl 的评分读成能练的东西</span></h1>
+    <h1 class="wl-title">评分看板<span>把 evxl 的评分读成能练的东西</span></h1>
     <p class="wl-lead">填你的 SteamID64，或者直接把 Steam / evxl 个人资料链接粘进来 —— 自动换成 ID。不用注册，不用授权，只读。</p>
 
     <form class="wl-form" id="wl-form" autocomplete="off">
@@ -103,7 +103,7 @@
     <button class="uid-chip" id="btn-uid" type="button" title="点击复制 SteamID64"><span id="uid-txt">—</span></button>
   </div>
 
-  <nav class="tabs" id="tabs" role="tablist" aria-label="数据台页签">
+  <nav class="tabs" id="tabs" role="tablist" aria-label="看板页签">
     <span class="tab-ind" id="tab-ind" aria-hidden="true"></span>
     <button class="tab is-active" id="tab-overview" data-tab="overview" role="tab" aria-selected="true" aria-controls="scr-overview" tabindex="0"><span class="cn">总览</span><span class="en">Overview</span></button>
     <button class="tab" id="tab-skills" data-tab="skills" role="tab" aria-selected="false" aria-controls="scr-skills" tabindex="-1"><span class="cn">结构</span><span class="en">Structure</span></button>
@@ -323,12 +323,12 @@
   </div>
 </div>
 
-<script src="js/core.js?v=1.14.33"></script>
-<script src="js/bench.js?v=1.14.33"></script>
-<script src="js/skills.js?v=1.14.33"></script>
-<script src="js/goals.js?v=1.14.33"></script>
-<script src="js/charts.js?v=1.14.33"></script>
-<script src="js/share.js?v=1.14.33"></script>
-<script src="js/app.js?v=1.14.33"></script>
+<script src="js/core.js?v=1.14.34"></script>
+<script src="js/bench.js?v=1.14.34"></script>
+<script src="js/skills.js?v=1.14.34"></script>
+<script src="js/goals.js?v=1.14.34"></script>
+<script src="js/charts.js?v=1.14.34"></script>
+<script src="js/share.js?v=1.14.34"></script>
+<script src="js/app.js?v=1.14.34"></script>
 </body>
 </html>

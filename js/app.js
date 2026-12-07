@@ -59,22 +59,22 @@
   const SYNC_INTERVAL_MIN = 5;
 
   const SKILL_CN = {
-    static_clicking: '静态点击', dynamic_clicking: '动态点击', reactive_tracking: '反应跟踪',
-    precise_tracking: '精准跟踪', speed_switching: '速度切换', evasive_switching: '躲避切换',
-    movement: '移动', control_tracking: '控制跟踪', smooth_tracking: '平滑跟踪', stability_switching: '稳定切换'
+    static_clicking: '静态点击', dynamic_clicking: '动态点击', reactive_tracking: '反应追踪',
+    precise_tracking: '精准追踪', speed_switching: '速度切换', evasive_switching: '躲避切换',
+    movement: '移动', control_tracking: '控制追踪', smooth_tracking: '平滑追踪', stability_switching: '稳定切换'
   };
   const ACTION_CLASS = { clicking: 'is-click', tracking: 'is-track', switching: 'is-switch', movement: 'is-move' };
-  const ACTION_CN = { clicking: '点击', tracking: '跟踪', switching: '切换', movement: '移动' };
+  const ACTION_CN = { clicking: '点击', tracking: '追踪', switching: '切换', movement: '移动' };
 
   /* 场景名辉光配色：每个技能一个颜色，图例里一一对应。
      颜色按色相铺开，保证 10 个技能彼此区分得开。 */
   const SKILL_GLOW = {
     static_clicking:     { c: '#ff6b6b', cn: '静态点击' },
     dynamic_clicking:    { c: '#ff9f43', cn: '动态点击' },
-    reactive_tracking:   { c: '#feca57', cn: '反应跟踪' },
-    precise_tracking:    { c: '#48dbfb', cn: '精准跟踪' },
-    smooth_tracking:     { c: '#1dd1a1', cn: '平滑跟踪' },
-    control_tracking:    { c: '#54a0ff', cn: '控制跟踪' },
+    reactive_tracking:   { c: '#feca57', cn: '反应追踪' },
+    precise_tracking:    { c: '#48dbfb', cn: '精准追踪' },
+    smooth_tracking:     { c: '#1dd1a1', cn: '平滑追踪' },
+    control_tracking:    { c: '#54a0ff', cn: '控制追踪' },
     speed_switching:     { c: '#ff9ff3', cn: '速度切换' },
     evasive_switching:   { c: '#f368e0', cn: '躲避切换' },
     stability_switching: { c: '#a29bfe', cn: '稳定切换' },
@@ -1437,7 +1437,7 @@
   function scenarioRow(sc, names, diff) {
     const gap = sc.tier.gap != null && sc.tier.gap > 0
       ? `差 <b>${fmtScore(sc.tier.gap)}</b> → ${esc(sc.tier.name === 'No Rank' ? names[1] || '下一档' : names[sc.tier.idx + 1] || '下一档')}`
-      : (sc.tier.isMax ? '<span style="color:var(--up)">已满档</span>' : '—');
+      : (sc.tier.isMax ? '<span style="color:var(--up)">已到顶</span>' : '—');
     return `<div class="sc-row${sc.played ? '' : ' is-unplayed'}">
       ${playBtn(sc.playUrl, '在 KovaaK\'s 中打开 ' + sc.name)}
       <div class="nm is-copy" data-act="copy" data-copy="${esc(sc.name)}" title="单击复制 · 长按搜 B 站：${esc(sc.name)}">${esc(sc.name)}</div>
@@ -1744,7 +1744,7 @@
       </button>`).join('');
 
     /** 颜色图例：新雷达按动作类型着色，需要说明四种颜色各代表什么 */
-    const legend = [['clicking', '点击'], ['tracking', '跟踪'], ['switching', '切换'], ['movement', '移动']]
+    const legend = [['clicking', '点击'], ['tracking', '追踪'], ['switching', '切换'], ['movement', '移动']]
       .map(([k, label]) => `<span class="lg is-${k}"><i></i>${label}</span>`).join('');
     const labelChips = labels.length ? `
       <div class="lab-chips">
@@ -1784,7 +1784,7 @@
       }).filter(Boolean).join('');
       return blocks ? `
         <div class="tr-more">
-          <div class="tr-more-title">这个领域的高价值场景只有 ${list.length} 个 · 其它领域最值得练的（各取前 ${perGroup}）</div>
+          <div class="tr-more-title">这个领域的高分场景只有 ${list.length} 个 · 其它领域最值得练的（各取前 ${perGroup}）</div>
           <div class="tr-more-grid">${blocks}</div>
         </div>` : '';
     })() : '';
@@ -1855,7 +1855,7 @@
 
         <div class="panel wb-main">
           <div class="panel-head">
-            <div class="panel-title">${q ? `搜索「${esc(ui.q.trim())}」· 跨七个领域` : esc(area.cn) + '该练什么'}${labelId && !q ? ' · ' + esc(labelName(labelId)) : ''}</div>
+            <div class="panel-title">${q ? `搜索「${esc(ui.q.trim())}」· 跨七个领域` : esc(area.cn) + ' · 该练什么'}${labelId && !q ? ' · ' + esc(labelName(labelId)) : ''}</div>
             <div class="panel-tools">
               <div class="seg">
                 <button data-act="train-list" data-list="unplayed" class="${listMode === 'unplayed' ? 'is-on' : ''}">没打过 ${hitCount('unplayed')}</button>
@@ -1912,7 +1912,7 @@
         <div class="section-title"><h2>训练 · Benchmark 档位</h2><span class="en">TRAINING</span></div>
         ${trainViewBar()}
       </div>
-      <div class="section-note" style="margin:-6px 0 12px">KovaaK 官方分类 · 每档位线来自 benchmark 自身 · 点 ▶ 直接在 KovaaK's 里打开该场景</div>
+      <div class="section-note" style="margin:-6px 0 12px">KovaaK 官方分类 · 每档位线来自 benchmark 自身 · 点 ▶ 直接在 KovaaK's 打开对应场景</div>
 
       <div class="panel" style="margin-bottom:var(--sp-3)">
         <div class="panel-head">
@@ -1977,7 +1977,7 @@
           </div>
           <div class="bm-meta">
             <span>场景 <b>${st.played}/${st.total}</b></span>
-            <span>满档 <b>${st.maxed}</b></span>
+            <span>到顶 <b>${st.maxed}</b></span>
             <span>平均档位 <b>${Math.round(st.avgTierPct * 100)}%</b></span>
           </div>
         </div>
@@ -2012,7 +2012,7 @@
           ${esc(p.cat)} · ${esc(p.sub)}
           <span class="pct">档位 <b>${Math.round(p.avgTierPct * 100)}%</b> · ${p.played}/${p.total}</span>
         </div>
-        ${items || fresh || '<div class="hint">该子分类已全部满档</div>'}
+        ${items || fresh || '<div class="hint">这个子分类全部到顶</div>'}
         ${items && fresh ? fresh : ''}
       </div>`;
     }).join('');
@@ -2034,7 +2034,7 @@
     const modeBar = `
       <div class="panel" style="margin-bottom:var(--sp-3)">
         <div class="panel-head">
-          <div class="panel-title"><b>03</b> ${mode === 'weak' ? '最弱分类 · 优先补齐' : '最强分类 · 巩固拉满'}</div>
+          <div class="panel-title"><b>03</b> ${mode === 'weak' ? '最弱分类 · 先补短板' : '最强分类 · 继续巩固'}</div>
           <div class="panel-tools">
             <div class="seg">
               <button data-act="bm-mode" data-mode="weak" class="${mode === 'weak' ? 'is-on' : ''}">补最弱</button>
@@ -2044,11 +2044,11 @@
         </div>
         <div class="grid g-7-5">
           <div>
-            <div class="hint" style="margin-bottom:8px">子分类档位完成度（category_rank ÷ 档位数）· 越短越弱</div>
+            <div class="hint" style="margin-bottom:8px">各子分类的档位完成度 · 条越短越弱</div>
             ${powerRows || '<div class="empty">没有已打的子分类</div>'}
           </div>
           <div>
-            <div class="hint" style="margin-bottom:8px">${mode === 'weak' ? '每个弱项挑 2 个最接近下一档的场景' : '每个强项挑 2 个分值最高的场景冲满档'}</div>
+            <div class="hint" style="margin-bottom:8px">${mode === 'weak' ? '每个弱项挑 2 个最接近下一档的场景' : '每个强项挑 2 个分值最高的场景冲刺'}</div>
             <div class="drill">${drillCards || '<div class="empty">暂无</div>'}</div>
           </div>
         </div>
@@ -2057,10 +2057,10 @@
     const quickPanel = `
       <div class="panel" style="margin-bottom:var(--sp-3)">
         <div class="panel-head">
-          <div class="panel-title"><b>04</b> 最划算的提升 · 离下一档最近</div>
+          <div class="panel-title"><b>04</b> 离下一档最近 · 优先打</div>
           <div class="panel-tools"><span class="hint">按"还差多少比例"排序 · 打一把就能升档</span></div>
         </div>
-        ${winRows || '<div class="empty">所有已打场景都已满档</div>'}
+        ${winRows || '<div class="empty">所有已打场景都已到顶</div>'}
       </div>`;
 
     // 分类树
@@ -2077,7 +2077,7 @@
             <span class="tier" style="color:${esc(s.tierColor)};border-color:${esc(s.tierColor)}55">${esc(s.tierName)}</span>
             ${goalSelect(diff, c.name, s.name, names)}
           </div>
-          ${rows || '<div class="hint" style="padding:4px 10px">该子分类下没有场景</div>'}
+          ${rows || '<div class="hint" style="padding:4px 10px">这个子分类下没有场景</div>'}
         </div>`;
       }).join('');
       if (q && !subs) return '';
@@ -2099,7 +2099,7 @@
             <input class="input" id="bm-q" data-filter="bm-q" placeholder="搜索场景 / 分类…" value="${esc(ui.q)}" style="width:200px">
           </div>
         </div>
-        <div class="hint" style="margin-bottom:var(--sp-1)">色块 = 档位（从左到右递增）· 亮起的格数 = 你当前所在档位 · 最后一格半亮 = 距下一档的进度 · 右上角下拉可给该子分类设「目标档位」</div>
+        <div class="hint" style="margin-bottom:var(--sp-1)">色块从左到右递增 = 档位 · 亮格 = 当前档 · 半亮格 = 距下一档的进度 · 右上角可设目标档位</div>
         ${treeHtml || '<div class="empty">没有匹配的场景 · 换个关键词或切一下筛选</div>'}
       </div>`;
 
@@ -2257,7 +2257,7 @@
       src.href = `https://beta.evxl.app/u/${encodeURIComponent(p.name)}/ratings`;
       src.textContent = `beta.evxl.app/u/${p.name}`;
     }
-    document.title = p ? `${p.name} · EVXL 实力数据台` : 'EVXL 实力数据台';
+    document.title = p ? `${p.name} · EVXL 评分看板` : 'EVXL 评分看板';
   }
 
   function updateFoot() {
@@ -2302,7 +2302,7 @@
           <a class="chip is-primary" href="${url}" target="_blank" rel="noopener">在 evxl 上看他的评分 →</a>
           <a class="chip" href="https://beta.evxl.app/u/${encodeURIComponent(id)}" target="_blank" rel="noopener">资料页</a>
         </div>
-        <div class="empty-sub">想在这个数据台里直接看：本地双击 <b>启动.bat</b>，任意 SteamID64 都能实时查。</div>
+        <div class="empty-sub">想在这个看板里直接看：本地双击 <b>启动.bat</b>，任意 SteamID64 都能实时查。</div>
       </div>`;
     }
     if (state.error) {
@@ -2556,7 +2556,7 @@
     const topPanel = `
       <div class="panel">
         <div class="panel-head">
-          <div class="panel-title">最高价值成绩<span class="pt-en">TOP SCORES</span></div>
+          <div class="panel-title">积分最高成绩<span class="pt-en">TOP SCORES</span></div>
           <div class="panel-tools">
             <span class="hint">按积分贡献排序 · 前 ${Math.min(10, topResults.length)} 条</span>
             <button class="chip" data-act="goto" data-tab="results">全部成绩</button>
@@ -2590,7 +2590,7 @@
     const specPanel = `
       <div class="panel">
         <div class="panel-head">
-          <div class="panel-title">专精与短板<span class="pt-en">NICHE</span></div>
+          <div class="panel-title">强项与短板<span class="pt-en">NICHE</span></div>
           <div class="panel-tools"><button class="chip" data-act="goto" data-tab="skills">细分标签</button></div>
         </div>
         <div class="spec-grid">
@@ -2801,7 +2801,7 @@
     renderOverview();
   }
 
-  /** 「去练」的候选场景：已打的（推到 Top 1% 能多拿多少）+ 未打的高价值场景 */
+  /** 「去练」的候选场景：已打的（推到 Top 1% 能多拿多少）+ 未打的高分场景 */
   function cardCandidates() {
     const out = [];
     for (const u of state.upside || []) {
@@ -2868,7 +2868,7 @@
     const p = state.player;
     if (!p) { toast('还没有领域数据', 'err'); return; }
     if (!state.scenarios || !state.scenarios.length) {
-      toast('正在载入场景价值表…');
+      toast('正在载入场景积分表…');
       ensureScenarios().then(() => gotoBestScenario(cardId));
       return;
     }
@@ -3187,11 +3187,11 @@
             </div>` : '<div class="empty is-slim">暂无</div>'}
           </div>
           <div class="panel">
-            <div class="panel-head"><div class="panel-title">7 个技能</div><div class="panel-tools"><span class="hint">条长 = 占榜首</span></div></div>
+            <div class="panel-head"><div class="panel-title">7 个技能</div><div class="panel-tools"><span class="hint">条长 = 榜首占比</span></div></div>
             <div class="bars">
               ${skillKinds.map((k) => barRow(k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, k.pctOfLeader || 0, `${C.fmtNum(k.pctOfLeader, 1)}<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-low' : k.topPercent > 0.5 ? 'is-mid' : 'is-good')).join('')}
             </div>
-            <div class="panel-head" style="margin-top:var(--sp-3)"><div class="panel-title">3 个动作</div></div>
+            <div class="panel-head" style="margin-top:var(--sp-3)"><div class="panel-title">3 个大类</div></div>
             <div class="bars">
               ${actionKinds.map((k) => barRow(k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, k.pctOfLeader || 0, `${C.fmtNum(k.pctOfLeader, 1)}<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-low' : k.topPercent > 0.5 ? 'is-mid' : 'is-good')).join('')}
             </div>
@@ -3230,7 +3230,7 @@
                 <input class="input" type="search" id="label-q" placeholder="搜索标签 / 技能…" value="${esc(ui.q)}" data-filter="labels-q" style="width:170px">
                 <select class="select" data-filter="labels-sort" style="width:auto">
                   <option value="topPercent"${ui.sort === 'topPercent' ? ' selected' : ''}>按 Top%（强的在前）</option>
-                  <option value="pctOfLeader"${ui.sort === 'pctOfLeader' ? ' selected' : ''}>按占榜首</option>
+                  <option value="pctOfLeader"${ui.sort === 'pctOfLeader' ? ' selected' : ''}>按榜首占比</option>
                   <option value="value"${ui.sort === 'value' ? ' selected' : ''}>按分数</option>
                   <option value="rank"${ui.sort === 'rank' ? ' selected' : ''}>按名次</option>
                   <option value="population"${ui.sort === 'population' ? ' selected' : ''}>按人数</option>
@@ -3250,7 +3250,7 @@
                   ${th('labels', 'topPercent', 'Top%', true)}
                   ${th('labels', 'rank', '名次', true)}
                   ${th('labels', 'population', '人数', true)}
-                  ${th('labels', 'pctOfLeader', '占榜首', true)}
+                  ${th('labels', 'pctOfLeader', '榜首占比', true)}
                   ${th('labels', 'scenarios', '场景', true)}
                   <th scope="col" style="text-align:right">熟练度</th>
                 </tr></thead>
@@ -3324,7 +3324,7 @@
     return `
       <div class="section-head">
         <div class="section-title"><h2>成绩明细</h2><span class="en">RESULTS · ${rows.length}</span></div>
-        <div class="section-note">${state.scenarios ? '已载入场景价值表' : '场景价值表加载中…'} · ${scoreNote}</div>
+        <div class="section-note">${state.scenarios ? '已载入场景积分表' : '场景积分表加载中…'} · ${scoreNote}</div>
       </div>
 
       <div class="stat-row is-compact is-6" style="margin-bottom:var(--sp-2)">
@@ -3346,7 +3346,7 @@
               ${skills.map((s) => `<option value="${esc(s)}" ${ui.skill === s ? 'selected' : ''}>${esc(SKILL_CN[s] || s)}</option>`).join('')}
             </select>
             <select class="select" data-filter="results-action">
-              <option value="all">全部动作</option>
+              <option value="all">全部类型</option>
               ${actions.map((a) => `<option value="${esc(a)}" ${ui.action === a ? 'selected' : ''}>${esc(ACTION_CN[a] || a)}</option>`).join('')}
             </select>
             ${phone ? `<select class="select is-sort" data-filter="results-sort">
@@ -3433,7 +3433,7 @@
     if (!host) return;
     if (!p) { host.innerHTML = emptyState(); return; }
     if (!state.scenarios) {
-      host.innerHTML = `<div class="section-head"><div class="section-title"><h2>训练 · 提升计划</h2><span class="en">TRAINING · PLAN</span></div>${trainViewBar()}</div>${emptyState('正在载入场景价值表（2307 个场景）…')}`;
+      host.innerHTML = `<div class="section-head"><div class="section-title"><h2>训练 · 提升计划</h2><span class="en">TRAINING · PLAN</span></div>${trainViewBar()}</div>${emptyState('正在载入场景积分表（2307 个场景）…')}`;
       return;
     }
     preserveScroll(() => { host.innerHTML = plannerHtml(p, meta); });
@@ -3545,7 +3545,7 @@
           </div>
         </div>
         ${state.plan.length ? projHtml : `<div class="empty is-slim">还没有选场景 · 在下面勾选后，这里会预估 Peak / Experience / 平均表现 的变化 · 当前目标档位 <b style="color:var(--accent)">${esc(tLabel)}</b></div>`}
-        <div class="hint" style="margin-top:var(--sp-2)">估算方法：场景自带"中位 / Top10% / Top1% / 第一名"四个积分锚点，按 log-log 插值出目标名次的积分，再乘以你自身成绩反推的校准系数。versatility（全面性）由模型按领域重算，无法离线模拟。</div>
+        <div class="hint" style="margin-top:var(--sp-2)">算法：用场景自带的四个积分锚点（中位 / Top 10% / Top 1% / 第一名）在对数刻度上插值，估出目标名次对应的积分，再用你自己的成绩校准。全面性由模型按领域重算，本地算不出来。</div>
       </div>
 
       <div class="grid g-2">
@@ -3569,7 +3569,7 @@
         </div>
         <div class="panel">
           <div class="panel-head">
-            <div class="panel-title"><b>03</b> 未打的高价值场景</div>
+            <div class="panel-title"><b>03</b> 未打的高分场景</div>
             <div class="panel-tools">
               <select class="select" data-filter="plan-unplayed-sort" style="width:auto">
                 <option value="est"${uu.sort === 'est' ? ' selected' : ''}>按预估收益</option>
@@ -3831,7 +3831,7 @@
 
     host.innerHTML = `
       <div class="section-head">
-        <div class="section-title"><h2>它是怎么算出「个人实力」的</h2><span class="en">METHOD</span></div>
+        <div class="section-title"><h2>评分是怎么算的</h2><span class="en">METHOD</span></div>
         <button class="chip" data-act="goto" data-tab="overview">← 返回总览</button>
       </div>
       <div class="section-note" style="margin:-6px 0 var(--sp-3)">以下参数直接读自 evxl 当前发布版本的 meta 接口 · 版本 ${esc(meta ? meta.publication : '—')}</div>
@@ -3880,7 +3880,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
         <div class="section-title"><h2>关于</h2><span class="en">ABOUT</span></div>
       </div>
       <div class="panel about-card">
-        <p class="about-lead">EVXL 实力数据台把 <b>beta.evxl.app</b> 的公开评分重新排布成能直接照着练的东西：哪项拖后腿、打哪个场景最涨分、离目标还差多少。纯静态、零依赖、只读 —— 你的账号只存在这台浏览器的 localStorage 里，不上传、不登录、不碰 Steam 密码。</p>
+        <p class="about-lead">EVXL 评分看板把 <b>beta.evxl.app</b> 的公开评分重新排布成能直接照着练的东西：哪项拖后腿、打哪个场景最涨分、离目标还差多少。纯静态、零依赖、只读 —— 你的账号只存在这台浏览器的 localStorage 里，不上传、不登录、不碰 Steam 密码。</p>
         <div class="about-actions">
           <button class="chip is-primary" id="method-owner">载入站长 KiryuZ 的数据</button>
           <a class="chip" href="https://beta.evxl.app/u/kiryuz" target="_blank" rel="noopener">站长的 evxl 主页</a>
@@ -3906,7 +3906,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     rescale: '最终统一缩放', tiesShare: '并列共享名次', nonPositiveScoresEarn: '非正分是否计分',
     consistencyMinScenarios: '平均表现最低场景数', consistencyScale: '平均表现缩放基准',
     allRoundMinAreas: '全面性最少领域数', nicheFamilies: '专精家族数', nicheMinFamilies: '专精最少家族数',
-    nicheMinPlayers: '专精最少玩家数', bandEdges: '名次带边界', plays: '场景价值采样设置',
+    nicheMinPlayers: '专精最少玩家数', bandEdges: '名次带边界', plays: '场景积分采样设置',
     subcategoryMultipliers: '子类别系数修正'
   };
 
