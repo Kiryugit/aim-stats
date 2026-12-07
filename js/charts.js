@@ -342,10 +342,11 @@
       s += `<line class="grid-line" x1="${padL}" y1="${f1(ty(v))}" x2="${o.width - padR}" y2="${f1(ty(v))}"/>`;
       s += `<text class="tick" x="${padL - 6}" y="${f1(ty(v) + 3)}" text-anchor="end">${v}%</text>`;
     }
-    // 均匀基准：若每条成绩贡献相同，就是这条对角线。曲线离它越远 = 越集中
+    // 均匀基准：若每条成绩贡献相同，前 m 条占比 = m/n。横轴是条数取对数，
+    // 故基准呈指数曲线而非直线；采样必须按 log 均匀（m=n^(k/24)），线性采样会把左段弦化。
     let refd = '';
     for (let k = 0; k <= 24; k++) {
-      const m = 1 + (n - 1) * (k / 24);
+      const m = Math.pow(n, k / 24);
       refd += (k ? 'L' : 'M') + f1(tx(m)) + ',' + f1(ty((m / n) * 100));
     }
     s += `<path class="cum-ref" d="${refd}"/>`;

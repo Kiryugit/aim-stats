@@ -430,6 +430,12 @@
       cum.push({ name: r.name, points: r.careerPoints, cum: acc, share: totalCareer ? (acc / totalCareer) * 100 : 0 });
     }
     const shareAt = (n) => (totalCareer ? (sorted.slice(0, n).reduce((s, r) => s + r.careerPoints, 0) / totalCareer) * 100 : 0);
+    /* 基尼系数：标准洛伦兹口径（升序、线性人口占比），与集中度图的 log 横轴解耦。
+       Gini = 2·Σ(i·a_i) / (n·Σa_i) − (n+1)/n，a 为升序积分。0=完全均摊，1=完全集中。 */
+    const asc = sorted.slice().reverse();
+    let wsum = 0;
+    for (let i = 0; i < asc.length; i++) wsum += (i + 1) * asc[i].careerPoints;
+    const gini = totalCareer > 0 && asc.length ? (2 * wsum) / (asc.length * totalCareer) - (asc.length + 1) / asc.length : 0;
     const positions = rows.map((r) => r.position).filter((v) => v > 0).sort((a, b) => a - b);
     const medianPos = positions.length ? positions[Math.floor(positions.length / 2)] : null;
     const best = rows.reduce((m, r) => (!m || r.position < m.position ? r : m), null);
@@ -445,6 +451,7 @@
       shareTop10: shareAt(10),
       shareTop30: shareAt(30),
       shareTop50: shareAt(50),
+      gini,
       medianPosition: medianPos,
       best,
       lastPlaceCount: rows.filter((r) => r.lastPlace).length,

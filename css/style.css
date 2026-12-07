@@ -3279,3 +3279,10 @@ select.select option:checked {
     scroll-behavior: auto !important;
   }
 }
+
+/* ------------------------------------------------- 评审批次 D
+   结构页「领域概览」独立成 is-spec：窄屏不再挤三列把 Static clicking 折成两行，
+   改单列堆叠；不影响 hero 变化卡共用的 .stat-row.is-compact。 */
+@media (max-width: 560px) {
+  .stat-row.is-compact.is-spec { grid-template-columns: minmax(0, 1fr); }
+}

@@ -2546,15 +2546,16 @@
       <div class="panel">
         <div class="panel-head">
           <div class="panel-title">积分集中度<span class="pt-en">CONCENTRATION</span></div>
-          <div class="panel-tools"><span class="hint">${stats ? `前 10 条占 ${C.fmtNum(stats.shareTop10, 1)}% · 虚线 = 每条成绩均摊时的形状` : ''}</span></div>
+          <div class="panel-tools"><span class="hint">${stats ? `前 10 条占 ${C.fmtNum(stats.shareTop10, 1)}% · 横轴=条数(对数) · 虚线=均摊基准` : ''}</span></div>
         </div>
         ${stats ? CH.cumulativeChart(stats.cumulative, { width: 620, height: 190 }) : '<div class="empty">暂无成绩明细</div>'}
         ${stats ? `
-          <div class="stat-row is-compact" style="margin-top:var(--sp-1)">
+          <div class="stat-row is-compact is-5" style="margin-top:var(--sp-1)">
             <div class="stat"><span class="k">前 5 条</span><span class="v">${C.fmtNum(stats.shareTop5, 1)}<small>%</small></span></div>
             <div class="stat"><span class="k">前 10 条</span><span class="v">${C.fmtNum(stats.shareTop10, 1)}<small>%</small></span></div>
             <div class="stat"><span class="k">前 30 条</span><span class="v">${C.fmtNum(stats.shareTop30, 1)}<small>%</small></span></div>
             <div class="stat"><span class="k">中位名次</span><span class="v">#${C.fmtInt(stats.medianPosition)}</span></div>
+            <div class="stat"><span class="k">基尼系数</span><span class="v">${C.fmtNum(stats.gini, 2)}</span></div>
           </div>` : ''}
       </div>`;
 
@@ -3202,7 +3203,7 @@
           <div class="panel">
             <div class="panel-head"><div class="panel-title">领域概览</div></div>
             ${radar ? `
-            <div class="stat-row is-compact">
+            <div class="stat-row is-compact is-spec">
               <div class="stat"><span class="k">最强领域</span><span class="v">${esc(best ? best.name : '—')}</span><span class="sub">Top ${C.fmtPct(best && best.topPercent)}</span></div>
               <div class="stat"><span class="k">最弱领域</span><span class="v">${esc(worst ? worst.name : '—')}</span><span class="sub">Top ${C.fmtPct(worst && worst.topPercent)}</span></div>
               <div class="stat"><span class="k">全面性</span><span class="v">${C.fmtNum(radar.value)}</span><span class="sub">至少 ${C.fmtInt(radar.minAreas)} 领域</span></div>

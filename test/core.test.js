@@ -138,3 +138,13 @@ test('dailyPlan：快照模式没有 score 也能出清单，只是不给目标�
   assert.strictEqual(plan.items[0].target, null);
   assert.strictEqual(plan.items[0].reason, '短板 · 静态点击'); // 用调用方传进来的中文名
 });
+
+test('resultsStats.gini：均摊=0、完全集中=(n-1)/n，且落在 [0,1]', () => {
+  const mk = (pts) => ({ rows: pts.map((p, i) => ({ leaderboardId: 's' + i, name: 'S' + i, careerPoints: p, skills: [], actions: [], position: i + 1 })) });
+  const uniform = C.resultsStats(mk([25, 25, 25, 25]));
+  assert.ok(Math.abs(uniform.gini) < 1e-9, `uniform gini=${uniform.gini}`);
+  const concentrated = C.resultsStats(mk([0, 0, 0, 100]));
+  assert.ok(Math.abs(concentrated.gini - 0.75) < 1e-9, `concentrated gini=${concentrated.gini}`);
+  const empty = C.resultsStats({ rows: [] });
+  assert.strictEqual(empty.gini, 0);
+});
