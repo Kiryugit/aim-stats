@@ -145,7 +145,7 @@ body[data-density="compact"] {
   --pad-panel-y: 11px;
   --pad-panel-x: 12px;
   --pad-cell-y: 5px;
-  --pad-cell-x: 8px;
+  --pad-cell-x: 7px;
   --pad-row-y: 2px;
   --fs-hero: clamp(22px, 2vw, 30px);
   --fs-hero-sub: var(--fs-xs);
@@ -575,7 +575,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 table.tbl th, table.tbl td { padding: var(--pad-cell-y) var(--pad-cell-x); text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
 table.tbl th {
   position: sticky; top: 0; z-index: var(--z-content); background: var(--panel-solid);
-  font-family: var(--mono); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--muted);
+  font-family: var(--mono); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
   cursor: pointer; user-select: none;
 }
 table.tbl th:hover { color: var(--accent); }
@@ -1389,8 +1389,16 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
 /* 紧凑面板：领域明细表行高压小，把高度让给下面的标签表 */
 .panel.is-tight { padding: 12px 14px 11px; }
 .panel.is-tight .panel-head { padding-bottom: 7px; margin-bottom: 8px; }
-.panel.is-tight .tbl th { padding: 5px 8px; }
-.panel.is-tight .tbl td { padding: 4px 8px; }
+.panel.is-tight .tbl th { padding: 4px 7px; }
+.panel.is-tight .tbl td { padding: 3px 7px; }
+/* 整页填充型面板（成绩明细）表格也按这个行高走，一屏能多放三四行 */
+.panel.is-fill-panel .tbl th { padding: 4px 7px; }
+.panel.is-fill-panel .tbl td { padding: 3px 7px; }
+/* 桌面端再把行压两像素：一屏多读三四行。触屏保持 4px，别把可点区域挤没了 */
+@media (max-width: 720px) {
+  .panel.is-tight .tbl th, .panel.is-fill-panel .tbl th { padding: 5px 8px; }
+  .panel.is-tight .tbl td, .panel.is-fill-panel .tbl td { padding: 5px 8px; }
+}
 /* 列表自己滚动，页面不滚 —— 一屏看全。高度跟着视口走，矮屏也能滚 */
 .wb-main .tr-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; max-height: calc(var(--vh) - 240px); }
 .wb-main .tr-list .tr-row { grid-template-columns: 20px minmax(0, 1fr) 130px 68px 68px 172px; }
@@ -1437,7 +1445,7 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
 
 /* 左栏统计：4 个挤一行，压缩高度 */
 .stat-row.is-compact { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.stat-row.is-compact .stat { padding: 7px 8px; gap: 2px; }
+.stat-row.is-compact .stat { padding: 6px 8px; gap: 1px; }
 .stat-row.is-compact .stat .k { font-size: var(--fs-micro); letter-spacing: .12em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stat-row.is-compact .stat .v { font-size: var(--fs-md); }
 .stat-row.is-compact .stat .sub { font-size: var(--fs-micro); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1463,7 +1471,12 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
 .wb-side .bar-val small { font-size: var(--fs-micro); }
 
 /* 工作台页签：底部不再留 40px padding，让内容正好一屏 */
-.main.is-tight { padding-bottom: 14px; }
+.main.is-tight { padding-bottom: 14px; padding-top: 16px; }
+
+/* 成绩表：场景列吃掉富余宽度，右侧七八个数字挤成一块，
+   眼睛横移距离短了，扫一行只要两三跳 */
+.panel.is-fill-panel .tbl th[data-key="name"],
+.panel.is-fill-panel .tbl td.name { width: 100%; }
 
 /* 左栏柱状图：领域名优先完整显示，数值列让位 */
 .wb-side .bar-row { grid-template-columns: minmax(96px, 1.25fr) minmax(0, 1.4fr) auto; }
