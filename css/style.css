@@ -3097,46 +3097,42 @@ select.select option:checked {
   .tab { padding: 0 7px; }
   .tab .cn { letter-spacing: 0; }
 }
-/* ============================================================ v1.14.45 · 身份卡方块渐变底
-   红色区域（.panel.identity）原本是一块素面板，这里改成一张「玩家铭牌」：
-   1) 面板本体铺 22px 坐标纸网格，44s 匀速斜向漂移，位移正好是一格，循环无接缝；
-   2) ::after 叠 88px 粗网格 + 一道 22s 斜向光带，用 mix-blend-mode: screen 让光走过的地方
-      方块被提亮而不是盖上一层雾，读起来像扫描过数据格；
-   3) 头像边框做 7s 呼吸（悬停时交还给原来的高亮规则）。
-   动效全部只动 background-position / box-shadow，不触发重排；网格 alpha 压在 .06–.08，
-   保证数字仍是卡面最亮的一层。 */
+/* ============================================================ v1.14.48 · 身份卡动态底（终版）
+   走查过五版：22px 直线网格＝蓝图纸感；6px 方块阵列＝圆点袜；12px 细点＝噪点；旋转光锥＝灰雾。
+   成因是这个条带只有 60–70px 高，密集纹理放在这个尺度上必然变成噪点。
+   终版改成「大块色团 + 极淡方块肌理」：
+   1) ::after 铺三团 100px 级的大色块（冰蓝 / 青 / 紫），blur(14px) 化开，26s 缓慢左右漂移 ——
+      这才是「渐变动效」的主体，块够大，流动时才看得出是渐变在走而不是纹理在抖；
+   2) 色团被 62%→100% 的水平遮罩吃掉，右半边四个数字区保持安静，重心留在头像与账号名；
+   3) 面板本体铺 48px 的大方块肌理（alpha .035，圆角 6），不做位移 —— 块够大才像「方格」而不是噪点；
+   4) 头像 7s 呼吸环保留。
+   颜色取自 --accent-rgb（#9FDCFF）与站点语义色，改主色时同步 ::after 里的另外两团。 */
 .identity {
   position: relative; isolation: isolate; overflow: hidden;
   background-image:
-    radial-gradient(78% 190% at 4% 50%, rgba(var(--accent-rgb), .16), transparent 64%),
-    repeating-linear-gradient(90deg, rgba(var(--accent-rgb), .075) 0 1px, transparent 1px 22px),
-    repeating-linear-gradient(180deg, rgba(var(--accent-rgb), .075) 0 1px, transparent 1px 22px),
+    radial-gradient(72% 190% at 4% 50%, rgba(var(--accent-rgb), .12), transparent 66%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Crect x='2' y='2' width='44' height='44' rx='6' fill='%239FDCFF' fill-opacity='0.035'/%3E%3C/svg%3E"),
     var(--glass-wash);
-  background-repeat: no-repeat, repeat, repeat, no-repeat;
-  background-size: auto, 22px 22px, 22px 22px, auto;
-  animation: idGrid 44s linear infinite;
+  background-repeat: no-repeat, repeat, no-repeat;
+  background-size: auto, 48px 48px, auto;
 }
 .identity::after {
-  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
-  border-radius: inherit; mix-blend-mode: screen;
+  content: ""; position: absolute; inset: -30% -8%; z-index: 0; pointer-events: none;
   background-image:
-    linear-gradient(102deg, transparent 33%, rgba(var(--accent-rgb), .20) 45%, rgba(255, 255, 255, .07) 50%, rgba(var(--accent-rgb), .20) 55%, transparent 67%),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, .06) 0 1px, transparent 1px 88px),
-    repeating-linear-gradient(180deg, rgba(255, 255, 255, .06) 0 1px, transparent 1px 88px);
-  background-repeat: no-repeat, repeat, repeat;
-  background-size: 240% 100%, 88px 88px, 88px 88px;
-  background-position: -60% 0, 0 0, 0 0;
-  animation: idSweep 22s linear infinite;
+    radial-gradient(24% 88% at 10% 50%, rgba(var(--accent-rgb), .22), transparent 72%),
+    radial-gradient(22% 92% at 40% 44%, rgba(91, 242, 220, .11), transparent 74%),
+    radial-gradient(28% 88% at 68% 56%, rgba(183, 155, 255, .10), transparent 76%);
+  filter: blur(14px) saturate(115%);
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 62%, rgba(0, 0, 0, .45) 84%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0, #000 62%, rgba(0, 0, 0, .45) 84%, transparent 100%);
+  animation: idDrift 26s ease-in-out infinite alternate;
+  will-change: transform;
 }
 .identity > * { position: relative; z-index: 1; }
 .identity .avatar.has-img:not(:hover) { animation: idAva 7s ease-in-out infinite alternate; }
-@keyframes idGrid {
-  from { background-position: 0 0, 0 0, 0 0, 0 0; }
-  to   { background-position: 0 0, 22px -22px, -22px 22px, 0 0; }
-}
-@keyframes idSweep {
-  from { background-position: -60% 0, 0 0, 0 0; }
-  to   { background-position: 160% 0, -88px 0, 0 88px; }
+@keyframes idDrift {
+  from { transform: translate3d(-3%, 0, 0) scale(1); }
+  to   { transform: translate3d(3%, 0, 0) scale(1.05); }
 }
 @keyframes idAva {
   from {
@@ -3147,8 +3143,9 @@ select.select option:checked {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .identity, .identity::after, .identity .avatar.has-img:not(:hover) { animation: none; }
+  .identity::after, .identity .avatar.has-img:not(:hover) { animation: none; }
 }
 @media (max-width: 560px) {
-  .identity { background-size: auto, 18px 18px, 18px 18px, auto; }
+  .identity { background-size: auto, 34px 34px, auto; }
+  .identity::after { filter: blur(10px) saturate(115%); }
 }
