@@ -85,6 +85,14 @@ jobs:
             exit 0
           fi
 
+          # 只有 generatedAt 变了（上游数据其实没动）就不提交，免得每 6 小时留一条空提交
+          norm() { sed -E 's/"generatedAt":"[^"]*"/"generatedAt":"-"/g' "$1"; }
+          if git show HEAD:data/snapshot.js > /tmp/snapshot.old.js 2>/dev/null \
+             && diff -q <(norm data/snapshot.js) <(norm /tmp/snapshot.old.js) > /dev/null; then
+            echo "只有生成时间不同，跳过提交"
+            exit 0
+          fi
+
           # 把新快照先存到临时位置，然后强制对齐到远端 main 再放回去。
           # 这样不管远端在运行期间多了什么提交，都不会出现 rebase 冲突。
           cp data/snapshot.js /tmp/snapshot.new.js
