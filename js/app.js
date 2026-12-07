@@ -1443,6 +1443,18 @@
     </div>`;
   }
 
+  /* 标题与视图页签原来是上下两行（页签还居中），白白吃掉 91px。
+     合并成一行：标题左、页签右，窄屏再堆叠。三种视图共用。 */
+  function trainHead(title, en, note) {
+    return `<div class="train-head">
+      <div class="section-head">
+        <div class="section-title"><h2>${title}</h2><span class="en">${en}</span></div>
+        ${note ? `<div class="section-note">${note}</div>` : ''}
+      </div>
+      ${trainViewBar()}
+    </div>`;
+  }
+
   /* -------------------------------------------------- 今日训练清单 */
   const PLAN_DONE_KEY = 'evxl.planDone.v1';
 
@@ -1491,7 +1503,7 @@
       return `
         <button class="dp-row${isDone ? ' is-done' : ''}" data-act="plan-done" data-name="${esc(it.name)}" title="点一下标记练完（今天有效）">
           <span class="dp-box">${isDone ? '✓' : ''}</span>
-          <span class="dp-nm">${esc(it.name)}</span>
+          <span class="dp-nm" title="${esc(it.name)}">${esc(it.name)}</span>
           <span class="dp-v">${it.score == null ? '—' : C.fmtNum(it.score)}</span>
           <span class="dp-arrow">${hasTarget ? '→' : ''}</span>
           <span class="dp-t">${hasTarget ? C.fmtNum(it.target) : ''}</span>
@@ -1506,7 +1518,10 @@
           <div class="panel-tools"><span class="hint">练完 ${doneN}/${plan.items.length}</span></div>
         </div>
         <div class="dp-list">${rows}</div>
-        <div class="hint rx-hint" style="margin-top:var(--sp-1)">挑法：<b>短板领域优先</b>（你现在最弱的 ${esc(weakCn || '两个')}）· 其次是<b>平台期</b>（最近几次没动的场景）· 再次是<b>离个人最好只差一点</b>的。分数右边的数字是要冲的目标：先破 PB，破过再 +3%（网页快照版读不到实际分数，只给场景、不给目标分）。清单每天自动换，勾选只记本机。</div>
+        <details class="dp-guide">
+          <summary><span class="g-line">挑法：<b>短板优先</b> · 平台期 · 差一点破 PB</span><span class="g-more">展开</span></summary>
+          <div class="g-body">你现在最弱的是 ${esc(weakCn || '两个')}。其次挑<b>平台期</b>（最近几次没动的场景），再次是<b>离个人最好只差一点</b>的。分数右边的数字是要冲的目标：先破 PB，破过再 +3%（网页快照版读不到实际分数，只给场景、不给目标分）。清单每天自动换，勾选只记本机。</div>
+        </details>
       </div>`;
   }
 
@@ -1642,7 +1657,7 @@
     const ui = state.ui.train;
     const areas = S.areas(p);
     if (!areas.length) {
-      return `<div class="section-head"><div class="section-title"><h2>训练 · 按技能领域</h2><span class="en">TRAINING</span></div></div>${trainViewBar()}
+      return `${trainHead('训练 · 按技能领域', 'TRAINING')}
         <div class="panel"><div class="empty">这个账号还没有领域数据</div></div>`;
     }
     const weakest = S.weakestArea(areas);
@@ -1782,10 +1797,7 @@
     const gainLegend = `<span class="prof-legend" title="按当前分数水平分档：大 = 分数不够还得加强练（Top% &gt; 5%）· 中 = 及格中上加把劲能冲分（1%–5%）· 小 = 分数足够高不用花大把时间（≤1%）· 冲前十 = 分数够了但名次还在前十外"><i class="sw is-big"></i>大<i class="sw is-mid"></i>中<i class="sw is-small"></i>小<i class="sw is-top10"></i>冲前十</span>`;
 
     return `
-      <div class="section-head">
-        <div class="section-title"><h2>训练 · 按技能领域</h2><span class="en">TRAINING</span></div>
-      </div>
-  ${trainViewBar()}
+      ${trainHead('训练 · 按技能领域', 'TRAINING')}
 
       ${dailyPlanHtml()}
 
@@ -1875,7 +1887,7 @@
     const tree = state.benchTree;
 
     if (!defs) {
-      host.innerHTML = `<div class="section-head"><div class="section-title"><h2>训练 · Benchmark 档位</h2><span class="en">TRAINING</span></div></div>${trainViewBar()}
+      host.innerHTML = `${trainHead('训练 · Benchmark 档位', 'TRAINING')}
         <div class="panel">${state.benchError ? `<div class="empty">${esc(state.benchError)}</div>` : '<div class="empty">正在载入 153 个 benchmark 的分类定义…</div>'}</div>`;
       return;
     }
@@ -1902,11 +1914,7 @@
     const diffBtns = bench.difficulties.map((d) => `<button data-act="bm-diff" data-name="${esc(d.name)}" class="${d.name === diff.name ? 'is-on' : ''}">${esc(d.name)}</button>`).join('');
 
     const head = `
-      <div class="section-head">
-        <div class="section-title"><h2>训练 · Benchmark 档位</h2><span class="en">TRAINING</span></div>
-      </div>
-  ${trainViewBar()}
-      <div class="section-note" style="margin:-6px 0 12px">KovaaK 官方分类 · 每档位线来自 benchmark 自身</div>
+      ${trainHead('训练 · Benchmark 档位', 'TRAINING', 'KovaaK 官方分类 · 每档位线来自 benchmark 自身')}
 
       <div class="panel" style="margin-bottom:var(--sp-3)">
         <div class="panel-head">
@@ -3459,7 +3467,7 @@
     if (!host) return;
     if (!p) { host.innerHTML = emptyState(); return; }
     if (!state.scenarios) {
-      host.innerHTML = `<div class="section-head"><div class="section-title"><h2>训练 · 提升计划</h2><span class="en">TRAINING · PLAN</span></div></div>${trainViewBar()}${emptyState('正在载入场景积分表（2307 个场景）…')}`;
+      host.innerHTML = `${trainHead('训练 · 提升计划', 'TRAINING · PLAN')}${emptyState('正在载入场景积分表（2307 个场景）…')}`;
       return;
     }
     preserveScroll(() => { host.innerHTML = plannerHtml(p, meta); });
@@ -3555,11 +3563,7 @@
     };
 
     return `
-      <div class="section-head">
-        <div class="section-title"><h2>训练 · 提升计划</h2><span class="en">TRAINING · PLAN</span></div>
-        <div class="section-note">勾选场景 → 实时预估四项总评变化 · 估算基于场景积分锚点 × 你的校准系数 ${C.fmtNum(state.cal.k, 3)}（${state.cal.samples} 条样本）</div>
-      </div>
-  ${trainViewBar()}
+      ${trainHead('训练 · 提升计划', 'TRAINING · PLAN', `勾选场景 → 实时预估四项总评变化 · 估算基于场景积分锚点 × 你的校准系数 ${C.fmtNum(state.cal.k, 3)}（${state.cal.samples} 条样本）`)}
       <div class="panel" style="margin-bottom:var(--sp-3)">
         <div class="panel-head">
           <div class="panel-title"><b>01</b> 目标档位</div>

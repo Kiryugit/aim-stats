@@ -3578,3 +3578,44 @@ body.debug-open::before {
   #scr-results { min-height: min-content; }
   #scr-results .panel.is-fill-panel { flex: 0 0 auto; min-height: min-content; }
 }
+/* ============================================================ v1.14.79 · 训练页头部区域重排（CDP 实测）
+   实测 1920：标题行 23px + 居中页签行 49px + 间距 = 91px；清单每行名字与数值之间空洞 323–372px；
+   雷达面板 711px 而雷达只有 560px（左右各空 75px）；挑法说明占 2 行密字。 */
+.train-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap; margin: 4px 0 var(--sp-3);
+}
+.train-head > .section-head { margin: 0; flex: 1 1 320px; min-width: 0; }
+.train-head > .train-views { margin: 0; flex: 0 0 auto; }
+@media (max-width: 900px) {
+  .train-head { flex-direction: column; align-items: stretch; gap: 10px; }
+  /* 竖排时 flex-basis 会作用到高度上，必须复位，否则标题块被撑成 320px */
+  .train-head > .section-head { flex: 0 0 auto; }
+  .train-head > .train-views { margin: 0 auto; }
+}
+
+/* 清单：≥1400 三列，名字列不再吃掉 443px；名字过长走 ellipsis + title */
+@media (min-width: 1400px) {
+  .dp-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 18px; }
+}
+
+/* 雷达与排行宽度重分配：雷达贴边（留白 75→18），排行条更长 */
+@media (min-width: 1181px) {
+  .wb-train > .wb-top { grid-template-columns: minmax(0, .86fr) minmax(0, 1fr); }
+}
+
+/* 挑法说明：默认一行，展开看全文（与趋势页说明条同一语言） */
+.dp-guide { margin-top: 6px; }
+.dp-guide > summary {
+  display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none;
+  padding: 5px 9px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: rgba(255, 255, 255, .018); font-size: var(--fs-xs); color: var(--dim);
+}
+.dp-guide > summary::-webkit-details-marker { display: none; }
+.dp-guide .g-line { flex: 1 1 auto; min-width: 0; }
+.dp-guide .g-line b { color: var(--ink); }
+.dp-guide .g-more { flex: none; font-family: var(--mono); font-size: var(--fs-nano); letter-spacing: .14em; color: var(--muted); }
+.dp-guide > summary:hover .g-more { color: var(--ink); }
+.dp-guide[open] .g-more { color: var(--accent); }
+.dp-guide .g-body { padding: 8px 10px 2px; font-size: var(--fs-xs); line-height: 1.7; color: var(--muted); }
+.dp-guide .g-body b { color: var(--dim); }
