@@ -3629,6 +3629,8 @@
 
     const all = !!state.ui.hist.matrixAll;
     const baseline = tr.count < 2;
+    // 全表都是平台期时，「变化」列整列 ±0 与「判断」列重复，收掉以减少噪音
+    const allFlat = !baseline && tr.rows.length > 0 && tr.flatCount === tr.rows.length;
     // 只有 1 天时谈不上"变化"，按场景名排更好找；有 ≥2 天才按变化幅度排
     const ordered = baseline ? tr.rows.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))) : tr.rows;
     const list = all ? ordered : ordered.slice(0, 12);
@@ -3647,7 +3649,7 @@
         ${baseline ? '' : `<td class="mx-sp">${spark}</td>`}
         <td class="num">${C.fmtNum(r.last)}</td>
         <td class="num muted">${C.fmtNum(r.best)}</td>
-        ${baseline ? '' : `<td class="num ${r.pct > 0 ? 'up' : r.pct < 0 ? 'down' : ''}">${pct < 0.05 ? '±0' : C.fmtSigned(r.pct) + '%'}</td>`}
+        ${baseline || allFlat ? '' : `<td class="num ${r.pct > 0 ? 'up' : r.pct < 0 ? 'down' : ''}">${pct < 0.05 ? '±0' : C.fmtSigned(r.pct) + '%'}</td>`}
         <td>${judge}</td>
       </tr>`;
     }).join('');
@@ -3656,7 +3658,7 @@
       ${baseline ? `<div class="hint hist-lead" style="margin-bottom:var(--sp-2)">现在只有 1 天数据，这张表就是<b>基线</b>：等明天再同步，才会出现“变化”和“走势”两列。趋势页上面那四条折线是四项总评，这张表才是逐场景。</div>` : ''}
       <div class="table-wrap">
         <table class="tbl mx">
-          <thead><tr><th>场景</th>${baseline ? '' : '<th>走势</th>'}<th>最近</th><th>个人最好</th>${baseline ? '' : '<th>变化</th>'}<th>判断</th></tr></thead>
+          <thead><tr><th>场景</th>${baseline ? '' : '<th>走势</th>'}<th>最近</th><th>个人最好</th>${baseline || allFlat ? '' : '<th>变化</th>'}<th>判断</th></tr></thead>
           <tbody>${body}</tbody>
         </table>
       </div>
