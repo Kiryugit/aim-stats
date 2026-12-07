@@ -3538,14 +3538,14 @@ body.debug-open::before {
 .cat-head .stat > span { display: inline-flex; align-items: center; gap: 4px; }
 
 @media (min-width: 901px) {
-  .sc-row { grid-template-columns: 24px minmax(0, 300px) 80px minmax(120px, 1fr) 96px; gap: 10px; padding: 5px 10px; }
+  .sc-row { grid-template-columns: 24px minmax(0, 300px) 80px minmax(120px, 1fr) 128px; gap: 10px; padding: 5px 10px; }
   .sc-row .gap { white-space: nowrap; }
 }
 @media (min-width: 1280px) {
   .cat-grid { column-count: 2; column-gap: 22px; }
   .cat-grid > .cat-block { break-inside: avoid; margin-bottom: 14px; }
   .cat-grid.is-rows > .sc-row { break-inside: avoid; }
-  .cat-grid .sc-row { grid-template-columns: 24px minmax(0, 1fr) 80px minmax(90px, 150px) 96px; }
+  .cat-grid .sc-row { grid-template-columns: 24px minmax(0, 1fr) 80px minmax(90px, 132px) 128px; }
   .bm-mode { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
   .drill { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
@@ -3563,4 +3563,18 @@ body.debug-open::before {
 @media (min-width: 901px) and (max-width: 1279px) {
   .bm-mode { grid-template-columns: minmax(0, 1fr); }
   .drill { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+/* ============================================================ v1.14.78 · 窄屏容器塌陷三修（CDP 实测取证）
+   1) 训练页 ≤1180：.wb 实测 height=0 / .wb-main height=26，内容溢出后与 .tr-more 重叠。
+      v1.14.75 的 min-content 只写了 ≥1181，这里把窄屏补齐。
+   2) 成绩页 ≤560：.is-fill-panel 实测 435px 装 16999px 内容，卡片渲染到面板边框之外。
+   3) Bench gap 列：实测最宽需 122px，原 96px 导致 20/49 单元格越界（模板已在上方改为 128px）。 */
+@media (max-width: 1180px) {
+  #scr-train { min-height: min-content; }
+  #scr-train > .wb { flex: 0 0 auto; min-height: min-content; }
+  #scr-train > .wb > .wb-main { min-height: min-content; }
+}
+@media (max-width: 560px) {
+  #scr-results { min-height: min-content; }
+  #scr-results .panel.is-fill-panel { flex: 0 0 auto; min-height: min-content; }
 }
