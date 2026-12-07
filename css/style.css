@@ -3398,3 +3398,19 @@ select.select option:checked {
   .wb-main .tr-list .tr-row.is-unplayed { grid-template-columns: 20px minmax(0, 1fr) 96px; }
   .tr-row .c.gain .gbar { display: none; }
 }
+/* ================================================================
+   训练页 · 该练什么面板不再被压扁（v1.14.75）
+   ----------------------------------------------------------------
+   实测：1920×1080 时 .wb-train 容器高 672 但内容要 841（静默溢出 169px），
+   .wb-main 面板高 249 而内容 419；1366×768 溢出更是 495px。
+   根因：#scr-train > .wb 写死 min-height:0 允许被 flex 压到内容以下，
+   而右侧 .tr-list 又是内部滚动区（min-height:280 + overflow-y:auto），
+   于是面板被压成一条窄带，下面的「其它领域最值得练」画到面板外。
+   修法：宽屏下让训练页与技能/趋势页同构 —— 外层 min-height:min-content，
+   清单不再内部滚动，整页自然往下滚；左栏已有 position:sticky 跟手。
+   ================================================================ */
+@media (min-width: 1181px) {
+  #scr-train > .wb { min-height: min-content; }
+  #scr-train > .wb > .wb-main { min-height: min-content; }
+  #scr-train .wb-main .tr-list { max-height: none; min-height: 0; overflow-y: visible; }
+}
