@@ -336,7 +336,16 @@ body.no-vertical .vertical { display: none; }
 .am-row .ava.has-img { box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .2); }
 .am-tx { display: grid; gap: 4px; min-width: 0; }
 .am-tx b { font-size: 13px; font-weight: 700; letter-spacing: .02em; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.am-tx i { font: 400 var(--fs-nano)/1 var(--mono); font-style: normal; color: var(--muted); letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+/* 行里那串 SteamID 是可点的复制目标：常态给一条极淡虚线下划线当暗示，
+   悬停才变实并提亮；padding/margin 成对提前留好，只为不让人在悬停瞬间看到跳动。 */
+.am-tx i {
+  font: 400 var(--fs-nano)/1 var(--mono); font-style: normal; color: var(--muted); letter-spacing: .04em; font-variant-numeric: tabular-nums;
+  width: fit-content; max-width: 100%; padding: 2px 4px; margin: -2px -4px; border-radius: 3px;
+  text-decoration: underline dotted rgba(255, 255, 255, .22); text-underline-offset: 2px;
+  cursor: copy; transition: color .14s ease, background .14s ease, text-decoration-color .14s ease;
+}
+.am-tx i:hover { color: var(--ice); background: rgba(var(--accent-rgb), .16); text-decoration-color: rgba(var(--accent-rgb), .7); }
+.am-tx i:active { background: rgba(var(--accent-rgb), .26); }
 .am-cur {
   font: 700 var(--fs-nano) var(--mono); font-style: normal; letter-spacing: .1em; color: var(--cyan);
   padding: 2px 6px; border: 1px solid rgba(91, 242, 220, .34); border-radius: var(--radius-pill); background: rgba(91, 242, 220, .07);

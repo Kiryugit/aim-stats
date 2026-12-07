@@ -4397,6 +4397,10 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
         if (!t) return;
         if (t.dataset.act === 'acct-use') {
           if (t.dataset.id !== state.cfg.playerId) switchAccount(t.dataset.id);
+        } else if (t.dataset.act === 'acct-copy') {
+          /* 行里的 SteamID 单独可点：复制完整 17 位，别再靠肉眼对着一串数字选
+             —— 这串字平时是 10px，手选必然漏位。 */
+          copyText(t.dataset.id).then((ok) => toast(ok ? '已复制 SteamID64' : '复制失败，手动选一下', ok ? '' : 'err'));
         } else if (t.dataset.act === 'open-acct-add') {
           document.body.classList.add('debug-open');
           const inp = $('dbg-new-id');
@@ -4879,7 +4883,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       const nm = a.name || (on && state.player ? state.player.name : '') || (snapAcc && snapAcc.name) || '未命名';
       return `<button class="am-row${on ? ' is-on' : ''}" type="button" role="menuitem" data-act="acct-use" data-id="${esc(id)}"${on ? ' aria-current="true"' : ''}>
         <span class="ava" data-ava="${esc(id)}"><span>${esc(acctInitials(nm, id))}</span><img alt="" hidden></span>
-        <span class="am-tx"><b>${esc(nm)}</b><i>${esc(id)}</i></span>
+        <span class="am-tx"><b>${esc(nm)}</b><i data-act="acct-copy" data-id="${esc(id)}" title="点击复制 SteamID64">${esc(id)}</i></span>
         ${on ? '<em class="am-cur">当前</em>' : '<span class="am-go" aria-hidden="true">切换</span>'}
       </button>`;
     }).join('');
