@@ -3326,3 +3326,75 @@ select.select option:checked {
   .tr-row, .tr-head { grid-template-columns: 20px minmax(0, 1fr) 104px 128px; }
   .tr-row .c { font-size: var(--fs-xs); }
 }
+/* ================================================================
+   表格列宽 · 单一事实源（v1.14.74）
+   ----------------------------------------------------------------
+   缺陷：≤1100 时「隐藏分数/积分」已生效（可见单元格只剩 4 个），但列宽模板
+   被前面【无媒体查询、特异性更高】的 .wb-main .tr-list .tr-row（130/68/68/172）
+   压回 6 列 → 提升空间被塞进 68px 的「积分」列（内容 82px）挤爆并被右缘裁切，
+   最右 172px 那列空着。表头同样错位。
+   修法：本块置于文件末尾，用同一组选择器覆盖全部祖先变体，保证
+   每个断点的列数 === 该断点实际可见的单元格数，表头与数据行永远同列。
+   ================================================================ */
+
+/* A. >1400：完整 6 列 */
+.tr-head, .tr-row,
+.wb-main .tr-list .tr-row { grid-template-columns: 20px minmax(0, 1fr) 130px 68px 68px 172px; }
+.tr-head.is-unplayed, .tr-row.is-unplayed,
+.wb-main .tr-list .tr-row.is-unplayed { grid-template-columns: 20px minmax(0, 1fr) 118px 88px 172px; }
+
+/* B. 1101–1400：固定列收紧，场景名优先 */
+@media (min-width: 1101px) and (max-width: 1400px) {
+  .tr-head, .tr-row,
+  .wb-main .tr-list .tr-row { grid-template-columns: 20px minmax(0, 1fr) 110px 60px 60px 140px; }
+  .tr-head.is-unplayed, .tr-row.is-unplayed,
+  .wb-main .tr-list .tr-row.is-unplayed { grid-template-columns: 20px minmax(0, 1fr) 100px 80px 140px; }
+}
+
+/* C. ≤1100：砍分数 + 积分（可见 4 格 → 4 列） */
+@media (max-width: 1100px) {
+  .tr-head, .tr-row,
+  .wb-main .tr-list .tr-row,
+  .tr-head.is-unplayed, .tr-row.is-unplayed,
+  .wb-main .tr-list .tr-row.is-unplayed { grid-template-columns: 20px minmax(0, 1fr) 124px 172px; }
+  .tr-row:not(.is-unplayed) > .c:nth-child(4),
+  .tr-row:not(.is-unplayed) > .c:nth-child(5),
+  .tr-head:not(.is-unplayed) > span:nth-child(4),
+  .tr-head:not(.is-unplayed) > span:nth-child(5),
+  .tr-row.is-unplayed > .c:nth-child(4),
+  .tr-head.is-unplayed > span:nth-child(4) { display: none; }
+}
+
+/* D. ≤720：再砍名次（可见 3 格 → 3 列） */
+@media (max-width: 720px) {
+  .tr-head, .tr-row,
+  .wb-main .tr-list .tr-row,
+  .tr-head.is-unplayed, .tr-row.is-unplayed,
+  .wb-main .tr-list .tr-row.is-unplayed { grid-template-columns: 20px minmax(0, 1fr) 172px; }
+  .tr-row > .c:nth-child(3), .tr-head > span:nth-child(3) { display: none; }
+}
+
+/* E. 提升空间单元格：任何宽度都不许把「条 + Top% + 徽标」挤成溢出 */
+.tr-row .c.gain { flex-wrap: nowrap; overflow: hidden; }
+.tr-row .c.gain b { white-space: nowrap; }/* F. 细分标签芯片：长名字 + Top% 不许超出面板（480/375 实测 span 越界 38~60px） */
+.lab-chip { max-width: 100%; }
+@media (max-width: 720px) {
+  .lab-chips { gap: 5px; }
+  .lab-chip { flex-wrap: wrap; row-gap: 2px; padding: 5px 8px; font-size: var(--fs-xs); }
+}
+
+/* G. ≤720 把提升空间收窄，给场景名让出宽度（375 时名字原来只剩 87px） */
+@media (max-width: 720px) {
+  .tr-head, .tr-row,
+  .wb-main .tr-list .tr-row,
+  .tr-head.is-unplayed, .tr-row.is-unplayed,
+  .wb-main .tr-list .tr-row.is-unplayed { grid-template-columns: 20px minmax(0, 1fr) 132px; }
+}
+/* H. ≤560 再收：去掉 26px 小条，只留 Top% + 徽标 */
+@media (max-width: 560px) {
+  .tr-head, .tr-row,
+  .wb-main .tr-list .tr-row,
+  .tr-head.is-unplayed, .tr-row.is-unplayed,
+  .wb-main .tr-list .tr-row.is-unplayed { grid-template-columns: 20px minmax(0, 1fr) 96px; }
+  .tr-row .c.gain .gbar { display: none; }
+}
