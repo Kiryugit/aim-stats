@@ -2568,3 +2568,51 @@ tr.prof-row:focus-visible { outline-offset: -2px; }
 .rx-bar > i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--accent-2), var(--accent)); box-shadow: 0 0 8px var(--glow); border-radius: 1px; }
 .rx-empty { font-size: var(--fs-sm); color: var(--muted); padding: 6px 0 4px; line-height: 1.6; grid-column: 1 / -1; }
 @media (max-width: 980px) { .rx-body { grid-template-columns: minmax(0, 1fr); } .rx-gap { margin-left: 10px; } }
+
+/* ------------------------------------------------------------------ v1.14.29 · 头像辉光
+   头像加载出来后给一圈发丝环 + 外向辉光，当前账号更亮并缓慢呼吸；
+   没有图时用内描边占位，保证「有图/无图」两态视觉重量一致。 */
+[data-ava] { transition: box-shadow .2s ease, filter .2s ease; }
+.am-row .ava:not(.has-img),
+.acct .ava:not(.has-img),
+.sw-ava:not(.has-img) { box-shadow: inset 0 0 0 1px rgba(159, 220, 255, .1); }
+
+.am-row .ava.has-img,
+.acct .ava.has-img,
+.sw-ava.has-img {
+  position: relative;
+  box-shadow:
+    0 0 0 1px rgba(91, 242, 220, .38),
+    0 0 10px -2px rgba(91, 242, 220, .42),
+    inset 0 0 0 1px rgba(255, 255, 255, .05);
+}
+.sw-ava.has-img {
+  box-shadow:
+    0 0 0 1px rgba(91, 242, 220, .45),
+    0 0 8px -1px rgba(91, 242, 220, .5);
+}
+
+/* 当前账号 / 身份卡大头像：更实的一圈 + 外扩光晕 */
+.am-row.is-on .ava.has-img,
+.identity .avatar.has-img {
+  box-shadow:
+    0 0 0 1px rgba(91, 242, 220, .68),
+    0 0 0 4px rgba(91, 242, 220, .07),
+    0 0 18px -3px rgba(91, 242, 220, .6);
+}
+
+.am-row:hover .ava.has-img,
+.acct:hover .ava.has-img { box-shadow: 0 0 0 1px rgba(91, 242, 220, .6), 0 0 14px -3px rgba(91, 242, 220, .55); }
+.am-row.is-on:hover .ava.has-img,
+.identity .avatar:hover { box-shadow: 0 0 0 1px rgba(91, 242, 220, .8), 0 0 0 4px rgba(91, 242, 220, .1), 0 0 22px -3px rgba(91, 242, 220, .7); }
+
+@keyframes avaBreath {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(91, 242, 220, .68), 0 0 0 4px rgba(91, 242, 220, .07), 0 0 18px -3px rgba(91, 242, 220, .55); }
+  50% { box-shadow: 0 0 0 1px rgba(91, 242, 220, .85), 0 0 0 4px rgba(91, 242, 220, .12), 0 0 22px -2px rgba(91, 242, 220, .75); }
+}
+.am-row.is-on .ava.has-img { animation: avaBreath 4.2s ease-in-out infinite; }
+body.no-sweep .am-row.is-on .ava.has-img { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .am-row.is-on .ava.has-img { animation: none; }
+  [data-ava] { transition: none; }
+}
