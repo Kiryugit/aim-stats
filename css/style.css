@@ -3619,3 +3619,32 @@ body.debug-open::before {
 .dp-guide[open] .g-more { color: var(--accent); }
 .dp-guide .g-body { padding: 8px 10px 2px; font-size: var(--fs-xs); line-height: 1.7; color: var(--muted); }
 .dp-guide .g-body b { color: var(--dim); }
+
+/* ============================================================
+   v1.14.80 · 移动端触控区 ≥28px / 成绩表收宽 / 领域概览三列
+*/
+@media (max-width: 560px) {
+  .sid-btn { min-height: 28px; align-items: center; }
+  .delta-btn { min-height: 28px; min-width: 28px; display: inline-flex; align-items: center; justify-content: center; }
+  .goal-chip { min-height: 28px; display: inline-flex; align-items: center; padding: 4px 10px; }
+  .dir-btn { min-height: 28px; min-width: 28px; padding: 6px 9px; }
+  .lab-chip { min-height: 28px; padding: 5px 10px; }
+  .seg button { min-height: 28px; }
+  .bm-diff button { min-height: 28px; }
+  .select.is-mini { min-height: 28px; padding: 5px 8px; }
+  .play { width: 28px; height: 28px; }
+  .tr-row .play { width: 22px; height: 22px; position: relative; }
+  .tr-row .play::after { content: ""; position: absolute; inset: -5px; }
+  .bm-meta a { min-height: 28px; display: inline-flex; align-items: center; padding: 0 4px; }
+}
+
+/* 成绩表 561–800：745px 固有宽溢进滚动容器（768 实测多 31px），收列 + 名次列限宽 */
+@media (min-width: 561px) and (max-width: 800px) {
+  #scr-results table.tbl td.name { max-width: 256px; }
+  #scr-results table.tbl th, #scr-results table.tbl td { padding-left: 7px; padding-right: 7px; }
+}
+
+/* 领域概览统计行：1000px 档 auto-fit 算出 4 轨却只有 3 子项，改成显式三列 */
+@media (min-width: 561px) and (max-width: 1180px) {
+  .stat-row.is-compact.is-spec { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
