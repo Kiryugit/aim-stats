@@ -1525,7 +1525,7 @@
       <div class="panel daily-plan">
         <div class="panel-head">
           <div class="panel-title">今日训练清单 · ${plan.items.length} 个</div>
-          <div class="panel-tools"><span class="hint">练完 ${doneN}/${plan.items.length} · 当天记住</span></div>
+          <div class="panel-tools"><span class="hint">练完 ${doneN}/${plan.items.length}</span></div>
         </div>
         <div class="dp-list">${rows}</div>
         <div class="hint rx-hint" style="margin-top:var(--sp-1)">挑法：<b>短板领域优先</b>（你现在最弱的 ${esc(weakCn || '两个')}）· 其次是<b>平台期</b>（最近几次没动的场景）· 再次是<b>离个人最好只差一点</b>的。分数右边的数字是要冲的目标：先破个人最好，破过了就 +3%（网页快照版读不到实际分数，只给场景、不给目标分）。清单每天自动换，勾选只记本机。</div>
@@ -1820,7 +1820,7 @@
             </div>
             <div class="radar-wrap is-train">${CH.radar(trainAxes(areas), { width: 600, height: 300, radius: 98, interactive: true, selected: kindId, showValues: true, hits: hitAreas ? new Set(hitAreas.keys()) : null })}</div>
             <div class="radar-legend">${legend}</div>
-            <div class="hint rank-hint" style="margin:12px 0 6px">七个领域排行 · 点一下切换</div>
+            <div class="hint rank-hint" style="margin:12px 0 6px">七个领域排行</div>
             <div class="area-rank">
               ${(() => {
                 // 条长按"相对最强"的差距画：最强满格，越弱越短。避免 Top 0.13% 和 Top 4% 看起来一样长。
@@ -1848,7 +1848,7 @@
               <div class="panel-title">${esc(area.cn)} · ${esc(area.name)}</div>
             </div>
             ${statRow}
-            <div class="hint" style="margin:12px 0 8px">细分标签 · 点一下只看这一类</div>
+            <div class="hint" style="margin:12px 0 8px">细分标签</div>
             ${labelChips}
           </div>
         </div>
@@ -1876,7 +1876,7 @@
             ${list.slice(0, 200).map((r) => (listMode === 'played' ? trainRowPlayed : trainRowUnplayed)(r, r.__area)).join('') || `<div class="empty">${q ? '七个领域里都没有叫「' + esc(ui.q.trim()) + '」的场景' : '没有匹配的场景 · 换个关键词或切一下筛选'}</div>`}
             ${otherHtml}
           </div>
-          <div class="hint" style="margin-top:var(--sp-1)"><b>大</b> = 分数不够还得加强练（Top% &gt; 5%）· <b>中</b> = 及格中上加把劲能冲分（1%–5%）· <b>小</b> = 分数足够高不用花大把时间（≤1%）· <b>冲前十</b> = 分数够了但名次还在前十外 · <b>点表头或「↑↓」切换正序 / 倒序</b> · 点 ▶ 直接开打</div>
+          <div class="hint" style="margin-top:var(--sp-1)"><b>大</b> = 分数不够还得加强练（Top% &gt; 5%）· <b>中</b> = 及格中上加把劲能冲分（1%–5%）· <b>小</b> = 分数足够高不用花大把时间（≤1%）· <b>冲前十</b> = 分数够了但名次还在前十外</div>
         </div>
       </div>`;
   }
@@ -1912,7 +1912,7 @@
         <div class="section-title"><h2>训练 · Benchmark 档位</h2><span class="en">TRAINING</span></div>
         ${trainViewBar()}
       </div>
-      <div class="section-note" style="margin:-6px 0 12px">KovaaK 官方分类 · 每档位线来自 benchmark 自身 · 点 ▶ 直接在 KovaaK's 打开对应场景</div>
+      <div class="section-note" style="margin:-6px 0 12px">KovaaK 官方分类 · 每档位线来自 benchmark 自身</div>
 
       <div class="panel" style="margin-bottom:var(--sp-3)">
         <div class="panel-head">
@@ -2058,7 +2058,7 @@
       <div class="panel" style="margin-bottom:var(--sp-3)">
         <div class="panel-head">
           <div class="panel-title"><b>04</b> 离下一档最近 · 优先打</div>
-          <div class="panel-tools"><span class="hint">按"还差多少比例"排序 · 打一把就能升档</span></div>
+          <div class="panel-tools"><span class="hint">按"还差多少比例"排序</span></div>
         </div>
         ${winRows || '<div class="empty">所有已打场景都已到顶</div>'}
       </div>`;
@@ -2455,7 +2455,7 @@
         <div class="panel-head">
           <div class="panel-title">领域雷达<span class="pt-en">RADAR</span></div>
           <div class="panel-tools">
-            <span class="hint">越靠外越强</span>
+            
             <button class="chip" data-act="goto-train-skills">去练这个领域</button>
           </div>
         </div>
@@ -3176,13 +3176,13 @@
     return `
       <div class="section-head">
         <div class="section-title"><h2>结构 · 技能构成</h2><span class="en">STRUCTURE · ${labels.length}</span></div>
-        <div class="section-note">全面性 = 6 个瞄准领域 Top% 的平均 · 至少 ${C.fmtInt(p.ratings.versatility ? p.ratings.versatility.minAreas : 4)} 个领域 · 点表格行直达训练（雷达在总览页）</div>
+        <div class="section-note">全面性 = 6 个瞄准领域 Top% 的平均 · 至少 ${C.fmtInt(p.ratings.versatility ? p.ratings.versatility.minAreas : 4)} 个领域 · 点表格行直达训练</div>
       </div>
 
       <div class="wb wb-skills">
         <div class="wb-side">
           <div class="panel">
-            <div class="panel-head"><div class="panel-title">领域概览</div><div class="panel-tools"><span class="hint">雷达在总览页，这里只留数字</span></div></div>
+            <div class="panel-head"><div class="panel-title">领域概览</div></div>
             ${radar ? `
             <div class="stat-row is-compact">
               <div class="stat"><span class="k">最强领域</span><span class="v">${esc(best ? best.name : '—')}</span><span class="sub">Top ${C.fmtPct(best && best.topPercent)}</span></div>
@@ -3191,7 +3191,7 @@
             </div>` : '<div class="empty is-slim">暂无</div>'}
           </div>
           <div class="panel">
-            <div class="panel-head"><div class="panel-title">7 个技能</div><div class="panel-tools"><span class="hint">条长 = 榜首占比</span></div></div>
+            <div class="panel-head"><div class="panel-title">7 个技能</div><div class="panel-tools"><span class="hint">条越长，占榜首越高</span></div></div>
             <div class="bars">
               ${skillKinds.map((k) => barRow(k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, k.pctOfLeader || 0, `${C.fmtNum(k.pctOfLeader, 1)}<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-low' : k.topPercent > 0.5 ? 'is-mid' : 'is-good')).join('')}
             </div>
@@ -3199,7 +3199,7 @@
             <div class="bars">
               ${actionKinds.map((k) => barRow(k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, k.pctOfLeader || 0, `${C.fmtNum(k.pctOfLeader, 1)}<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-low' : k.topPercent > 0.5 ? 'is-mid' : 'is-good')).join('')}
             </div>
-            <div class="hint" style="margin-top:var(--sp-1)">颜色：绿 = Top 0.5% 以内 · 琥珀 = 0.5–1.5% · 红 = 超过 1.5%（和右下领域明细表同一套档）</div>
+            <div class="hint" style="margin-top:var(--sp-1)">颜色：绿 = Top 0.5% 以内 · 琥珀 = 0.5–1.5% · 红 = 超过 1.5%</div>
           </div>
         </div>
 
@@ -3209,7 +3209,7 @@
               <div class="panel-title">领域明细</div>
               <div class="panel-tools">
                 <span class="prof-legend" title="熟练度按 Top% 分档：Top% 越低越强"><i class="sw is-good"></i>较好 ≤0.5%<i class="sw is-mid"></i>中等 0.5–1.5%<i class="sw is-low"></i>不足 &gt;1.5%</span>
-                <span class="hint">点一行直达训练</span>
+                
               </div>
             </div>
             <div class="table-wrap">
@@ -3278,7 +3278,7 @@
                 </tbody>
               </table>
             </div>
-            <div class="hint" style="margin-top:var(--sp-1)">点任意表头切换正序 / 倒序 · 点一行直达这个标签该练什么 · 左侧色带 = 熟练度（青 较好 / 黄 中等 / 红 不足）</div>
+            <div class="hint" style="margin-top:var(--sp-1)">左侧色带 = 熟练度（青 较好 / 黄 中等 / 红 不足）</div>
           </div>
         </div>
       </div>`;
@@ -3392,7 +3392,7 @@
             </tbody>
           </table>
         </div>`}
-        <div class="hint res-hint" style="margin-top:var(--sp-1)">权重 0.86^名次（名次越靠前，权重越高）· Peak 分 = 积分 × 100 × 权重 · <b>点表头排序，再点一次反向</b><br>
+        <div class="hint res-hint" style="margin-top:var(--sp-1)">权重 0.86^名次（名次越靠前，权重越高）· Peak 分 = 积分 × 100 × 权重<br>
           行底色是名次分档：<i class="pf-dot is-good"></i>Top ≤0.5% <i class="pf-dot is-mid"></i>0.5–1.5% <i class="pf-dot is-low"></i>&gt;1.5%</div>
       </div>`;
   }
@@ -3686,11 +3686,11 @@
             </div>
           </div>
           <div class="hc-chart">
-            <div class="hint">分数走势${k.invert ? '（越低越强）' : ''}</div>
+            <div class="hint">分数走势</div>
             ${chart(s.map((x) => ({ t: x.t, value: x.value })), k.invert, k.label + ' 分数')}
           </div>
           <div class="hc-chart">
-            <div class="hint">名次走势（越低越好）</div>
+            <div class="hint">名次走势</div>
             ${chart(s.map((x) => ({ t: x.t, value: x.rank })), true, k.label + ' 名次')}
           </div>
           <div class="hc-what">${esc(k.what)}</div>
@@ -3749,7 +3749,7 @@
             <div class="stat"><span class="k">还差</span><span class="v">${last.gap == null ? '—' : C.fmtNum(last.gap)}</span><span class="sub">${last.reached ? '已达成' : '未达成'}</span></div>
             <div class="stat"><span class="k">这段时间变化</span><span class="v">${improved == null ? '—' : (improved > 0 ? '+' : '') + C.fmtNum(improved)}</span><span class="sub">${improved > 0 ? '差距缩小' : improved < 0 ? '差距变大' : '持平'}</span></div>
           </div>
-          <div class="hint" style="margin-bottom:4px">还差多少分（越低越好）</div>
+          <div class="hint" style="margin-bottom:4px">还差多少分</div>
           ${gs.points.length < 2
             ? `<div class="demo-wrap"><span class="demo-badge">演示曲线 · 非真实数据</span>${CH.lineChart(gs.points.map((x) => ({ t: x.t, value: x.gap })), { width: 620, height: 140, invert: true, label: '目标差距', demo: true })}</div>`
             : CH.lineChart(gs.points.map((x) => ({ t: x.t, value: x.gap })), { width: 620, height: 140, invert: true, label: '目标差距' })}
@@ -3759,7 +3759,7 @@
     host.innerHTML = `
       <div class="section-head">
         <div class="section-title"><h2>历史趋势</h2><span class="en">HISTORY · ${hs.count}</span></div>
-        <div class="section-note">这页回答一个问题：<b>你这段时间到底变强了没有</b> · 每次同步自动记一个快照（数值变了或超过 6 小时）· ${state.api.mode === 'proxy' ? '存在本地 data/history.json' : '存在浏览器本地（localStorage）'}</div>
+        <div class="section-note">每次同步自动记一个快照（数值变了或超过 6 小时）· ${state.api.mode === 'proxy' ? '存在本地 data/history.json' : '存在浏览器本地（localStorage）'}</div>
       </div>
 
       ${single ? `
@@ -3821,7 +3821,7 @@
               <tbody>${rows || '<tr><td colspan="7" class="muted">还没有快照 · 同步一次即可生成</td></tr>'}</tbody>
             </table>
           </div>
-          <div class="hint" style="margin-top:var(--sp-1)">每行 = 一次快照。<b>▲ / ▼</b> 是这一行比上一行的名次变化（▲ 变好）· <b>点表头切换正序 / 倒序</b>（名次列按名次排，不是按分数）。网站每天只发布一次新版本，所以曲线会呈阶梯状，不是你练得慢。</div>
+          <div class="hint" style="margin-top:var(--sp-1)"><b>▲ / ▼</b> = 比上一行的名次变化（▲ 变好）· 站点每天只发一次版，曲线呈阶梯状，不是你练得慢。</div>
         </div>
       </div>`;
   }
