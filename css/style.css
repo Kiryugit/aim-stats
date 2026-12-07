@@ -539,9 +539,13 @@ body.no-letterbox .main { bottom: 0; }
 .hero-focus.is-strong { color: var(--up); border: 1px solid rgba(91, 242, 220, .45); background: rgba(91, 242, 220, .09); }
 /* 最弱项：一眼能找到 —— 警示色边框 + 左侧色条 + 数值变色 */
 .hero-card.is-weak { border-color: rgba(255, 125, 158, .42); background: linear-gradient(180deg, rgba(255, 125, 158, .075), var(--panel) 62%); }
+/* 色条跟 .panel::before 的左上角标共用伪元素：那个角标写死了 height:14px + 描边，
+   绝对定位下 height 优先于 top/bottom，色条就被压成一小截挂在角上。
+   这里必须显式复位 height 与 border，否则左上角会露出一根发光小棍。 */
 .hero-card.is-weak::before,
 .hero-card.is-strong::before {
-  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; border-radius: var(--radius) 0 0 var(--radius);
+  content: ''; position: absolute; left: 1px; top: 1px; bottom: 1px; width: 3px;
+  height: auto; border: 0; opacity: 1; border-radius: 2px;
 }
 .hero-card.is-weak::before { background: var(--down); box-shadow: 0 0 10px rgba(255, 125, 158, .65); }
 .hero-card.is-weak .hero-value { color: #ffd3de; text-shadow: 0 0 24px rgba(255, 125, 158, .4); }
@@ -2638,7 +2642,8 @@ body.no-sweep .am-row.is-on .ava.has-img { animation: none; }
   scroll-margin: 96px; animation: tfIn .32s cubic-bezier(.2, .8, .2, 1) both;
 }
 .tf::before {
-  content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 2px; border-radius: 2px;
+  content: ""; position: absolute; left: 1px; top: 9px; bottom: 9px; width: 2px;
+  height: auto; border: 0; opacity: 1; border-radius: 2px;
   background: var(--cyan); box-shadow: 0 0 10px var(--glow);
 }
 .tf-k {
@@ -3079,4 +3084,16 @@ select.select option:checked {
     0 0 0 1px rgba(91, 242, 220, .85),
     0 0 0 5px rgba(91, 242, 220, .09),
     0 0 26px -5px rgba(91, 242, 220, .7);
+}
+/* ============================================================ v1.14.43 · 窄屏页签溢出提示
+   320 视口下五个页签放不进顶栏，横滑本身没问题，但断口正好卡在「趋势」中间，
+   看起来像排版崩了。这里收紧内距并给容器右缘加淡出，让「还有一页」变成可见信号。 */
+@media (max-width: 400px) {
+  .tabs {
+    padding: 2px 3px;
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 20px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 20px), transparent 100%);
+  }
+  .tab { padding: 0 7px; }
+  .tab .cn { letter-spacing: 0; }
 }
