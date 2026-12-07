@@ -370,7 +370,7 @@ body.no-letterbox .bottombar { display: none; }
 }
 body.no-letterbox .main { bottom: 0; }
 
-.screen { display: none; animation: screenIn .28s ease both; max-width: 1560px; margin: 0 auto; width: 100%; }
+.screen { display: none; animation: screenIn .28s ease both; max-width: 1360px; margin: 0 auto; width: 100%; }
 .screen.is-active { display: block; }
 @keyframes screenIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
@@ -1476,7 +1476,7 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
 /* 成绩表：场景列吃掉富余宽度，右侧七八个数字挤成一块，
    眼睛横移距离短了，扫一行只要两三跳 */
 .panel.is-fill-panel .tbl th[data-key="name"],
-.panel.is-fill-panel .tbl td.name { width: 100%; }
+.panel.is-fill-panel .tbl td.name { width: 40%; max-width: 640px; }
 
 /* 左栏柱状图：领域名优先完整显示，数值列让位 */
 .wb-side .bar-row { grid-template-columns: minmax(96px, 1.25fr) minmax(0, 1.4fr) auto; }
@@ -2130,6 +2130,10 @@ tr.prof-row:focus-visible { outline-offset: -2px; }
    点哪儿都能勾，触屏也不用瞄那个小方块。 */
 .daily-plan { margin-bottom: var(--sp-3); }
 .dp-list { display: flex; flex-direction: column; gap: 2px; }
+/* 宽屏下清单铺两列：每行长度减半，名字和分数不再隔着一条空廊 */
+@media (min-width: 1200px) {
+  .dp-list { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 22px; }
+}
 .dp-row {
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr) auto 12px auto minmax(0, auto);
@@ -2164,9 +2168,9 @@ tr.prof-row:focus-visible { outline-offset: -2px; }
 /* ------------------------------------------------- 趋势：场景矩阵 */
 .mx-panel { margin-bottom: var(--sp-3); }
 .tbl.mx th, .tbl.mx td { white-space: nowrap; }
-.tbl.mx .mx-nm { font-weight: 700; max-width: 34ch; overflow: hidden; text-overflow: ellipsis; }
+.tbl.mx .mx-nm { width: 36%; font-weight: 700; max-width: 34ch; overflow: hidden; text-overflow: ellipsis; }
 .tbl.mx .mx-sp { width: 100px; }
-.tbl.mx .mx-sp svg { display: block; opacity: .85; }
+.tbl.mx .mx-sp svg { display: block; opacity: .85; margin-left: auto; }
 .tbl.mx td.up { color: var(--up); }
 .tbl.mx td.down { color: var(--down); }
 .tag.is-flat { color: #c8a8ff; border-color: rgba(200, 168, 255, .35); }
