@@ -554,16 +554,25 @@ body.no-letterbox .main { bottom: 0; }
 
 /* ------------------------------------------------------------ 身份条 */
 /* 身份条：默认压成一行（头像 · 名字 · 四个事实 · 设置入口），把高度让给下面的内容 */
+/* 旧版把 who 撑成 1fr，名字短的时候中间就空出一条长廊、四组数字全挤在右边。
+   现在 who 只占内容宽，剩余空间整段交给 facts：四等分铺开、发丝竖线分隔，视觉上是一条连续的数据带。 */
 .identity {
-  display: grid; align-items: center; column-gap: 16px; row-gap: 8px; padding: 9px 14px;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  display: grid; align-items: center; column-gap: 20px; row-gap: 10px; padding: 9px 14px;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   grid-template-areas: "avatar who facts entry";
 }
 .identity .avatar { grid-area: avatar; }
 .identity .who { grid-area: who; }
-.identity .facts { grid-area: facts; margin-left: 0; display: flex; gap: 18px; flex-wrap: wrap; }
+.identity .facts {
+  grid-area: facts; margin-left: 0;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; align-items: center;
+}
+.identity .fact { padding: 1px 16px; border-left: 1px solid var(--line); min-width: 0; }
+.identity .fact:first-child { padding-left: 2px; border-left: 0; }
+.identity .fact .v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 1180px) {
   .identity { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "avatar who entry" "facts facts entry"; }
+  .identity .facts { column-gap: 0; }
 }
 
 /* 身份卡右侧的设置面板入口 */
@@ -1059,6 +1068,8 @@ body.debug-open .debug { transform: none; }
   /* 以前这里直接把中文标签 display:none，可下面 1040 的规则又把英文压成 0 号字，
      结果窄屏整条导航是空的。英文交给 0 号字去隐藏，中文必须留着。 */
   .identity { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "avatar who" "facts facts" "entry entry"; }
+  .identity .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 10px; }
+  .identity .fact:nth-child(odd) { padding-left: 2px; border-left: 0; }
   .id-entry { min-width: 0; }
 }
 
