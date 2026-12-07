@@ -3097,13 +3097,12 @@ select.select option:checked {
   .tab { padding: 0 7px; }
   .tab .cn { letter-spacing: 0; }
 }
-/* ============================================================ v1.14.50 · 身份卡环境底（对齐 abs-menu）
-   参考 https://kiryugit.github.io/abs-menu/ 的环境层：白色发丝网格 + 大团柔光 + 暗角，
-   网格靠径向遮罩淡出边界，动的是网格本身（位移一格 = 无缝循环），不是整块色斑在擦。
-   搬进 60px 高的身份卡时按比例收紧：网格 24px（原站 64px）、光球 380–520px、周期 36s/22s。
-   1) 网格用白而不是 accent —— 冷色网格会读成蓝图纸，白线只当刻度；
-   2) 光球用 closest-side 径向渐变直接化开，不用 filter: blur()，省一次离屏合成；
-   3) 右半段由遮罩压掉，四个数字区保持安静。 */
+/* ============================================================ v1.14.59 · 身份卡环境底（纯光斑版）
+   参考 https://kiryugit.github.io/abs-menu/ 的环境层，但去掉网格那一层 ——
+   卡片只有 60px 高，网格在这个尺度里怎么调都会被读成蓝图纸或圆点袜。
+   现在只剩四团失焦光斑：冰蓝主调 + 紫/青/粉辅光，各自缓慢游走，
+   infinite alternate 往返，所以不受「位移一格才无缝」的约束，节奏可以更松。
+   显隐靠径向遮罩控制（左亮右淡），避免整张卡变成一片均匀蓝雾。 */
 .identity {
   position: relative; isolation: isolate; overflow: hidden;
   background-image: var(--glass-wash);
@@ -3113,18 +3112,16 @@ select.select option:checked {
   content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
   border-radius: inherit;
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, .060) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, .060) 1px, transparent 1px),
-    radial-gradient(closest-side, rgba(var(--accent-rgb), .38), rgba(var(--accent-rgb), .09) 46%, transparent 78%),
-    radial-gradient(closest-side, rgba(183, 155, 255, .20), rgba(183, 155, 255, .05) 48%, transparent 80%),
-    radial-gradient(closest-side, rgba(91, 242, 220, .16), rgba(91, 242, 220, .04) 50%, transparent 82%),
-    radial-gradient(closest-side, rgba(255, 125, 143, .14), rgba(255, 125, 143, .03) 46%, transparent 78%);
-  background-size: 30px 30px, 30px 30px, 520px 520px, 440px 440px, 360px 360px, 320px 320px;
-  background-repeat: repeat, repeat, no-repeat, no-repeat, no-repeat, no-repeat;
-  background-position: 0 0, 0 0, -70px 50%, 150px 42%, 430px 62%, 700px 46%;
-  -webkit-mask-image: radial-gradient(125% 280% at 26% 50%, #000 0, #000 44%, rgba(0, 0, 0, .55) 74%, transparent 100%);
-  mask-image: radial-gradient(125% 280% at 26% 50%, #000 0, #000 44%, rgba(0, 0, 0, .55) 74%, transparent 100%);
-  animation: idField 36s linear infinite;
+    radial-gradient(closest-side, rgba(var(--accent-rgb), .40), rgba(var(--accent-rgb), .10) 46%, transparent 78%),
+    radial-gradient(closest-side, rgba(183, 155, 255, .22), rgba(183, 155, 255, .06) 48%, transparent 80%),
+    radial-gradient(closest-side, rgba(91, 242, 220, .17), rgba(91, 242, 220, .04) 50%, transparent 82%),
+    radial-gradient(closest-side, rgba(255, 125, 143, .13), rgba(255, 125, 143, .03) 46%, transparent 78%);
+  background-size: 540px 540px, 440px 440px, 360px 360px, 320px 320px;
+  background-repeat: no-repeat;
+  background-position: -80px 50%, 120px 34%, 420px 66%, 700px 48%;
+  -webkit-mask-image: radial-gradient(122% 190% at 28% 54%, #000 0, #000 42%, rgba(0, 0, 0, .58) 72%, transparent 100%);
+  mask-image: radial-gradient(122% 190% at 28% 54%, #000 0, #000 42%, rgba(0, 0, 0, .58) 72%, transparent 100%);
+  animation: idField 26s ease-in-out infinite alternate;
 }
 .identity::before {
   /* 覆盖 .panel::before 的左上角标：这里换成顶部一道极淡的横向扫描光。
@@ -3138,8 +3135,8 @@ select.select option:checked {
 .identity > * { position: relative; z-index: 1; }
 .identity .avatar.has-img:not(:hover) { animation: idAva 7s ease-in-out infinite alternate; }
 @keyframes idField {
-  from { background-position: 0 0, 0 0, -70px 50%, 150px 42%, 430px 62%, 700px 46%; }
-  to   { background-position: 30px 30px, 30px 30px, 10px 50%, 230px 46%, 500px 56%, 770px 52%; }
+  from { background-position: -80px 50%, 120px 34%, 420px 66%, 700px 48%; }
+  to   { background-position: 6px 62%, 210px 24%, 330px 78%, 610px 36%; }
 }
 @keyframes idAva {
   from {
@@ -3152,5 +3149,3 @@ select.select option:checked {
 @media (prefers-reduced-motion: reduce) {
   .identity::after, .identity .avatar.has-img:not(:hover) { animation: none; }
 }
-/* 窄屏不再另调参数：层数已到六层，分散维护 background-size/position 迟早错配，
-   30px 网格在 360 宽的卡上正好两行，光球按 px 定位也自然溢出裁掉。 */
