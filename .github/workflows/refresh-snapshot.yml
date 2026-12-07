@@ -17,6 +17,18 @@ on:
         description: '烤进快照的 benchmark 数量（按 30 天热度，0 = 不烤）'
         required: false
         default: '12'
+  # 改了抓取脚本/账号表/本文件时立刻跑一次，省得等 6 小时才发现改坏了
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/refresh-snapshot.yml'
+      - 'tools/snapshot.mjs'
+      - 'data/accounts.json'
+
+# 同一时间只允许一个快照任务，避免两次运行同时 push 互相打架
+concurrency:
+  group: refresh-snapshot
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -26,6 +38,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
 
       - uses: actions/setup-node@v4
         with:
@@ -35,13 +50,29 @@ jobs:
         run: |
           BENCH="${{ github.event.inputs.bench }}"
           [ -z "$BENCH" ] && BENCH=12
-          if [ -n "${{ github.event.inputs.player }}" ]; then
-            node tools/snapshot.mjs --player "${{ github.event.inputs.player }}" --bench "$BENCH"
-          else
-            node tools/snapshot.mjs --bench "$BENCH"
-          fi
+          ok=0
+          for i in 1 2 3; do
+            if [ -n "${{ github.event.inputs.player }}" ]; then
+              node tools/snapshot.mjs --player "${{ github.event.inputs.player }}" --bench "$BENCH" && ok=1 && break
+            else
+              node tools/snapshot.mjs --bench "$BENCH" && ok=1 && break
+            fi
+            echo "::warning::第 $i 次抓取失败，20 秒后重试"
+            sleep 20
+          done
+          if [ "$ok" != "1" ]; then echo "::error::抓取连续 3 次失败"; exit 1; fi
+
+      - name: Sanity check
+        run: |
+          size=$(stat -c%s data/snapshot.json)
+          echo "snapshot.json = $size bytes"
+          # 正常体积在 MB 级；小于 200 KB 基本等于抓空了，别把空快照推上线
+          if [ "$size" -lt 200000 ]; then echo "::error::快照体积异常（$size）"; exit 1; fi
+          node -e "JSON.parse(require('fs').readFileSync('data/snapshot.json','utf8')); console.log('JSON 合法')"
 
       - name: Commit if changed
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if git diff --quiet -- data/snapshot.js data/snapshot.json; then
             echo "快照没有变化"
@@ -51,4 +82,14 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/snapshot.js data/snapshot.json
           git commit -m "chore: refresh data snapshot [skip ci]"
-          git push
+          # 显式用 token 走 https，避免 checkout 凭证在某些情况下失效
+          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          ok=0
+          for i in 1 2 3; do
+            # 别人刚好推了提交时，先 rebase 再推，别直接报 non-fast-forward
+            if git pull --rebase --autostash origin main && git push origin HEAD:main; then ok=1; break; fi
+            echo "::warning::第 $i 次推送失败，8 秒后重试"
+            sleep 8
+          done
+          if [ "$ok" != "1" ]; then echo "::error::推送失败"; git log --oneline -3; exit 1; fi
+          git log --oneline -1
