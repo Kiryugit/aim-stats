@@ -1945,6 +1945,24 @@
     const names = tree.rankNames;
     const st = tree.stats;
 
+    /* 定位卡：从总览训练清单点进来的那条场景，放在页首，带 ▶ 开打 */
+    const focusScn = state.trainFocus ? (tree.scenarios || []).find((x) => x.name === state.trainFocus) : null;
+    const focusHtml = focusScn ? `
+      <div class="panel tf" id="train-focus">
+        <span class="tf-k">定位</span>
+        <div class="tf-nm"><b>${esc(focusScn.name)}</b><i>${esc(focusScn.catName)} · ${esc(focusScn.subName)} · ${esc(focusScn.tier.name)}</i></div>
+        <div class="tf-nums">
+          <span class="tf-score">${fmtScore(focusScn.score)}</span>
+          <span class="tf-arrow" aria-hidden="true">→</span>
+          <span class="tf-next">${fmtScore(focusScn.tier.next)}</span>
+          <span class="tf-gap">差 ${fmtScore(focusScn.tier.gap)}</span>
+        </div>
+        <div class="tf-act">
+          ${playBtn(focusScn.playUrl, '在 KovaaK\'s 中打开 ' + focusScn.name, true)}
+          <button class="chip" data-act="train-focus-clear" title="取消定位" aria-label="取消定位">✕</button>
+        </div>
+      </div>` : '';
+
     const overall = `
       <div class="panel" style="margin-bottom:var(--sp-3)">
         <div class="bm-head">
@@ -2083,7 +2101,7 @@
         ${treeHtml || '<div class="empty">没有匹配的场景 · 换个关键词或切一下筛选</div>'}
       </div>`;
 
-    host.innerHTML = head + overall + goalsPanelHtml(tree, diff, bench) + modeBar + quickPanel + treePanel;
+    host.innerHTML = head + focusHtml + overall + goalsPanelHtml(tree, diff, bench) + modeBar + quickPanel + treePanel;
   }
 
   /* ---------------------------------------------------------- 目标档位 */
@@ -2230,11 +2248,12 @@
     const bn = document.getElementById('brand-name');
     if (bn) bn.textContent = p && p.name ? p.name : 'EVXL';
     syncUidChip();
-    $('foot-pub').innerHTML = p ? `PUB <b class="pub-id">${esc(p.publication || '—')}</b> · 采集 ${C.fmtDate(p.collectedAt)}` : 'PUB —';
+    const pubEl = $('foot-pub');
+    if (pubEl) pubEl.innerHTML = p ? `PUB <b class="pub-id">${esc(p.publication || '—')}</b> · 采集 ${C.fmtDate(p.collectedAt)}` : 'PUB —';
     const src = $('foot-src');
     if (src && p && p.name) {
       src.href = `https://beta.evxl.app/u/${encodeURIComponent(p.name)}/ratings`;
-      src.textContent = `beta.evxl.app/u/${p.name}/ratings`;
+      src.textContent = `beta.evxl.app/u/${p.name}`;
     }
     document.title = p ? `${p.name} · EVXL 实力数据台` : 'EVXL 实力数据台';
   }
@@ -2344,17 +2363,29 @@
       : '<span class="rx-weak"><b>—</b></span>';
 
     const body = rows.length
-      ? rows.map((s) => `
-          <button class="rx-row" type="button" data-act="goto-train-skills" title="去训练页看 ${esc(s.name)}">
+      ? rows.map((s) => {
+        /* 档位是离散的，连续百分比会让人以为「95% = 快到了」。
+           这里按 benchmark 真实档位数画格子：已过的档实心、当前档按进度半填、后面留空。 */
+        const total = Math.max(1, Math.min(8, (s.maxes || []).length || 4));
+        const idx = Math.max(0, Math.min(total, s.tier.idx));
+        const pct = Math.round(C.clamp(s.tier.progress || 0, 0, 1) * 100);
+        let segs = '';
+        for (let i = 0; i < total; i++) {
+          segs += i < idx ? '<i class="on"></i>'
+            : i === idx ? `<i class="cur" style="--p:${pct}%"></i>` : '<i></i>';
+        }
+        return `
+          <button class="rx-row" type="button" data-act="train-focus" data-scn="${esc(s.name)}" title="到训练页定位 ${esc(s.name)}">
             <span class="rx-nm"><b>${esc(s.name)}</b><i>${esc(s.cat)}${s.sub && s.sub !== s.cat ? ' · ' + esc(s.sub) : ''}</i></span>
-            <span class="rx-bar" aria-hidden="true"><i style="width:${Math.round((s.tier.progress || 0) * 100)}%"></i></span>
+            <span class="rx-tiers" aria-hidden="true">${segs}</span>
             <span class="rx-nums">
               <span class="rx-score">${C.fmtNum(s.score)}</span>
               <span class="rx-arrow" aria-hidden="true">→</span>
               <span class="rx-target">${C.fmtNum(s.tier.next)}</span>
               <span class="rx-gap">+${C.fmtNum(s.tier.gap)}</span>
             </span>
-          </button>`).join('')
+          </button>`;
+      }).join('')
       : '<div class="rx-empty">还没有基准档位数据 —— 到「训练」页选一个 benchmark，这里就会给出具体该打的场景。</div>';
 
     const meta = state.benchTree && state.ui.bench
@@ -2425,14 +2456,6 @@
           <div class="fact"><span class="k">典型名次</span><span class="v">#${C.fmtInt(p.highlights && p.highlights.typicalPosition)}<small>Top ${C.fmtPct(p.highlights && p.highlights.typicalTopPercent)}</small></span></div>
           <div class="fact"><span class="k">最佳 Top%</span><span class="v">${C.fmtPct(p.highlights && p.highlights.bestTopPercent)}</span></div>
         </div>
-        <button class="id-entry" data-act="open-settings" title="打开设置面板（快捷键 D）">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 7h8M16 7h4M4 12h2M10 12h10M4 17h10M18 17h2"/>
-            <circle cx="14" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="17" r="2"/>
-          </svg>
-          <span class="tx"><b>设置面板</b><small>账号 · 数据源 · 视觉</small></span>
-          <kbd>D</kbd>
-        </button>
       </div>`;
 
     const hero = `
@@ -2479,14 +2502,13 @@
       <div class="panel">
         <div class="panel-head">
           <div class="panel-title">名次门槛<span class="pt-en">THRESHOLDS</span></div>
-          <div class="panel-tools"><span class="hint">「下一档」右侧 = 该名次所需分数 · ↑要涨 ↓要降</span></div>
         </div>
         <table class="tbl tbl-ladder">
           <thead><tr>
             <th scope="col">指标</th>
             <th scope="col" class="n">当前</th>
             <th scope="col" class="n">名次</th>
-            <th scope="col" class="n">下一档</th>
+            <th scope="col" class="n">下一档门槛</th>
             <th scope="col" class="n">还差</th>
           </tr></thead>
           <tbody>${ladderRows || '<tr><td colspan="5" class="muted">暂无门槛数据</td></tr>'}</tbody>
@@ -2619,7 +2641,7 @@
       ${recipePanelHtml()}
       <div class="section-head">
         <div class="section-title"><h2>结构分析</h2><span class="en">STRUCTURE</span></div>
-        <div class="section-note">${delta ? `距上次快照 ${C.fmtDate(delta.since, true)}` : '首次同步 · 之后每次同步都会记入趋势'}</div>
+        ${delta ? `<div class="section-note">距上次快照 ${C.fmtDate(delta.since, true)}</div>` : ''}
       </div>
       <div class="ov-main">
         <div class="ov-col">${radarPanel}${bandPanel}</div>
@@ -3963,6 +3985,21 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     renderTrain();
   }
 
+  /* 总览「训练清单」点一条 → 训练页的 benchmark 视图，并把这条场景顶成一张定位卡。
+     原来只是 switchTab('train')，落地在按技能领域那一屏，看完还得自己找，等于没跳。 */
+  function focusTrainScenario(name) {
+    if (!name) return;
+    state.trainFocus = String(name);
+    state.ui.train.view = 'bench';
+    switchTab('train', { keepScroll: false });
+    if (!state.benchTree && !state.benchLoading) loadBench(false);
+    else renderTrain();
+    setTimeout(() => {
+      const el = $('train-focus');
+      if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 120);
+  }
+
   /** 从技能页的细分标签格子直接跳到训练页，并带上这个标签 */
   function gotoTrainLabel(kindId, labelId) {
     state.ui.train.view = 'skills';
@@ -4217,6 +4254,8 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       }
       if (act === 'train-kind') { gotoTrainKind(t.dataset.kind); return; }
       if (act === 'goto-train-skills') { gotoTrainKind(''); return; }
+      if (act === 'train-focus') { focusTrainScenario(t.dataset.scn); return; }
+      if (act === 'train-focus-clear') { state.trainFocus = ''; renderTrain(); return; }
       if (act === 'goto-train-label') { gotoTrainLabel(t.dataset.kind, t.dataset.label); return; }
       if (act === 'goto-train-bench') { state.ui.train.view = 'bench'; switchTab('train'); if (!state.benchTree && !state.benchLoading) loadBench(false); else renderTrain(); return; }
       if (act === 'train-label') { state.ui.train.label = t.dataset.label || ''; renderTrain(); return; }

@@ -7,8 +7,8 @@
 <title>KiryuZ · EVXL 实力数据台</title>
 <!-- 版本号与更新时间：底栏正中显示的那一串。
      改完代码跑 node tools/version.mjs 会自动 bump 并刷新时间，别手写别的格式。 -->
-<meta name="evxl-version" content="1.14.29">
-<meta name="evxl-built" content="2026-12-07T17:16+08:00">
+<meta name="evxl-version" content="1.14.30">
+<meta name="evxl-built" content="2026-12-07T17:35+08:00">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2305090f'/%3E%3Cpath d='M9 8v16M9 16l8-8M12 13l7 11' stroke='%239fdcff' stroke-width='2.4' fill='none' stroke-linecap='square'/%3E%3Ccircle cx='23' cy='10' r='2.6' fill='%235bf2dc'/%3E%3C/svg%3E">
 <meta name="description" content="把 evxl 的 KovaaK's 评分读成能练的东西：峰值实力、四项总评、名次门槛、场景强弱与技术短板，一屏看完。">
 <meta name="author" content="KiryuZ">
@@ -30,7 +30,7 @@
 <meta name="twitter:description" content="峰值实力、四项总评、名次门槛、场景强弱与技术短板，一屏看完。">
 <meta name="twitter:image" content="https://kiryugit.github.io/aim-stats/assets/og-cover.jpg">
 
-<link rel="stylesheet" href="css/style.css?v=1.14.29">
+<link rel="stylesheet" href="css/style.css?v=1.14.30">
 </head>
 <body data-accent="ice" data-density="compact">
 
@@ -93,7 +93,7 @@
       <div class="brand-name acct-switch" id="acct-switch">
         <button class="sw-btn" id="acct-sw-btn" type="button" aria-haspopup="menu" aria-expanded="false" title="悬停切换账号">
           <span class="sw-ava" id="sw-ava" data-ava=""><span>KZ</span><img alt="" hidden></span>
-          <b id="brand-name">KiryuZ</b><span class="brand-tag">数据台</span>
+          <b id="brand-name">KiryuZ</b>
           <svg class="sw-caret" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 4l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
         <div class="acct-menu" id="acct-menu" role="menu" aria-label="切换账号"></div>
@@ -133,13 +133,11 @@
 
 <footer class="bottombar">
   <div class="grp">
-    <span><span class="lbl">SOURCE </span><a id="foot-src" href="https://beta.evxl.app/u/kiryuz/ratings" target="_blank" rel="noopener">beta.evxl.app/u/kiryuz/ratings</a></span>
-    <span id="foot-pub">PUB —</span>
+    <span><span class="lbl">SOURCE </span><a id="foot-src" href="https://beta.evxl.app/u/kiryuz/ratings" target="_blank" rel="noopener">beta.evxl.app</a></span>
   </div>
   <div class="grp">
     <span id="foot-sync">SYNC —</span>
     <span id="foot-next">NEXT —</span>
-    <span class="keys"><b>D</b> 设置 · <b>R</b> 同步 · <b>1-7</b> 页签</span>
   </div>
   <!-- 版本号：置底正中，绝对定位（两侧文字长短变化时不会把它挤偏） -->
   <span class="ver" id="foot-ver" title="站点版本 · 部署时间">v— · —</span>
@@ -325,12 +323,12 @@
   </div>
 </div>
 
-<script src="js/core.js?v=1.14.29"></script>
-<script src="js/bench.js?v=1.14.29"></script>
-<script src="js/skills.js?v=1.14.29"></script>
-<script src="js/goals.js?v=1.14.29"></script>
-<script src="js/charts.js?v=1.14.29"></script>
-<script src="js/share.js?v=1.14.29"></script>
-<script src="js/app.js?v=1.14.29"></script>
+<script src="js/core.js?v=1.14.30"></script>
+<script src="js/bench.js?v=1.14.30"></script>
+<script src="js/skills.js?v=1.14.30"></script>
+<script src="js/goals.js?v=1.14.30"></script>
+<script src="js/charts.js?v=1.14.30"></script>
+<script src="js/share.js?v=1.14.30"></script>
+<script src="js/app.js?v=1.14.30"></script>
 </body>
 </html>

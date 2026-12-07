@@ -594,8 +594,8 @@ body.no-letterbox .main { bottom: 0; }
    现在 who 只占内容宽，剩余空间整段交给 facts：四等分铺开、发丝竖线分隔，视觉上是一条连续的数据带。 */
 .identity {
   display: grid; align-items: center; column-gap: 20px; row-gap: 10px; padding: 9px 14px;
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
-  grid-template-areas: "avatar who facts entry";
+  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-areas: "avatar who facts";
 }
 .identity .avatar { grid-area: avatar; }
 .identity .who { grid-area: who; }
@@ -607,7 +607,7 @@ body.no-letterbox .main { bottom: 0; }
 .identity .fact:first-child { padding-left: 2px; border-left: 0; }
 .identity .fact .v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 1180px) {
-  .identity { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "avatar who entry" "facts facts entry"; }
+  .identity { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "avatar who" "facts facts"; }
   .identity .facts { column-gap: 0; }
 }
 
@@ -1103,7 +1103,7 @@ body.debug-open .debug { transform: none; }
   .topbar { padding: 0 12px; gap: 8px; }
   /* 以前这里直接把中文标签 display:none，可下面 1040 的规则又把英文压成 0 号字，
      结果窄屏整条导航是空的。英文交给 0 号字去隐藏，中文必须留着。 */
-  .identity { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "avatar who" "facts facts" "entry entry"; }
+  .identity { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "avatar who" "facts facts"; }
   .identity .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 10px; }
   .identity .fact:nth-child(odd) { padding-left: 2px; border-left: 0; }
   .id-entry { min-width: 0; }
@@ -2550,8 +2550,8 @@ tr.prof-row:focus-visible { outline-offset: -2px; }
 
 .rx-body { margin-top: var(--sp-3); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .rx-row {
-  position: relative; display: grid; grid-template-rows: auto auto; gap: 10px; align-content: space-between;
-  padding: 11px 12px 15px; border: 1px solid var(--line); border-radius: 4px;
+  position: relative; display: grid; grid-template-rows: auto auto auto; gap: 9px; align-content: space-between;
+  padding: 11px 12px 12px; border: 1px solid var(--line); border-radius: 4px;
   background: rgba(255, 255, 255, .014); text-align: left; cursor: pointer;
   font-family: var(--font); color: var(--ink); transition: border-color .14s ease, background .14s ease;
 }
@@ -2564,8 +2564,10 @@ tr.prof-row:focus-visible { outline-offset: -2px; }
 .rx-arrow { font: 400 11px var(--mono); color: var(--faint); }
 .rx-target { font-family: var(--mono); font-size: var(--fs-md); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--up); }
 .rx-gap { margin-left: auto; font: 700 10px var(--mono); letter-spacing: .04em; color: var(--accent); padding: 2px 7px; border-radius: 3px; background: var(--accent-soft); white-space: nowrap; }
-.rx-bar { position: relative; display: block; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .07); overflow: hidden; }
-.rx-bar > i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--accent-2), var(--accent)); box-shadow: 0 0 8px var(--glow); border-radius: 1px; }
+.rx-tiers { display: flex; align-items: center; gap: 4px; }
+.rx-tiers > i { display: block; width: 18px; height: 4px; border-radius: 1px; background: rgba(255, 255, 255, .07); }
+.rx-tiers > i.on { background: rgba(91, 242, 220, .5); box-shadow: 0 0 7px -3px var(--glow); }
+.rx-tiers > i.cur { background: linear-gradient(90deg, var(--accent-2) 0 var(--p, 40%), rgba(255, 255, 255, .07) var(--p, 40%) 100%); box-shadow: 0 0 6px -1px var(--glow); }
 .rx-empty { font-size: var(--fs-sm); color: var(--muted); padding: 6px 0 4px; line-height: 1.6; grid-column: 1 / -1; }
 @media (max-width: 980px) { .rx-body { grid-template-columns: minmax(0, 1fr); } .rx-gap { margin-left: 10px; } }
 
@@ -2616,3 +2618,38 @@ body.no-sweep .am-row.is-on .ava.has-img { animation: none; }
   .am-row.is-on .ava.has-img { animation: none; }
   [data-ava] { transition: none; }
 }
+
+/* ------------------------------------------------------------------ v1.14.30 · 训练定位卡
+   总览训练清单点一条，落到这里：一条被点名的场景 + ▶ 开打，而不是把人丢在训练首页自己找。 */
+.tf {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center; gap: 16px; padding: 10px 14px; margin-bottom: var(--sp-3);
+  border: 1px solid rgba(91, 242, 220, .34); border-radius: var(--radius);
+  background: linear-gradient(90deg, rgba(91, 242, 220, .1), rgba(91, 242, 220, .02) 58%, transparent);
+  box-shadow: 0 12px 34px -22px rgba(91, 242, 220, .85);
+  scroll-margin: 96px; animation: tfIn .32s cubic-bezier(.2, .8, .2, 1) both;
+}
+.tf::before {
+  content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 2px; border-radius: 2px;
+  background: var(--cyan); box-shadow: 0 0 10px var(--glow);
+}
+.tf-k {
+  font: 700 9px var(--mono); letter-spacing: .18em; color: var(--cyan);
+  padding: 3px 7px; border: 1px solid rgba(91, 242, 220, .42); border-radius: 3px; background: rgba(91, 242, 220, .08);
+}
+.tf-nm { display: grid; gap: 3px; min-width: 0; }
+.tf-nm b { font-size: var(--fs-sm); font-weight: 700; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tf-nm i { font: 400 9.5px var(--mono); font-style: normal; color: var(--faint); letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tf-nums { display: flex; align-items: baseline; gap: 8px; font-family: var(--mono); }
+.tf-score { font-size: var(--fs-md); font-weight: 700; color: var(--dim); font-variant-numeric: tabular-nums; }
+.tf-arrow { font-size: 11px; color: var(--faint); }
+.tf-next { font-size: var(--fs-md); font-weight: 700; color: var(--up); font-variant-numeric: tabular-nums; }
+.tf-gap { font: 700 10px var(--mono); letter-spacing: .04em; color: var(--accent); padding: 2px 7px; border-radius: 3px; background: var(--accent-soft); white-space: nowrap; }
+.tf-act { display: flex; align-items: center; gap: 8px; }
+@keyframes tfIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (max-width: 860px) {
+  .tf { grid-template-columns: auto minmax(0, 1fr); row-gap: 10px; }
+  .tf-nums, .tf-act { grid-column: 1 / -1; }
+  .tf-act { justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { .tf { animation: none; } }
