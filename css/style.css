@@ -957,6 +957,7 @@ body.debug-open .debug { transform: none; }
 .debug .saved.is-on { opacity: 1; transform: none; }
 
 .hint { font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .08em; color: var(--muted); }
+.adv .sub .hint { display: block; margin: 6px 0 0; line-height: 1.6; letter-spacing: .02em; opacity: .8; }
 .hint kbd { font-family: var(--mono); padding: 1px 5px; border: 1px solid var(--line); border-radius: 2px; color: var(--dim); }
 
 /* ------------------------------------------------------------ 响应式 */

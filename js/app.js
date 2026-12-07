@@ -31,6 +31,12 @@
      默认 playerId 留空 —— 第一次打开站的人看到的是引导页，而不是站长的数据。 */
   const OWNER_ID = '76561198204010675';
   const OWNER_NAME = 'KiryuZ';
+  /* 公共代理：站长自己部署的 Cloudflare Worker（免费额度 10 万次/天）。
+     有了它，任何人在 GitHub Pages 上填自己的 SteamID64 都能取到实时数据，
+     不用再自己去搭代理。国内网络会按 SNI 掐断 *.workers.dev，所以探测给 1.6s、
+     结果记进 sessionStorage，探不通就静默回落到静态快照，不拖首屏。 */
+  const PUBLIC_PROXY = 'https://evxl-proxy.kiryuzzz.workers.dev';
+  const PUBLIC_PROXY_KEY = 'evxl.pubproxy.v1';
   /* 注意：不要再往这里塞 *.workers.dev 之类的「公用解析通道」。
      国内网络会按 SNI 直接掐断这些域名（DNS 还是假 IP），探测只会白等 3~5 秒 + 留一条控制台报错。
      实时取数只有两种正经通道：① 同源 /api 转发（Netlify、自建 Nginx）② 本地 server.js。 */
@@ -753,6 +759,18 @@
       } catch (e) { return false; }
     };
 
+    // 公共代理：只决定「静态托管上要不要自动挂」，用户自填的代理在上面已经试过了
+    const publicProxyOk = async () => {
+      if (state.cfg.proxyUrl) return false;
+      let memo = null;
+      try { memo = sessionStorage.getItem(PUBLIC_PROXY_KEY); } catch (e) {}
+      if (memo === '0') return false;
+      if (memo === '1') return true;
+      const ok = await probe(PUBLIC_PROXY, 1600);
+      try { sessionStorage.setItem(PUBLIC_PROXY_KEY, ok ? '1' : '0'); } catch (e) {}
+      return ok;
+    };
+
     // 自定义代理（Cloudflare Worker / Vercel 等），优先级最高
     if (state.cfg.proxyUrl && want !== 'direct') {
       const base = state.cfg.proxyUrl.replace(/\/$/, '');
@@ -782,7 +800,13 @@
     // Origin: https://xxx.github.io 直接 403 掉，等 3 秒再报 CORS 错只是让人干等。
     // 这里直接认命走快照，页面秒开；号不在快照里时由 emptyState() 给出出口。
     if (isStatic) {
-      const snap0 = await loadSnapshot();
+      // 公共代理与快照并行探：通了就走实时（任何人输入 ID 都能查），
+      // 探不通（国内 SNI 被掐 / 代理挂了）就静默用快照，页面照常秒开。
+      const [pubOk, snap0] = await Promise.all([publicProxyOk(), loadSnapshot()]);
+      if (pubOk) {
+        state.api = { base: PUBLIC_PROXY, mode: 'proxy', note: '公共代理 · 实时' };
+        return state.api;
+      }
       state.api = snap0
         ? { base: null, mode: 'snapshot', note: '静态快照 data/snapshot.js · 生成于 ' + (snap0.generatedAt || '').slice(0, 16).replace('T', ' ') }
         : { base: DIRECT_BASE, mode: 'direct', note: '没有快照，只能试着直连 api.evxl.app' };
@@ -835,7 +859,7 @@
       const s = snapGet(path);
       if (s) return s;
       if (!state.api.base) {
-        throw new Error('这个账号不在静态快照里（快照只烤了固定几个号）。');
+        throw new Error('实时接口没连上，这个号也不在快照里。换条网络或填个自建代理再试。');
       }
     }
     try {
@@ -857,7 +881,7 @@
         !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
       if (onStaticHost) {
         state.api = { base: null, mode: 'snapshot', note: '实时接口不可用，快照里也没有这个号' };
-        throw new Error('这个账号不在静态快照里（快照只烤了固定几个号）。');
+        throw new Error('实时接口没连上，这个号也不在快照里。换条网络或填个自建代理再试。');
       }
       throw e;
     }
