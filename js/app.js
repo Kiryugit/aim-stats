@@ -2291,6 +2291,89 @@
     return `<div class="empty">${esc(msg || '正在连接 evxl 数据…')}</div>`;
   }
 
+  /* ------------------------------------------------------------- 今日处方
+     站里最值得做、evxl 也没做的事：不只告诉用户「哪项弱」，而是给出「打哪三个场景、
+     每个差多少分上档」。数据全部来自现有两处 —— 技能档位来自 /ratings 的 kinds，
+     场景档位来自 KovaaK benchmark 的 rank_maxes，一个数字都不新造。 */
+  function recipeRows() {
+    const tree = state.benchTree;
+    if (!tree || !tree.categories) return [];
+    const all = [];
+    tree.categories.forEach((c) => (c.subs || []).forEach((s) => (s.scenarios || []).forEach((sc) => {
+      all.push(Object.assign({}, sc, { cat: c.name, sub: s.name }));
+    })));
+    const pool = all
+      .filter((s) => s.played && s.tier && s.tier.next != null && s.tier.gap > 0)
+      /* 按「还差多少 / 下一档门槛」排序：绝对值小的不一定最容易，比例小才是真容易上的 */
+      .map((s) => Object.assign(s, { rel: s.tier.gap / (s.tier.next || 1) }))
+      .sort((a, b) => a.rel - b.rel);
+    /* 先保证分类不重复 —— 三条全落在同一个分类里，看着像推荐其实是一次练习的三遍 */
+    const picked = [];
+    const seen = new Set();
+    pool.forEach((s) => {
+      if (picked.length >= 3 || seen.has(s.cat)) return;
+      seen.add(s.cat);
+      picked.push(s);
+    });
+    pool.forEach((s) => { if (picked.length < 3 && picked.indexOf(s) < 0) picked.push(s); });
+    return picked;
+  }
+
+  function weakestSkill() {
+    const p = state.player;
+    const kinds = ((p && p.kinds) || []).filter((k) => k.type === 'skill' && k.population > 0 && k.rank > 0);
+    if (!kinds.length) return null;
+    return kinds
+      .map((k) => Object.assign({}, k, { topPct: (k.rank / k.population) * 100 }))
+      .sort((a, b) => b.topPct - a.topPct)[0];
+  }
+
+  function recipePanelHtml() {
+    const p = state.player;
+    if (!p) return '';
+    const weak = weakestSkill();
+    const rows = recipeRows();
+    /* 第一次进总览时基准档位还没读，顺手拉一次；拉完再刷一遍总览 */
+    if (!state.benchTree && !state.benchTried) {
+      state.benchTried = true;
+      loadBench().then(() => { if (state.tab === 'overview') renderOverview(); }).catch(() => {});
+    }
+
+    const weakTx = weak
+      ? `<span class="rx-weak"><b>${esc(SKILL_CN[weak.id] || weak.name)}</b><em>Top ${C.fmtPct(weak.topPct)}</em></span>`
+      : '<span class="rx-weak"><b>—</b></span>';
+
+    const body = rows.length
+      ? rows.map((s) => `
+          <button class="rx-row" type="button" data-act="goto-train-skills" title="去训练页看 ${esc(s.name)}">
+            <span class="rx-nm"><b>${esc(s.name)}</b><i>${esc(s.cat)}${s.sub && s.sub !== s.cat ? ' · ' + esc(s.sub) : ''}</i></span>
+            <span class="rx-bar" aria-hidden="true"><i style="width:${Math.round((s.tier.progress || 0) * 100)}%"></i></span>
+            <span class="rx-nums">
+              <span class="rx-score">${C.fmtNum(s.score)}</span>
+              <span class="rx-arrow" aria-hidden="true">→</span>
+              <span class="rx-target">${C.fmtNum(s.tier.next)}</span>
+              <span class="rx-gap">+${C.fmtNum(s.tier.gap)}</span>
+            </span>
+          </button>`).join('')
+      : '<div class="rx-empty">还没有基准档位数据 —— 到「训练」页选一个 benchmark，这里就会给出具体该打的场景。</div>';
+
+    const meta = state.benchTree && state.ui.bench
+      ? `${esc(state.ui.bench.name)} · ${esc(state.ui.bench.diff)}`
+      : '等待基准数据';
+
+    return `
+      <div class="panel rx">
+        <div class="rx-head">
+          <div class="panel-title">今日处方<span class="pt-en">PRESCRIPTION</span></div>
+          <div class="rx-tools">
+            <span class="rx-k">最弱技能</span>${weakTx}
+            <span class="rx-src">${meta}</span>
+          </div>
+        </div>
+        <div class="rx-body">${body}</div>
+      </div>`;
+  }
+
   /* ------------------------------------------------------------- 总览 */
   function renderOverview() {
     const host = $('scr-overview');
@@ -2533,6 +2616,7 @@
         ${identity}
         ${hero}
       </div>
+      ${recipePanelHtml()}
       <div class="section-head">
         <div class="section-title"><h2>结构分析</h2><span class="en">STRUCTURE</span></div>
         <div class="section-note">${delta ? `距上次快照 ${C.fmtDate(delta.since, true)}` : '首次同步 · 之后每次同步都会记入趋势'}</div>

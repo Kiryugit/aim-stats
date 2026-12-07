@@ -2532,3 +2532,39 @@ tr.prof-row:focus-visible { outline-offset: -2px; }
 }
 .shot-actions button:hover { background: rgba(159, 220, 255, .18); }
 .shot-actions #shot-save { border-color: var(--line-strong); color: var(--accent); }
+
+/* ==========================================================================
+   v1.14.26 · 今日处方
+   总览页在 hero 下方横向铺一条「打哪三个场景、每个差多少上档」。
+   数据来源只有两处：/ratings 的 kinds（最弱技能）+ KovaaK 的 rank_maxes（场景档位），
+   所以每行的分数、目标、差值都能对着源头核出来，不存在拍脑袋的推荐。
+   ========================================================================== */
+.rx { margin-top: var(--sp-3); padding: var(--sp-3) var(--sp-3) calc(var(--sp-3) + 2px); }
+.rx-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.rx-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rx-k { font: 600 9px var(--mono); letter-spacing: .2em; color: var(--faint); text-transform: uppercase; }
+.rx-weak { display: inline-flex; align-items: baseline; gap: 8px; padding: 3px 9px; border-radius: 3px; background: rgba(255, 125, 158, .07); border: 1px solid rgba(255, 125, 158, .28); }
+.rx-weak b { font-size: var(--fs-sm); font-weight: 700; color: var(--ink); letter-spacing: .02em; }
+.rx-weak em { font: 600 10px var(--mono); font-style: normal; color: var(--down); letter-spacing: .06em; }
+.rx-src { font: 400 10px var(--mono); color: var(--faint); letter-spacing: .06em; }
+
+.rx-body { margin-top: var(--sp-3); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.rx-row {
+  position: relative; display: grid; grid-template-rows: auto auto; gap: 10px; align-content: space-between;
+  padding: 11px 12px 15px; border: 1px solid var(--line); border-radius: 4px;
+  background: rgba(255, 255, 255, .014); text-align: left; cursor: pointer;
+  font-family: var(--font); color: var(--ink); transition: border-color .14s ease, background .14s ease;
+}
+.rx-row:hover { border-color: rgba(159, 220, 255, .35); background: rgba(159, 220, 255, .05); }
+.rx-nm { display: grid; gap: 4px; min-width: 0; }
+.rx-nm b { font-size: var(--fs-sm); font-weight: 700; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rx-nm i { font: 400 9.5px var(--mono); font-style: normal; color: var(--faint); letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rx-nums { display: flex; align-items: baseline; gap: 8px; }
+.rx-score { font-family: var(--mono); font-size: var(--fs-md); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--dim); }
+.rx-arrow { font: 400 11px var(--mono); color: var(--faint); }
+.rx-target { font-family: var(--mono); font-size: var(--fs-md); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--up); }
+.rx-gap { margin-left: auto; font: 700 10px var(--mono); letter-spacing: .04em; color: var(--accent); padding: 2px 7px; border-radius: 3px; background: var(--accent-soft); white-space: nowrap; }
+.rx-bar { position: relative; display: block; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .07); overflow: hidden; }
+.rx-bar > i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--accent-2), var(--accent)); box-shadow: 0 0 8px var(--glow); border-radius: 1px; }
+.rx-empty { font-size: var(--fs-sm); color: var(--muted); padding: 6px 0 4px; line-height: 1.6; grid-column: 1 / -1; }
+@media (max-width: 980px) { .rx-body { grid-template-columns: minmax(0, 1fr); } .rx-gap { margin-left: 10px; } }
