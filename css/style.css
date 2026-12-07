@@ -2534,7 +2534,7 @@ tr.prof-row:focus-visible { outline-offset: -2px; }
 .shot-actions #shot-save { border-color: var(--line-strong); color: var(--accent); }
 
 /* ==========================================================================
-   v1.14.26 · 今日处方
+   v1.14.26 · 训练清单
    总览页在 hero 下方横向铺一条「打哪三个场景、每个差多少上档」。
    数据来源只有两处：/ratings 的 kinds（最弱技能）+ KovaaK 的 rank_maxes（场景档位），
    所以每行的分数、目标、差值都能对着源头核出来，不存在拍脑袋的推荐。

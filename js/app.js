@@ -2291,7 +2291,7 @@
     return `<div class="empty">${esc(msg || '正在连接 evxl 数据…')}</div>`;
   }
 
-  /* ------------------------------------------------------------- 今日处方
+  /* ------------------------------------------------------------- 训练清单
      站里最值得做、evxl 也没做的事：不只告诉用户「哪项弱」，而是给出「打哪三个场景、
      每个差多少分上档」。数据全部来自现有两处 —— 技能档位来自 /ratings 的 kinds，
      场景档位来自 KovaaK benchmark 的 rank_maxes，一个数字都不新造。 */
@@ -2364,7 +2364,7 @@
     return `
       <div class="panel rx">
         <div class="rx-head">
-          <div class="panel-title">今日处方<span class="pt-en">PRESCRIPTION</span></div>
+          <div class="panel-title">训练清单<span class="pt-en">TRAINING LIST</span></div>
           <div class="rx-tools">
             <span class="rx-k">最弱技能</span>${weakTx}
             <span class="rx-src">${meta}</span>
