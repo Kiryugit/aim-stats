@@ -466,40 +466,7 @@
     } catch (e) { return false; }
   }
 
-  /* ------------------------------------------------------------------ 顶栏：可复制的 SteamID、滑动的页签指示片 */
-
-  /** 品牌区那枚小胶囊显示当前账号的 SteamID64；没有账号就退回「—」并禁用 */
-  function syncUidChip() {
-    const btn = $('btn-uid');
-    const txt = $('uid-txt');
-    if (!btn || !txt) return;
-    const id = (state.player && state.player.playerId) || '';
-    if (btn.classList.contains('is-copied')) return;
-    // 17 位数字全量铺在顶栏太重，只露头尾；完整值留给 title 和复制
-    txt.textContent = id ? id.slice(0, 4) + '…' + id.slice(-4) : '—';
-    btn.disabled = !id;
-    btn.title = id ? '点击复制 SteamID64：' + id : '还没有账号数据，先同步一次';
-  }
-
-  function bindUidChip() {
-    const btn = $('btn-uid');
-    if (!btn) return;
-    let timer = 0;
-    btn.addEventListener('click', async () => {
-      const id = (state.player && state.player.playerId) || '';
-      const txt = $('uid-txt');
-      if (!id) { toast('还没拿到 SteamID，先点一次同步', 'err'); return; }
-      const ok = await copyText(id);
-      if (!ok) { toast('复制失败 —— 浏览器不让写剪贴板，手动选中吧', 'err'); return; }
-      btn.classList.add('is-copied');
-      if (txt) txt.textContent = '已复制';
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        btn.classList.remove('is-copied');
-        if (txt) txt.textContent = id.slice(0, 4) + '…' + id.slice(-4);
-      }, 1300);
-    });
-  }
+  /* ------------------------------------------------------------------ 顶栏：滑动的页签指示片 */
 
   /* 身份条上的 STEAMID：单击复制，按住 550ms 开 Steam 资料页。
      和场景名的长按（复制 + 搜 B 站）是两套手势：这里不弹提示条，按住时只给一条高亮，
@@ -2265,7 +2232,6 @@
     // 左上角品牌区跟随当前账号（切换账号后不再残留上一个人的名字）
     const bn = document.getElementById('brand-name');
     if (bn) bn.textContent = p && p.name ? p.name : 'EVXL';
-    syncUidChip();
     const pubEl = $('foot-pub');
     if (pubEl) pubEl.innerHTML = p ? `PUB <b class="pub-id">${esc(p.publication || '—')}</b> · 采集 ${C.fmtDate(p.collectedAt)}` : 'PUB —';
     const src = $('foot-src');
@@ -4130,7 +4096,6 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     $('btn-refresh').addEventListener('click', () => sync({ manual: true }));
     $('btn-share').addEventListener('click', () => exportShare());
     $('btn-settings').addEventListener('click', toggleSettings);
-    bindUidChip();
     bindSidPress();
     $('dbg-close').addEventListener('click', () => document.body.classList.remove('debug-open'));
 

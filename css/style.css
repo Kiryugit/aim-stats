@@ -365,14 +365,6 @@ body.no-vertical .vertical { display: none; }
 .am-add:hover { color: var(--accent); background: rgba(var(--accent-rgb), .06); }
 .am-add:hover .am-plus, .am-add:hover em { color: var(--accent); }
 /* 可复制的 SteamID64。等宽小胶囊，平时几乎隐形，悬停才亮；复制后临时变青 */
-.uid-chip {
-  flex: 0 0 auto; margin-left: 2px; padding: 3px 7px; border-radius: var(--radius);
-  font-family: var(--mono); font-size: var(--fs-nano); letter-spacing: .06em; color: var(--faint);
-  background: transparent; border: 1px solid transparent; cursor: pointer;
-  transition: color .16s ease, border-color .16s ease, background .16s ease;
-}
-.uid-chip:hover { color: var(--dim); border-color: rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .03); }
-.uid-chip.is-copied { color: var(--accent-2); border-color: rgba(91, 242, 220, .38); background: rgba(91, 242, 220, .07); }
 
 /* 导航：分段开关 + 一块会滑动的实心片。片由 app.js 按当前页签量出位置。 */
 .tabs {
@@ -2269,7 +2261,6 @@ tr.prof-row:focus-visible { outline-offset: -2px; }
 @media (max-width: 720px) {
   .topbar { padding: 0 12px; gap: 8px; }
   .brand-sub { display: none; }
-  .uid-chip { display: none; }
   .brand-name b { font-size: var(--fs-sm); }
   .tabs { margin-left: 2px; padding: 2px; }
   .tab { padding: 6px 8px; }
