@@ -124,7 +124,7 @@ test('dailyPlan：短板领域 + 平台期优先，缺数据不崩', () => {
   const plan = C.dailyPlan(rows, kinds, { rows: [] });
   assert.deepStrictEqual(plan.weakKinds.map((k) => k.id), ['static_clicking', 'movement']);
   assert.strictEqual(plan.items[0].name, 'A'); // 短板命中 + 名次空间大
-  assert.match(plan.items[0].reason, /短板领域/);
+  assert.match(plan.items[0].reason, /^短板 · /);
   assert.strictEqual(plan.items.length, 3);
   assert.deepStrictEqual(C.dailyPlan([], kinds, { rows: [] }), { weakKinds: [], items: [] });
 });
@@ -136,5 +136,5 @@ test('dailyPlan：快照模式没有 score 也能出清单，只是不给目标�
   assert.strictEqual(plan.items.length, 1);
   assert.strictEqual(plan.items[0].score, null);
   assert.strictEqual(plan.items[0].target, null);
-  assert.strictEqual(plan.items[0].reason, '短板领域：静态点击'); // 用调用方传进来的中文名
+  assert.strictEqual(plan.items[0].reason, '短板 · 静态点击'); // 用调用方传进来的中文名
 });

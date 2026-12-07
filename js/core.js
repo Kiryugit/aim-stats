@@ -837,20 +837,20 @@
 
       const score = weakFit + stagnant + nearPb + room;
       const hitName = hit.map(cnOf).join('、');
-      // 理由只讲最强的那一条，别堆砌
+      // 理由只讲最强的那一条，别堆砌；文案压到最短 —— 清单是扫读用的，后缀颜色已经代表档位
       let reason = '';
       let tag = '';
       if (hit.length && (weakFit >= stagnant || !t || t.flat)) {
-        reason = '短板领域：' + hitName;
+        reason = '短板 · ' + hitName;
         tag = 'weak';
       } else if (stagnant) {
-        reason = '平台期 · 最近几次没动';
+        reason = '平台期';
         tag = 'flat';
       } else if (nearPb) {
-        reason = '离个人最好只差 ' + gapPct.toFixed(1) + '%';
+        reason = 'PB 差 ' + gapPct.toFixed(1) + '%';
         tag = 'pb';
       } else {
-        reason = '名次还有空间 · Top ' + (r.topPercent == null ? '—' : fmtPct(r.topPercent));
+        reason = 'Top ' + (r.topPercent == null ? '—' : fmtPct(r.topPercent));
         tag = 'room';
       }
       // 目标：先破个人最好，破过了就 +3%；没有分数（快照模式）就没有目标

@@ -1818,9 +1818,9 @@
               <div class="panel-title">实力雷达 · 点顶点切换领域</div>
               <div class="panel-tools">${evxlLink ? `<a class="chip" href="${esc(evxlLink)}" target="_blank" rel="noopener">evxl ↗</a>` : ''}</div>
             </div>
-            ${CH.radar(trainAxes(areas), { width: 600, height: 300, radius: 98, interactive: true, selected: kindId, showValues: true, hits: hitAreas ? new Set(hitAreas.keys()) : null })}
+            <div class="radar-wrap is-train">${CH.radar(trainAxes(areas), { width: 600, height: 300, radius: 98, interactive: true, selected: kindId, showValues: true, hits: hitAreas ? new Set(hitAreas.keys()) : null })}</div>
             <div class="radar-legend">${legend}</div>
-            <div class="hint" style="margin:12px 0 6px">七个领域排行 · 点一下切换</div>
+            <div class="hint rank-hint" style="margin:12px 0 6px">七个领域排行 · 点一下切换</div>
             <div class="area-rank">
               ${(() => {
                 // 条长按"相对最强"的差距画：最强满格，越弱越短。避免 Top 0.13% 和 Top 4% 看起来一样长。
