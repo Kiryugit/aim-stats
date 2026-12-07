@@ -1860,11 +1860,11 @@
           ${headRow}
           <div class="tr-list" data-scroll="train-list">
             ${list.slice(0, 200).map((r) => (listMode === 'played' ? trainRowPlayed : trainRowUnplayed)(r, r.__area)).join('') || `<div class="empty">${q ? '七个领域里都没有叫「' + esc(ui.q.trim()) + '」的场景' : '没有匹配的场景 · 换个关键词或切一下筛选'}</div>`}
-            ${otherHtml}
           </div>
           <div class="hint" style="margin-top:var(--sp-1)"><b>大</b> = 分数不够还得加强练（Top% &gt; 5%）· <b>中</b> = 及格中上加把劲能冲分（1%–5%）· <b>小</b> = 分数足够高不用花大把时间（≤1%）· <b>冲前十</b> = 分数够了但名次还在前十外</div>
         </div>
-      </div>`;
+      </div>
+      ${otherHtml}`;
   }
 
   function renderBenchView() {
@@ -2039,7 +2039,7 @@
             </div>
           </div>
         </div>
-        <div class="grid g-7-5">
+        <div class="grid g-7-5 bm-mode">
           <div>
             <div class="hint" style="margin-bottom:8px">各子分类的档位完成度 · 条越短越弱</div>
             ${powerRows || '<div class="empty is-slim">还没有子分类进度 · 打过的场景会出现在这里</div>'}
@@ -2057,7 +2057,7 @@
           <div class="panel-title"><b>04</b> 离下一档最近 · 优先打</div>
           <div class="panel-tools"><span class="hint">按"还差多少比例"排序</span></div>
         </div>
-        ${winRows || '<div class="empty is-slim">所有已打场景都已到顶</div>'}
+        ${winRows ? '<div class="cat-grid is-rows">' + winRows + '</div>' : '<div class="empty is-slim">所有已打场景都已到顶</div>'}
       </div>`;
 
     // 分类树
@@ -2081,8 +2081,11 @@
       return `<div class="cat-block">
         <div class="cat-head" style="--cat:${esc(c.color)}">
           <span class="nm">${esc(c.name)}</span>
-          <span class="stat">场景 <b>${c.played}/${c.total}</b> · 档位 <b>${Math.round(c.avgTierPct * 100)}%</b>
-            ${c.weakestSub ? `· 最弱 <b>${esc(c.weakestSub.name)}</b>` : ''}</span>
+          <span class="stat">
+            <span>场景 <b>${c.played}/${c.total}</b></span>
+            <span>档位 <b>${Math.round(c.avgTierPct * 100)}%</b></span>
+            ${c.weakestSub ? `<span>最弱 <b>${esc(c.weakestSub.name)}</b></span>` : ''}
+          </span>
         </div>
         ${subs}
       </div>`;
@@ -2097,7 +2100,7 @@
           </div>
         </div>
         <div class="hint" style="margin-bottom:var(--sp-1)">色块从左到右递增 = 档位 · 亮格 = 当前档 · 半亮格 = 距下一档的进度 · 右上角可设目标档位</div>
-        ${treeHtml || '<div class="empty">没有匹配的场景 · 换个关键词或切一下筛选</div>'}
+        ${treeHtml ? '<div class="cat-grid">' + treeHtml + '</div>' : '<div class="empty is-slim">没有匹配的场景 · 换个关键词或切一下筛选</div>'}
       </div>`;
 
     host.innerHTML = head + focusHtml + overall + goalsPanelHtml(tree, diff, bench) + modeBar + quickPanel + treePanel;
@@ -2145,7 +2148,7 @@
           </div>
         </div>`;
     if (!rows.length) {
-      return head + `<div class="empty" style="min-height:96px">还没有目标 · 在下面「全部分类与场景」里用每个子分类右上角的下拉框设一个目标档位<br>设好之后这里会显示「还差多少分」，每次同步自动把进度写进趋势历史</div></div>`;
+      return head + `<div class="empty is-slim">还没有目标 · 在「全部分类与场景」里用子分类右上角的下拉框设档位，这里就会显示还差多少分</div></div>`;
     }
     const body = rows.map((r) => {
       if (r.missing) {

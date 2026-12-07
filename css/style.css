@@ -3520,3 +3520,47 @@ body.debug-open::before {
   letter-spacing: .02em; text-transform: none; color: #5d7684;
 }
 .debug h3::after { order: 2; }
+/* ============================================================ v1.14.77 · 训练页表头归位 + Benchmark 视图重排
+   1) 技能领域：整页自然滚动后，表头不能再吸附到视口顶部脱离面板。
+   2) Benchmark：分类头统计被 flex 压成竖排（实测 64×155），场景名吃掉 573px，
+      分类树单列 2948px。改为一行统计 + 限宽列 + 宽屏双栏瀑布。 */
+@media (min-width: 1181px) {
+  #scr-train .tr-head { position: static; }
+}
+
+.cat-head { padding: 8px 12px; gap: 12px; }
+.cat-head .nm { letter-spacing: .14em; }
+/* .stat 与 KPI 卡同名：这里必须把竖排、边框、底色全部复位，否则统计会被压成一列 */
+.cat-head .stat {
+  margin-left: auto; flex: none; flex-direction: row; white-space: nowrap; gap: 14px;
+  padding: 0; border: 0; background: none; border-radius: 0;
+}
+.cat-head .stat > span { display: inline-flex; align-items: center; gap: 4px; }
+
+@media (min-width: 901px) {
+  .sc-row { grid-template-columns: 24px minmax(0, 300px) 80px minmax(120px, 1fr) 96px; gap: 10px; padding: 5px 10px; }
+  .sc-row .gap { white-space: nowrap; }
+}
+@media (min-width: 1280px) {
+  .cat-grid { column-count: 2; column-gap: 22px; }
+  .cat-grid > .cat-block { break-inside: avoid; margin-bottom: 14px; }
+  .cat-grid.is-rows > .sc-row { break-inside: avoid; }
+  .cat-grid .sc-row { grid-template-columns: 24px minmax(0, 1fr) 80px minmax(90px, 150px) 96px; }
+  .bm-mode { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+  .drill { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+.cat-grid > .cat-block:first-child { margin-top: 0; }
+.sub-head { padding: 5px 0 5px; }
+
+/* 「其它领域最值得练」移出右栏，独占整幅：左栏不再被拉出一大片空白 */
+#scr-train > .tr-more {
+  margin-top: var(--sp-3); padding: 14px 16px 16px;
+  border: 1px solid var(--line); border-top: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--panel);
+}
+
+/* 1000–1279：分类树仍单列，但 03 改为上下两段，推荐卡两列，避免右侧拖出 1300px 长条 */
+@media (min-width: 901px) and (max-width: 1279px) {
+  .bm-mode { grid-template-columns: minmax(0, 1fr); }
+  .drill { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
