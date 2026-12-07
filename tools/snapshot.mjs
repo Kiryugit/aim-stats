@@ -226,9 +226,23 @@ async function main() {
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const json = JSON.stringify(snap);
-  fs.writeFileSync(path.join(OUT_DIR, 'snapshot.json'), json);
+  const jsPath = path.join(OUT_DIR, 'snapshot.js');
+  const jsonPath = path.join(OUT_DIR, 'snapshot.json');
+
+  // 同一份数据反复抓，只有 generatedAt 会变。这种情况保留旧文件不动，
+  // 免得 CI 每 6 小时留一条「只改了时间戳」的空提交。
+  const strip = (s) => String(s).replace(/"generatedAt":"[^"]*"/, '');
+  const nextJs = `window.EVXL_SNAPSHOT=${json};\n`;
+  let prevJs = null;
+  try { prevJs = fs.readFileSync(jsPath, 'utf8'); } catch (e) {}
+  if (prevJs && strip(prevJs) === strip(nextJs)) {
+    console.log('数据没有变化，保留原快照（不刷新 generatedAt）');
+    return;
+  }
+
+  fs.writeFileSync(jsonPath, json);
   // .js 版本：file:// 下浏览器禁止 fetch 本地 JSON，但 <script> 可以加载
-  fs.writeFileSync(path.join(OUT_DIR, 'snapshot.js'), `window.EVXL_SNAPSHOT=${json};\n`);
+  fs.writeFileSync(jsPath, nextJs);
   const kb = (n) => (n / 1024).toFixed(0) + ' KB';
   console.log(`已写入 ${path.relative(ROOT, OUT_DIR)}/snapshot.json（${kb(json.length)}）与 snapshot.js`);
   console.log(`账号 ${outAccounts.length} 个 · benchmark ${benchmarks.length} 个 · 生成时间 ${snap.generatedAt}`);
