@@ -7,10 +7,10 @@
 <title>KiryuZ · EVXL 实力数据台</title>
 <!-- 版本号与更新时间：底栏正中显示的那一串。
      改完代码跑 node tools/version.mjs 会自动 bump 并刷新时间，别手写别的格式。 -->
-<meta name="evxl-version" content="1.14.18">
-<meta name="evxl-built" content="2026-12-07T12:53+08:00">
+<meta name="evxl-version" content="1.14.19">
+<meta name="evxl-built" content="2026-12-07T13:23+08:00">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2305090f'/%3E%3Cpath d='M9 8v16M9 16l8-8M12 13l7 11' stroke='%239fdcff' stroke-width='2.4' fill='none' stroke-linecap='square'/%3E%3Ccircle cx='23' cy='10' r='2.6' fill='%235bf2dc'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=1.14.18">
+<link rel="stylesheet" href="css/style.css?v=1.14.19">
 </head>
 <body data-accent="ice" data-density="compact">
 
@@ -129,14 +129,14 @@
     <details class="adv" id="acct-add-box">
       <summary>添加账号</summary>
       <div class="acct-add">
-        <input type="text" id="dbg-new-id" placeholder="SteamID64，或粘贴资料链接" spellcheck="false" autocomplete="off">
+        <input type="text" id="dbg-new-id" placeholder="SteamID64 / 昵称 / 资料链接" spellcheck="false" autocomplete="off">
         <div class="acct-add-row">
           <input type="text" id="dbg-new-name" placeholder="备注名（可留空）" spellcheck="false" autocomplete="off">
           <button id="dbg-add">添加</button>
         </div>
       </div>
       <div class="id-help-row">
-        <span class="ih-tx">四种写法都认</span>
+        <span class="ih-tx">ID、昵称、链接都认</span>
         <button type="button" class="act is-mini" id="dbg-id-help" title="看四种写法的具体例子">写法说明</button>
       </div>
     </details>
@@ -241,9 +241,13 @@
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="idhelp-title">
     <button type="button" class="sheet-x" id="idhelp-x" aria-label="关闭">✕</button>
     <p class="sheet-kicker">STEAM ID · 输入格式</p>
-    <h2 id="idhelp-title">这个框能填四种东西</h2>
-    <p class="sheet-lead">整条链接直接粘进来就行，会自动把 ID 抠出来。自定义链接要先拿去 Steam 查一次，所以会慢一两秒。</p>
+    <h2 id="idhelp-title">这个框能填五种东西</h2>
+    <p class="sheet-lead">昵称和整条链接直接填/粘都行，会自动换成 SteamID64。自定义链接要先拿去 Steam 查一次，所以会慢一两秒。</p>
     <dl class="fmt">
+      <div class="fmt-row">
+        <dt>昵称</dt>
+        <dd><code>L9AoD</code><i>榜单上显示的名字，先在 evxl 库里搜一次，最快</i></dd>
+      </div>
       <div class="fmt-row">
         <dt>SteamID64</dt>
         <dd><code>76561190000000000</code><i>17 位纯数字，最直接，不用联网查</i></dd>
@@ -286,12 +290,12 @@
   </div>
 </div>
 
-<script src="js/core.js?v=1.14.18"></script>
-<script src="js/bench.js?v=1.14.18"></script>
-<script src="js/skills.js?v=1.14.18"></script>
-<script src="js/goals.js?v=1.14.18"></script>
-<script src="js/charts.js?v=1.14.18"></script>
-<script src="js/share.js?v=1.14.18"></script>
-<script src="js/app.js?v=1.14.18"></script>
+<script src="js/core.js?v=1.14.19"></script>
+<script src="js/bench.js?v=1.14.19"></script>
+<script src="js/skills.js?v=1.14.19"></script>
+<script src="js/goals.js?v=1.14.19"></script>
+<script src="js/charts.js?v=1.14.19"></script>
+<script src="js/share.js?v=1.14.19"></script>
+<script src="js/app.js?v=1.14.19"></script>
 </body>
 </html>

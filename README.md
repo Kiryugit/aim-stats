@@ -56,8 +56,9 @@
 - 拿不准能填什么：引导页那行小字末尾的「能看到哪几种写法？」、或设置面板账号区右侧的「写法说明」，
   都会打开同一张说明卡（四种写法的完整例子 + 什么时候会失败）。
 
-> 自定义链接（`/id/xxx` 这种不含数字的）需要服务端解析一下：优先用你在「设置 → 自定义代理」里填的 Worker，
-> 没填就走本仓库公开的 `evxl-proxy` Worker（`/steam/id/<名字>` 路由，抓 Steam 资料页里的 `<steamID64>`）。
+> 昵称（`L9AoD` 这种）先走 evxl 自己的搜索接口 `player-search`，命中就直接定位，不用知道 Steam 链接；
+> 没命中再当成 Steam 自定义链接（`/id/xxx`）解析 —— 两条都要服务端转发一下：优先用你在「设置 → 自定义代理」里填的 Worker，
+> 没填就走本仓库公开的 `evxl-proxy` Worker（`/player-search`、`/steam/id/<名字>` 两个路由）。
 
 ---
 
@@ -116,13 +117,16 @@
 - **evxl 评分数据**：`api.evxl.app` 只放行 `localhost` 和 `evxl.app` 两种来源，
   `kiryugit.github.io` 会被 403 挡掉（2026-12-06 实测）。浏览器端绕不过，必须有服务端转发。
 - **KovaaK benchmark 档位**：这个接口只允许 kovaaks.com 自己调用，浏览器直接访问会被拦。
-  想要**任意 benchmark 的实时档位**，需要一条转发（`deploy/cloudflare-worker.js` 同时处理 `/ratings/*`、`/kvk/*`、`/steam/id/*`）：
+  想要**任意 benchmark 的实时档位**，需要一条转发（`deploy/cloudflare-worker.js` 同时处理 `/ratings/*`、`/player-search`、`/kvk/*`、`/steam/id/*`）：
 
-1. 打开 Cloudflare → Workers & Pages → Create Worker
+1. 打开 Cloudflare → Workers & Pages → 选已有的 `evxl-proxy`（没有就 Create Worker）
 2. 粘贴 `deploy/cloudflare-worker.js` 的内容 → Deploy
 3. 复制 Worker 网址，填到数据台「设置 → 自定义代理」里
 
-本地服务模式（`启动.bat`）自带代理，153 个 benchmark 全部实时，`/api/steam/id/<名字>` 也能用。
+> 每次 `deploy/cloudflare-worker.js` 有改动（比如新加的 `/player-search`），都要重新粘贴部署一次，官网才会跟着生效；
+> 没部署的话昵称查找会 404，前端会自动退回 Steam 自定义链接解析。
+
+本地服务模式（`启动.bat`）自带代理，153 个 benchmark 全部实时，`/api/steam/id/<名字>`、`/api/player-search?q=<名字>` 也能用。
 
 ### 国内网络：Netlify 镜像
 

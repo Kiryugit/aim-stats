@@ -549,3 +549,25 @@ meta.model 关键参数：`playerC=1`、`scenarioC=0.25`、`ratingC=0.3`、`roun
 - ✕ 改为悬停才出现，且要**两次点击**：第一次变「删除？」，2.4 秒内再点才真删。
 - 添加区拆成「ID 一栏 + 备注/添加一行」，按钮从「添加并切换」缩成「添加」，文本框回车即可提交。
 - 账号数量 >1 时标题右侧显示「N 个」；一个账号都没有时给虚线空状态文案而不是留白。
+
+## 十一之二十五 · 按昵称找人（v1.14.19）
+
+痛点：知道对面叫 `L9AoD`，但他的 Steam 自定义链接是 `allegiance` —— 拿名字去猜 `/id/<名字>` 必然 404。
+
+做法：evxl 榜单上那个搜索框其实调的是 `https://api.evxl.app/player-search?q=<名字>&limit=N`，
+返回 `{"total":1,"data":[{"steamId":"7656119900399…","displayName":"L9AoD","steamAccountName":"allegiance","webappUsername":"L9AoD"}]}`。
+这个接口同样只放行 localhost / evxl.app，所以必须过代理：
+
+- `deploy/cloudflare-worker.js` 新增 `/player-search` 转发分支（**改完要重新粘贴部署一次**，否则线上 404）。
+- `js/app.js` 新增 `playerSearch(name)`：按「自定义代理 → 公共代理 → 当前数据源 → 本地 8787」依次试，6s 超时，
+  兼容 `data / players / 裸数组` 三种返回形状，只保留 17 位 steamId。
+- `resolvePlayerRef()` 顺序改为：17 位数字 → **昵称搜 evxl 库** → Steam 自定义链接兜底。
+  昵称命中时优先取 displayName / webappUsername / steamAccountName 与输入完全一致的那条，否则取第一条，
+  然后 toast「已匹配到 <名字> · <id>」。
+- `parsePlayerRefEx()` 放宽纯名字匹配：原来要求首字母且只允许 `A-Za-z0-9_.-`，现在 64 字符以内、不含斜杠都当名字
+  （Steam 昵称常带空格、中文、符号）。
+- 文案：输入框 placeholder 改「SteamID64 / 昵称 / 资料链接」，写法说明从四种变五种（新增「昵称」一条），
+  解析失败的提示改成「evxl 榜单里没有这个名字，Steam 上也没有这个自定义链接」。
+
+验证：本地 8787 下 `fetch('/api/player-search?q=L9AoD')` 200 且 JSON 正确；
+在设置里输入 `L9AoD` 点添加 → toast 命中 `76561199004033923`，账号以 `L9AoD` 落库并切成当前（2 个）。

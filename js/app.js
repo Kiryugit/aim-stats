@@ -304,10 +304,10 @@
       s.match(/\/profiles\/(\d{5,20})/i);
     if (m) return { id: m[1] };
 
-    // 昵称：steamcommunity.com/id/<vanity>、beta.evxl.app/u/<vanity>、或直接一个昵称
+    // 名字：steamcommunity.com/id/<vanity>、beta.evxl.app/u/<vanity>、或直接一个名字（昵称可能带空格/中文/符号）
     const van = s.match(/steamcommunity\.com\/id\/([A-Za-z0-9_.-]+)/i) ||
-      s.match(/evxl\.app\/u\/([A-Za-z0-9_.-]+)/i) ||
-      (/^[A-Za-z][A-Za-z0-9_.-]{1,63}$/.test(s) ? [null, s] : null);
+      s.match(/evxl\.app\/u\/([A-Za-z0-9_.%-]+)/i) ||
+      (s.length <= 64 && !/[/\\]/.test(s) ? [null, s] : null);
     if (van) return { vanity: van[1] };
 
     const loose = s.match(/(\d{17})/);   // 兜底：整段文字里只要有一串 17 位数字
@@ -322,6 +322,7 @@
     const bases = [];
     const push = (b) => { if (b && bases.indexOf(b) < 0) bases.push(b.replace(/\/$/, '')); };
     push(state.cfg.proxyUrl);
+    push(PUBLIC_PROXY);
     push(location.protocol.startsWith('http') ? '/api' : 'http://localhost:8787/api');
 
     for (const base of bases) {
@@ -342,14 +343,56 @@
         if (/^\d{17}$/.test(String(id))) return String(id);
       } catch (e) { /* 换下一条通道 */ }
     }
-    throw new Error('没查到「' + name + '」对应的 SteamID64 —— 可能是自定义链接写错了，或者这个资料设了私密。可以直接去 Steam 个人资料页复制那串 17 位数字。');
+    throw new Error('没查到「' + name + '」—— evxl 榜单里没有这个名字，Steam 上也没有这个自定义链接。可以直接填 17 位 SteamID64，或在 evxl 榜单点名字复制 ID。');
+  }
+
+  /** 按昵称搜人：走 evxl 自己的 player-search（榜单里名字旁边那个搜索框用的就是它）。
+      返回 [{ steamId, displayName, steamAccountName, webappUsername }]，拿不到就抛错。 */
+  async function playerSearch(name) {
+    const q = String(name || '').trim();
+    if (!q) return [];
+    const bases = [];
+    const push = (b) => { if (b && bases.indexOf(b) < 0) bases.push(b.replace(/\/$/, '')); };
+    push(state.cfg.proxyUrl);
+    push(PUBLIC_PROXY);
+    if (state.api.mode === 'proxy' && state.api.base && state.api.base !== PUBLIC_PROXY) push(state.api.base);
+    if (!location.protocol.startsWith('http') || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) push('http://localhost:8787/api');
+
+    let lastErr = null;
+    for (const base of bases) {
+      try {
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 6000);
+        const res = await fetch(base + '/player-search?q=' + encodeURIComponent(q) + '&limit=10', { signal: ctl.signal, headers: { accept: 'application/json' } });
+        clearTimeout(timer);
+        if (res.status === 404) { lastErr = new Error('代理还没开通昵称查找'); continue; }
+        if (!res.ok) { lastErr = new Error('HTTP ' + res.status); continue; }
+        const j = await res.json();
+        const rows = (j && (j.data || j.players || j)) || [];
+        return Array.isArray(rows) ? rows.filter((x) => x && /^\d{17}$/.test(String(x.steamId || x.steamid || ''))) : [];
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error('昵称查找没连上');
   }
 
   /** 统一入口：填什么都不用管，返回 SteamID64；失败抛错（带人话） */
   async function resolvePlayerRef(raw) {
     const r = parsePlayerRefEx(raw);
-    if (!r) throw new Error('认不出这个输入 —— 填 17 位 SteamID64，或者整条粘贴 Steam / evxl 的个人资料链接。');
+    if (!r) throw new Error('认不出这个输入 —— 填 17 位 SteamID64、昵称，或者整条粘贴 Steam / evxl 的个人资料链接。');
     if (r.id) return r.id;
+
+    // 先按昵称在 evxl 库里搜：这个号打过榜、名字对得上就能一步定位
+    let hits = [];
+    try { hits = await playerSearch(r.vanity); } catch (e) { hits = []; }
+    if (hits.length) {
+      const norm = (x) => String(x || '').trim().toLowerCase();
+      const pick = hits.find((h) => norm(h.displayName) === norm(r.vanity) || norm(h.webappUsername) === norm(r.vanity) || norm(h.steamAccountName) === norm(r.vanity)) || hits[0];
+      const id = String(pick.steamId || pick.steamid);
+      const nm = pick.displayName || pick.webappUsername || r.vanity;
+      toast('已匹配到 ' + nm + ' · ' + id, '');
+      return id;
+    }
+    // 兜底：当成 Steam 自定义链接去查（有人 nickname 就是自己的 vanity）
     return resolveVanity(r.vanity);
   }
 

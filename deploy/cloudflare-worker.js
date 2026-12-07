@@ -13,6 +13,7 @@
  *
  * 路由约定（与 server.js 保持一致）：
  *   <worker>/ratings/*  -> https://api.evxl.app/ratings/*
+ *   <worker>/player-search?q=<名字>&limit=N  -> https://api.evxl.app/player-search（按昵称搜人）
  *   <worker>/kvk/*      -> https://kovaaks.com/webapp-backend/benchmarks/*
  *   <worker>/steam/id/<自定义链接>  -> 去 steamcommunity 的 XML 资料页里取 steamID64，返回 {"steamid":"7656…"}
  */
@@ -60,6 +61,9 @@ export default {
     }
     if (url.pathname.startsWith('/ratings/')) {
       target = UPSTREAM_RATINGS + url.pathname + url.search;
+    } else if (url.pathname === '/player-search') {
+      // 按昵称搜人：evxl 榜单上那个搜索框用的就是它
+      target = UPSTREAM_RATINGS + '/player-search' + url.search;
     } else if (url.pathname.startsWith('/kvk/')) {
       target = UPSTREAM_KVK + url.pathname.slice('/kvk'.length) + url.search;
     }
