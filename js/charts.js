@@ -117,15 +117,18 @@
       const ht = isHit(a) ? ' is-hit' : '';
       const col = colorOf(a);
       const valTxt = a.played ? `Top ${C.fmtPct(a.topPercent)}` : '未打过';
+      /* 窄屏防裁切：把标签 x 钳回 viewBox 内，右标签不越右缘、左标签不越左缘 */
+      const lw = Math.max(short.length, o.showValues ? valTxt.length : 0) * 6.6 + 8;
+      const lx2 = anchor === 'start' ? Math.min(lx, o.width - lw) : anchor === 'end' ? Math.max(lx, lw) : lx;
       /* 标签本身只有 9~13px 高，点起来很容易点空：垫一块透明矩形把可点范围撑到 26px */
       if (o.interactive) {
         const w = Math.max(short.length, o.showValues ? valTxt.length : 0) * 6.6 + 10;
-        const hx = anchor === 'start' ? lx - 5 : anchor === 'end' ? lx - w + 5 : lx - w / 2;
+        const hx = anchor === 'start' ? lx2 - 5 : anchor === 'end' ? lx2 - w + 5 : lx2 - w / 2;
         s += `<rect class="hit" x="${f1(hx)}" y="${f1(ly - 22)}" width="${f1(w)}" height="40"${hit(a)}></rect>`;
       }
-      s += `<text class="label-strong${sel}${ht}" x="${f1(lx)}" y="${f1(ly - 3)}" text-anchor="${anchor}" style="fill:${col}"${hit(a)}>${esc(short)}</text>`;
+      s += `<text class="label-strong${sel}${ht}" x="${f1(lx2)}" y="${f1(ly - 3)}" text-anchor="${anchor}" style="fill:${col}"${hit(a)}>${esc(short)}</text>`;
       if (o.showValues) {
-        s += `<text class="label${ht}" x="${f1(lx)}" y="${f1(ly + 12)}" text-anchor="${anchor}"${hit(a)}>${esc(valTxt)}</text>`;
+        s += `<text class="label${ht}" x="${f1(lx2)}" y="${f1(ly + 12)}" text-anchor="${anchor}"${hit(a)}>${esc(valTxt)}</text>`;
       }
     });
     s += '</svg>';
