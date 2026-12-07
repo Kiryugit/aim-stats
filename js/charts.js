@@ -314,29 +314,55 @@
     return s;
   }
 
-  /* ------------------------------------------------------------ 累计占比曲线 */
+  /* ------------------------------------------------------------ 累计占比曲线
+     横轴走对数：成绩条数从 1 到 239，线性轴上「前 5 / 前 10 / 前 30」全挤在最左边一坨，
+     点、刻度、竖线互相压在一起，读不出东西。对数轴上这几档各占一段，正好对应
+     「越靠前越值钱」的直觉。纵轴固定 0–100%，并补一条「完全均匀」的基准：
+     没有基准时，一条单调曲线说明不了任何事 —— 它只是在陈述"累计值会变大"。 */
   function cumulativeChart(cum, opts) {
-    const o = Object.assign({ width: 620, height: 200 }, opts || {});
+    const o = Object.assign({ width: 620, height: 168 }, opts || {});
     if (!cum || cum.length < 2) return '<div class="empty">暂无数据</div>';
-    const padL = 42, padR = 14, padT = 14, padB = 26;
+    const padL = 40, padR = 18, padT = 16, padB = 26;
     const w = o.width - padL - padR, h = o.height - padT - padB;
     const n = cum.length;
-    const tx = (i) => padL + (i / (n - 1)) * w;
-    const ty = (v) => padT + (1 - v / 100) * h;
+    const denom = Math.log10(Math.max(n, 2));
+    const tx = (m) => padL + (Math.log10(Math.max(1, m)) / denom) * w;
+    const ty = (v) => padT + (1 - Math.max(0, Math.min(100, v)) / 100) * h;
+    const base = ty(0);
+    const f1 = (v) => v.toFixed(1);
     const marks = [5, 10, 30, 50, 100].filter((m) => m <= n);
-    let s = `<svg class="chart" viewBox="0 0 ${o.width} ${o.height}" role="img" aria-label="积分集中度">`;
+    let s = `<svg class="chart cum-chart" viewBox="0 0 ${o.width} ${o.height}" role="img" aria-label="积分集中度曲线：横轴为按积分排序的成绩条数（对数），纵轴为累计占比">`;
+    // 面积渐变：顶端 accent 26%，落地透明 —— 只用一条线时下面那半张图是纯空白
+    s += `<defs><linearGradient id="cumFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:rgba(var(--accent-rgb),.26)"/>
+      <stop offset="1" style="stop-color:rgba(var(--accent-rgb),0)"/>
+    </linearGradient></defs>`;
+    // 纵轴刻度：0 不标，避免和横轴文字撞在一条线上
     for (const v of [25, 50, 75, 100]) {
-      s += `<line class="grid-line" x1="${padL}" y1="${ty(v).toFixed(1)}" x2="${o.width - padR}" y2="${ty(v).toFixed(1)}"/>`;
-      s += `<text class="tick" x="${padL - 6}" y="${(ty(v) + 3).toFixed(1)}" text-anchor="end">${v}%</text>`;
+      s += `<line class="grid-line" x1="${padL}" y1="${f1(ty(v))}" x2="${o.width - padR}" y2="${f1(ty(v))}"/>`;
+      s += `<text class="tick" x="${padL - 6}" y="${f1(ty(v) + 3)}" text-anchor="end">${v}%</text>`;
     }
-    const line = cum.map((c, i) => `${i ? 'L' : 'M'}${tx(i).toFixed(1)},${ty(c.share).toFixed(1)}`).join('');
-    s += `<path class="area" d="${line}L${tx(n - 1).toFixed(1)},${(padT + h).toFixed(1)}L${padL},${(padT + h).toFixed(1)}Z"/>`;
+    // 均匀基准：若每条成绩贡献相同，就是这条对角线。曲线离它越远 = 越集中
+    let refd = '';
+    for (let k = 0; k <= 24; k++) {
+      const m = 1 + (n - 1) * (k / 24);
+      refd += (k ? 'L' : 'M') + f1(tx(m)) + ',' + f1(ty((m / n) * 100));
+    }
+    s += `<path class="cum-ref" d="${refd}"/>`;
+    /* 基准线不再配文字：它和曲线在中段几乎并行，标签放哪儿都像糊在线上，
+       改由面板右上角一行 hint 解释。 */
+    // 真实曲线 + 面积
+    const line = cum.map((c, i) => `${i ? 'L' : 'M'}${f1(tx(i + 1))},${f1(ty(c.share))}`).join('');
+    s += `<path class="cum-area" d="${line}L${f1(padL + w)},${f1(base)}L${f1(padL)},${f1(base)}Z"/>`;
     s += `<path class="line" d="${line}"/>`;
+    // 关键档位：一条淡竖虚线 + 曲线上一个发光点，数值留白给下面那四块
     for (const m of marks) {
       const c = cum[m - 1];
-      s += `<line class="grid-line" x1="${tx(m - 1).toFixed(1)}" y1="${ty(c.share).toFixed(1)}" x2="${tx(m - 1).toFixed(1)}" y2="${(padT + h).toFixed(1)}"/>`;
-      s += `<circle class="dot" cx="${tx(m - 1).toFixed(1)}" cy="${ty(c.share).toFixed(1)}" r="3.5"><title>前 ${m} 条成绩占 ${c.share.toFixed(1)}%</title></circle>`;
-      s += `<text class="tick" x="${tx(m - 1).toFixed(1)}" y="${o.height - 8}" text-anchor="middle">前${m}</text>`;
+      const px = tx(m), py = ty(c.share);
+      const big = m === 10 || m === 100;
+      s += `<line class="${big ? 'cum-mark is-strong' : 'cum-mark'}" x1="${f1(px)}" y1="${f1(py)}" x2="${f1(px)}" y2="${f1(base)}"/>`;
+      s += `<circle class="cum-dot${big ? ' is-strong' : ''}" cx="${f1(px)}" cy="${f1(py)}" r="${big ? 4 : 3}"><title>前 ${m} 条成绩占 ${c.share.toFixed(1)}%</title></circle>`;
+      s += `<text class="tick" x="${f1(px)}" y="${o.height - 8}" text-anchor="middle">前${m}</text>`;
     }
     s += '</svg>';
     return s;

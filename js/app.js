@@ -1783,16 +1783,21 @@
 
       ${dailyPlanHtml()}
 
-      <div class="wb">
-        <div class="wb-side">
+      <div class="wb wb-train">
+        <div class="wb-top">
           <div class="panel">
             <div class="panel-head">
               <div class="panel-title">实力雷达 · 点顶点切换领域</div>
               <div class="panel-tools">${evxlLink ? `<a class="chip" href="${esc(evxlLink)}" target="_blank" rel="noopener">evxl ↗</a>` : ''}</div>
             </div>
-            <div class="radar-wrap is-train">${CH.radar(trainAxes(areas), { width: 600, height: 300, radius: 98, interactive: true, selected: kindId, showValues: true, hits: hitAreas ? new Set(hitAreas.keys()) : null })}</div>
+            <div class="radar-wrap is-train">${CH.radar(trainAxes(areas), { width: 600, height: 340, radius: 116, interactive: true, selected: kindId, showValues: true, hits: hitAreas ? new Set(hitAreas.keys()) : null })}</div>
             <div class="radar-legend">${legend}</div>
-            <div class="hint rank-hint" style="margin:12px 0 6px">七个领域排行</div>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">七个领域排行<span class="pt-en">AREAS</span></div>
+              <div class="panel-tools"><span class="hint">条长 = 与最强领域的差距（对数）</span></div>
+            </div>
             <div class="area-rank">
               ${(() => {
                 // 条长按"相对最强"的差距画：最强满格，越弱越短。避免 Top 0.13% 和 Top 4% 看起来一样长。
@@ -1815,6 +1820,9 @@
               })()}
             </div>
           </div>
+        </div>
+
+        <div class="wb-side">
           <div class="panel">
             <div class="panel-head">
               <div class="panel-title">${esc(area.cn)} · ${esc(area.name)}</div>
@@ -2510,9 +2518,9 @@
       <div class="panel">
         <div class="panel-head">
           <div class="panel-title">积分集中度<span class="pt-en">CONCENTRATION</span></div>
-          <div class="panel-tools"><span class="hint">${stats ? `前 10 条占 ${C.fmtNum(stats.shareTop10, 1)}%` : ''}</span></div>
+          <div class="panel-tools"><span class="hint">${stats ? `前 10 条占 ${C.fmtNum(stats.shareTop10, 1)}% · 虚线 = 每条成绩均摊时的形状` : ''}</span></div>
         </div>
-        ${stats ? CH.cumulativeChart(stats.cumulative, { width: 620, height: 112 }) : '<div class="empty">暂无成绩明细</div>'}
+        ${stats ? CH.cumulativeChart(stats.cumulative, { width: 620, height: 190 }) : '<div class="empty">暂无成绩明细</div>'}
         ${stats ? `
           <div class="stat-row is-compact" style="margin-top:var(--sp-1)">
             <div class="stat"><span class="k">前 5 条</span><span class="v">${C.fmtNum(stats.shareTop5, 1)}<small>%</small></span></div>

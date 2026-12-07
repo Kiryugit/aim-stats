@@ -2782,7 +2782,7 @@ body.no-sweep .am-row.is-on .ava.has-img { animation: none; }
   .rx-hint { display: none; }                  /* 「挑法」长解释：手机上先给清单，解释留给桌面 */
 
   /* 训练页的雷达：手机上压到 260px，把一屏省给清单与排行 */
-  .radar-wrap.is-train { max-width: 260px; }
+  .radar-wrap.is-train { max-width: 600px; }
   .radar-legend { gap: 9px; margin-top: 2px; font-size: var(--fs-nano); }
   .rank-hint { margin: 9px 0 4px !important; font-size: var(--fs-micro); }
   .area-rank { margin-top: 0; }
@@ -3149,3 +3149,48 @@ select.select option:checked {
 @media (prefers-reduced-motion: reduce) {
   .identity::after, .identity .avatar.has-img:not(:hover) { animation: none; }
 }
+
+/* --------------------------------------------------------- 积分集中度（v1.14.62 重做）
+   上一版是一条贴底的单调折线 + 五个空心点：没有参照、没有面积、点还读成小方块。
+   现在换成「对数横轴 + 均匀分布基准 + 渐变面积」：曲线离基准越远，说明积分越集中在少数场景。 */
+.chart.cum-chart { overflow: visible; }
+.cum-area { fill: url(#cumFill); }
+.cum-ref { fill: none; stroke: rgba(255, 255, 255, .22); stroke-width: 1; stroke-dasharray: 3 4; }
+.cum-ref-label { fill: var(--faint); font-size: var(--fs-nano); letter-spacing: .04em; }
+.cum-mark { stroke: rgba(255, 255, 255, .1); stroke-width: 1; stroke-dasharray: 2 4; }
+.cum-mark.is-strong { stroke: rgba(var(--accent-rgb), .34); stroke-dasharray: 0; }
+.cum-dot { fill: #0b1118; stroke: var(--accent); stroke-width: 2; }
+.cum-dot.is-strong { fill: var(--accent); stroke: #0b1118; stroke-width: 2; filter: drop-shadow(0 0 7px var(--glow)); }
+/* --------------------------------------------------- 训练页 · 顶部整宽（v1.14.62）
+   雷达原来被塞在 400px 的侧栏里，容器 max-width 又只有 260px，
+   600×300 的 viewBox 缩到 0.43 倍 —— 13px 的轴标签实际只剩 5.6px，等于看不见。
+   现在把「雷达 + 七领域排行」提到表格上方独占一行：雷达拿到 600px 左右，接近 1:1。 */
+.wb-train > .wb-top {
+  grid-column: 1 / -1;
+  display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 14px; align-items: stretch;
+}
+.wb-train > .wb-top > .panel { display: flex; flex-direction: column; min-width: 0; }
+/* width:100% 必须显式写：flex column 里左右 margin:auto 会让 flex item 放弃 stretch，收缩成 max-content（实测只剩 300px） */
+.wb-train .radar-wrap.is-train { width: 100%; margin: 2px auto 6px; }
+.wb-train .area-rank { margin-top: 2px; }
+.wb-train .ar-row { grid-template-columns: 18px 70px minmax(0, 1fr) 74px; padding: 3px 8px; }
+.wb-train .ar-row .nm { font-size: 13px; line-height: 1.7; }
+.wb-train .ar-row .bar { height: 5px; }
+.wb-train .ar-row .v { font-size: var(--fs-xs); }
+@media (max-width: 900px) {
+  .wb-train > .wb-top { grid-template-columns: minmax(0, 1fr); }
+  .wb-train .radar-wrap.is-train { max-width: 460px; }
+}
+/* ------------------------------------------------------ 顶栏三栏（v1.14.62）
+   原来是一条纯 flex 左堆：品牌 → 页签 → 操作依次往右排，
+   页签永远落在品牌右边而不是视口中间，操作组也贴不到最右（删掉 uid 胶囊后右半边整块空着）。
+   改成三列 grid：两边各占 1fr、中间 auto，页签才是真正的居中，操作也压到最右。 */
+@media (min-width: 1200px) {
+  .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px; }
+  .topbar .brand { justify-self: start; }
+  .topbar .tabs { justify-self: center; margin-left: 0; }
+  .topbar .top-actions { justify-self: end; }
+}
+/* 两卡对齐后底部会各留一段空白：图例贴底、七行在剩余高度里均匀铺开 */
+.wb-train > .wb-top > .panel > .radar-legend { margin-top: auto; }
+.wb-train > .wb-top > .panel > .area-rank { flex: 1 1 auto; display: grid; align-content: space-between; }
