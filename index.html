@@ -7,10 +7,10 @@
 <title>KiryuZ · EVXL 实力数据台</title>
 <!-- 版本号与更新时间：底栏正中显示的那一串。
      改完代码跑 node tools/version.mjs 会自动 bump 并刷新时间，别手写别的格式。 -->
-<meta name="evxl-version" content="1.14.16">
-<meta name="evxl-built" content="2026-12-07T12:39+08:00">
+<meta name="evxl-version" content="1.14.17">
+<meta name="evxl-built" content="2026-12-07T12:50+08:00">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2305090f'/%3E%3Cpath d='M9 8v16M9 16l8-8M12 13l7 11' stroke='%239fdcff' stroke-width='2.4' fill='none' stroke-linecap='square'/%3E%3Ccircle cx='23' cy='10' r='2.6' fill='%235bf2dc'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=1.14.16">
+<link rel="stylesheet" href="css/style.css?v=1.14.17">
 </head>
 <body data-accent="ice" data-density="compact">
 
@@ -124,14 +124,16 @@
   <h2>设置</h2>
 
   <div class="group">
-    <h3>账号</h3>
+    <h3>账号 <span class="g-num" id="dbg-acct-num"></span></h3>
     <div class="acct-list" id="dbg-accounts"></div>
-    <details class="adv">
-      <summary>添加 / 导入账号</summary>
+    <details class="adv" id="acct-add-box">
+      <summary>添加账号</summary>
       <div class="acct-add">
-        <input type="text" id="dbg-new-id" placeholder="SteamID64 / 资料链接 / evxl 链接" spellcheck="false">
-        <input type="text" id="dbg-new-name" placeholder="备注名（可选）" spellcheck="false">
-        <button id="dbg-add">添加并切换</button>
+        <input type="text" id="dbg-new-id" placeholder="SteamID64，或粘贴资料链接" spellcheck="false" autocomplete="off">
+        <div class="acct-add-row">
+          <input type="text" id="dbg-new-name" placeholder="备注名（可留空）" spellcheck="false" autocomplete="off">
+          <button id="dbg-add">添加</button>
+        </div>
       </div>
       <div class="id-help-row">
         <span class="ih-tx">四种写法都认</span>
@@ -284,12 +286,12 @@
   </div>
 </div>
 
-<script src="js/core.js?v=1.14.16"></script>
-<script src="js/bench.js?v=1.14.16"></script>
-<script src="js/skills.js?v=1.14.16"></script>
-<script src="js/goals.js?v=1.14.16"></script>
-<script src="js/charts.js?v=1.14.16"></script>
-<script src="js/share.js?v=1.14.16"></script>
-<script src="js/app.js?v=1.14.16"></script>
+<script src="js/core.js?v=1.14.17"></script>
+<script src="js/bench.js?v=1.14.17"></script>
+<script src="js/skills.js?v=1.14.17"></script>
+<script src="js/goals.js?v=1.14.17"></script>
+<script src="js/charts.js?v=1.14.17"></script>
+<script src="js/share.js?v=1.14.17"></script>
+<script src="js/app.js?v=1.14.17"></script>
 </body>
 </html>

@@ -850,6 +850,7 @@ body.debug-open .debug { transform: none; }
   color: #7893a2; font: 700 9.5px var(--mono); letter-spacing: .18em; text-transform: uppercase;
 }
 .debug h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(255, 255, 255, .11), transparent); }
+.debug h3 .g-num { color: #5d7683; letter-spacing: .1em; }
 .debug h4 { margin: 0 0 7px; color: #8ba6b5; font: 600 10px var(--font); letter-spacing: .06em; }
 
 /* 键值对：标签小、数字大，替代原来的一整句「缓存：最新 · 历史 3 条 · …」 */
@@ -1280,31 +1281,57 @@ td.name.is-copy > span.is-copied {
 .select.is-mini { padding: 3px 6px; font-size: var(--fs-micro); min-width: 0; width: auto; margin-left: auto; }
 
 /* ============================================================ 设置面板 · 账号 */
-.acct-list { display: grid; gap: 6px; margin-bottom: 10px; }
+.acct-list { display: grid; gap: 5px; margin-bottom: 10px; }
 .acct {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px;
-  padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, .025);
+  position: relative;
+  display: grid; grid-template-columns: 26px minmax(0, 1fr) auto auto; align-items: center; gap: 9px;
+  padding: 7px 9px; border: 1px solid transparent; border-radius: 8px;
+  background: rgba(255, 255, 255, .022); cursor: pointer;
+  transition: background .14s ease, border-color .14s ease;
 }
-.acct.is-on { border-color: var(--line-strong); background: var(--accent-soft); }
-.acct .info { min-width: 0; }
-.acct .info b { display: block; font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.acct .info span { font-family: var(--mono); font-size: var(--fs-xs); color: var(--muted); }
-.acct button {
-  border: 1px solid var(--line); background: transparent; color: var(--dim); cursor: pointer;
-  padding: 4px 8px; border-radius: var(--radius); font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .1em;
+.acct:hover { background: rgba(255, 255, 255, .05); border-color: var(--line); }
+.acct.is-on { background: var(--accent-soft); border-color: rgba(159, 220, 255, .3); cursor: default; }
+.acct.is-dim { opacity: .5; }
+.acct .ava {
+  width: 26px; height: 26px; border-radius: 6px; display: flex; align-items: center; justify-content: center;
+  background: rgba(159, 220, 255, .11); color: var(--ice); font: 700 10px var(--mono); letter-spacing: .04em;
 }
-.acct button:hover { color: var(--ink); border-color: var(--line-strong); }
-.acct button.ghost { border-color: transparent; padding: 4px 6px; }
-.acct-add { display: grid; gap: 6px; margin-bottom: 12px; }
+.acct.is-on .ava { background: rgba(91, 242, 220, .15); color: var(--cyan); }
+.acct .info { min-width: 0; display: grid; gap: 1px; }
+.acct .info b { font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acct .sid {
+  font-family: var(--mono); font-size: 9.5px; letter-spacing: .02em; color: var(--dim);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: copy;
+}
+.acct .sid:hover { color: var(--ice); text-decoration: underline dotted; text-underline-offset: 2px; }
+.acct .st { font-family: var(--mono); font-size: 9.5px; letter-spacing: .1em; color: var(--cyan); }
+.acct .st.is-switch { color: var(--dim); opacity: 0; transition: opacity .12s ease; }
+.acct:hover .st.is-switch { opacity: 1; color: var(--accent); }
+.acct .del {
+  width: 20px; height: 20px; padding: 0; border: 0; border-radius: 4px; background: none;
+  color: var(--dim); opacity: 0; cursor: pointer; font-size: 11px; line-height: 1;
+  transition: opacity .12s ease, color .12s ease, background .12s ease;
+}
+.acct:hover .del { opacity: .65; }
+.acct .del:hover { opacity: 1; color: #ff9aa6; background: rgba(255, 125, 143, .13); }
+.acct .del.is-armed {
+  opacity: 1; width: auto; padding: 0 6px; height: 18px;
+  color: #ff9aa6; background: rgba(255, 125, 143, .16);
+  font: 700 9.5px var(--mono); letter-spacing: .04em;
+}
+.acct-empty { padding: 10px 11px; border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); font-size: var(--fs-xs); line-height: 1.65; }
+.acct-add { display: grid; gap: 6px; margin-bottom: 8px; }
+.acct-add-row { display: grid; grid-template-columns: minmax(0, 1fr) 68px; gap: 6px; }
 .acct-add input {
   width: 100%; border: 1px solid var(--line); background: rgba(255, 255, 255, .03); color: var(--ink);
   padding: 6px 8px; border-radius: var(--radius); font-family: var(--mono); font-size: var(--fs-xs);
 }
 .acct-add button {
   border: 1px solid var(--line-strong); background: var(--accent-soft); color: var(--accent); cursor: pointer;
-  padding: 7px 10px; border-radius: 8px; font-family: var(--mono); font-size: var(--fs-micro); font-weight: 700; letter-spacing: .12em;
+  padding: 6px 10px; border-radius: 6px; font-family: var(--mono); font-size: var(--fs-micro); font-weight: 700; letter-spacing: .1em;
 }
 .acct-add button:hover { background: rgba(159, 220, 255, .2); }
+.acct-add button:disabled { opacity: .5; cursor: default; }
 
 @media (max-width: 1100px) {
   /* 窄屏优先保住「提升空间」，先砍分数/积分（已打）或第一名分值（未打） */

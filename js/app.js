@@ -4146,22 +4146,44 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
         saveCfg(); applyFx(); savedPing();
       }
     });
+    var armDelTimer = 0;
     dbg.addEventListener('click', (e) => {
       const t = e.target.closest('[data-act]');
       if (!t) return;
       const act = t.dataset.act;
-      if (act === 'acct-switch') { switchAccount(t.dataset.id); return; }
+      if (act === 'acct-use') {
+        if (t.dataset.id === state.cfg.playerId) return;
+        switchAccount(t.dataset.id);
+        return;
+      }
+      if (act === 'acct-copy') {
+        copyText(t.dataset.id).then((ok) => toast(ok ? '已复制 SteamID64' : '复制失败，手动选一下', ok ? '' : 'err'));
+        return;
+      }
       if (act === 'acct-del') {
         if (state.accounts.length <= 1) { toast('至少保留一个账号', 'err'); return; }
+        // 两次点击才算数：第一次只把 ✕ 变成「删除？」，2.4 秒内再点才真删
+        if (t.dataset.armed !== '1') {
+          t.dataset.armed = '1';
+          t.textContent = '删除？';
+          t.classList.add('is-armed');
+          clearTimeout(armDelTimer);
+          armDelTimer = setTimeout(() => {
+            t.dataset.armed = ''; t.textContent = '✕'; t.classList.remove('is-armed');
+          }, 2400);
+          return;
+        }
+        clearTimeout(armDelTimer);
         const id = t.dataset.id;
         state.accounts = state.accounts.filter((a) => a.playerId !== id);
         saveAccounts();
+        toast('已从列表移除', '');
         if (state.cfg.playerId === id) switchAccount(state.accounts[0].playerId);
         else syncDebugPanel();
         return;
       }
     });
-    $('dbg-add').addEventListener('click', async () => {
+    const doAdd = async () => {
       const raw = $('dbg-new-id').value.trim();
       const name = $('dbg-new-name').value.trim();
       if (!raw) { toast('填 SteamID64，或直接粘贴 Steam / evxl 个人资料链接', 'err'); return; }
@@ -4175,6 +4197,14 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       } catch (e) {
         toast((e && e.message) || '没认出这个输入', 'err');
       } finally { btn.disabled = false; }
+    };
+    $('dbg-add').addEventListener('click', doAdd);
+    // 回车直接提交：输入 ID 之后不用再去点按钮
+    ['dbg-new-id', 'dbg-new-name'].forEach((k) => {
+      const el = $(k);
+      if (el) el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); doAdd(); }
+      });
     });
     $('dbg-accents').addEventListener('click', (e) => {
       const b = e.target.closest('button[data-accent]');
@@ -4466,11 +4496,26 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     await showShot(canvas, SHARE.fileName(state.player).replace('.png', '-竖版.png'), '竖版卡');
   }
 
+  /* 头像缩写：优先取名字首两个字母，中文取首字，都没有就用 ID 末两位 */
+  function acctInitials(nm, id) {
+    const s = String(nm || '').trim();
+    const latin = s.replace(/[^A-Za-z0-9]/g, '');
+    if (latin) return latin.slice(0, 2).toUpperCase();
+    if (s) return s.slice(0, 1);
+    return String(id || '').slice(-2);
+  }
+
   function renderAccountsPanel() {
     const host = $('dbg-accounts');
     if (!host) return;
     const snapIds = new Set(snapshotAccounts().map((a) => String(a.playerId)));
     const canLive = state.api.mode === 'direct' || state.api.mode === 'proxy';
+    const num = $('dbg-acct-num');
+    if (num) num.textContent = state.accounts.length > 1 ? state.accounts.length + ' 个' : '';
+    if (!state.accounts.length) {
+      host.innerHTML = '<div class="acct-empty">还没有账号。展开下面的「添加账号」，填一个 SteamID64 就行。</div>';
+      return;
+    }
     host.innerHTML = state.accounts.map((a) => {
       const on = a.playerId === state.cfg.playerId;
       // 名字优先级：用户备注 > 当前已加载的玩家名 > 快照里的名字 > 未命名
@@ -4479,11 +4524,16 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       const inSnap = snapIds.has(String(a.playerId));
       // 这个账号现在能不能读到数据：实时通道可用 → 都能读；否则只有快照里的账号能读
       const ok = canLive || inSnap;
-      const tip = ok ? '' : ' · 快照里还没有他';
-      return `<div class="acct${on ? ' is-on' : ''}">
-        <div class="info"><b>${esc(nm)}</b><span>${esc(a.playerId)}${tip}</span></div>
-        ${on ? '<span class="tag">当前</span>' : `<button data-act="acct-switch" data-id="${esc(a.playerId)}">切换</button>`}
-        ${state.accounts.length > 1 ? `<button class="ghost" data-act="acct-del" data-id="${esc(a.playerId)}" title="从列表里移除">✕</button>` : ''}
+      const id = String(a.playerId);
+      const tail = ok ? '' : ' title="快照里还没有这个号，切过去会是空的"';
+      return `<div class="acct${on ? ' is-on' : ''}${ok ? '' : ' is-dim'}" data-act="acct-use" data-id="${esc(id)}" role="button" tabindex="${on ? -1 : 0}"${on ? '' : ' title="点一下切到这个账号"'}${tail}>
+        <span class="ava">${esc(acctInitials(nm, id))}</span>
+        <div class="info">
+          <b>${esc(nm)}</b>
+          <span class="sid" data-act="acct-copy" data-id="${esc(id)}" title="点击复制 SteamID64">${esc(id)}</span>
+        </div>
+        ${on ? '<span class="st">当前</span>' : '<span class="st is-switch">切换</span>'}
+        ${state.accounts.length > 1 ? `<button class="del" data-act="acct-del" data-id="${esc(id)}" title="从列表移除" aria-label="移除 ${esc(nm)}">✕</button>` : ''}
       </div>`;
     }).join('');
   }
