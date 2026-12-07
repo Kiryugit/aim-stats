@@ -2535,7 +2535,7 @@
       </div>
       <div class="section-head">
         <div class="section-title"><h2>结构分析</h2><span class="en">STRUCTURE</span></div>
-        <div class="section-note">${delta ? `距上次快照 ${C.fmtDate(delta.since, true)}` : '首次同步 · 之后每次同步都会记入趋势'} · 数据版本 ${esc(p.publication || '—')}</div>
+        <div class="section-note">${delta ? `距上次快照 ${C.fmtDate(delta.since, true)}` : '首次同步 · 之后每次同步都会记入趋势'}</div>
       </div>
       <div class="ov-main">
         <div class="ov-col">${radarPanel}${bandPanel}</div>
