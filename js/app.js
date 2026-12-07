@@ -4624,6 +4624,8 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
      拿不到（没代理、被墙、号被删）就什么都不做，保留字母缩写那一格 —— 绝不出现破图。
      成功过的地址按账号缓存，重渲染时不会重复打接口。 */
   const avatarCache = new Map();
+  /* 失败过的账号记下来，避免每次重渲染都对同一个拿不到的地址再打一次 */
+  const avatarFailed = new Set();
 
   function avatarSrc(id) {
     const base = state.api && state.api.base;
@@ -4634,17 +4636,29 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
   function hydrateAvatars() {
     document.querySelectorAll('[data-ava]').forEach((box) => {
       const id = box.getAttribute('data-ava');
-      const img = box.querySelector('img');
-      if (!id || !img || img.dataset.done) return;
+      if (!id || avatarFailed.has(id)) return;
+      let img = box.querySelector('img');
+      /* 上一轮加载失败时 img 已被移除，换了账号（或网络恢复）要能重新长回来 */
+      if (!img) {
+        img = document.createElement('img');
+        img.alt = '';
+        img.hidden = true;
+        box.appendChild(img);
+      }
+      if (img.dataset.done === id) return;
       const src = avatarCache.get(id) || avatarSrc(id);
       if (!src) return;
-      img.dataset.done = '1';
+      img.dataset.done = id;
       img.addEventListener('load', () => {
         img.hidden = false;
         box.classList.add('has-img');
         avatarCache.set(id, src);
       }, { once: true });
-      img.addEventListener('error', () => { img.remove(); }, { once: true });
+      img.addEventListener('error', () => {
+        avatarFailed.add(id);
+        img.remove();
+        box.classList.remove('has-img');
+      }, { once: true });
       img.src = src;
     });
   }
@@ -4655,18 +4669,35 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     if (!box) return;
     const cur = state.cfg.playerId;
     const snapAccs = snapshotAccounts();
-    const rows = (state.accounts || []).map((a) => {
+    const list = state.accounts || [];
+    const rows = list.map((a) => {
       const id = String(a.playerId);
       const on = id === cur;
       const snapAcc = snapAccs.find((x) => String(x.playerId) === id);
       const nm = a.name || (on && state.player ? state.player.name : '') || (snapAcc && snapAcc.name) || '未命名';
-      return `<button class="am-row${on ? ' is-on' : ''}" type="button" role="menuitem" data-act="acct-use" data-id="${esc(id)}">
+      return `<button class="am-row${on ? ' is-on' : ''}" type="button" role="menuitem" data-act="acct-use" data-id="${esc(id)}"${on ? ' aria-current="true"' : ''}>
         <span class="ava" data-ava="${esc(id)}"><span>${esc(acctInitials(nm, id))}</span><img alt="" hidden></span>
         <span class="am-tx"><b>${esc(nm)}</b><i>${esc(id)}</i></span>
-        ${on ? '<em class="am-cur">当前</em>' : ''}
+        ${on ? '<em class="am-cur">当前</em>' : '<span class="am-go" aria-hidden="true">切换</span>'}
       </button>`;
     }).join('');
-    box.innerHTML = rows + '<button class="am-add" type="button" role="menuitem" data-act="open-acct-add">＋ 添加账号</button>';
+    const curAcc = list.find((a) => String(a.playerId) === String(cur));
+    const curName = (curAcc && curAcc.name) || (state.player && state.player.name) || '';
+    box.innerHTML = `
+      <div class="am-head"><span>切换账号</span><em>${list.length} 个</em></div>
+      <div class="am-list">${rows}</div>
+      <button class="am-add" type="button" role="menuitem" data-act="open-acct-add">
+        <span class="am-plus" aria-hidden="true">＋</span><span>添加账号</span><em>SteamID64 / 资料链接</em>
+      </button>`;
+    /* 顶栏那颗小头像跟着当前账号走，切完号不用开面板就知道自己是谁 */
+    const swAva = $('sw-ava');
+    if (swAva) {
+      swAva.dataset.ava = cur ? String(cur) : '';
+      const ini = swAva.firstElementChild;
+      if (ini) ini.textContent = acctInitials(curName, cur);
+      const img = swAva.querySelector('img');
+      if (img) { img.hidden = true; swAva.classList.remove('has-img'); }
+    }
     hydrateAvatars();
   }
 
