@@ -881,6 +881,9 @@ body.debug-open .debug { transform: none; }
   background: linear-gradient(180deg, #a9e4ff, #7cc9f0);
 }
 .debug .act.is-primary:hover { background: linear-gradient(180deg, #bdeaff, #8fd4f7); }
+.debug a.act { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.debug .act.is-mini.is-link { color: #9fdcff; border-color: rgba(159, 220, 255, .26); background: rgba(159, 220, 255, .075); }
+.debug .act.is-mini.is-link:hover { color: #eaf8ff; border-color: rgba(159, 220, 255, .5); background: rgba(159, 220, 255, .14); }
 .debug .act.is-mini { flex: none; padding: 3px 8px; font-size: var(--fs-micro); color: var(--muted); border-color: transparent; background: rgba(255, 255, 255, .05); }
 .debug .act.is-danger { color: #ff9aa6; border-color: rgba(255, 125, 143, .26); background: rgba(255, 125, 143, .055); }
 .debug .act.is-danger:hover { color: #ffd2d8; border-color: rgba(255, 125, 143, .45); background: rgba(255, 125, 143, .12); }
