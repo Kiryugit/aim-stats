@@ -499,6 +499,42 @@
     });
   }
 
+  /* 身份条上的 STEAMID：单击复制，按住 550ms 开 Steam 资料页。
+     和场景名的长按（复制 + 搜 B 站）是两套手势：这里不弹提示条，按住时只给一条高亮，
+     松手那一下如果已经跳走了，就把紧随其后的 click 吞掉，别既开网页又弹「已复制」。 */
+  function bindSidPress() {
+    let holdT = 0, held = false, downEl = null, x0 = 0, y0 = 0;
+    const stop = () => {
+      if (holdT) { clearTimeout(holdT); holdT = 0; }
+      if (downEl) { downEl.classList.remove('is-press'); downEl = null; }
+    };
+    document.addEventListener('pointerdown', (e) => {
+      const t = e.target && e.target.closest ? e.target.closest('.sid-btn') : null;
+      if (!t || (e.button != null && e.button > 0)) return;
+      held = false; downEl = t; x0 = e.clientX; y0 = e.clientY;
+      t.classList.add('is-press');
+      holdT = setTimeout(() => {
+        held = true; holdT = 0;
+        if (downEl) downEl.classList.remove('is-press');
+        const url = t.dataset.profile;
+        if (url) window.open(url, '_blank', 'noopener');
+      }, 550);
+    });
+    document.addEventListener('pointermove', (e) => {
+      if (!downEl) return;
+      if (Math.abs(e.clientX - x0) > 10 || Math.abs(e.clientY - y0) > 10) stop();
+    });
+    document.addEventListener('pointerup', stop);
+    document.addEventListener('pointercancel', stop);
+    document.addEventListener('click', (e) => {
+      const t = e.target && e.target.closest ? e.target.closest('.sid-btn') : null;
+      if (!t) return;
+      if (held) { held = false; return; }               // 长按已经开了资料页，这次不算复制
+      const id = t.dataset.copy || '';
+      copyText(id).then((ok) => toast(ok ? '已复制 SteamID64' : '复制失败，手动选一下', ok ? '' : 'err'));
+    });
+  }
+
   /** 选中片滑到当前页签下面。宽度用实测 offsetWidth，中文/英文切换都不会错位。 */
   function syncTabInd() {
     const wrap = $('tabs');
@@ -1104,7 +1140,11 @@
       attachScenarioScores();
 
       renderAll();
-      setStatus(state.api.mode === 'snapshot' ? 'warn' : 'ok', state.api.mode === 'snapshot' ? '快照' : '实时');
+      const snapMode = state.api.mode === 'snapshot';
+      setStatus(snapMode ? 'warn' : 'ok', snapMode ? '快照数据' : '实时数据',
+        snapMode
+          ? '读的是每 6 小时更新一次的静态快照（国内网络下 workers.dev 常被掐，会自动退到这里）'
+          : '直连 evxl 接口，每次打开都是最新；点右边的「同步」可以手动再拉一次');
       if (prevPub && prevPub !== state.player.publication) toast('检测到新发布版本：' + state.player.publication, 'ok');
       if (recorded && state.history.length > 1) toast('已记录新快照 · 趋势已更新', 'ok');
       if (manual) toast('同步完成 · ' + C.fmtDate(state.lastSync, true), 'ok');
@@ -2116,10 +2156,13 @@
     return head + body + nearest + '</div>';
   }
 
-  function setStatus(kind, txt) {
+  /* 右上角那个小圆点 + 一句话：圆点是「通不通」，文字是「哪条通道」。
+     以前只写「实时」，第一次进来的人根本猜不到它指数据来源，现在补成「实时数据 / 快照数据」并挂上 title。 */
+  function setStatus(kind, txt, tip) {
     const s = $('status');
     s.className = 'status' + (kind === 'loading' ? ' is-loading' : kind === 'error' ? ' is-error' : '');
     $('status-txt').textContent = txt;
+    s.title = tip || '';
     // 同步时左上角标记转一圈，把「正在拉数据」写进品牌区，不用另起一个转圈图标
     const bar = document.querySelector('.topbar');
     if (bar) bar.classList.toggle('is-syncing', kind === 'loading');
@@ -2173,6 +2216,7 @@
     renderHistory();
     renderMethod();
     updateFoot();
+    hydrateAvatars();
     syncAllHscroll();
   }
 
@@ -2277,15 +2321,19 @@
     const hist = C.historySeries(state.history);
     const delta = C.historyDelta(state.history);
 
+    /* 身份条：STEAMID 做成按钮（单击复制 / 长按开 Steam 资料），头像走 Steam 官方图（拿不到就退回字母缩写）。
+       「发布 20261206T…」这种内部版本号对读者没有任何用，从正面拿掉，只留在趋势页脚注和算法页。 */
+    const sid = String(p.playerId || '');
     const identity = `
       <div class="panel identity">
-        <div class="avatar">${esc((p.name || 'KZ').slice(0, 2).toUpperCase())}</div>
+        <div class="avatar" data-ava="${esc(sid)}"><span>${esc((p.name || 'KZ').slice(0, 2).toUpperCase())}</span><img alt="" hidden></div>
         <div class="who">
           <div class="name">${esc(p.name || 'UNKNOWN')}${p.country ? `<span class="tag">${esc(p.country.toUpperCase())}</span>` : ''}</div>
           <div class="meta">
-            <span>STEAMID ${esc(p.playerId)}</span>
+            <button type="button" class="sid-btn" data-copy="${esc(sid)}" data-profile="https://steamcommunity.com/profiles/${esc(sid)}" title="点一下复制 SteamID64 · 按住不放打开 Steam 资料页">
+              <span class="k">STEAMID</span><b>${esc(sid)}</b>
+            </button>
             <span>${p.rated ? '已评级' : '未达评级门槛'}</span>
-            <span>发布 ${esc(p.publication || '—')}</span>
           </div>
         </div>
         <div class="facts">
@@ -3924,6 +3972,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     $('btn-share').addEventListener('click', () => exportShare());
     $('btn-settings').addEventListener('click', toggleSettings);
     bindUidChip();
+    bindSidPress();
     $('dbg-close').addEventListener('click', () => document.body.classList.remove('debug-open'));
 
     /* 输入格式说明弹层：设置面板和引导页各有一个入口，指向同一层 */
@@ -4167,6 +4216,28 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
 
     // 调试面板
     const dbg = $('debug');
+
+    /* 顶栏账号浮层：悬停展开，点一行就切号。
+       切完必须把焦点收回去 —— 浮层是靠 :focus-within 保持可见的，不收就会一直挂着。 */
+    const swMenu = $('acct-menu');
+    if (swMenu) {
+      swMenu.addEventListener('click', (e) => {
+        const t = e.target.closest('[data-act]');
+        if (!t) return;
+        if (t.dataset.act === 'acct-use') {
+          if (t.dataset.id !== state.cfg.playerId) switchAccount(t.dataset.id);
+        } else if (t.dataset.act === 'open-acct-add') {
+          document.body.classList.add('debug-open');
+          const inp = $('dbg-new-id');
+          if (inp) { try { inp.focus(); } catch (err) {} }
+        }
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+      swMenu.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      });
+    }
+
     dbg.addEventListener('change', (e) => {
       const id = e.target.id;
       if (id === 'dbg-proxy') {
@@ -4548,6 +4619,57 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     return String(id || '').slice(-2);
   }
 
+  /* ---------------------------------------------------------- Steam 头像
+     渠道：<代理>/avatar/<17 位 ID>（Worker 或本地服务去 Steam 抓 XML，再把图整条转回来）。
+     拿不到（没代理、被墙、号被删）就什么都不做，保留字母缩写那一格 —— 绝不出现破图。
+     成功过的地址按账号缓存，重渲染时不会重复打接口。 */
+  const avatarCache = new Map();
+
+  function avatarSrc(id) {
+    const base = state.api && state.api.base;
+    if (!base || !/^\d{17}$/.test(String(id || ''))) return '';
+    return String(base).replace(/\/+$/, '') + '/avatar/' + id;
+  }
+
+  function hydrateAvatars() {
+    document.querySelectorAll('[data-ava]').forEach((box) => {
+      const id = box.getAttribute('data-ava');
+      const img = box.querySelector('img');
+      if (!id || !img || img.dataset.done) return;
+      const src = avatarCache.get(id) || avatarSrc(id);
+      if (!src) return;
+      img.dataset.done = '1';
+      img.addEventListener('load', () => {
+        img.hidden = false;
+        box.classList.add('has-img');
+        avatarCache.set(id, src);
+      }, { once: true });
+      img.addEventListener('error', () => { img.remove(); }, { once: true });
+      img.src = src;
+    });
+  }
+
+  /** 顶栏那个浮层：一列账号 + 添加账号。切号、看当前是谁，都不用再开设置面板 */
+  function renderAccountMenu() {
+    const box = $('acct-menu');
+    if (!box) return;
+    const cur = state.cfg.playerId;
+    const snapAccs = snapshotAccounts();
+    const rows = (state.accounts || []).map((a) => {
+      const id = String(a.playerId);
+      const on = id === cur;
+      const snapAcc = snapAccs.find((x) => String(x.playerId) === id);
+      const nm = a.name || (on && state.player ? state.player.name : '') || (snapAcc && snapAcc.name) || '未命名';
+      return `<button class="am-row${on ? ' is-on' : ''}" type="button" role="menuitem" data-act="acct-use" data-id="${esc(id)}">
+        <span class="ava" data-ava="${esc(id)}"><span>${esc(acctInitials(nm, id))}</span><img alt="" hidden></span>
+        <span class="am-tx"><b>${esc(nm)}</b><i>${esc(id)}</i></span>
+        ${on ? '<em class="am-cur">当前</em>' : ''}
+      </button>`;
+    }).join('');
+    box.innerHTML = rows + '<button class="am-add" type="button" role="menuitem" data-act="open-acct-add">＋ 添加账号</button>';
+    hydrateAvatars();
+  }
+
   function renderAccountsPanel() {
     const host = $('dbg-accounts');
     if (!host) return;
@@ -4556,7 +4678,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     const num = $('dbg-acct-num');
     if (num) num.textContent = state.accounts.length > 1 ? state.accounts.length + ' 个' : '';
     if (!state.accounts.length) {
-      host.innerHTML = '<div class="acct-empty">还没有账号。展开下面的「添加账号」，填一个 SteamID64 就行。</div>';
+      host.innerHTML = '<div class="acct-empty">还没有账号。在下面「添加账号」里填一个 SteamID64，或者直接粘昵称 / 资料链接。</div>';
       return;
     }
     host.innerHTML = state.accounts.map((a) => {
@@ -4570,7 +4692,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       const id = String(a.playerId);
       const tail = ok ? '' : ' title="快照里还没有这个号，切过去会是空的"';
       return `<div class="acct${on ? ' is-on' : ''}${ok ? '' : ' is-dim'}" data-act="acct-use" data-id="${esc(id)}" role="button" tabindex="${on ? -1 : 0}"${on ? '' : ' title="点一下切到这个账号"'}${tail}>
-        <span class="ava">${esc(acctInitials(nm, id))}</span>
+        <span class="ava" data-ava="${esc(id)}"><span>${esc(acctInitials(nm, id))}</span><img alt="" hidden></span>
         <div class="info">
           <b>${esc(nm)}</b>
           <span class="sid" data-act="acct-copy" data-id="${esc(id)}" title="点击复制 SteamID64">${esc(id)}</span>
@@ -4579,6 +4701,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
         ${state.accounts.length > 1 ? `<button class="del" data-act="acct-del" data-id="${esc(id)}" title="从列表移除" aria-label="移除 ${esc(nm)}">✕</button>` : ''}
       </div>`;
     }).join('');
+    hydrateAvatars();
   }
 
   /* 面板底部的「已保存」：改完选项亮 1.4 秒，不用全局 toast 打断视线 */
@@ -4604,6 +4727,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     for (const k in state.cfg.fx) { const elx = $('fx-' + k); if (elx) elx.checked = state.cfg.fx[k] !== false; }
     document.querySelectorAll('#dbg-accents button').forEach((b) => b.classList.toggle('is-on', b.dataset.accent === state.cfg.accent));
     renderAccountsPanel();
+    renderAccountMenu();
 
     // 数字用键值对摊开，别再塞成一句长句
     const p = state.player;

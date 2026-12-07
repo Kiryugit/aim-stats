@@ -141,6 +141,33 @@ async function proxySteam(req, res, url) {
   }
 }
 
+/** Steam 头像：/api/avatar/<17 位 ID>
+    做法和 Worker 一样：先抓资料 XML 拿 avatarFull，再把图整条转回来。
+    本机直连 steamcommunity 常常连不上（SNI 被掐），拿不到就返回 502，前端自动退回字母缩写。 */
+async function proxyAvatar(req, res, url) {
+  const id = decodeURIComponent(url.pathname.replace(/^\/api\/avatar\//, '')).replace(/\/+$/, '').trim();
+  if (!/^\d{17}$/.test(id)) { sendJson(res, 400, { error: 'bad id' }); return; }
+  try {
+    const xml = await fetch('https://steamcommunity.com/profiles/' + id + '/?xml=1', {
+      headers: { 'user-agent': 'Mozilla/5.0 (compatible; evxl-dashboard-local)' }
+    });
+    const text = await xml.text();
+    const m = text.match(/<avatarFull><!\[CDATA\[([^\]]+)\]\]><\/avatarFull>/) ||
+              text.match(/<avatarMedium><!\[CDATA\[([^\]]+)\]\]><\/avatarMedium>/);
+    if (!m) { sendJson(res, 404, { error: 'no avatar', id }); return; }
+    const img = await fetch(m[1], { headers: { 'user-agent': 'Mozilla/5.0' } });
+    const buf = Buffer.from(await img.arrayBuffer());
+    cors(res);
+    res.writeHead(img.status, {
+      'content-type': img.headers.get('content-type') || 'image/jpeg',
+      'cache-control': 'public, max-age=86400'
+    });
+    res.end(buf);
+  } catch (e) {
+    sendJson(res, 502, { error: 'steam avatar failed', detail: String(e && e.message ? e.message : e) });
+  }
+}
+
 function histKey(snap) {
   // 历史去重键：账号 + 日期。前端会带 day，老记录退化成 t 的前 10 位。
   return String(snap.playerId || '') + '|' + (snap.day || String(snap.t || '').slice(0, 10));
@@ -188,6 +215,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (url.pathname.startsWith('/api/avatar/')) { await proxyAvatar(req, res, url); return; }
   if (url.pathname.startsWith('/api/steam/id/')) { await proxySteam(req, res, url); return; }
   if (url.pathname.startsWith('/api/')) { await proxy(req, res, url); return; }
   if (url.pathname.startsWith('/kvk/')) { await proxyKvk(req, res, url); return; }

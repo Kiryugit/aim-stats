@@ -17,6 +17,7 @@
  *   <worker>/u/<名字>   -> 生成一张带 og 预览的分享落地页（Discord / 推特抓的就是它）
  *   <worker>/kvk/*      -> https://kovaaks.com/webapp-backend/benchmarks/*
  *   <worker>/steam/id/<自定义链接>  -> 去 steamcommunity 的 XML 资料页里取 steamID64，返回 {"steamid":"7656…"}
+ *   <worker>/avatar/<17 位 ID>     -> 取 Steam 头像原图（XML 里的 avatarFull）并整条转回来，给账号列表用
  */
 const UPSTREAM_RATINGS = 'https://api.evxl.app';
 const UPSTREAM_KVK = 'https://kovaaks.com/webapp-backend/benchmarks';
@@ -48,6 +49,30 @@ async function resolveVanity(vanity) {
   return new Response(JSON.stringify({ steamid: m[1] }), {
     status: 200,
     headers: { ...CORS, 'content-type': 'application/json', 'cache-control': 'public, max-age=86400' }
+  });
+}
+
+/** Steam 头像：/avatar/<17 位 ID>
+    浏览器直连 steamcommunity 会被掐（国内尤其），所以由 Worker 去取资料 XML、
+    再把 avatars.steamstatic.com 的图整条转回来。前端拿 img.onerror 兜底，取不到就退回字母缩写。 */
+async function steamAvatar(id) {
+  const xml = await fetch(`https://steamcommunity.com/profiles/${id}/?xml=1`, {
+    headers: { 'user-agent': 'Mozilla/5.0 (compatible; evxl-dashboard)' }
+  });
+  if (!xml.ok) return new Response('', { status: 502, headers: CORS });
+  const text = await xml.text();
+  const m = text.match(/<avatarFull><!\[CDATA\[([^\]]+)\]\]><\/avatarFull>/) ||
+            text.match(/<avatarMedium><!\[CDATA\[([^\]]+)\]\]><\/avatarMedium>/);
+  if (!m) return new Response('', { status: 404, headers: { ...CORS, 'cache-control': 'public, max-age=600' } });
+  const img = await fetch(m[1], { headers: { 'user-agent': 'Mozilla/5.0' } });
+  if (!img.ok) return new Response('', { status: 502, headers: CORS });
+  return new Response(img.body, {
+    status: 200,
+    headers: {
+      ...CORS,
+      'content-type': img.headers.get('content-type') || 'image/jpeg',
+      'cache-control': 'public, max-age=86400'
+    }
   });
 }
 
@@ -167,6 +192,11 @@ export default {
         return new Response(JSON.stringify({ error: 'bad vanity' }), { status: 400, headers: { ...CORS, 'content-type': 'application/json' } });
       }
       return resolveVanity(vanity);
+    }
+    if (url.pathname.startsWith('/avatar/')) {
+      const id = decodeURIComponent(url.pathname.slice('/avatar/'.length)).replace(/\/+$/, '').trim();
+      if (!/^\d{17}$/.test(id)) return new Response('bad id', { status: 400, headers: CORS });
+      return steamAvatar(id);
     }
     if (url.pathname.startsWith('/ratings/')) {
       target = UPSTREAM_RATINGS + url.pathname + url.search;

@@ -264,6 +264,54 @@ body.no-vertical .vertical { display: none; }
 .brand-name b { font-size: var(--fs-md); font-weight: 700; letter-spacing: .01em; color: var(--ink); }
 .brand-tag { font-size: var(--fs-micro); font-weight: 500; color: var(--muted); letter-spacing: .04em; }
 .brand-sub { font-family: var(--mono); font-size: 9.5px; color: var(--faint); letter-spacing: .1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ------------------------------------------------------------ 顶栏账号切换器
+   把「当前是谁」变成入口：悬停名字展开浮层，一列账号点一下即切，末尾一条「添加账号」。
+   以前切号必须开设置面板（D → 找账号 → 点），换人看数据要三步，这里压成一步。 */
+.acct-switch { position: relative; }
+.acct-switch .sw-btn {
+  display: flex; align-items: baseline; gap: 6px; padding: 2px 6px 2px 0; margin-left: -2px;
+  border: 0; background: none; cursor: pointer; color: inherit; font-family: var(--font);
+}
+.acct-switch .sw-btn:hover b { color: var(--accent); }
+.sw-caret { width: 9px; height: 9px; color: var(--faint); transform: translateY(-1px); transition: transform .16s ease, color .16s ease; }
+.acct-switch:hover .sw-caret, .acct-switch:focus-within .sw-caret { color: var(--accent); transform: translateY(-1px) rotate(180deg); }
+
+.acct-menu {
+  position: absolute; left: -8px; top: 100%; margin-top: 6px; width: 244px; padding: 4px;
+  display: grid; gap: 2px; z-index: var(--z-overlay);
+  border: 1px solid var(--line-strong); border-radius: 4px;
+  background: rgba(7, 14, 21, .92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .55);
+  opacity: 0; visibility: hidden; transform: translateY(-4px);
+  transition: opacity .14s ease, transform .14s ease, visibility .14s;
+}
+/* 悬停桥：鼠标从名字滑到浮层之间那 6px 空隙不能断，否则浮层刚出现就消失 */
+.acct-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 8px; }
+.acct-switch:hover .acct-menu, .acct-switch:focus-within .acct-menu { opacity: 1; visibility: visible; transform: none; }
+
+.am-row {
+  display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px;
+  padding: 5px 7px; border: 0; border-radius: 3px; background: none; cursor: pointer; text-align: left;
+  color: var(--dim); font-family: var(--font);
+}
+.am-row:hover { background: rgba(255, 255, 255, .055); color: var(--ink); }
+.am-row.is-on { background: var(--accent-soft); color: var(--ink); cursor: default; }
+.am-row .ava {
+  width: 24px; height: 24px; border-radius: 3px; overflow: hidden; display: grid; place-items: center;
+  background: rgba(159, 220, 255, .11); color: var(--ice); font: 700 9.5px var(--mono);
+}
+.am-row .ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.am-tx { display: grid; gap: 0; min-width: 0; }
+.am-tx b { font-size: var(--fs-sm); font-weight: 700; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.am-tx i { font: 400 9px var(--mono); font-style: normal; color: var(--faint); letter-spacing: .02em; }
+.am-cur { font: 700 9px var(--mono); font-style: normal; letter-spacing: .1em; color: var(--cyan); }
+.am-add {
+  margin-top: 3px; padding: 7px; border: 0; border-top: 1px solid var(--line); border-radius: 0 0 3px 3px;
+  background: none; color: var(--muted); cursor: pointer; text-align: left;
+  font: 600 11px var(--font); letter-spacing: .04em;
+}
+.am-add:hover { color: var(--accent); background: rgba(159, 220, 255, .06); }
 /* 可复制的 SteamID64。等宽小胶囊，平时几乎隐形，悬停才亮；复制后临时变青 */
 .uid-chip {
   flex: 0 0 auto; margin-left: 2px; padding: 3px 7px; border-radius: 6px;
@@ -538,7 +586,20 @@ body.no-letterbox .main { bottom: 0; }
   margin-left: auto; flex: 0 0 auto; font-family: var(--mono); font-size: var(--fs-micro); font-weight: 700;
   padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 2px; color: var(--dim);
 }
-.identity .avatar { width: 40px; height: 40px; border-radius: 3px; border: 1px solid var(--line-strong); background: var(--panel-2) center/cover no-repeat; flex: 0 0 40px; display: grid; place-items: center; font-family: var(--mono); font-size: var(--fs-md); font-weight: 700; color: var(--accent); }
+.identity .avatar { width: 40px; height: 40px; border-radius: 3px; border: 1px solid var(--line-strong); background: var(--panel-2) center/cover no-repeat; flex: 0 0 40px; display: grid; place-items: center; font-family: var(--mono); font-size: var(--fs-md); font-weight: 700; color: var(--accent); overflow: hidden; position: relative; }
+.identity .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.identity .avatar.has-img { border-color: rgba(159, 220, 255, .28); }
+/* STEAMID：单击复制，长按开 Steam 资料页。做成按钮而不是纯文本，指针才敢给 copy 手势 */
+.sid-btn {
+  display: inline-flex; align-items: baseline; gap: 6px; padding: 0; border: 0; background: none;
+  font: inherit; letter-spacing: .1em; color: var(--muted); cursor: copy;
+  border-bottom: 1px dotted rgba(159, 220, 255, .3); padding-bottom: 1px;
+  transition: color .14s ease, border-color .14s ease;
+}
+.sid-btn .k { font-size: 9px; letter-spacing: .18em; color: var(--faint); }
+.sid-btn b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.sid-btn:hover { color: var(--ice); border-color: rgba(159, 220, 255, .7); }
+.sid-btn.is-press { color: var(--cyan); border-color: var(--cyan); box-shadow: 0 6px 14px -8px var(--cyan); }
 .identity .who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .identity .name { font-size: var(--fs-lg); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
 .identity .meta { font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .1em; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; }
@@ -831,12 +892,22 @@ table.tbl tbody tr.prof-row:hover { background: rgba(159, 220, 255, .07); }
    全组只保留一个实心主按钮，破坏性操作压进「高级」并降饱和。 */
 .debug {
   position: fixed; top: 0; right: 0; width: 372px; max-width: 94vw; height: 100%; z-index: var(--z-overlay);
-  transform: translateX(101%); transition: transform .28s ease; overflow: auto;
-  background: #060d13; -webkit-backdrop-filter: var(--blur-overlay); backdrop-filter: var(--blur-overlay);
+  transform: translateX(101%); transition: transform .28s ease; overflow: auto; overscroll-behavior: contain;
+  background: rgba(6, 13, 19, .74);
+  -webkit-backdrop-filter: blur(22px) saturate(135%); backdrop-filter: blur(22px) saturate(135%);
   border-left: 1px solid rgba(255, 255, 255, .07); box-shadow: -24px 0 70px rgba(0, 0, 0, .6);
-  color: #cfe6f2; font: 500 12px/1.55 var(--font); padding: 18px 18px 44px;
+  color: #cfe6f2; font: 500 12px/1.55 var(--font); padding: 0 18px 44px;
 }
 body.debug-open .debug { transform: none; }
+/* 面板标题条：跟着滚动吸顶，滚动到最底下时 ✕ 也不会跟着跑到屏幕外 */
+.dbg-head {
+  position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 10px;
+  margin: 0 -18px 2px; padding: 18px 18px 12px;
+  background: linear-gradient(180deg, rgba(6, 13, 19, .97) 0%, rgba(6, 13, 19, .88) 62%, rgba(6, 13, 19, 0) 100%);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.dbg-head h2 { flex: 1; }
+.dbg-head .close { position: static; top: auto; right: auto; margin-left: auto; }
 .debug h2 { margin: 0 0 2px; color: var(--ink); font-size: 15px; font-weight: 800; letter-spacing: .16em; }
 .debug .lead { margin: 0 0 12px; color: var(--muted); font-size: var(--fs-xs); }
 
@@ -1295,7 +1366,9 @@ td.name.is-copy > span.is-copied {
 .acct .ava {
   width: 26px; height: 26px; border-radius: 6px; display: flex; align-items: center; justify-content: center;
   background: rgba(159, 220, 255, .11); color: var(--ice); font: 700 10px var(--mono); letter-spacing: .04em;
+  overflow: hidden; position: relative;
 }
+.acct .ava img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .acct.is-on .ava { background: rgba(91, 242, 220, .15); color: var(--cyan); }
 .acct .info { min-width: 0; display: grid; gap: 1px; }
 .acct .info b { font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1321,6 +1394,7 @@ td.name.is-copy > span.is-copied {
 }
 .acct-empty { padding: 10px 11px; border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); font-size: var(--fs-xs); line-height: 1.65; }
 .acct-add { display: grid; gap: 6px; margin-bottom: 8px; }
+.acct-add-box { margin-top: 2px; }
 .acct-add-row { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 6px; }
 .acct-add input {
   width: 100%; border: 1px solid var(--line); background: rgba(255, 255, 255, .03); color: var(--ink);

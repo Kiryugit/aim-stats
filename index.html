@@ -7,8 +7,8 @@
 <title>KiryuZ · EVXL 实力数据台</title>
 <!-- 版本号与更新时间：底栏正中显示的那一串。
      改完代码跑 node tools/version.mjs 会自动 bump 并刷新时间，别手写别的格式。 -->
-<meta name="evxl-version" content="1.14.21">
-<meta name="evxl-built" content="2026-12-07T14:30+08:00">
+<meta name="evxl-version" content="1.14.22">
+<meta name="evxl-built" content="2026-12-07T15:27+08:00">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2305090f'/%3E%3Cpath d='M9 8v16M9 16l8-8M12 13l7 11' stroke='%239fdcff' stroke-width='2.4' fill='none' stroke-linecap='square'/%3E%3Ccircle cx='23' cy='10' r='2.6' fill='%235bf2dc'/%3E%3C/svg%3E">
 <meta name="description" content="把 evxl 的 KovaaK's 评分读成能练的东西：峰值实力、四项总评、名次门槛、场景强弱与技术短板，一屏看完。">
 <meta name="author" content="KiryuZ">
@@ -30,7 +30,7 @@
 <meta name="twitter:description" content="峰值实力、四项总评、名次门槛、场景强弱与技术短板，一屏看完。">
 <meta name="twitter:image" content="https://kiryugit.github.io/aim-stats/assets/og-cover.jpg">
 
-<link rel="stylesheet" href="css/style.css?v=1.14.21">
+<link rel="stylesheet" href="css/style.css?v=1.14.22">
 </head>
 <body data-accent="ice" data-density="compact">
 
@@ -89,7 +89,14 @@
       </svg>
     </span>
     <div class="brand-text">
-      <div class="brand-name"><b id="brand-name">KiryuZ</b><span class="brand-tag">数据台</span></div>
+      <!-- 账号名本身就是切换器：悬停展开浮层，列出现有账号 + 添加账号 -->
+      <div class="brand-name acct-switch" id="acct-switch">
+        <button class="sw-btn" id="acct-sw-btn" type="button" aria-haspopup="menu" aria-expanded="false" title="悬停切换账号">
+          <b id="brand-name">KiryuZ</b><span class="brand-tag">数据台</span>
+          <svg class="sw-caret" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 4l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="acct-menu" id="acct-menu" role="menu" aria-label="切换账号"></div>
+      </div>
       <div class="brand-sub" id="brand-sub">EVXL RATINGS · KOVAAK'S</div>
     </div>
     <button class="uid-chip" id="btn-uid" type="button" title="点击复制 SteamID64"><span id="uid-txt">—</span></button>
@@ -140,14 +147,16 @@
 <div class="toast-wrap" id="toasts" role="status" aria-live="polite"></div>
 
 <aside class="debug" id="debug" aria-label="设置">
-  <button class="close" id="dbg-close" title="关闭 (Esc)">✕</button>
-  <h2>设置</h2>
+  <div class="dbg-head">
+    <h2>设置</h2>
+    <button class="close" id="dbg-close" title="关闭 (Esc)">✕</button>
+  </div>
 
   <div class="group">
     <h3>账号 <span class="g-num" id="dbg-acct-num"></span></h3>
     <div class="acct-list" id="dbg-accounts"></div>
-    <details class="adv" id="acct-add-box">
-      <summary>添加账号</summary>
+    <!-- 添加账号：常显，不再折叠。加号是最常用的动作，藏进折叠里等于多一次点击 -->
+    <div class="acct-add-box" id="acct-add-box">
       <div class="acct-add">
         <input type="text" id="dbg-new-id" placeholder="SteamID64 / 昵称 / 资料链接" spellcheck="false" autocomplete="off">
         <div class="acct-add-row">
@@ -159,24 +168,6 @@
         <span class="ih-tx">ID、昵称、链接都认</span>
         <button type="button" class="act is-mini" id="dbg-id-help" title="看四种写法的具体例子">写法说明</button>
       </div>
-    </details>
-  </div>
-
-  <div class="group">
-    <h3>同步与数据</h3>
-    <dl class="kv">
-      <div><dt>上次同步</dt><dd id="kv-at">—</dd></div>
-      <div><dt>数据</dt><dd id="kv-data">—</dd></div>
-      <div><dt>成绩</dt><dd id="kv-rows">—</dd></div>
-      <div><dt>场景</dt><dd id="kv-scen">—</dd></div>
-      <div><dt>历史</dt><dd id="kv-hist">—</dd></div>
-      <div><dt>目标</dt><dd id="kv-goals">—</dd></div>
-    </dl>
-    <p class="note" id="dbg-api-note">—</p>
-    <p class="note is-warn" id="dbg-note" hidden></p>
-    <div class="actions">
-      <button class="act is-primary" id="dbg-sync">立即同步</button>
-      <button class="act" id="dbg-snapshot">记录快照</button>
     </div>
   </div>
 
@@ -213,28 +204,51 @@
         <option value="standard">舒适</option>
       </select>
     </div>
-    <details class="adv">
-      <summary>背景动效</summary>
-      <div class="fx-grid">
-        <label><input type="checkbox" id="fx-grain"><span>胶片颗粒</span></label>
-        <label><input type="checkbox" id="fx-sweep"><span>掠光</span></label>
-        <label><input type="checkbox" id="fx-orbs"><span>光球</span></label>
-        <label><input type="checkbox" id="fx-grid"><span>网格漂移</span></label>
-        <label><input type="checkbox" id="fx-scan"><span>扫描线</span></label>
-        <label><input type="checkbox" id="fx-frame"><span>取景框</span></label>
-        <label><input type="checkbox" id="fx-vertical"><span>竖排标签</span></label>
-        <label><input type="checkbox" id="fx-letterbox"><span>状态栏</span></label>
-      </div>
-    </details>
-  </div>
+    </div>
 
   <div class="group">
-    <details class="adv">
-      <summary>高级</summary>
+    <details class="adv is-more" id="dbg-more">
+      <summary>更多设置</summary>
+
+      <div class="sub">
+        <h4>数据状态</h4>
+        <dl class="kv">
+          <div><dt>上次同步</dt><dd id="kv-at">—</dd></div>
+          <div><dt>数据</dt><dd id="kv-data">—</dd></div>
+          <div><dt>成绩</dt><dd id="kv-rows">—</dd></div>
+          <div><dt>场景</dt><dd id="kv-scen">—</dd></div>
+          <div><dt>历史</dt><dd id="kv-hist">—</dd></div>
+          <div><dt>目标</dt><dd id="kv-goals">—</dd></div>
+        </dl>
+        <p class="note" id="dbg-api-note">—</p>
+        <p class="note is-warn" id="dbg-note" hidden></p>
+        <p class="hint">平时不用管：打开页面会自动同步，之后每 5 分钟一次。这两个按钮只在你想要「立刻拉一次」或者「手动存一条历史快照」时才点。</p>
+        <div class="actions">
+          <button class="act is-primary" id="dbg-sync">立即同步</button>
+          <button class="act" id="dbg-snapshot">记录快照</button>
+        </div>
+      </div>
+
+      <div class="sub">
+        <h4>背景动效</h4>
+        <div class="fx-grid">
+          <label><input type="checkbox" id="fx-grain"><span>胶片颗粒</span></label>
+          <label><input type="checkbox" id="fx-sweep"><span>掠光</span></label>
+          <label><input type="checkbox" id="fx-orbs"><span>光球</span></label>
+          <label><input type="checkbox" id="fx-grid"><span>网格漂移</span></label>
+          <label><input type="checkbox" id="fx-scan"><span>扫描线</span></label>
+          <label><input type="checkbox" id="fx-frame"><span>取景框</span></label>
+          <label><input type="checkbox" id="fx-vertical"><span>竖排标签</span></label>
+          <label><input type="checkbox" id="fx-letterbox"><span>状态栏</span></label>
+        </div>
+      </div>
+
       <div class="sub">
         <h4>自定义代理</h4>
         <input type="text" id="dbg-proxy" placeholder="留空即可，一般不用改" spellcheck="false">
+        <p class="hint">只有你自己部署了转发服务（Cloudflare Worker，或者 Netlify 镜像）才需要填它的地址。默认留空，走内置通道。</p>
       </div>
+
       <div class="sub">
         <h4>危险操作</h4>
         <div class="actions">
@@ -310,12 +324,12 @@
   </div>
 </div>
 
-<script src="js/core.js?v=1.14.21"></script>
-<script src="js/bench.js?v=1.14.21"></script>
-<script src="js/skills.js?v=1.14.21"></script>
-<script src="js/goals.js?v=1.14.21"></script>
-<script src="js/charts.js?v=1.14.21"></script>
-<script src="js/share.js?v=1.14.21"></script>
-<script src="js/app.js?v=1.14.21"></script>
+<script src="js/core.js?v=1.14.22"></script>
+<script src="js/bench.js?v=1.14.22"></script>
+<script src="js/skills.js?v=1.14.22"></script>
+<script src="js/goals.js?v=1.14.22"></script>
+<script src="js/charts.js?v=1.14.22"></script>
+<script src="js/share.js?v=1.14.22"></script>
+<script src="js/app.js?v=1.14.22"></script>
 </body>
 </html>
