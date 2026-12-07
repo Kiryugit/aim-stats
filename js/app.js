@@ -514,6 +514,12 @@
     ind.style.width = Math.round(active.offsetWidth) + 'px';
     ind.style.transform = 'translateX(' + Math.round(active.offsetLeft) + 'px)';
     ind.style.opacity = '1';
+    /* 窄屏页签条会横滚：把激活页签滚进视野正中，别让它半藏在渐隐里。
+       只在确实溢出时滚，避免宽屏无谓抖动；reduced-motion 下不smooth。 */
+    if (wrap.scrollWidth > wrap.clientWidth + 4) {
+      const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      try { active.scrollIntoView({ inline: 'center', block: 'nearest', behavior: smooth ? 'smooth' : 'auto' }); } catch (e) {}
+    }
   }
 
   /* ------------------------------------------------------------------ 长按跳转 B 站搜索
@@ -2197,6 +2203,18 @@
 
   function syncAllHscroll() {
     document.querySelectorAll('.tr-row .nm .tags, .hscroll').forEach(syncHscroll);
+    syncHistFade();
+  }
+
+  /* 趋势页快照表可横滚时，在面板右缘加渐隐提示（首列已 sticky）。
+     只有真溢出才挂 is-hscroll，滚到最右再摘掉，避免"以为还有内容"。 */
+  function syncHistFade() {
+    const side = document.querySelector('#scr-history .wb-side');
+    if (!side) return;
+    const wrap = side.querySelector('.table-wrap');
+    if (!wrap) { side.classList.remove('is-hscroll'); return; }
+    const max = wrap.scrollWidth - wrap.clientWidth;
+    side.classList.toggle('is-hscroll', max > 1 && wrap.scrollLeft < max - 1);
   }
 
   function preserveScroll(fn) {
@@ -3779,9 +3797,10 @@
               const d = delta.ratings[k];
               if (!d) return '';
               const nm = { skill: 'Peak', versatility: 'Versatility', career: 'Experience', consistency: 'Avg Perf' }[k];
-              return `<div class="stat"><span class="k">${nm}</span><span class="v">${C.fmtSigned(d.dValue)}</span><span class="sub">名次 ${d.dRank === 0 ? '持平' : (d.dRank < 0 ? '▲ ' : '▼ ') + Math.abs(d.dRank)}</span></div>`;
+              const flat = d.dValue === 0;
+              return `<div class="stat"><span class="k">${nm}</span><span class="v${flat ? ' is-flat' : ''}">${flat ? '持平' : C.fmtSigned(d.dValue)}</span><span class="sub">名次 ${d.dRank === 0 ? '持平' : (d.dRank < 0 ? '▲ ' : '▼ ') + Math.abs(d.dRank)}</span></div>`;
             }).join('')}
-            <div class="stat"><span class="k">场景数</span><span class="v">${delta.dScenarios >= 0 ? '+' : ''}${delta.dScenarios}</span><span class="sub">新增 / 减少</span></div>
+            <div class="stat"><span class="k">场景数</span><span class="v${delta.dScenarios === 0 ? ' is-flat' : ''}">${delta.dScenarios === 0 ? '持平' : (delta.dScenarios >= 0 ? '+' : '') + delta.dScenarios}</span><span class="sub">新增 / 减少</span></div>
           </div>
         </div>` : ''}
 
@@ -4175,8 +4194,9 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     // 滚到头/尾时切换渐隐遮罩：初始（is-start）首标签完整可见，滚过才出现左侧渐隐
     document.addEventListener('scroll', (e) => {
       const el = e.target;
-      if (!el || !el.classList || !(el.classList.contains('tags') || el.classList.contains('hscroll'))) return;
-      syncHscroll(el);
+      if (!el || !el.classList) return;
+      if (el.classList.contains('tags') || el.classList.contains('hscroll')) { syncHscroll(el); return; }
+      if (el.closest && el.closest('#scr-history .wb-side .table-wrap')) syncHistFade();
     }, true);
 
     // 渲染完成 / 窗口尺寸变化后，同步所有标签区的遮罩状态

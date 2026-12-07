@@ -370,6 +370,7 @@ body.no-vertical .vertical { display: none; }
 .tabs {
   position: relative; display: flex; align-items: center; gap: 2px; padding: 3px;
   margin-left: 14px; flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none;
+  scroll-padding: 0 28px;
   border-radius: var(--radius-lg); background: rgba(255, 255, 255, .032);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .055);
 }
@@ -445,7 +446,8 @@ body.no-vertical .vertical { display: none; }
 .bottombar .grp:last-of-type { grid-column: 3; justify-self: end; }
 /* 三块都钉在第一行 —— 自动布局是稀疏排布，不写死会被挤到第二行去 */
 .bottombar > * { grid-row: 1; }
-@media (max-width: 620px) { .bottombar .ver { display: none; } }
+/* 窄屏：SYNC/NEXT 整组收起（截在词中间比不显示更糟），保留 SOURCE + 版本号 */
+@media (max-width: 620px) { .bottombar .grp:last-of-type { display: none; } }
 /* 窄屏：先砍掉最左边的快捷键提示和 PUB 那串长哈希，再收紧字距，保证版本号有位置 */
 @media (max-width: 1180px) {
   .bottombar .keys, .bottombar .pub-id, .bottombar .lbl { display: none; }
@@ -654,7 +656,7 @@ body.no-letterbox .main { bottom: 0; }
   transition: color .14s ease, border-color .14s ease;
 }
 .sid-btn .k { font-size: var(--fs-nano); letter-spacing: .18em; color: var(--faint); }
-.sid-btn b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.sid-btn b { font-weight: 700; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .sid-btn:hover { color: var(--ice); border-color: rgba(var(--accent-rgb), .7); }
 .sid-btn.is-press { color: var(--cyan); border-color: var(--cyan); box-shadow: 0 6px 14px -8px var(--cyan); }
 .identity .who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -985,7 +987,7 @@ body.debug-open .debug { transform: none; }
 .debug input[type=range] { width: 132px; accent-color: var(--accent); }
 .debug input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; flex: none; }
 .debug input[type=text], .debug input[type=number] { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: #081018; color: var(--accent); font: var(--fs-xs) var(--mono); }
-.debug input[type=text]:focus { outline: none; border-color: rgba(var(--accent-rgb), .34); }
+.debug input[type=text]:focus:not(:focus-visible), .debug input[type=number]:focus:not(:focus-visible) { outline: none; border-color: rgba(var(--accent-rgb), .34); }
 .debug .val { min-width: 52px; text-align: right; color: var(--accent); font: 700 var(--fs-xs) var(--mono); }
 
 /* 按钮基类重置：样式全部交给 .act，避免 acct / acct-add 里自己的规则被顶掉 */
@@ -3213,3 +3215,23 @@ select.select option:checked {
 .band-row .bar i { display: block; height: 100%; border-radius: 2px; }
 .band-row b { text-align: right; color: #eaf8ff; font-weight: 700; }
 .band-row .pc { text-align: right; color: var(--muted); }
+
+/* ------------------------------------------------- 评审批次 A（P0）
+   1) 零值变化不再渲染成英雄级大数字「0」：降字号 + 灰显「持平」。 */
+.stat .v.is-flat { font-size: var(--fs-md); font-weight: 600; color: var(--muted); letter-spacing: 0; }
+
+/* 2) 趋势页快照表：首列冻结 + 可横滚时右缘渐隐提示；≤1320 收起「场景数」列。 */
+#scr-history .wb-side { position: relative; }
+#scr-history .wb-side .tbl th:first-child,
+#scr-history .wb-side .tbl td:first-child {
+  position: sticky; left: 0; z-index: 1; background: var(--bg-2);
+  box-shadow: 1px 0 0 var(--line);
+}
+#scr-history .wb-side.is-hscroll::after {
+  content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 28px;
+  pointer-events: none; background: linear-gradient(90deg, transparent, rgba(5, 9, 15, .92));
+}
+@media (max-width: 1320px) {
+  #scr-history .wb-side .tbl th:nth-child(2),
+  #scr-history .wb-side .tbl td:nth-child(2) { display: none; }
+}
