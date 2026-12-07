@@ -3283,9 +3283,9 @@ select.select option:checked {
 /* ------------------------------------------------- 评审批次 D
    结构页「领域概览」独立成 is-spec：窄屏不再挤三列把 Static clicking 折成两行，
    改单列堆叠；不影响 hero 变化卡共用的 .stat-row.is-compact。 */
-@media (max-width: 560px) {
-  .stat-row.is-compact.is-spec { grid-template-columns: minmax(0, 1fr); }
-}
+/* 领域概览列数自适应：卡宽不足 200px 自动降列，
+   根治中段宽（561–720）固定三列把 Static clicking 挤成两行。 */
+.stat-row.is-compact.is-spec { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 
 /* ------------------------------------------------- 走查批次 E（≤480 右缘裁切）
    375 档实测：hero 底栏右侧提示、变化卡第三列、面板头日期区间、矩阵脚注
