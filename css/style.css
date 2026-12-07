@@ -3194,3 +3194,22 @@ select.select option:checked {
 /* 两卡对齐后底部会各留一段空白：图例贴底、七行在剩余高度里均匀铺开 */
 .wb-train > .wb-top > .panel > .radar-legend { margin-top: auto; }
 .wb-train > .wb-top > .panel > .area-rank { flex: 1 1 auto; display: grid; align-content: space-between; }
+/* ------------------------------------------------- 总览左列填平（v1.14.65）
+   名次分布原来只有"一条色块 + 三列小字图例"，比右列集中度图矮一大截，
+   栅格行高按最高的那列算，于是左列底部空出一整块死区。
+   现在图例换成逐段明细（区间 / 条数占比 / 占比%），并让这张卡吃掉列里剩余高度。 */
+/* 只有 grid-template-rows 不够：.ov-col 上还有 align-content:start，会把 1fr 行压回内容高度 */
+/* align-items:start 的断点里列是内容高，得单独把第一列拉齐到行高，否则左边永远短一截 */
+.ov-main > .ov-col:first-child { align-self: stretch; grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
+.ov-main > .ov-col:first-child > .panel:last-child { display: flex; flex-direction: column; }
+.band-list { display: grid; gap: 4px; margin-top: var(--sp-2); flex: 1 1 auto; align-content: space-between; }
+.band-row {
+  display: grid; grid-template-columns: 9px minmax(0, 74px) minmax(0, 1fr) 34px 46px;
+  align-items: center; gap: 8px; font-family: var(--mono); font-size: var(--fs-xs);
+}
+.band-row .sw { width: 9px; height: 9px; border-radius: 2px; }
+.band-row em { font-style: normal; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.band-row .bar { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .06); overflow: hidden; }
+.band-row .bar i { display: block; height: 100%; border-radius: 2px; }
+.band-row b { text-align: right; color: #eaf8ff; font-weight: 700; }
+.band-row .pc { text-align: right; color: var(--muted); }
