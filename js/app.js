@@ -2340,29 +2340,15 @@
     return picked;
   }
 
-  function weakestSkill() {
-    const p = state.player;
-    const kinds = ((p && p.kinds) || []).filter((k) => k.type === 'skill' && k.population > 0 && k.rank > 0);
-    if (!kinds.length) return null;
-    return kinds
-      .map((k) => Object.assign({}, k, { topPct: (k.rank / k.population) * 100 }))
-      .sort((a, b) => b.topPct - a.topPct)[0];
-  }
-
   function recipePanelHtml() {
     const p = state.player;
     if (!p) return '';
-    const weak = weakestSkill();
     const rows = recipeRows();
     /* 第一次进总览时基准档位还没读，顺手拉一次；拉完再刷一遍总览 */
     if (!state.benchTree && !state.benchTried) {
       state.benchTried = true;
       loadBench().then(() => { if (state.tab === 'overview') renderOverview(); }).catch(() => {});
     }
-
-    const weakTx = weak
-      ? `<span class="rx-weak"><b>${esc(SKILL_CN[weak.id] || weak.name)}</b><em>Top ${C.fmtPct(weak.topPct)}</em></span>`
-      : '<span class="rx-weak"><b>—</b></span>';
 
     const body = rows.length
       ? rows.map((s) => {
@@ -2399,7 +2385,7 @@
         <div class="rx-head">
           <div class="panel-title">训练清单<span class="pt-en">TRAINING LIST</span></div>
           <div class="rx-tools">
-            <span class="rx-k">最弱技能</span>${weakTx}
+            <span class="rx-k">离下一档最近</span>
             <span class="rx-src">${meta}</span>
           </div>
         </div>
