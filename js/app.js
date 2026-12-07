@@ -2482,7 +2482,7 @@
           : '<span class="muted">—</span>';
       return `
         <tr>
-          <td class="name"><b>${esc(c.cn)}</b><small>${esc(c.short || '')} · ${c.lowerIsBetter ? '越低越强' : '越高越强'}</small></td>
+          <td class="name"><b>${esc(c.cn)}</b><small>${esc(c.short || '')}</small></td>
           <td class="n">${c.value != null ? C.fmtNum(c.value) + uSuf : '—'}</td>
           <td class="n">${unranked ? '—' : `#${C.fmtInt(c.rank)}`}<small>${unranked ? '' : `Top ${C.fmtPct(c.topPercent)}`}</small></td>
           <td class="n">${goalCell}</td>
