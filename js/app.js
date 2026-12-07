@@ -1456,12 +1456,17 @@
   }
 
   /* ---------------------------------------------------------- 训练页：技能领域 */
+  /* 训练页三种视图的切换：原来是右上角三个灰字小板，第一眼完全看不出这是页级切换。
+     改成标题下的整条三栏标签，当前项实心冰蓝、深色字，一眼“我在这、能切”。 */
   function trainViewBar() {
     const v = state.ui.train.view === 'bench' ? 'bench' : state.ui.train.view === 'plan' ? 'plan' : 'skills';
-    return `<div class="seg">
-      <button data-act="train-view" data-view="skills" class="${v === 'skills' ? 'is-on' : ''}">按技能领域</button>
-      <button data-act="train-view" data-view="bench" class="${v === 'bench' ? 'is-on' : ''}">按 Benchmark 档位</button>
-      <button data-act="train-view" data-view="plan" class="${v === 'plan' ? 'is-on' : ''}">按提升计划</button>
+    const tab = (id, k, s) => `<button data-act="train-view" data-view="${id}" class="tv${v === id ? ' is-on' : ''}" role="tab" aria-selected="${v === id}">
+        <span class="tv-k">${k}</span><span class="tv-s">${s}</span>
+      </button>`;
+    return `<div class="train-views" role="tablist" aria-label="训练视图">
+      ${tab('skills', '按技能领域', 'AREA')}
+      ${tab('bench', '按 Benchmark 档位', 'BENCH')}
+      ${tab('plan', '按提升计划', 'PLAN')}
     </div>`;
   }
 
@@ -1664,7 +1669,7 @@
     const ui = state.ui.train;
     const areas = S.areas(p);
     if (!areas.length) {
-      return `<div class="section-head"><div class="section-title"><h2>训练 · 按技能领域</h2><span class="en">TRAINING</span></div>${trainViewBar()}</div>
+      return `<div class="section-head"><div class="section-title"><h2>训练 · 按技能领域</h2><span class="en">TRAINING</span></div></div>${trainViewBar()}
         <div class="panel"><div class="empty">这个账号还没有领域数据</div></div>`;
     }
     const weakest = S.weakestArea(areas);
@@ -1806,8 +1811,8 @@
     return `
       <div class="section-head">
         <div class="section-title"><h2>训练 · 按技能领域</h2><span class="en">TRAINING</span></div>
-        ${trainViewBar()}
       </div>
+  ${trainViewBar()}
 
       ${dailyPlanHtml()}
 
@@ -1889,7 +1894,7 @@
     const tree = state.benchTree;
 
     if (!defs) {
-      host.innerHTML = `<div class="section-head"><div class="section-title"><h2>训练 · Benchmark 档位</h2><span class="en">TRAINING</span></div>${trainViewBar()}</div>
+      host.innerHTML = `<div class="section-head"><div class="section-title"><h2>训练 · Benchmark 档位</h2><span class="en">TRAINING</span></div></div>${trainViewBar()}
         <div class="panel">${state.benchError ? `<div class="empty">${esc(state.benchError)}</div>` : '<div class="empty">正在载入 153 个 benchmark 的分类定义…</div>'}</div>`;
       return;
     }
@@ -1918,8 +1923,8 @@
     const head = `
       <div class="section-head">
         <div class="section-title"><h2>训练 · Benchmark 档位</h2><span class="en">TRAINING</span></div>
-        ${trainViewBar()}
       </div>
+  ${trainViewBar()}
       <div class="section-note" style="margin:-6px 0 12px">KovaaK 官方分类 · 每档位线来自 benchmark 自身</div>
 
       <div class="panel" style="margin-bottom:var(--sp-3)">
@@ -3448,7 +3453,7 @@
     if (!host) return;
     if (!p) { host.innerHTML = emptyState(); return; }
     if (!state.scenarios) {
-      host.innerHTML = `<div class="section-head"><div class="section-title"><h2>训练 · 提升计划</h2><span class="en">TRAINING · PLAN</span></div>${trainViewBar()}</div>${emptyState('正在载入场景积分表（2307 个场景）…')}`;
+      host.innerHTML = `<div class="section-head"><div class="section-title"><h2>训练 · 提升计划</h2><span class="en">TRAINING · PLAN</span></div></div>${trainViewBar()}${emptyState('正在载入场景积分表（2307 个场景）…')}`;
       return;
     }
     preserveScroll(() => { host.innerHTML = plannerHtml(p, meta); });
@@ -3546,9 +3551,9 @@
     return `
       <div class="section-head">
         <div class="section-title"><h2>训练 · 提升计划</h2><span class="en">TRAINING · PLAN</span></div>
-        ${trainViewBar()}
         <div class="section-note">勾选场景 → 实时预估四项总评变化 · 估算基于场景积分锚点 × 你的校准系数 ${C.fmtNum(state.cal.k, 3)}（${state.cal.samples} 条样本）</div>
       </div>
+  ${trainViewBar()}
       <div class="panel" style="margin-bottom:var(--sp-3)">
         <div class="panel-head">
           <div class="panel-title"><b>01</b> 目标档位</div>
