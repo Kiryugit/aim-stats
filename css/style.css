@@ -420,7 +420,7 @@ body.no-letterbox .main { bottom: 0; }
 /* ------------------------------------------------------------ 总评卡 */
 /* 四张总评卡：内容只有 5 行，不设 min-height —— 之前 178px 会把卡片撑高，
    在身份卡和下方内容之间留出 68px 的空洞 */
-.hero-card { padding: var(--pad-panel-y) var(--pad-panel-x) calc(var(--pad-panel-y) - 2px); display: flex; flex-direction: column; gap: 6px; }
+.hero-card { padding: 9px 11px 8px; display: flex; flex-direction: column; gap: 4px; }
 /* 标题行：左边标签可压缩（省略号），右边徽标永不换行 —— 之前没有 min-width:0，
    长标题（AVERAGE PERFORMANCE）会把徽标挤出去并压到标题上 */
 .hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; }
@@ -434,10 +434,10 @@ body.no-letterbox .main { bottom: 0; }
   text-shadow: 0 0 24px var(--glow);
 }
 /* 「Top% 均值」放到数字下面一行，不再和数值挤在同一行 */
-.hero-value small { display: block; margin: 5px 0 0; font-size: var(--fs-hero-sub); font-weight: 700; letter-spacing: .1em; color: var(--muted); text-shadow: none; }
+.hero-value small { display: block; margin: 3px 0 0; font-size: var(--fs-hero-sub); font-weight: 700; letter-spacing: .1em; color: var(--muted); text-shadow: none; }
 .hero-rank { display: flex; align-items: baseline; gap: 8px; font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .08em; color: var(--dim); }
 .hero-rank b { font-size: var(--fs-lg); font-weight: 700; color: var(--ink); letter-spacing: -.01em; }
-.hero-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: var(--sp-1); border-top: 1px solid var(--line); font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .1em; color: var(--muted); }
+.hero-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 4px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .1em; color: var(--muted); }
 .hero-foot .hf-l { display: flex; align-items: center; gap: 6px; min-width: 0; }
 /* 主次角标：紧跟 short 文案，不新增行高（卡高保持一致） */
 .hero-focus {
