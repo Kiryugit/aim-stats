@@ -3649,7 +3649,7 @@
         <td class="mx-nm">${esc(r.name)}</td>
         ${baseline ? '' : `<td class="mx-sp">${spark}</td>`}
         <td class="num">${C.fmtNum(r.last)}</td>
-        <td class="num muted">${C.fmtNum(r.best)}</td>
+        ${baseline ? '' : `<td class="num muted">${C.fmtNum(r.best)}</td>`}
         ${baseline || allFlat ? '' : `<td class="num ${r.pct > 0 ? 'up' : r.pct < 0 ? 'down' : ''}">${pct < 0.05 ? '±0' : C.fmtSigned(r.pct) + '%'}</td>`}
         <td>${judge}</td>
       </tr>`;
@@ -3658,8 +3658,8 @@
     return `<div class="panel mx-panel">${head(`${tr.count} 天 · ${tr.rows.length} 个场景${tr.flatCount ? ' · 平台期 ' + tr.flatCount : ''}`)}
       ${baseline ? `<div class="hint hist-lead" style="margin-bottom:var(--sp-2)">现在只有 1 天数据，这张表就是<b>基线</b>：等明天再同步，才会出现“变化”和“走势”两列。趋势页上面那四条折线是四项总评，这张表才是逐场景。</div>` : ''}
       <div class="table-wrap">
-        <table class="tbl mx">
-          <thead><tr><th>场景</th>${baseline ? '' : '<th>走势</th>'}<th>最近</th><th>个人最好</th>${baseline || allFlat ? '' : '<th>变化</th>'}<th>判断</th></tr></thead>
+        <table class="tbl mx ${baseline ? 'is-base' : allFlat ? 'is-flat' : 'is-full'}">
+          <thead><tr><th>场景</th>${baseline ? '' : '<th>走势</th>'}<th>${baseline ? '当前分' : '最近'}</th>${baseline ? '' : '<th>个人最好</th>'}${baseline || allFlat ? '' : '<th>变化</th>'}<th>判断</th></tr></thead>
           <tbody>${body}</tbody>
         </table>
       </div>
@@ -3691,13 +3691,13 @@
       const dV = last && prev && last.value != null && prev.value != null ? last.value - prev.value : null;
       const dR = last && prev && last.rank != null && prev.rank != null ? last.rank - prev.rank : null;
       const demo = s.length < 2;
-      const chart = (pts, invert, label) => (demo ? '<div class="demo-wrap"><span class="demo-badge">演示曲线 · 非真实数据</span>' : '') +
-        CH.lineChart(pts, { width: 620, height: 96, invert, label, demo: true }) + (demo ? '</div>' : '');
+      const chart = (pts, invert, label) =>
+        CH.lineChart(pts, { width: 620, height: 118, invert, label, demo });
       return `
         <div class="panel hist-card">
           <div class="panel-head">
             <div class="panel-title"><b>${esc(k.cn)}</b></div>
-            <div class="panel-tools"><span class="hint">${demo ? '1 个快照 · 演示曲线' : s.length + ' 个快照'}</span></div>
+            <div class="panel-tools">${demo ? '<span class="hc-demo">演示</span>' : ''}<span class="hint">${demo ? '1 个快照' : s.length + ' 个快照'}</span></div>
           </div>
           <div class="hc-row">
             <div class="hc-val">${last && last.value != null ? C.fmtNum(last.value) : '—'}</div>
@@ -3784,14 +3784,17 @@
       </div>
 
       ${single ? `
-        <div class="hist-guide">
-          <div class="hg-icon">◷</div>
+        <details class="hist-guide is-bar">
+          <summary>
+            <span class="hg-icon">◷</span>
+            <span class="hg-line">只有 <b>1</b> 个快照 · 下面四条是<b class="is-demo">演示曲线</b>，只有最右端的终点是你的真实数值</span>
+            <span class="hg-more">说明</span>
+          </summary>
           <div class="hg-body">
-            <b>现在只有 1 个快照 —— 下面的曲线是<b style="color:var(--amber)">演示曲线</b>，不是你的真实走势</b>
-            <p>演示曲线只保证<b>最右边的终点是你现在的真实数值</b>；前面的虚线是按"稳步进步"假设画出来的示意形状，用来看懂"这条曲线以后会怎么长"。<b>等第 2 个快照进来，演示段会自动换成真实折线。</b></p>
+            <p>前面的虚线是按“稳步进步”假设画出来的示意形状，用来看懂“这条曲线以后会怎么长”。<b>等第 2 个快照进来，演示段会自动换成真实折线。</b></p>
             <p class="hg-tip">趋势要靠时间积累：网站每 6 小时自动记一次，明天再来看就是真实曲线了。想立刻多一个点：点右上角「立即记录快照」——但 evxl 每天只发布一次新版本，同一天内连点几次数字不会变。</p>
           </div>
-        </div>` : ''}
+        </details>` : ''}
       ${delta ? `
         <div class="panel" style="margin-bottom:var(--sp-3)">
           <div class="panel-head"><div class="panel-title">最近一次变化</div><div class="panel-tools"><span class="hint">${C.fmtDate(delta.since, true)} → ${C.fmtDate(delta.to, true)}</span></div></div>
@@ -3807,13 +3810,12 @@
           </div>
         </div>` : ''}
 
-      ${(() => {
-        try { return scenarioMatrixHtml(); } catch (e) { return `<div class="panel mx-panel"><div class="empty">场景矩阵渲染出错：${esc(String((e && e.message) || e))}</div></div>`; }
-      })()}
-
       <div class="wb wb-history${hs.count <= 3 ? ' is-sparse' : ''}">
         <div class="wb-main wb-main-hist">
           <div class="grid g-2">${cards}</div>
+          ${(() => {
+            try { return scenarioMatrixHtml(); } catch (e) { return `<div class="panel mx-panel"><div class="empty">场景矩阵渲染出错：${esc(String((e && e.message) || e))}</div></div>`; }
+          })()}
           ${goalCards ? `
           <div class="panel">
             <div class="panel-head">

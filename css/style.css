@@ -3414,3 +3414,109 @@ select.select option:checked {
   #scr-train > .wb > .wb-main { min-height: min-content; }
   #scr-train .wb-main .tr-list { max-height: none; min-height: 0; overflow-y: visible; }
 }
+/* ================================================================
+   v1.14.76 · 趋势页重排 + 设置面板毛玻璃
+   ================================================================ */
+
+/* ---------- 趋势 1：顶部说明从三段压成一行，详情按需展开 ---------- */
+.hist-guide.is-bar { display: block; padding: 0; margin-bottom: 12px; }
+.hist-guide.is-bar > summary {
+  display: flex; align-items: center; gap: 10px; padding: 9px 14px;
+  cursor: pointer; list-style: none;
+}
+.hist-guide.is-bar > summary::-webkit-details-marker { display: none; }
+.hist-guide.is-bar .hg-icon { font-size: var(--fs-md); }
+.hist-guide.is-bar .hg-line { flex: 1 1 auto; min-width: 0; font-size: var(--fs-sm); color: var(--dim); }
+.hist-guide.is-bar .hg-line b { color: var(--ink); font-size: var(--fs-sm); }
+.hist-guide.is-bar .hg-line .is-demo { color: var(--amber); }
+.hist-guide.is-bar .hg-more {
+  flex: none; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px;
+  font: 700 var(--fs-micro)/1.4 var(--mono); letter-spacing: .1em; color: var(--muted);
+}
+.hist-guide.is-bar > summary:hover .hg-more { color: var(--ink); border-color: var(--line-strong); }
+.hist-guide.is-bar[open] .hg-more { color: var(--accent); border-color: rgba(var(--accent-rgb), .42); }
+.hist-guide.is-bar .hg-body { padding: 0 14px 11px 38px; }
+.hist-guide.is-bar .hg-body p { margin: 0 0 6px; }
+.hist-guide.is-bar .hg-body p:last-child { margin-bottom: 0; }
+
+/* ---------- 趋势 2：卡头一枚「演示」小标，替代每张图上的大黄标 ---------- */
+.hist-card .hc-demo {
+  padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(var(--pf-mid-rgb), .38);
+  background: rgba(var(--pf-mid-rgb), .12); color: var(--pf-mid-ink);
+  font: 700 var(--fs-micro)/1.5 var(--mono); letter-spacing: .08em;
+}
+.hist-card .panel-tools { display: flex; align-items: center; gap: 8px; }
+.hist-card { gap: 7px; }
+.hist-card .hc-chart { gap: 2px; }
+.hist-card .hc-what { padding-top: 7px; }
+
+/* ---------- 趋势 3：场景矩阵列宽定死，数字不再被推到远端 ---------- */
+.tbl.mx { table-layout: fixed; }
+.tbl.mx th, .tbl.mx td { padding: 5px 10px; }
+.tbl.mx .mx-nm { width: auto; max-width: none; overflow: hidden; text-overflow: ellipsis; }
+.tbl.mx.is-base th:nth-child(1), .tbl.mx.is-base td:nth-child(1) { width: 52%; }
+.tbl.mx.is-base th:nth-child(2), .tbl.mx.is-base td:nth-child(2) { width: 26%; }
+.tbl.mx.is-base th:nth-child(3), .tbl.mx.is-base td:nth-child(3) { width: 22%; }
+.tbl.mx.is-flat th:nth-child(1), .tbl.mx.is-flat td:nth-child(1) { width: 34%; }
+.tbl.mx.is-flat th:nth-child(2), .tbl.mx.is-flat td:nth-child(2) { width: 12%; }
+.tbl.mx.is-flat th:nth-child(3), .tbl.mx.is-flat td:nth-child(3),
+.tbl.mx.is-flat th:nth-child(4), .tbl.mx.is-flat td:nth-child(4) { width: 18%; }
+.tbl.mx.is-flat th:nth-child(5), .tbl.mx.is-flat td:nth-child(5) { width: 18%; }
+.tbl.mx.is-full th:nth-child(1), .tbl.mx.is-full td:nth-child(1) { width: 30%; }
+.tbl.mx.is-full th:nth-child(2), .tbl.mx.is-full td:nth-child(2) { width: 12%; }
+.tbl.mx.is-full th:nth-child(3), .tbl.mx.is-full td:nth-child(3),
+.tbl.mx.is-full th:nth-child(4), .tbl.mx.is-full td:nth-child(4) { width: 16%; }
+.tbl.mx.is-full th:nth-child(5), .tbl.mx.is-full td:nth-child(5) { width: 12%; }
+.tbl.mx.is-full th:nth-child(6), .tbl.mx.is-full td:nth-child(6) { width: 14%; }
+
+/* ---------- 趋势 4：快照表只有几行时不留死白（.is-fill 的 200px 下限是元凶） ---------- */
+.wb-history.is-sparse > .wb-side .table-wrap,
+.wb-history.is-sparse > .wb-side .table-wrap.is-fill { flex: 0 0 auto; min-height: 0; max-height: none; }
+.wb-history.is-sparse > .wb-side { min-height: 0; }
+
+/* ---------- 设置面板：真·毛玻璃 + 更紧的纵向节奏 ---------- */
+.debug {
+  background: linear-gradient(180deg, rgba(12, 24, 35, .58) 0%, rgba(6, 12, 19, .66) 100%);
+  -webkit-backdrop-filter: blur(30px) saturate(165%); backdrop-filter: blur(30px) saturate(165%);
+  border-left: 1px solid rgba(255, 255, 255, .1);
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, .07), -28px 0 80px rgba(0, 0, 0, .55);
+  padding: 0 18px 32px;
+}
+/* 打开时压暗底层，玻璃层次才看得出来（不拦点击，行为不变） */
+body.debug-open::before {
+  content: ''; position: fixed; inset: 0; z-index: calc(var(--z-overlay) - 1);
+  background: rgba(3, 7, 11, .38); pointer-events: none;
+}
+.dbg-head {
+  margin: 0 -18px 0; padding: 16px 18px 11px;
+  background: linear-gradient(180deg, rgba(10, 20, 30, .82), rgba(10, 20, 30, .5) 70%, rgba(10, 20, 30, 0));
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+.debug .lead { margin: 8px 0 2px; color: var(--muted); font-size: var(--fs-micro); letter-spacing: .02em; }
+.debug .lead b { color: var(--dim); font-family: var(--mono); }
+.debug .group { padding: 12px 0; }
+.debug .group:first-of-type { padding-top: 8px; }
+.debug h3 { margin: 0 0 9px; }
+.debug .actions.is-grid { gap: 6px; }
+.debug .act { padding: 7px 10px; }
+.debug .row { margin: 8px 0; }
+.debug .hint { margin: 7px 0 0; }
+.debug .swatches { gap: 4px; }
+.debug .swatches button { padding: 3px 5px; gap: 4px; }
+.debug .acct-add-row { gap: 6px; }
+.debug .group.is-last { padding-top: 4px; }
+/* ---------- 趋势 5：整页统一单列节奏 ----------
+   原来快照 >3 条时切成「左卡右表」，四张卡各只剩 340px，620 的 viewBox 缩到 0.5 倍，
+   轴标签小到看不清。现在无论几条快照都走同一套：四卡 2×2 整幅 → 场景矩阵 → 快照记录。 */
+.wb.wb-history,
+#scr-history > .wb-history.is-sparse { grid-template-columns: minmax(0, 1fr); }
+.wb-history > .wb-main { min-height: min-content; }
+.wb-history > .wb-side { min-height: 0; }
+.wb-history:not(.is-sparse) > .wb-side .table-wrap { flex: 0 0 auto; min-height: 0; max-height: 52vh; }
+.wb-history .mx-panel { margin-top: var(--sp-3); margin-bottom: 0; }/* 玻璃再透一档 + 组标题右侧小注 */
+.debug { background: linear-gradient(180deg, rgba(14, 28, 40, .5) 0%, rgba(6, 12, 19, .58) 100%); }
+.debug h3 .g-note {
+  flex: none; order: 3; font: 500 var(--fs-nano)/1.4 var(--font);
+  letter-spacing: .02em; text-transform: none; color: #5d7684;
+}
+.debug h3::after { order: 2; }
