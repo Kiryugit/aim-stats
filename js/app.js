@@ -93,14 +93,15 @@
     return null;
   }
   /* 场景名 + 辉光。技能未知时保持默认字色，不加辉光。 */
-  function glowName(name, r, extraCls, suffixHtml) {
+  function glowName(name, r, extraCls, suffixHtml, tag) {
     const sid = skillOf(r);
     const g = sid ? SKILL_GLOW[sid] : null;
     const cls = 'name is-copy' + (extraCls ? ' ' + extraCls : '') + (g ? ' is-glow' : '');
     const style = g ? ` style="--glow:${g.c}"` : '';
     const tip = `单击复制 · 长按搜 B 站：${esc(name)}` + (g ? ` · ${g.cn}` : '');
+    const t = tag || 'td';
     // 名称与后缀（如「末位」徽标）分开：只有名称本身可点复制
-    return `<td class="${cls}" title="${tip}"${style}><span data-act="copy" data-copy="${esc(name)}">${esc(name)}</span>${suffixHtml || ''}</td>`;
+    return `<${t} class="${cls}" title="${tip}"${style}><span data-act="copy" data-copy="${esc(name)}">${esc(name)}</span>${suffixHtml || ''}</${t}>`;
   }
 
   /* ------------------------------------------------------------------ 状态 */
@@ -123,6 +124,7 @@
     planDone: loadPlanDone(),
     hero: loadHero(),
     tab: 'overview',
+    uiPhone: window.innerWidth <= 560,
     loading: false,
     error: null,
     lastSync: null,
@@ -1526,7 +1528,7 @@
           <div class="panel-tools"><span class="hint">练完 ${doneN}/${plan.items.length} · 当天记住</span></div>
         </div>
         <div class="dp-list">${rows}</div>
-        <div class="hint" style="margin-top:var(--sp-1)">挑法：<b>短板领域优先</b>（你现在最弱的 ${esc(weakCn || '两个')}）· 其次是<b>平台期</b>（最近几次没动的场景）· 再次是<b>离个人最好只差一点</b>的。分数右边的数字是要冲的目标：先破个人最好，破过了就 +3%（网页快照版读不到实际分数，只给场景、不给目标分）。清单每天自动换，勾选只记本机。</div>
+        <div class="hint rx-hint" style="margin-top:var(--sp-1)">挑法：<b>短板领域优先</b>（你现在最弱的 ${esc(weakCn || '两个')}）· 其次是<b>平台期</b>（最近几次没动的场景）· 再次是<b>离个人最好只差一点</b>的。分数右边的数字是要冲的目标：先破个人最好，破过了就 +3%（网页快照版读不到实际分数，只给场景、不给目标分）。清单每天自动换，勾选只记本机。</div>
       </div>`;
   }
 
@@ -2503,16 +2505,18 @@
         <div class="panel-head">
           <div class="panel-title">名次门槛<span class="pt-en">THRESHOLDS</span></div>
         </div>
-        <table class="tbl tbl-ladder">
-          <thead><tr>
-            <th scope="col">指标</th>
-            <th scope="col" class="n">当前</th>
-            <th scope="col" class="n">名次</th>
-            <th scope="col" class="n">下一档门槛</th>
-            <th scope="col" class="n">还差</th>
-          </tr></thead>
-          <tbody>${ladderRows || '<tr><td colspan="5" class="muted">暂无门槛数据</td></tr>'}</tbody>
-        </table>
+        <div class="table-wrap">
+          <table class="tbl tbl-ladder">
+            <thead><tr>
+              <th scope="col">指标</th>
+              <th scope="col" class="n">当前</th>
+              <th scope="col" class="n">名次</th>
+              <th scope="col" class="n">下一档门槛</th>
+              <th scope="col" class="n">还差</th>
+            </tr></thead>
+            <tbody>${ladderRows || '<tr><td colspan="5" class="muted">暂无门槛数据</td></tr>'}</tbody>
+          </table>
+        </div>
       </div>`;
 
     /* 名次分布：原来柱状图 + 色块条讲的是同一件事，柱状图 y 轴还没刻度（看着像缺数据）。
@@ -3219,7 +3223,7 @@
               </div>
             </div>
             <div class="table-wrap">
-              <table class="tbl">
+              <table class="tbl tbl-areas">
                 <thead><tr>
                 ${th('areas', 'name', '领域')}
                 <th>技能</th>
@@ -3291,6 +3295,12 @@
   }
 
   /* ------------------------------------------------------------- 成绩 */
+  /* 手机断点：560px 以下换一套壳（成绩表 → 卡片、塔形表 → 横滑）。
+     用 innerWidth 而不是 matchMedia.matches 缓存，切窗口时会即时生效。 */
+  function isPhone() {
+    return window.innerWidth <= 560;
+  }
+
   function renderResults() {
     const host = $('scr-results');
     const p = state.player;
@@ -3302,6 +3312,7 @@
     const ui = state.ui.results;
     const rows = state.results.rows;
     const stats = C.resultsStats(state.results);
+    const phone = isPhone();
 
     const skills = [...new Set(rows.flatMap((r) => r.skills))].sort();
     const actions = [...new Set(rows.flatMap((r) => r.actions))].sort();
@@ -3352,13 +3363,17 @@
               <option value="all">全部动作</option>
               ${actions.map((a) => `<option value="${esc(a)}" ${ui.action === a ? 'selected' : ''}>${esc(ACTION_CN[a] || a)}</option>`).join('')}
             </select>
+            ${phone ? `<select class="select is-sort" data-filter="results-sort">
+              ${[['position', '按名次'], ['topPercent', '按 Top%'], ['careerPoints', '按积分'], ['skillPoints', '按 Peak 分'], ['name', '按名字'], ['score', '按分数']]
+                .map(([v, lb]) => `<option value="${v}" ${ui.sort === v ? 'selected' : ''}>${lb}</option>`).join('')}
+            </select>` : ''}
             <span class="hint">合计 ${C.fmtNum(sumCareer)} 分</span>
             ${(ui.q || ui.skill !== 'all' || ui.action !== 'all')
               ? `<button type="button" class="chip is-mini" data-act="res-clear" title="清空搜索与筛选">${list.length}/${rows.length} · 清空</button>`
               : ''}
           </div>
         </div>
-        <div class="table-wrap is-fill" data-scroll="res-table">
+        ${phone ? resCardsHtml(list, hasScore) : `<div class="table-wrap is-fill" data-scroll="res-table">
           <table class="tbl">
             <thead><tr>
               <th scope="col" style="width:30px"></th>
@@ -3386,10 +3401,27 @@
                 </tr>`).join('') || `<tr><td colspan="${hasScore ? 9 : 8}" class="muted">没有符合条件的成绩 · 清空搜索或筛选再看看</td></tr>`}
             </tbody>
           </table>
-        </div>
-        <div class="hint" style="margin-top:var(--sp-1)">权重 0.86^名次（名次越靠前，权重越高）· Peak 分 = 积分 × 100 × 权重 · <b>点表头排序，再点一次反向</b><br>
+        </div>`}
+        <div class="hint res-hint" style="margin-top:var(--sp-1)">权重 0.86^名次（名次越靠前，权重越高）· Peak 分 = 积分 × 100 × 权重 · <b>点表头排序，再点一次反向</b><br>
           行底色是名次分档：<i class="pf-dot is-good"></i>Top ≤0.5% <i class="pf-dot is-mid"></i>0.5–1.5% <i class="pf-dot is-low"></i>&gt;1.5%</div>
       </div>`;
+  }
+
+  /* 手机端成绩表：宽度不够八列，改成一行一张卡 —— 播放键 + 场景名 + 分数 + 名次/Top% 元信息。
+     桌面端仍走 <table>，同一份数据两套壳，切断点时靠 renderResults 重画。 */
+  function resCardsHtml(list, hasScore) {
+    if (!list.length) return '<div class="res-empty">没有符合条件的成绩 · 清空搜索或筛选再看看</div>';
+    return `<div class="res-list">${list.map((r) => {
+      const pf = S.proficiency(r.topPercent, true);
+      const main = r.score != null ? C.fmtNum(r.score) : C.fmtNum(r.skillPoints);
+      const isScore = r.score != null;
+      return `<div class="res-card is-${pf.id}">
+        ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
+        ${glowName(r.name, r, 'rc-name', r.lastPlace ? '<span class="tag is-ghost">末位</span>' : '', 'span')}
+        <span class="rc-score"><b>${main}</b><em>${isScore ? '分数' : 'Peak'}</em></span>
+        <span class="rc-meta"><span class="pos-badge ${r.position <= 3 ? 'is-podium' : ''}">#${C.fmtInt(r.position)}</span><em>Top ${C.fmtPct(r.topPercent)}</em><em>积分 ${C.fmtNum(r.careerPoints)}</em>${hasScore && isScore ? `<em>Peak ${C.fmtNum(r.skillPoints)}</em>` : ''}</span>
+      </div>`;
+    }).join('')}</div>`;
   }
 
   /* ------------------------------------------------------------- 提升计划 */
@@ -3613,7 +3645,7 @@
     }).join('');
 
     return `<div class="panel mx-panel">${head(`${tr.count} 天 · ${tr.rows.length} 个场景${tr.flatCount ? ' · 平台期 ' + tr.flatCount : ''}`)}
-      ${baseline ? `<div class="hint" style="margin-bottom:var(--sp-2)">现在只有 1 天数据，这张表就是<b>基线</b>：等明天再同步，才会出现“变化”和“走势”两列。趋势页上面那四条折线是四项总评，这张表才是逐场景。</div>` : ''}
+      ${baseline ? `<div class="hint hist-lead" style="margin-bottom:var(--sp-2)">现在只有 1 天数据，这张表就是<b>基线</b>：等明天再同步，才会出现“变化”和“走势”两列。趋势页上面那四条折线是四项总评，这张表才是逐场景。</div>` : ''}
       <div class="table-wrap">
         <table class="tbl mx">
           <thead><tr><th>场景</th>${baseline ? '' : '<th>走势</th>'}<th>最近</th><th>个人最好</th>${baseline ? '' : '<th>变化</th>'}<th>判断</th></tr></thead>
@@ -4159,7 +4191,16 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     }, true);
 
     // 渲染完成 / 窗口尺寸变化后，同步所有标签区的遮罩状态
-    window.addEventListener('resize', () => { syncAllHscroll(); syncTabInd(); });
+    window.addEventListener('resize', () => {
+      syncAllHscroll();
+      syncTabInd();
+      // 跨越 560 断点：当前屏的壳不一样（成绩表 ⇄ 卡片），要重画一次
+      const nowPhone = isPhone();
+      if (nowPhone !== state.uiPhone) {
+        state.uiPhone = nowPhone;
+        if (state.tab === 'results' && state.results) renderResults();
+      }
+    });
     syncAllHscroll();
 
     document.addEventListener('keydown', (e) => {
@@ -4326,6 +4367,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       }
       if (f === 'results-skill') { state.ui.results.skill = e.target.value; renderResults(); }
       if (f === 'results-action') { state.ui.results.action = e.target.value; renderResults(); }
+      if (f === 'results-sort') { state.ui.results.sort = e.target.value; state.ui.results.dir = defaultDir('results', e.target.value); saveUi(); renderResults(); }
       if (f === 'train-sort') { state.ui.train.sort = e.target.value; state.ui.train.dir = defaultDir('train', e.target.value); saveUi(); renderTrain(); }
       if (f === 'labels-sort') { state.ui.labels.sort = e.target.value; state.ui.labels.dir = defaultDir('labels', e.target.value); saveUi(); renderSkills(); }
       if (f === 'plan-played-sort') { state.ui.planPlayed.sort = e.target.value; state.ui.planPlayed.dir = defaultDir('planPlayed', e.target.value); saveUi(); renderPlanner(); }

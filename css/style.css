@@ -2653,3 +2653,113 @@ body.no-sweep .am-row.is-on .ava.has-img { animation: none; }
   .tf-act { justify-content: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) { .tf { animation: none; } }
+
+/* ============================================================ v1.14.31 · 移动端适配
+   手机不是桌面缩小版：顶栏去掉品牌名只留头像（仍能点开浮层切号），
+   成绩表换成一行一张卡，门槛表改横向滚动，长解释段落收起来。 */
+@media (max-width: 560px) {
+  /* ---------- 顶栏 ---------- */
+  .topbar { padding: 0 10px; gap: 6px; }
+  .brand { gap: 4px; }
+  .brand-mark { display: none; }              /* 手机上省掉准星，把宽让给账号头像 */
+  .brand-text { display: flex; }              /* 覆盖 560 断点里的 display:none —— 切号入口要留着 */
+  .brand-sub, .brand-name b, .sw-caret { display: none; }
+  .acct-switch .sw-btn { padding: 0; margin: 0; }
+  .sw-ava { width: 24px; height: 24px; flex: 0 0 24px; border-radius: 4px; }
+  .acct-menu { left: 0; width: min(322px, calc(100vw - 20px)); }
+
+  .tabs { gap: 0; }
+  .tab { padding: 0 9px; height: 30px; }
+  .tab .en { display: none; }
+  .tab .cn { font-size: 12.5px; letter-spacing: .04em; }
+
+  .top-actions { gap: 6px; }
+  .top-actions .chip { padding: 0 9px; height: 28px; font-size: 11.5px; }
+  .status { display: none; }                   /* 状态点与「连接中」在手机上只占位，同步后由底栏说明 */
+
+  /* ---------- 主体与节奏 ---------- */
+  .main { padding-left: 12px; padding-right: 12px; }
+  .section-head { gap: 8px; margin: var(--sp-3) 0 var(--sp-2); }
+  .section-title h2 { font-size: 17px; letter-spacing: .02em; }
+  .section-title .en { font-size: 9px; letter-spacing: .12em; }
+  .section-note { font-size: 11px; line-height: 1.5; }
+  .panel { padding: 12px 11px; }
+  .panel-head { gap: 8px; }
+
+  /* ---------- Peak 主卡：光环和分数并排，别让光环独占一行 ---------- */
+  .hero-card.is-lead {
+    grid-template-columns: 84px minmax(0, 1fr); gap: 2px 14px; align-items: center;
+  }
+  .hero-card.is-lead .hero-ring { grid-column: 1; grid-row: 1; width: 84px; height: 84px; align-self: center; }
+  .hero-card.is-lead .hero-main { grid-column: 2; grid-row: 1; }
+  .hero-card.is-lead .hero-foot { grid-column: 1 / -1; grid-row: 2; margin-top: 8px; }
+  .hero-card.is-lead .hero-value { font-size: 34px; }
+  .hero-card.is-lead .ring-k { font-size: 8px; letter-spacing: .16em; }
+  .hero-card.is-lead .ring-v { font-size: 12px; }
+  .hero-card.is-lead .ring-r { font-size: 8px; }
+  .hero-card { padding: 11px 12px 10px; }
+  .hero-rank b { font-size: var(--fs-md); }
+  .hero-foot { gap: 6px; }
+
+  /* ---------- 表格 ---------- */
+  .tbl th, .tbl td { padding: 6px 8px; }
+  .tbl { font-size: 12px; }
+  .table-wrap { -webkit-overflow-scrolling: touch; }
+  .res-hint { display: none; }                 /* 权重公式与分档图例：桌面再读 */
+  /* 领域明细 9 列塞不进 390：只留 领域 / 技能 / 分 / TOP% / 名次 */
+  .tbl-areas { table-layout: fixed; width: 100%; }
+  .tbl-areas th:nth-child(n+5), .tbl-areas td:nth-child(n+5) { display: none; }
+  .tbl-areas th:nth-child(1), .tbl-areas td:nth-child(1) { width: 38%; }
+  .tbl-areas .tag { font-size: 9.5px; padding: 1px 4px; }
+
+  /* ---------- 成绩卡（JS 在 560 以下改渲染这套） ---------- */
+  .res-list { display: flex; flex-direction: column; gap: 5px; }
+  .res-card {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+    gap: 2px 9px; padding: 8px 10px 8px 8px; border: 1px solid var(--line); border-radius: 5px;
+    border-left: 2px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .014);
+  }
+  .res-card.is-good { border-left-color: var(--good, #5ee0c0); background: rgba(94, 224, 192, .05); }
+  .res-card.is-mid { border-left-color: var(--amber, #ffc76b); background: rgba(255, 199, 107, .045); }
+  .res-card.is-low { border-left-color: var(--down, #ff7d9e); background: rgba(255, 125, 158, .045); }
+  .res-card .play { grid-row: 1 / span 2; }
+  .res-card .rc-name {
+    grid-column: 2; font-size: 12.5px; font-weight: 700; line-height: 1.3; padding-right: 8px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .res-card .rc-name .tag { margin-left: 5px; font-size: 9px; }
+  .res-card .rc-score { grid-column: 3; display: grid; justify-items: end; gap: 0; }
+  .res-card .rc-score b { font-family: var(--mono); font-size: 15px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .res-card .rc-score em { font: 400 8px var(--mono); font-style: normal; letter-spacing: .12em; color: var(--faint); text-transform: uppercase; }
+  .res-card .rc-meta { grid-column: 2 / -1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 10.5px; color: var(--muted); }
+  .res-card .rc-meta em { font-style: normal; font-family: var(--mono); letter-spacing: .02em; }
+  .res-empty { padding: 14px 4px; color: var(--muted); font-size: 12px; }
+
+  /* ---------- 训练清单：名字一行、数字一行，别互相挤 ---------- */
+  .rx-body { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .rx-row { padding: 9px 11px 10px; gap: 7px; }
+  .rx-nm b { font-size: 13px; }
+  .rx-nums { gap: 7px; }
+  .rx-tiers > i { width: 16px; }
+  .rx-hint { display: none; }                  /* 「挑法」长解释：手机上先给清单，解释留给桌面 */
+
+  /* ---------- 趋势页：长解释收进一句话 ---------- */
+  .hist-guide { padding: 9px 11px; gap: 10px; }
+  .hist-guide .hg-body p { display: none; }
+  .hist-guide .hg-body b { font-size: 12px; line-height: 1.5; }
+  .hist-lead { display: none; }                /* 「这张表是基线」的解释：手机上表格自解释 */
+
+  /* ---------- 页脚 ---------- */
+  .bottombar { padding: 0 12px; }
+  .bottombar .grp { gap: 10px; font-size: 9.5px; }
+
+  /* ---------- 触控尺寸 ---------- */
+  .chip, .act, .tab { -webkit-tap-highlight-color: transparent; }
+  .play { width: 26px; height: 26px; }
+}
+
+@media (max-width: 380px) {
+  .tab { padding: 0 7px; }
+  .tab .cn { font-size: 12px; }
+  .top-actions .chip { padding: 0 7px; }
+}
