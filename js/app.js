@@ -4717,31 +4717,62 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
     return String(base).replace(/\/+$/, '') + '/avatar/' + id;
   }
 
+  /* 头像块必须自己兜住样式：宽度、定位、裁切全写成内联，
+     不赌样式表里那条 .am-row .ava img 一定命中。命不中时图会掉进
+     grid 的第二行、和字母缩写上下并排 —— 就是「KI 上面一半、头像下面一半」那种破相。 */
+  function styleAvaBox(box) {
+    const cs = getComputedStyle(box);
+    if (cs.position === 'static') box.style.position = 'relative';
+    box.style.overflow = 'hidden';
+    box.style.display = 'flex';
+    box.style.alignItems = 'center';
+    box.style.justifyContent = 'center';
+  }
+  function styleAvaImg(img) {
+    img.style.position = 'absolute';
+    img.style.left = '0';
+    img.style.top = '0';
+    img.style.width = '100%';
+    img.style.height = '100%';
+    img.style.objectFit = 'cover';
+    img.style.borderRadius = 'inherit';
+    img.style.zIndex = '1';
+  }
+  /* 图盖上去以后字母底衬必须让位，否则字会从图里透出来 */
+  function setAvaIni(box, on) {
+    const ini = box.querySelector('span');
+    if (ini) ini.style.opacity = on ? '0' : '1';
+  }
+
   function hydrateAvatars() {
     document.querySelectorAll('[data-ava]').forEach((box) => {
       const id = box.getAttribute('data-ava');
       if (!id || avatarFailed.has(id)) return;
+      styleAvaBox(box);
       let img = box.querySelector('img');
       /* 上一轮加载失败时 img 已被移除，换了账号（或网络恢复）要能重新长回来 */
       if (!img) {
         img = document.createElement('img');
         img.alt = '';
-        img.hidden = true;
+        img.style.display = 'none';
         box.appendChild(img);
       }
+      styleAvaImg(img);
       if (img.dataset.done === id) return;
       const src = avatarCache.get(id) || avatarSrc(id);
       if (!src) return;
       img.dataset.done = id;
       img.addEventListener('load', () => {
-        img.hidden = false;
+        img.style.display = 'block';
         box.classList.add('has-img');
+        setAvaIni(box, true);
         avatarCache.set(id, src);
       }, { once: true });
       img.addEventListener('error', () => {
         avatarFailed.add(id);
         img.remove();
         box.classList.remove('has-img');
+        setAvaIni(box, false);
       }, { once: true });
       img.src = src;
     });
@@ -4780,7 +4811,7 @@ Versatility    = 六领域 Top% 的平均                        ← 越低越�
       const ini = swAva.firstElementChild;
       if (ini) ini.textContent = acctInitials(curName, cur);
       const img = swAva.querySelector('img');
-      if (img) { img.hidden = true; swAva.classList.remove('has-img'); }
+      if (img) { img.style.display = 'none'; img.dataset.done = ''; swAva.classList.remove('has-img'); setAvaIni(swAva, false); }
     }
     hydrateAvatars();
   }
