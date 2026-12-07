@@ -2981,3 +2981,102 @@ select.select option:checked {
   .seg button { padding: 9px 12px; }
   .kind-chip { padding: 9px 12px; }
 }
+
+/* ============================================================
+   v1.14.42 · 全局视觉统一：玻璃容器 + 选中辉光
+   把训练页胶囊 tab（v1.14.40）那套语言推广到全站：
+   容器一律「半透明底 + 冰蓝发丝边 + 顶部一道受光」；
+   辉光只给当前选中/激活的那一个，不撒在静态文字上。
+   规则：颜色全部走 token，别在组件里再写 rgba。
+   ============================================================ */
+:root {
+  --glass-line: rgba(var(--accent-rgb), .13);
+  --glass-top: inset 0 1px 0 rgba(255, 255, 255, .055);
+  --glass-wash: linear-gradient(180deg, rgba(var(--accent-rgb), .055), rgba(var(--accent-rgb), .014) 40%, rgba(255, 255, 255, 0) 100%);
+  --glass-wash-2: linear-gradient(180deg, rgba(var(--accent-rgb), .09), rgba(var(--accent-rgb), .02) 46%, rgba(255, 255, 255, 0) 100%);
+  --glow-1: 0 0 14px -4px rgba(var(--accent-rgb), .45);
+  --glow-2: 0 0 22px -8px rgba(var(--accent-rgb), .5), 0 0 44px -20px rgba(var(--accent-rgb), .45);
+  --glow-on-bg: radial-gradient(120% 160% at 50% 0%, rgba(var(--accent-rgb), .26), rgba(var(--accent-rgb), .07) 74%);
+}
+
+/* 1) 面板：玻璃底 + 顶部受光，跟胶囊条同一套材质 */
+.panel {
+  border-color: var(--glass-line);
+  background-image: var(--glass-wash);
+  box-shadow: var(--glass-top);
+}
+.panel.is-raised { background-image: var(--glass-wash-2); }
+.stat, .goal-card, .drill-card {
+  border-color: rgba(var(--accent-rgb), .1);
+  background-image: linear-gradient(180deg, rgba(var(--accent-rgb), .04), rgba(255, 255, 255, 0) 72%);
+}
+
+/* 2) 分段控件：从方角改成胶囊，选中项点亮 —— 和训练视图切换同款 */
+.seg {
+  border-radius: var(--radius-pill); padding: 2px;
+  border-color: var(--glass-line);
+  background: rgba(var(--accent-rgb), .035);
+  box-shadow: var(--glass-top);
+}
+.seg button { border-radius: var(--radius-pill); }
+.seg button + button { border-left: 0; }
+.seg button.is-on {
+  color: var(--ink);
+  background: var(--glow-on-bg);
+  box-shadow: inset 0 0 10px rgba(var(--accent-rgb), .16), var(--glow-1);
+}
+
+/* 3) 选中类 chip / 排行行：同一套辉光 */
+.kind-chip.is-on, .lab-chip.is-on {
+  border-color: rgba(var(--accent-rgb), .42);
+  background: var(--glow-on-bg);
+  box-shadow: inset 0 0 10px rgba(var(--accent-rgb), .14), var(--glow-1);
+}
+.ar-row.is-on { background: var(--glow-on-bg); box-shadow: inset 0 0 12px rgba(var(--accent-rgb), .12); }
+
+/* 4) 顶栏页签：滑块补内描边 + 柔和外辉光，和胶囊同一种「通电」质感 */
+.tab-ind {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .2),
+    inset 0 0 0 1px rgba(var(--accent-rgb), .42),
+    0 4px 16px -8px rgba(var(--accent-rgb), .6);
+}
+
+/* 5) 主操作按钮：实心底 + 一圈冷光，站在静息描边按钮之上 */
+.chip.is-primary {
+  box-shadow: 0 4px 14px -8px var(--glow), 0 0 20px -10px rgba(var(--accent-rgb), .7);
+}
+.chip.is-primary:hover {
+  box-shadow: 0 6px 18px -8px var(--glow), 0 0 26px -8px rgba(var(--accent-rgb), .8);
+}
+
+/* 6) 头像：统一成「内白边 + 冰蓝细环 + 柔光」三层；
+      当前账号用青色区分（语义色，不跟冰蓝混） */
+.identity .avatar, .am-row .ava, .acct .ava { border-radius: var(--radius-lg); }
+/* 18px 的顶栏头像保持 4px：到这个尺寸 8px 会糊成一个圆点，字母认不出来 */
+.sw-ava { border-radius: var(--radius); }
+.identity .avatar { border-color: rgba(var(--accent-rgb), .28); box-shadow: var(--glass-top); }
+.identity .avatar.has-img,
+.am-row .ava.has-img,
+.acct .ava.has-img,
+.sw-ava.has-img {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, .1),
+    0 0 0 1px rgba(var(--accent-rgb), .48),
+    0 0 14px -5px rgba(var(--accent-rgb), .5);
+}
+.am-row.is-on .ava.has-img,
+.identity .avatar.has-img {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, .12),
+    0 0 0 1px rgba(91, 242, 220, .72),
+    0 0 0 4px rgba(91, 242, 220, .06),
+    0 0 22px -6px rgba(91, 242, 220, .55);
+}
+.identity .avatar:hover, .am-row.is-on .ava.has-img:hover {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, .14),
+    0 0 0 1px rgba(91, 242, 220, .85),
+    0 0 0 5px rgba(91, 242, 220, .09),
+    0 0 26px -5px rgba(91, 242, 220, .7);
+}
