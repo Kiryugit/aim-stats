@@ -25,13 +25,13 @@
     skill: '最好的成绩权重最高，越弱的成绩权重越低（每条 ×0.86 递减）。想涨它就去刷新自己的最好成绩。',
     versatility: '六个瞄准领域的 Top% 平均值（越低越好）。没打过的领域按 Top 100% 计。',
     career: '所有成绩积分的总和。人多、强手多的场景，好名次权重更大。',
-    consistency: '经验总量 ÷ 已打场景数。弱成绩会把它拉低，所以它考的是"稳定"。'
+    consistency: '经验总量 ÷ 已打场景数，也就是每条成绩的平均积分。'
   };
   const KIND_SHORT = {
     skill: '刷最好成绩就能涨',
-    versatility: '补最弱领域最能涨',
+    versatility: '六领域 Top% 平均',
     career: '多打高分场景',
-    consistency: '少留烂成绩'
+    consistency: '别碰低分场景'
   };
   const ACTION_CN = { clicking: '点击', tracking: '追踪', switching: '切换', movement: '移动' };
 

@@ -2470,16 +2470,20 @@
       const ms2 = c.milestone;
       const gap = c.gapToMilestone;
       const unranked = !(c.rank > 0);
+      /* 单位随指标走：全面性 = 六领域 Top% 平均，门槛和差值都是百分比，标「分」是错的 */
+      const unit = c.id === 'versatility' ? '%' : '分';
+      const uSuf = unit === '%' ? '%' : '';
+      const gapTxt = (c.id === 'consistency' && gap != null) ? Math.abs(gap).toFixed(2) : C.fmtNum(Math.abs(gap));
       const goalCell = unranked ? '<span class="muted">未进入排名</span>'
-        : ms2 ? `<span class="mono">#${C.fmtInt(ms2.rank)}</span> · <span class="mono">${C.fmtNum(ms2.value)}</span>`
+        : ms2 ? `<span class="mono">#${C.fmtInt(ms2.rank)}</span> · <span class="mono">${C.fmtNum(ms2.value)}${uSuf}</span>`
           : '<span class="muted">无门槛数据</span>';
       const gapCell = unranked ? '<span class="muted">—</span>'
-        : (ms2 && gap != null) ? `<span class="gap"><i>${c.lowerIsBetter ? '↓' : '↑'}</i><b>${C.fmtNum(Math.abs(gap))}</b> 分</span>`
+        : (ms2 && gap != null) ? `<span class="gap"><i>${c.lowerIsBetter ? '↓' : '↑'}</i><b>${gapTxt}</b>${unit === '%' ? '%' : ' 分'}</span>`
           : '<span class="muted">—</span>';
       return `
         <tr>
           <td class="name"><b>${esc(c.cn)}</b><small>${esc(c.short || '')} · ${c.lowerIsBetter ? '越低越强' : '越高越强'}</small></td>
-          <td class="n">${c.value != null ? C.fmtNum(c.value) : '—'}</td>
+          <td class="n">${c.value != null ? C.fmtNum(c.value) + uSuf : '—'}</td>
           <td class="n">${unranked ? '—' : `#${C.fmtInt(c.rank)}`}<small>${unranked ? '' : `Top ${C.fmtPct(c.topPercent)}`}</small></td>
           <td class="n">${goalCell}</td>
           <td class="n is-strong">${gapCell}</td>
@@ -3652,10 +3656,10 @@
     const single = hs.count < 2;
 
     const kinds = [
-      { id: 'skill', label: 'Peak 峰值实力', cn: '峰值实力', invert: false, what: '你最强领域的水平有多高' },
-      { id: 'career', label: 'Experience 经验总量', cn: '经验总量', invert: false, what: '你一共打过多少场景、积累了多少' },
-      { id: 'consistency', label: 'Average Performance 平均表现', cn: '平均表现', invert: false, what: '你所有场景的平均水平' },
-      { id: 'versatility', label: 'Versatility 全面性', cn: '全面性', invert: true, what: '你在多少个领域都不差（越低越强）' }
+      { id: 'skill', label: 'Peak 峰值实力', cn: '峰值实力', invert: false, what: '最好的那些成绩加权算出来的上限' },
+      { id: 'career', label: 'Experience 经验总量', cn: '经验总量', invert: false, what: '所有成绩积分加总，打得多、名次高都会涨' },
+      { id: 'consistency', label: 'Average Performance 平均表现', cn: '平均表现', invert: false, what: '每条成绩的平均积分，弱成绩会拉低它' },
+      { id: 'versatility', label: 'Versatility 全面性', cn: '全面性', invert: true, what: '六个瞄准领域 Top% 的平均，越低越均衡' }
     ];
 
     // 曲线永远画：只有 1 个快照时用「演示曲线」（虚线 + 斜纹 + 角标），有 ≥2 个快照就换成真实折线
