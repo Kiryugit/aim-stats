@@ -74,22 +74,40 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if git diff --quiet -- data/snapshot.js data/snapshot.json; then
+          # 不用 set -e：任何一步失败都要先把原因抛成 annotation 再退出，
+          # 否则只能看到一句 "Process completed with exit code 1"。
+          set +e
+          LOG=/tmp/commit.log
+          : > $LOG
+
+          if git diff --quiet -- data/snapshot.js; then
             echo "快照没有变化"
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/snapshot.js data/snapshot.json
-          git commit -m "chore: refresh data snapshot [skip ci]"
-          # 显式用 token 走 https，避免 checkout 凭证在某些情况下失效
-          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+
+          # 把新快照先存到临时位置，然后强制对齐到远端 main 再放回去。
+          # 这样不管远端在运行期间多了什么提交，都不会出现 rebase 冲突。
+          cp data/snapshot.js /tmp/snapshot.new.js
+          git config user.name "github-actions[bot]" >> $LOG 2>&1
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com" >> $LOG 2>&1
+          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" >> $LOG 2>&1
+
           ok=0
           for i in 1 2 3; do
-            # 别人刚好推了提交时，先 rebase 再推，别直接报 non-fast-forward
-            if git pull --rebase --autostash origin main && git push origin HEAD:main; then ok=1; break; fi
-            echo "::warning::第 $i 次推送失败，8 秒后重试"
+            git fetch origin main >> $LOG 2>&1
+            git checkout -B main origin/main >> $LOG 2>&1
+            cp /tmp/snapshot.new.js data/snapshot.js
+            git add data/snapshot.js >> $LOG 2>&1
+            git commit -m "chore: refresh data snapshot [skip ci]" >> $LOG 2>&1 || echo "无可提交内容" >> $LOG
+            if git push origin main >> $LOG 2>&1; then ok=1; break; fi
+            echo "第 $i 次推送失败，8 秒后重试" >> $LOG
             sleep 8
           done
-          if [ "$ok" != "1" ]; then echo "::error::推送失败"; git log --oneline -3; exit 1; fi
+
+          cat $LOG
+          if [ "$ok" != "1" ]; then
+            MSG=$(tail -n 8 $LOG | tr '\n' '~' | tr -d '\r')
+            echo "::error title=push-failed::$MSG"
+            exit 1
+          fi
           git log --oneline -1
