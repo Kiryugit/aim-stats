@@ -804,7 +804,7 @@
       // 探不通（国内 SNI 被掐 / 代理挂了）就静默用快照，页面照常秒开。
       const [pubOk, snap0] = await Promise.all([publicProxyOk(), loadSnapshot()]);
       if (pubOk) {
-        state.api = { base: PUBLIC_PROXY, mode: 'proxy', note: '公共代理 · 实时' };
+        state.api = { base: PUBLIC_PROXY, mode: 'proxy', note: '实时' };
         return state.api;
       }
       state.api = snap0

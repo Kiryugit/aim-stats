@@ -946,6 +946,9 @@ body.debug-open .debug { transform: none; }
   padding: 4px 0; border: 0; background: none; color: var(--muted);
   font: 700 10px var(--mono); letter-spacing: .12em; text-transform: uppercase;
 }
+.debug a.link-btn { display: block; text-decoration: none; }
+.sheet-foot .sheet-link { color: var(--ice); text-decoration: none; border-bottom: 1px solid rgba(159, 220, 255, .4); padding-bottom: 1px; }
+.sheet-foot .sheet-link:hover { color: #eaf8ff; border-color: rgba(159, 220, 255, .8); }
 .debug .link-btn:hover { background: none; color: var(--accent); }
 
 /* 「已保存」轻提示：面板底部浮一下就走，不打断视线 */
