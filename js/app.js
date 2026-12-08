@@ -323,6 +323,8 @@
     if (!name) return '';
     const bases = [];
     const push = (b) => { if (b && bases.indexOf(b) < 0) bases.push(b.replace(/\/$/, '')); };
+    /* 桌面端：本地反代是确定可用的，排第一，免得先去等已经挂掉的公共代理 */
+    if (window.__EVXL_DESKTOP__ && window.__EVXL_DESKTOP__.direct) push('/api');
     push(state.cfg.proxyUrl);
     push(PUBLIC_PROXY);
     push(location.protocol.startsWith('http') ? '/api' : 'http://localhost:8787/api');
@@ -355,6 +357,8 @@
     if (!q) return [];
     const bases = [];
     const push = (b) => { if (b && bases.indexOf(b) < 0) bases.push(b.replace(/\/$/, '')); };
+    /* 同上：桌面端先打本地反代 */
+    if (window.__EVXL_DESKTOP__ && window.__EVXL_DESKTOP__.direct) push('/api');
     push(state.cfg.proxyUrl);
     push(PUBLIC_PROXY);
     if (state.api.mode === 'proxy' && state.api.base && state.api.base !== PUBLIC_PROXY) push(state.api.base);
@@ -377,6 +381,93 @@
     throw lastErr || new Error('昵称查找没连上');
   }
 
+  /* 昵称搜到人之后先让人自己挑：头像 + 名字 + SteamID64 + 资料页跳转。
+     返回 SteamID64；用户关掉弹层就返回 ''，调用方按「取消」处理，不动任何状态。 */
+  function loadPickAvatar(box) {
+    const id = box.getAttribute('data-ava');
+    if (!/^\d{17}$/.test(String(id || ''))) return;
+    const base = (state.api && state.api.base) || PUBLIC_PROXY;
+    const img = document.createElement('img');
+    img.alt = '';
+    img.style.display = 'none';
+    img.addEventListener('load', () => {
+      /* 拿不到 Steam 时后端回 1×1 占位图，这里按失败处理，保留字母缩写 */
+      if (img.naturalWidth <= 1) { img.remove(); return; }
+      img.style.display = 'block';
+      const ini = box.querySelector('span');
+      if (ini) ini.style.opacity = '0';
+    }, { once: true });
+    img.addEventListener('error', () => img.remove(), { once: true });
+    img.src = String(base).replace(/\/+$/, '') + '/avatar/' + id;
+    box.appendChild(img);
+  }
+
+  function pickCandidate(raw, cands) {
+    const sheet = $('pick');
+    const list = $('pick-list');
+    const rows = Array.isArray(cands) ? cands : [];
+    if (!sheet || !list) return Promise.resolve(rows.length ? String(rows[0].steamId || rows[0].steamid || '') : '');
+
+    list.innerHTML = rows.map((c, i) => {
+      const id = String(c.steamId || c.steamid || '');
+      const nm = c.displayName || c.webappUsername || c.steamAccountName || id;
+      const sub = [
+        c.webappUsername ? '@' + c.webappUsername : '',
+        c.steamAccountName ? 'steam: ' + c.steamAccountName : '',
+      ].filter(Boolean).join(' · ');
+      const ini = acctInitials(nm, id);
+      return `<div class="pick-item" role="button" tabindex="0" data-i="${i}" data-id="${esc(id)}">
+        <span class="pick-ava" data-ava="${esc(id)}"><span>${esc(ini)}</span></span>
+        <span class="pick-meta"><b>${esc(nm)}</b>${sub ? `<i>${esc(sub)}</i>` : ''}<em>${esc(id)}</em></span>
+        <span class="pick-act">
+          <a class="pick-go pick-link" href="https://steamcommunity.com/profiles/${esc(id)}" target="_blank" rel="noopener">资料 ↗</a>
+          <span class="pick-go">用这个 ›</span>
+        </span>
+      </div>`;
+    }).join('') || '<p class="pick-empty">没搜到人</p>';
+
+    const lead = $('pick-lead');
+    if (lead) {
+      lead.textContent = rows.length
+        ? `「${raw}」在 evxl 里找到 ${rows.length} 个可能的人，点一行选中；右边「资料 ↗」先在浏览器里核对长相。`
+        : `「${raw}」没搜到人，换个名字或直接填 17 位 SteamID64。`;
+    }
+
+    sheet.hidden = false;
+    list.querySelectorAll('.pick-ava').forEach(loadPickAvatar);
+
+    return new Promise((resolve) => {
+      let done = false;
+      const settle = (v) => {
+        if (done) return;
+        done = true;
+        sheet.hidden = true;
+        list.innerHTML = '';
+        document.removeEventListener('keydown', onKey, true);
+        resolve(v);
+      };
+      const onKey = (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); settle(''); } };
+      document.addEventListener('keydown', onKey, true);
+      $('pick-mask').addEventListener('click', () => settle(''), { once: true });
+      $('pick-x').addEventListener('click', () => settle(''), { once: true });
+      list.addEventListener('click', (ev) => {
+        /* 点「资料 ↗」只开资料页，不选中 */
+        if (ev.target.closest('.pick-link')) return;
+        const row = ev.target.closest('.pick-item');
+        if (!row) return;
+        settle(row.getAttribute('data-id') || '');
+      });
+      list.addEventListener('keydown', (ev) => {
+        const row = ev.target.closest('.pick-item');
+        if (!row) return;
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          settle(row.getAttribute('data-id') || '');
+        }
+      });
+    });
+  }
+
   /** 统一入口：填什么都不用管，返回 SteamID64；失败抛错（带人话） */
   async function resolvePlayerRef(raw) {
     const r = parsePlayerRefEx(raw);
@@ -388,14 +479,22 @@
     try { hits = await playerSearch(r.vanity); } catch (e) { hits = []; }
     if (hits.length) {
       const norm = (x) => String(x || '').trim().toLowerCase();
-      const pick = hits.find((h) => norm(h.displayName) === norm(r.vanity) || norm(h.webappUsername) === norm(r.vanity) || norm(h.steamAccountName) === norm(r.vanity)) || hits[0];
-      const id = String(pick.steamId || pick.steamid);
-      const nm = pick.displayName || pick.webappUsername || r.vanity;
-      toast('已匹配到 ' + nm + ' · ' + id, '');
+      /* 完全同名的排前面，剩下的按接口顺序，最终仍由用户在弹层里点选 */
+      const ordered = hits.slice().sort((a, b) => {
+        const rank = (h) => (norm(h.displayName) === norm(r.vanity) || norm(h.webappUsername) === norm(r.vanity) || norm(h.steamAccountName) === norm(r.vanity)) ? 0 : 1;
+        return rank(a) - rank(b);
+      });
+      const id = await pickCandidate(r.vanity, ordered);
+      if (!id) return '';
+      const hit = ordered.find((h) => String(h.steamId || h.steamid) === id) || ordered[0];
+      const nm = hit.displayName || hit.webappUsername || r.vanity;
+      toast('已选中 ' + nm + ' · ' + id, '');
       return id;
     }
     // 兜底：当成 Steam 自定义链接去查（有人 nickname 就是自己的 vanity）
-    return resolveVanity(r.vanity);
+    const resolved = await resolveVanity(r.vanity);
+    const picked = await pickCandidate(r.vanity, [{ steamId: resolved, displayName: r.vanity }]);
+    return picked || '';
   }
 
   function loadAccounts() {
@@ -802,6 +901,13 @@
   }
 
   async function resolveApi() {
+    // 桌面端（Tauri）由原生层起了本地反代，通道已经确定，不再探测：
+    // 探测带 2s 超时，冷启动第一发上游请求常常来不及，探失败就会掉进快照分支，
+    // 表现是「明明有网却只能看旧快照」。
+    if (window.__EVXL_DESKTOP__ && window.__EVXL_DESKTOP__.direct) {
+      state.api = { base: '/api', mode: 'proxy', note: '桌面端直连（本地反代）' };
+      return state.api;
+    }
     const want = 'auto'; // 固定自动：自定义代理 → 本地代理 → 直连 → 静态快照
     const probe = async (base, ms) => {
       try {
@@ -4504,6 +4610,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       btn.disabled = true;
       try {
         const id = await resolvePlayerRef(raw);
+        if (!id) return;
         $('dbg-new-id').value = '';
         $('dbg-new-name').value = '';
         await addAndOpen(id, name);
@@ -5111,6 +5218,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       wlHint(looksVanity ? '正在把自定义链接换成 SteamID64…' : '正在拉取你的评分…');
       try {
         const id = await resolvePlayerRef(raw);
+        if (!id) { wlHint('已取消，账号没切换', 'warn'); return; }
         wlHint('SteamID64 · ' + id, 'ok');
         await addAndOpen(id, '');
         toast('已载入 · 可以开始看了', 'ok');

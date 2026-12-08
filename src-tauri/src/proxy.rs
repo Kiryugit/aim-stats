@@ -75,6 +75,31 @@ fn handle(request: tiny_http::Request) {
         reply(request, 404, b"not found".to_vec(), "text/plain");
         return;
     }
+
+    // 头像：上游 api.evxl.app 没有 /avatar，这里自己去 Steam 抓 XML 再把图转回来
+    if let Some(rest) = path.strip_prefix("/api/avatar/") {
+        let id = rest.split('?').next().unwrap_or("").to_string();
+        match fetch_avatar(&id) {
+            Some((code, body, ctype)) => reply(request, code, body, &ctype),
+            None => reply(request, 404, b"avatar unavailable".to_vec(), "text/plain"),
+        }
+        return;
+    }
+
+    // 自定义链接 → SteamID64：上游也没有 /steam/id，同样自己抓
+    if let Some(rest) = path.strip_prefix("/api/steam/id/") {
+        let vanity = percent_decode(rest.split('?').next().unwrap_or(""));
+        let id = fetch_vanity(&vanity).unwrap_or_default();
+        let body = if id.is_empty() {
+            "{\"error\":\"not found\"}".to_string()
+        } else {
+            format!("{{\"steamid\":\"{id}\"}}")
+        };
+        let code = if id.is_empty() { 404 } else { 200 };
+        reply(request, code, body.into_bytes(), "application/json");
+        return;
+    }
+
     let upstream_path = path.trim_start_matches("/api");
     let target = format!("{UPSTREAM}{upstream_path}");
 
@@ -105,5 +130,81 @@ fn handle(request: tiny_http::Request) {
                 "application/json",
             );
         }
+    }
+}
+
+const UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) EVXL-Desktop/2.0";
+
+fn percent_decode(s: &str) -> String {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            let hex = std::str::from_utf8(&bytes[i + 1..i + 3]).unwrap_or("");
+            if let Ok(v) = u8::from_str_radix(hex, 16) {
+                out.push(v);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).to_string()
+}
+
+fn steam_xml(url: &str) -> Option<String> {
+    let resp = ureq::get(url)
+        .set("User-Agent", UA)
+        .timeout(std::time::Duration::from_secs(12))
+        .call()
+        .ok()?;
+    resp.into_string().ok()
+}
+
+fn cdata(xml: &str, tag: &str) -> Option<String> {
+    let open = format!("<{tag}><![CDATA[");
+    let start = xml.find(&open)? + open.len();
+    let rest = &xml[start..];
+    let end = rest.find("]]>")?;
+    Some(rest[..end].to_string())
+}
+
+fn fetch_avatar(id: &str) -> Option<(u16, Vec<u8>, String)> {
+    if id.len() != 17 || !id.chars().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    let xml = steam_xml(&format!("https://steamcommunity.com/profiles/{id}/?xml=1"))?;
+    let url = cdata(&xml, "avatarMedium").or_else(|| cdata(&xml, "avatarFull"))?;
+    let resp = ureq::get(&url)
+        .set("User-Agent", UA)
+        .timeout(std::time::Duration::from_secs(12))
+        .call()
+        .ok()?;
+    let ctype = resp
+        .header("content-type")
+        .unwrap_or("image/jpeg")
+        .to_string();
+    let mut body = Vec::new();
+    resp.into_reader().take(4 * 1024 * 1024).read_to_end(&mut body).ok()?;
+    if body.is_empty() {
+        return None;
+    }
+    Some((200, body, ctype))
+}
+
+fn fetch_vanity(vanity: &str) -> Option<String> {
+    let v = vanity.trim();
+    if v.is_empty() || v.len() > 64 || !v.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '.') {
+        return None;
+    }
+    let xml = steam_xml(&format!("https://steamcommunity.com/id/{v}/?xml=1"))?;
+    let id = cdata(&xml, "steamID64")?;
+    let id = id.trim().to_string();
+    if id.len() == 17 && id.chars().all(|c| c.is_ascii_digit()) {
+        Some(id)
+    } else {
+        None
     }
 }
