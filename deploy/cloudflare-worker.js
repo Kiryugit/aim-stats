@@ -139,7 +139,7 @@ async function profilePage(raw) {
 
   if (!p) {
     return page(`${name} · 实力数据台`, '这个号还没被 evxl 评级，或者数据暂时取不到。',
-      `<p class="k">EVXL · KOVAAK'S</p><h1>${esc(display)}</h1>` +
+      `<p class="k">EVXL · KOVAAK'S</p><h1>${esc(name)}</h1>` +
       `<p class="sub">这个号还没评级，或数据暂时取不到</p>` +
       `<a class="go" href="${SITE}">去数据台看看</a>`);
   }

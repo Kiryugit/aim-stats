@@ -23,6 +23,30 @@ fn open_external(url: String) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+fn win_minimize(window: tauri::WebviewWindow) -> Result<(), String> {
+    window.minimize().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn win_toggle_max(window: tauri::WebviewWindow) -> Result<(), String> {
+    if window.is_maximized().unwrap_or(false) {
+        window.unmaximize().map_err(|e| e.to_string())
+    } else {
+        window.maximize().map_err(|e| e.to_string())
+    }
+}
+
+#[tauri::command]
+fn win_close(window: tauri::WebviewWindow) -> Result<(), String> {
+    window.close().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn win_drag(window: tauri::WebviewWindow) -> Result<(), String> {
+    window.start_dragging().map_err(|e| e.to_string())
+}
+
 fn main() {
     let (listener, port) = match proxy::bind_any(PORT_FROM, PORT_TO) {
         Some(v) => v,
@@ -104,13 +128,22 @@ fn main() {
             }
         }))
         .plugin(tauri_plugin_window_state::Builder::default().build())
-        .invoke_handler(tauri::generate_handler![open_external])
+        .invoke_handler(tauri::generate_handler![
+            open_external,
+            win_minimize,
+            win_toggle_max,
+            win_close,
+            win_drag
+        ])
         .setup(move |app| {
             let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("EVXL · Kovaak's Player Ratings")
                 .inner_size(1440.0, 900.0)
                 .min_inner_size(1024.0, 700.0)
                 .resizable(true)
+                // 去掉系统标题栏，让应用自己的顶栏充当标题栏；shadow 保留边缘阴影与拉伸热区
+                .decorations(false)
+                .shadow(true)
                 .initialization_script(script);
             // 诊断用：设 EVXL_DEBUG_PORT 才开 WebView2 远程调试，正常启动不受影响
             if let Ok(p) = std::env::var("EVXL_DEBUG_PORT") {
@@ -120,7 +153,9 @@ fn main() {
                     builder = builder.additional_browser_args(args);
                 }
             }
-            builder.build()?;
+            let win = builder.build()?;
+            // builder 上的 decorations(false) 在本机 Windows 上没被采纳，创建完再落一次才真正去掉标题栏
+            let _ = win.set_decorations(false);
             Ok(())
         })
         .run(tauri::generate_context!())

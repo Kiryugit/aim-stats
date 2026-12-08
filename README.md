@@ -9,7 +9,7 @@
 
 ---
 
-## 一、怎么用（三选一）
+## 一、怎么用（四选一）
 
 ### 1. 在线使用（推荐，零安装）
 
@@ -44,6 +44,23 @@
 
 直接双击 `index.html` 也能用（读 `data/snapshot.js`），只是拿不到实时数据。
 
+### 4. 桌面版（Windows，免浏览器）
+
+同一个页面包成了 Tauri 桌面壳：自带窗口状态记忆、单实例、外链走系统浏览器，并且**内置 `/api` 反代**，
+所以不装任何代理也能直连 `api.evxl.app` 拿实时数据。
+
+安装包在 `src-tauri/target/release/bundle/msi/EVXL Dashboard_<版本>_x64_zh-CN.msi`，双击一路下一步即可。
+首次运行 Windows SmartScreen 会拦一下：点「更多信息 → 仍要运行」。
+
+自己重新打包（需要 Rust + VS2022 Build Tools）：
+
+```powershell
+node src-tauri/prepare.mjs          # 把 index.html/css/js/data/assets 拷进 dist-tauri/，并同步版本号
+npx --yes @tauri-apps/cli@2 build   # 产物同上路径
+```
+
+> 版本号只改 `tools/version.mjs`，它会同步 `index.html`、`tauri.conf.json`、`Cargo.toml`。
+
 ### 第一次打开：引导页
 
 站点不预置任何人的数据。第一次进来看到的是引导页，填 **SteamID64** 即可：
@@ -56,9 +73,11 @@
 - 拿不准能填什么：引导页那行小字末尾的「能看到哪几种写法？」、或设置面板账号区右侧的「写法说明」，
   都会打开同一张说明卡（四种写法的完整例子 + 什么时候会失败）。
 
-> 昵称（`L9AoD` 这种）先走 evxl 自己的搜索接口 `player-search`，命中就直接定位，不用知道 Steam 链接；
-> 没命中再当成 Steam 自定义链接（`/id/xxx`）解析 —— 两条都要服务端转发一下：优先用你在「设置 → 自定义代理」里填的 Worker，
-> 没填就走本仓库公开的 `evxl-proxy` Worker（`/player-search`、`/steam/id/<名字>` 两个路由）。
+> 昵称（`L9AoD` 这种）先走 evxl 自己的搜索接口 `player-search`，命中不直接进站，而是**弹出一个小窗**列出查到的人
+> （头像 / 昵称 / evxl 用户名 / SteamID64 / 「资料 ↗」跳 Steam 主页），点一行才真正加载；
+> 没命中再当成 Steam 自定义链接（`/id/xxx`）解析，解析出来同样走这个确认窗。两条都要服务端转发一下：
+> 优先用你在「设置 → 自定义代理」里填的 Worker，没填就走本仓库公开的 `evxl-proxy` Worker；
+> **桌面版不需要代理**（内置反代，昵称搜索直接可用）。纯 GitHub Pages 静态站没有 `/api`，昵称搜索不可用，只能填 ID 或链接。
 
 ---
 
@@ -128,16 +147,25 @@
 
 本地服务模式（`启动.bat`）自带代理，153 个 benchmark 全部实时，`/api/steam/id/<名字>`、`/api/player-search?q=<名字>` 也能用。
 
-### 国内网络：Netlify 镜像
+### 国内网络：Netlify 镜像（已上线）
 
 GitHub Pages 只能托管静态文件，没法做服务端转发；Cloudflare Worker 又被掐。想在这种网络里也能查任意账号：
 
+**线上地址：<https://evxl-ratings.netlify.app/>**（2026-12-08 部署，公开、无需登录，`/api` 实测 200）
+
+更新流程：
+
 1. `node tools/netlify-pack.mjs` → 生成 `dist-netlify/`（带 `_redirects`）
-2. 把这个文件夹整个拖进 <https://app.netlify.com/drop>
-3. 拿到 `xxx.netlify.app` 就是能用的镜像：`/api/*` 在服务端转到 `api.evxl.app`，
-   `/api/steam/id/*` 转到 Steam 的资料页 XML（`netlify.app` 实测可直连，不像 `workers.dev` / `vercel.app` / `pages.dev`）。
+2. 压缩成 zip：`Compress-Archive -Path dist-netlify\* -DestinationPath dist-netlify.zip -Force`
+3. 拖进 <https://app.netlify.com/drop>（支持 zip，也支持文件夹）→ 生成新版本；也可以进已有 app 用右上角 `Drop new files` 覆盖
+4. 首次部署务必检查 **Manage → Who can see it → Edit visibility → Public**（新版 Apps 界面默认 Private，不改的话整站返回 401）
+
+`/api/*` 在服务端转到 `api.evxl.app`，`/api/steam/id/*` 转到 Steam 的资料页 XML（`netlify.app` 实测可直连，不像 `workers.dev` / `vercel.app` / `pages.dev`）。
 
 静态站会自动探测同源 `/api`，探测通了就整站走实时数据 —— 不需要在设置里填任何东西。
+
+> 注意：Netlify 转发时会带上浏览器的 `Referer`，但同源 GET 不带 `Origin`。
+> `api.evxl.app` 对带外部 `Origin` 的请求会 403，所以不要在前端用跨域 `fetch` 直打，只走同源 `/api`。
 
 ---
 

@@ -5338,6 +5338,38 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     setInterval(() => { if (state.cfg.playerId) syncDebugPanel(); }, 5000);
   }
 
+  /* 桌面端无边框窗口：顶栏当标题栏用。三键走自定义命令，不给页面开放通用窗口 API。 */
+  function bindWindowChrome() {
+    if (!window.__EVXL_DESKTOP__) return;
+    const core = window.__TAURI__ && window.__TAURI__.core;
+    if (!core || !core.invoke) return;
+    const call = (cmd) => { try { core.invoke(cmd).catch(() => {}); } catch (e) {} };
+    const ctrl = $('win-ctrl');
+    if (ctrl) {
+      ctrl.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-win]');
+        if (!b) return;
+        e.preventDefault(); e.stopPropagation();
+        const act = b.getAttribute('data-win');
+        call(act === 'min' ? 'win_minimize' : act === 'max' ? 'win_toggle_max' : 'win_close');
+      });
+    }
+    const bar = document.querySelector('.topbar');
+    if (!bar) return;
+    /* 顶栏空白处按住 = 拖窗口；落在按钮/链接/输入框上不接管 */
+    const actionable = (t) => !!(t && t.closest && t.closest('button, a, input, select, textarea, .win-ctrl'));
+    bar.addEventListener('mousedown', (e) => {
+      if (e.button !== 0 || actionable(e.target)) return;
+      e.preventDefault();
+      call('win_drag');
+    });
+    /* 双击顶栏空白 = 最大化 / 还原，和系统标题栏的手感对齐 */
+    bar.addEventListener('dblclick', (e) => {
+      if (actionable(e.target)) return;
+      call('win_toggle_max');
+    });
+  }
+
   async function boot() {
     /* 桌面端不需要「下载桌面版」这颗按钮，标记一下让 CSS 摘掉 */
     if (window.__EVXL_DESKTOP__) document.body.classList.add('is-desktop');
@@ -5350,6 +5382,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       saveAccounts();
     }
     bindEvents();
+    bindWindowChrome();
     paintVersion();
     initWelcome();
 

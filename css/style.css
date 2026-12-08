@@ -3776,3 +3776,23 @@ body.debug-open::before {
 .top-actions a.chip svg { width: 11px; height: 11px; opacity: .75; }
 body.is-desktop #btn-download { display: none; }
 @media (max-width: 900px) { #btn-download { display: none; } }
+
+/* 桌面端无边框窗口：顶栏即标题栏，右上角是自绘的最小化/最大化/关闭。
+   网页版没有窗口可控制，整组隐藏（默认就 display:none，只有 body.is-desktop 才放出来）。 */
+.win-ctrl {
+  display: none; position: fixed; top: 0; right: 0; height: var(--bar-h);
+  z-index: calc(var(--z-chrome) + 2); align-items: stretch;
+}
+body.is-desktop .win-ctrl { display: flex; }
+body.is-desktop .topbar { padding-right: 152px; }
+.win-btn {
+  width: 46px; display: grid; place-items: center; color: var(--muted);
+  background: transparent; border: 0; padding: 0; cursor: pointer;
+  transition: background var(--dur) ease, color var(--dur) ease;
+}
+.win-btn svg { width: 10px; height: 10px; display: block; }
+.win-btn:hover { background: rgba(255, 255, 255, .08); color: var(--ink); }
+.win-btn:active { background: rgba(255, 255, 255, .13); }
+/* 关闭钮沿用 Windows 惯例：悬停整块变红 */
+.win-btn.is-close:hover { background: #c42b1c; color: #fff; }
+.win-btn.is-close:active { background: #b1271b; color: #fff; }
