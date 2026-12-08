@@ -3963,3 +3963,16 @@ body.is-desktop :where(button, a) :where(span, svg, b, i, small) { cursor: point
   .side-set { width: auto; padding: 6px 10px; gap: 7px; }
   .side-set .ss-txt { display: inline; }
 }
+
+/* 账号浮层被侧栏切掉左半边：两者 z-index 同为 --z-chrome，而侧栏在 DOM 里排在顶栏之后，
+   同一层里后画的赢，于是浮层被侧栏整个压住。顶栏抬 2 级解决，仍低于加载条的 25。
+   顺手把浮层底色加实一点 —— 它现在压在侧栏页签上，太透会透出底下的字。 */
+.topbar { z-index: calc(var(--z-chrome) + 2); }
+.acct-menu { background: rgba(7, 14, 21, .97); }
+/* 浮层别压住侧栏导航：账号按钮紧贴侧栏右上角，向下展开会盖掉「总览/结构」两行，
+   鼠标想点导航得先等它收起来。改成往右展开，落在内容区一侧。
+   ::before 那条悬停桥跟着转到左边，横跨 30px 间隙，鼠标移过去不会闪断。 */
+@media (min-width: 901px) {
+  .acct-menu { left: calc(100% + 34px); top: -7px; margin-top: 0; }
+  .acct-menu::before { left: -35px; right: auto; top: 0; bottom: 0; width: 35px; height: auto; }
+}
