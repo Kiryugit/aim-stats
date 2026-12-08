@@ -3971,71 +3971,111 @@ body.is-desktop :where(button, a) :where(span, svg, b, i, small) { cursor: point
   .acct-menu::before { left: -35px; right: auto; top: 0; bottom: 0; width: 35px; height: auto; }
 }
 
-/* ============================================================ 宇宙黑紫主题（2026-12-09）
-   按《站点翻新执行手册》阶段二落地。做法是"换 token 不换骨架"：
-   全站颜色都从 :root 变量取，只覆盖色值就能整站换肤，布局、间距、字号、圆角一律不动
-   —— 手册里的骨架 CSS 只采用配色部分，尺寸体系沿用现有（1440 实测过的一屏高度依赖它）。
 
-   气质：深空、星云、冷寂。底色近黑带紫，紫为主光源，靛蓝作次强调，紫红作高光。
-   手册禁止项：纯黑 #000 / 纯白 #fff / 大面积高饱和霓虹 / 发光压在正文背后。 */
+/* ============================================================ 黑白霓虹主题（2026-12-09 二次重设）
+   弃用宇宙黑紫。这一版的原则：
+   1) 骨架全中性灰阶（近黑 #0B0B0D → 卡片 #141417），不带任何色相；
+      上一版把边线、文字、光晕全做成紫，整页只有一个色系，视觉上发闷。
+   2) 霓虹蓝 #38BDF8 是唯一彩色，只出现在选中态、主数字、进度条、图表线这种
+      "要看的地方"；英文小注、幽灵字、次级说明一律回到中性冷白。
+      霓虹色铺满全站就变成廉价赛博，克制才像仪表。
+   3) 整体抬亮一档：--muted 从 #A79FC2 提纯到 #93939C，--dim 的 alpha 提到 .68，
+      解决"整体太暗看不清"。
+   4) 贴边装饰全部撤掉：取景框四角 L 线、左侧竖排标签。这些在浏览器里像取景框，
+      进了 Tauri 客户端就贴着自绘顶栏和窗口边框，纯噪声（2026-12-09 用户截图圈出）。
+   布局、间距、字号、圆角一概不动，只换颜色和装饰可见性。 */
 :root {
-  /* 背景三层：页面底 → 卡片面 → 浮层面 */
-  --bg: #08060D;
-  --bg-2: #0B0913;
-  --panel-solid: #12101C;
-  --chart-dot: #0B0913;
+  /* 背景三层 */
+  --bg: #0B0B0D;
+  --bg-2: #0E0E11;
+  --panel-solid: #141417;
+  --chart-dot: #17171B;
 
-  /* 文字：正文必须是近白，紫色只做装饰与强调（深紫底 + 紫字读不清） */
-  --ink: #EDE9FE;
-  --dim: rgba(237, 233, 254, .58);
-  --muted: #A79FC2;
+  /* 文字：近白而非纯白（纯白 #fff 在暗底上会晕），次级色也要能读 */
+  --ink: #F2F2F3;
+  --dim: rgba(242, 242, 243, .68);
+  --muted: #93939C;
+  /* 英文小注 / 幽灵字：中性冷白，不给霓虹色 —— 霓虹只留给关键信息 */
+  --faint: rgba(226, 232, 240, .52);
+  --ghost: rgba(226, 232, 240, .30);
 
-  /* 主色系 */
-  --ice: #C084FC;
-  --accent-rgb: 192, 132, 252;
-  --accent-2: #6366F1;
-  --cyan: #6366F1;
-  --pink: #E879F9;
+  /* 唯一强调色 */
+  --ice: #38BDF8;
+  --accent-rgb: 56, 189, 248;
+  --accent: var(--ice);
+  --accent-2: #22D3EE;
+  --cyan: #22D3EE;
+  --pink: #F5A3C7;
   --lime: #A3E635;
-  --accent-soft: rgba(168, 85, 247, .14);
-  --glow: rgba(168, 85, 247, .32);
+  --amber: #FBBF24;
+  --up: #4ADE80;
+  --down: #F87171;
+  --accent-soft: rgba(56, 189, 248, .11);
+  --glow: rgba(56, 189, 248, .26);
 
-  /* 线框与面：紫边取代原来的白色半透明边 */
-  --line: rgba(168, 143, 255, .14);
-  --line-2: rgba(192, 132, 252, .20);
-  --line-strong: rgba(192, 132, 252, .42);
-  --panel: rgba(168, 143, 255, .045);
-  --panel-2: rgba(168, 143, 255, .085);
+  /* 线框与面：中性白为主，只有强调线用蓝 */
+  --line: rgba(255, 255, 255, .09);
+  --line-2: rgba(255, 255, 255, .14);
+  --line-strong: rgba(56, 189, 248, .40);
+  --panel: rgba(255, 255, 255, .032);
+  --panel-2: rgba(255, 255, 255, .062);
 
-  /* 语义状态（手册色值，绿/琥珀/红三档，不再用青色当"好"） */
-  --pf-good: #34D399;
-  --pf-good-ink: #6EE7B7;
-  --pf-good-rgb: 52, 211, 153;
+  /* 语义状态：绿 / 琥珀 / 红，色相保留（数据语义不能靠蓝灰区分） */
+  --pf-good: #4ADE80;
+  --pf-good-ink: #86EFAC;
+  --pf-good-rgb: 74, 222, 128;
   --pf-mid: #FBBF24;
   --pf-mid-ink: #FCD34D;
   --pf-mid-rgb: 251, 191, 36;
   --pf-low: #F87171;
   --pf-low-ink: #FCA5A5;
   --pf-low-rgb: 248, 113, 113;
-  --pf-hi-rgb: 192, 132, 252;
-  --amber: #FBBF24;
-  --up: #34D399;
-  --down: #F87171;
+  --pf-hi-rgb: 56, 189, 248;
 
-  /* 四种动作色：在紫底上要能互相区分，不能再都是青 */
-  --act-clicking: #F87171;
-  --act-clicking-rgb: 248, 113, 113;
-  --act-tracking: #818CF8;
-  --act-switching: #22D3EE;
-  --act-movement: #FBBF24;
+  /* 四类动作：单色系里靠明度分档，第四档用中性白，雷达图上仍能分辨 */
+  --act-clicking: #38BDF8;
+  --act-clicking-rgb: 56, 189, 248;
+  --act-tracking: #22D3EE;
+  --act-switching: #7DD3FC;
+  --act-movement: #E4E4E7;
 }
-/* 背景层原本按旧配色硬编码了两颗光球和压边：o2 是粉、o3 是青，底色是深蓝黑。
-   换肤后要一起改，否则紫底上还飘着青色和粉色光斑。 */
-.orb.o2 { background: radial-gradient(circle at 50% 50%, rgba(232, 121, 249, .22), transparent 70%); }
-.orb.o3 { background: radial-gradient(circle at 50% 50%, rgba(99, 102, 241, .18), transparent 70%); }
+
+/* ---- 贴边装饰撤除 ----------------------------------------------------
+   .frame 是 fixed 取景框（四角 L 线随窗口呼吸明暗），.vertical 是左侧竖排标签。
+   在桌面端它们贴着自绘顶栏和窗口边缘，看起来像渲染残留。 */
+.frame, .corner, .vertical { display: none !important; }
+
+/* ---- 背景层 ----------------------------------------------------------
+   光球从三颗彩色降到一颗冷蓝微光；网格压到原来的三成，噪点减半，
+   避免"纯黑白"被满屏纹理搅成脏灰。 */
+.orb { display: none; }
+.orb.o1 { display: block; background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, .085), transparent 70%); }
+.bg-grid { opacity: .34; }
+.grain { opacity: .45; }
 .bg-vignette {
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(var(--accent-rgb), .07), transparent 55%),
-    linear-gradient(0deg, rgba(8, 6, 13, .84) 0%, transparent 38%),
-    linear-gradient(90deg, rgba(8, 6, 13, .58) 0%, transparent 30%, transparent 70%, rgba(8, 6, 13, .58) 100%);
+    radial-gradient(ellipse at 50% 0%, rgba(56, 189, 248, .045), transparent 55%),
+    linear-gradient(0deg, rgba(11, 11, 13, .86) 0%, transparent 38%),
+    linear-gradient(90deg, rgba(11, 11, 13, .62) 0%, transparent 30%, transparent 70%, rgba(11, 11, 13, .62) 100%);
 }
+
+/* ---- 旧配色硬编码的四处底色 -------------------------------------------
+   顶栏 / 底栏 / 侧栏 / 下拉选项当初直接写死了深蓝黑 rgba(4,9,15) 与 #0a121b，
+   不吃 token，换肤后会留下一层蓝调，一并改中性。 */
+.topbar { background: linear-gradient(180deg, rgba(11, 11, 13, .96), rgba(11, 11, 13, .80)); border-bottom-color: rgba(255, 255, 255, .07); }
+.bottombar { background: rgba(11, 11, 13, .86); border-top-color: rgba(255, 255, 255, .08); }
+.sidebar { background: linear-gradient(180deg, rgba(11, 11, 13, .94), rgba(11, 11, 13, .80)); }
+select.select option, select.select optgroup { background: var(--panel-solid); color: var(--ink); }
+.bm-rank .gem { color: #0B0B0D; }
+
+/* ---- 去彩收尾：这三处原先是全站最扎眼的彩色来源 --------------------------
+   1) 成绩表场景名按技能上色并带 text-shadow 辉光（.is-glow，颜色由 JS 内联 --glow 传入）。
+      黑白骨架里它最跳，改成近白，悬停才给霓虹蓝；技能归属交给左侧 3px 色条。
+   2) heat-row 整行铺了淡绿 / 淡琥珀渐变底，40 多行叠起来像彩色条纹，去掉，只留色条。
+   3) 胶片噪点（.grain）纹理让深灰面板看起来"发毛"，纯黑白要干净，直接关掉。 */
+td.name.is-glow { color: var(--ink); text-shadow: none; }
+td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
+#scr-results table.tbl tbody tr.heat-row.is-good,
+#scr-results table.tbl tbody tr.heat-row.is-mid { background: transparent; }
+#scr-results table.tbl tbody tr.heat-row.is-good:hover { background: linear-gradient(90deg, rgba(var(--accent-rgb), .10), transparent 60%); }
+.grain { display: none !important; }
