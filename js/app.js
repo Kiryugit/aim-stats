@@ -4580,7 +4580,6 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         return;
       }
       if (act === 'acct-del') {
-        if (state.accounts.length <= 1) { toast('至少保留一个账号', 'err'); return; }
         // 两次点击才算数：第一次只把 ✕ 变成「删除？」，2.4 秒内再点才真删
         if (t.dataset.armed !== '1') {
           t.dataset.armed = '1';
@@ -4594,8 +4593,16 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         }
         clearTimeout(armDelTimer);
         const id = t.dataset.id;
+        const gone = state.accounts.find((a) => a.playerId === id);
+        const goneName = (gone && gone.name) || id;
         state.accounts = state.accounts.filter((a) => a.playerId !== id);
         saveAccounts();
+        // 删到最后一个也放行：没有账号就退回引导页，而不是留在空面板上
+        if (!state.accounts.length) {
+          resetToWelcome();
+          toast('已移除 ' + goneName + ' · 现在没有账号了', '');
+          return;
+        }
         toast('已从列表移除', '');
         if (state.cfg.playerId === id) switchAccount(state.accounts[0].playerId);
         else syncDebugPanel();
@@ -5067,14 +5074,14 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       const ok = canLive || inSnap;
       const id = String(a.playerId);
       const tail = ok ? '' : ' title="快照里还没有这个号，切过去会是空的"';
-      return `<div class="acct${on ? ' is-on' : ''}${ok ? '' : ' is-dim'}" data-act="acct-use" data-id="${esc(id)}" role="button" tabindex="${on ? -1 : 0}"${on ? '' : ' title="点一下切到这个账号"'}${tail}>
+      return `<div class="acct${on ? ' is-on' : ''}${ok ? '' : ' is-dim'}${state.accounts.length === 1 ? ' is-solo' : ''}" data-act="acct-use" data-id="${esc(id)}" role="button" tabindex="${on ? -1 : 0}"${on ? '' : ' title="点一下切到这个账号"'}${tail}>
         <span class="ava" data-ava="${esc(id)}"><span>${esc(acctInitials(nm, id))}</span><img alt="" hidden></span>
         <div class="info">
           <b>${esc(nm)}</b>
           <span class="sid" data-act="acct-copy" data-id="${esc(id)}" title="点击复制 SteamID64">${esc(id)}</span>
         </div>
         ${on ? '<span class="st">当前</span>' : '<span class="st is-switch">切换</span>'}
-        ${state.accounts.length > 1 ? `<button class="del" data-act="acct-del" data-id="${esc(id)}" title="从列表移除" aria-label="移除 ${esc(nm)}">✕</button>` : ''}
+        <button class="del" data-act="acct-del" data-id="${esc(id)}" title="从列表移除" aria-label="移除 ${esc(nm)}">✕</button>
       </div>`;
     }).join('');
     hydrateAvatars();
@@ -5102,7 +5109,10 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     const note = $('dbg-api-note'); if (note) note.textContent = '当前：' + (state.api.note || '未连接');
     for (const k in state.cfg.fx) { const elx = $('fx-' + k); if (elx) elx.checked = state.cfg.fx[k] !== false; }
     document.querySelectorAll('#dbg-accents button').forEach((b) => b.classList.toggle('is-on', b.dataset.accent === state.cfg.accent));
-    renderAccountsPanel();
+    /* 有 ✕ 正处在「删除？」的待确认状态时别重画账号列表：
+       下面两个 render 会重建 DOM，把 armed 状态冲掉，用户第二次点击就落空了 */
+    const arming = document.querySelector('#dbg-accounts .del.is-armed');
+    if (!arming) renderAccountsPanel();
     renderAccountMenu();
 
     // 数字用键值对摊开，别再塞成一句长句
@@ -5176,6 +5186,30 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     const w = $('welcome');
     if (w) w.hidden = true;
     document.body.classList.remove('is-welcome');
+  }
+
+  /** 账号被删空：当前账号和它派生出来的一切都清掉，关掉设置面板、退回引导页。
+      和 boot() 里 hasAcct=false 的那条路保持同一套重置，别让上一个号的数据挂在页面上。 */
+  function resetToWelcome() {
+    document.body.classList.remove('debug-open');
+    state.cfg.playerId = '';
+    saveCfg();
+    state.player = null; state.playerRaw = null;
+    state.results = null; state.resultsRaw = null;
+    state.meta = null; state.metaRaw = null;
+    state.scenarios = null; state.scenariosRaw = null;
+    state.benchTree = null; state.benchCache = {};
+    state.scoresLoaded = false; state.scoresError = false;
+    state.scoreById = new Map();
+    state.plan = [];
+    savePlan();
+    state.history = [];
+    state.nextSyncAt = 0;
+    renderAll();
+    renderAccountsPanel();
+    showWelcome();
+    setStatus('', '待添加账号');
+    syncDebugPanel();
   }
   function wlHint(msg, kind) {
     const h = $('wl-hint');
