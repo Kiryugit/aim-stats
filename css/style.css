@@ -3796,3 +3796,113 @@ body.is-desktop .topbar { padding-right: 152px; }
 /* 关闭钮沿用 Windows 惯例：悬停整块变红 */
 .win-btn.is-close:hover { background: #c42b1c; color: #fff; }
 .win-btn.is-close:active { background: #b1271b; color: #fff; }
+
+/* ============================================================ 侧栏导航（客户端形态）
+   页签从顶栏搬到左侧竖排，顶栏退化成一条 40px 的标题栏：账号 + 操作 + 窗口三键。
+   同一份 DOM 三档自适应：宽屏 172px 图标+文字 → 中屏 60px 纯图标 → 窄屏转回顶部横条。
+   所有位移都走 --side-w，主区 / 取景框 / 底栏 / 进度条跟着一个变量走，不各写一套。 */
+:root { --side-w: 172px; }
+@media (min-width: 901px) { :root { --bar-h: 40px; } }
+
+.sidebar {
+  position: fixed; top: var(--bar-h); bottom: 0; left: 0; width: var(--side-w);
+  z-index: var(--z-chrome); display: flex; flex-direction: column;
+  padding: 12px 10px 10px;
+  background: linear-gradient(180deg, rgba(4, 9, 15, .92), rgba(4, 9, 15, .74));
+  border-right: 1px solid rgba(255, 255, 255, .06);
+  -webkit-backdrop-filter: var(--blur-hud); backdrop-filter: var(--blur-hud);
+}
+.side-cap {
+  font-family: var(--font); font-size: var(--fs-nano); font-weight: 700; letter-spacing: .16em;
+  color: var(--ghost); padding: 0 8px 8px; white-space: nowrap; overflow: hidden;
+}
+.side-cap span { font-family: var(--mono); opacity: .6; letter-spacing: .12em; }
+
+/* 侧栏里的页签：去掉原来那颗分段开关的底和描边，改成一列平铺的行 */
+.sidebar .tabs {
+  flex-direction: column; align-items: stretch; gap: 3px;
+  margin: 0; padding: 0; background: none; box-shadow: none;
+  overflow-x: hidden; overflow-y: auto; flex: 0 1 auto;
+}
+.sidebar .tab {
+  display: grid; grid-template-columns: 18px minmax(0, 1fr); grid-template-rows: auto auto;
+  column-gap: 10px; row-gap: 1px; align-items: center;
+  padding: 7px 9px; text-align: left; border-radius: var(--radius-lg);
+}
+.sidebar .tab .tab-ico { grid-column: 1; grid-row: 1 / span 2; display: grid; place-items: center; color: var(--ghost); transition: color var(--dur) ease; }
+.sidebar .tab .tab-ico svg { width: 17px; height: 17px; display: block; }
+.sidebar .tab .cn { grid-column: 2; grid-row: 1; line-height: 1.25; }
+.sidebar .tab .en { grid-column: 2; grid-row: 2; line-height: 1.2; font-size: 9px; letter-spacing: .1em; }
+.sidebar .tab:hover .tab-ico { color: var(--dim); }
+.sidebar .tab.is-active .tab-ico { color: var(--accent); }
+/* 选中片改成竖向滑动：JS 量 offsetHeight / offsetTop，过渡补上 height */
+.sidebar .tab-ind {
+  top: 0; left: 0; width: 0; height: 0;
+  background: linear-gradient(100deg, rgba(var(--accent-rgb), .22), rgba(var(--accent-rgb), .07));
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .26), 0 6px 18px -10px var(--glow);
+  transition: transform var(--dur-slow) cubic-bezier(.22, .8, .24, 1), height var(--dur-slow) cubic-bezier(.22, .8, .24, 1), width var(--dur-slow) cubic-bezier(.22, .8, .24, 1), opacity var(--dur) ease;
+}
+/* 当前项左侧一道亮条，扫一眼就知道停在哪一页 */
+.sidebar .tab.is-active::before {
+  content: ""; position: absolute; left: 0; top: 20%; bottom: 20%; width: 2px;
+  border-radius: 2px; background: var(--accent); box-shadow: 0 0 10px var(--glow);
+}
+
+.side-foot { margin-top: auto; padding: 10px 8px 2px; border-top: 1px solid rgba(255, 255, 255, .05); }
+.sf-cap { font-size: var(--fs-nano); font-weight: 700; letter-spacing: .16em; color: var(--ghost); margin-bottom: 6px; }
+.sf-row { display: flex; align-items: center; gap: 7px; font-size: var(--fs-nano); color: var(--faint); margin-bottom: 4px; }
+.sf-row kbd {
+  min-width: 17px; padding: 1px 0; text-align: center; border-radius: 4px;
+  font-family: var(--mono); font-size: 9px; color: var(--dim);
+  background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08);
+}
+
+/* 顶栏：页签走后右边那组要靠 auto 顶到最右；两行品牌压成一行才塞得进 40px */
+.topbar .top-actions { margin-left: auto; }
+.topbar .brand-sub { display: none; }
+
+/* 主区 / 装饰 / 底栏 / 进度条统统让开侧栏那一条 */
+.main { left: var(--side-w); }
+.frame { inset: calc(var(--bar-h) + 14px) 18px calc(var(--bar-h) + 14px) calc(var(--side-w) + 18px); }
+.bottombar { left: var(--side-w); }
+.loading-bar { left: var(--side-w); }
+/* 竖排装饰字原来贴左边缘，会被侧栏压住 —— 挪到右边缘，开关依旧有效 */
+.vertical { left: auto; right: 6px; }
+
+/* 中屏：只留图标，文字收起（title 属性兜住认读） */
+@media (max-width: 1180px) {
+  :root { --side-w: 60px; }
+  .sidebar { padding: 10px 8px; }
+  .side-cap, .side-foot { display: none; }
+  .sidebar .tab { grid-template-columns: 1fr; grid-template-rows: auto; place-items: center; padding: 10px 0; }
+  .sidebar .tab .tab-ico { grid-column: 1; grid-row: 1; }
+  .sidebar .tab .cn, .sidebar .tab .en { display: none; }
+  .sidebar .tab.is-active::before { top: 24%; bottom: 24%; }
+}
+
+/* 窄屏：侧栏转回顶部横条，导航不丢；主区顶部让出这条的高度 */
+@media (max-width: 900px) {
+  :root { --side-w: 0px; }
+  .sidebar {
+    top: var(--bar-h); bottom: auto; left: 0; right: 0; width: auto; height: 46px;
+    flex-direction: row; align-items: center; padding: 0 12px;
+    border-right: 0; border-bottom: 1px solid rgba(255, 255, 255, .06);
+  }
+  .sidebar .tabs { flex-direction: row; align-items: center; gap: 2px; padding: 3px; overflow-x: auto; overflow-y: hidden; flex: 1 1 auto; }
+  .sidebar .tab { display: flex; align-items: baseline; gap: 6px; padding: 6px 10px; }
+  .sidebar .tab .tab-ico { display: none; }
+  .sidebar .tab .cn { display: block; }
+  .sidebar .tab.is-active::before { display: none; }
+  .sidebar .tab-ind { top: 3px; left: 0; height: calc(100% - 6px); }
+  .main { top: calc(var(--bar-h) + 46px); left: 0; }
+  .frame { inset: calc(var(--bar-h) + 60px) 18px calc(var(--bar-h) + 14px); }
+  .loading-bar { left: 0; top: calc(var(--bar-h) + 46px); }
+  .bottombar { left: 0; }
+  .vertical { left: 6px; right: auto; }
+}
+@media (max-width: 560px) {
+  .sidebar { height: 42px; padding: 0 8px; }
+  .main { top: calc(var(--bar-h) + 42px); }
+  .loading-bar { top: calc(var(--bar-h) + 42px); }
+  .frame { inset: calc(var(--bar-h) + 56px) 12px calc(var(--bar-h) + 14px); }
+}

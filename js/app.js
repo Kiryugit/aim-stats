@@ -630,21 +630,40 @@
     });
   }
 
-  /** 选中片滑到当前页签下面。宽度用实测 offsetWidth，中文/英文切换都不会错位。 */
+  /** 选中片滑到当前页签上。宽屏侧栏是竖排（量 offsetHeight/offsetTop），窄屏转回横条（量 offsetWidth/offsetLeft）。
+      方向不写死，按实测 flex-direction 判断 —— CSS 断点一改这里自动跟着走。 */
   function syncTabInd() {
     const wrap = $('tabs');
     const ind = $('tab-ind');
     if (!wrap || !ind) return;
     const active = wrap.querySelector('.tab.is-active');
     if (!active) { ind.style.opacity = '0'; return; }
-    ind.style.width = Math.round(active.offsetWidth) + 'px';
-    ind.style.transform = 'translateX(' + Math.round(active.offsetLeft) + 'px)';
+    const vertical = getComputedStyle(wrap).flexDirection === 'column';
+    wrap.setAttribute('aria-orientation', vertical ? 'vertical' : 'horizontal');
+    if (vertical) {
+      ind.style.width = Math.round(active.offsetWidth) + 'px';
+      ind.style.height = Math.round(active.offsetHeight) + 'px';
+      ind.style.transform = 'translate(' + Math.round(active.offsetLeft) + 'px,' + Math.round(active.offsetTop) + 'px)';
+    } else {
+      ind.style.height = '';                 // 交还给 CSS 的 calc(100% - 6px)
+      ind.style.width = Math.round(active.offsetWidth) + 'px';
+      ind.style.transform = 'translateX(' + Math.round(active.offsetLeft) + 'px)';
+    }
     ind.style.opacity = '1';
-    /* 窄屏页签条会横滚：把激活页签滚进视野正中，别让它半藏在渐隐里。
+    /* 页签条溢出时把激活项滚进视野正中，别让它半藏在渐隐里。
        只在确实溢出时滚，避免宽屏无谓抖动；reduced-motion 下不smooth。 */
-    if (wrap.scrollWidth > wrap.clientWidth + 4) {
+    const overflow = vertical
+      ? wrap.scrollHeight > wrap.clientHeight + 4
+      : wrap.scrollWidth > wrap.clientWidth + 4;
+    if (overflow) {
       const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      try { active.scrollIntoView({ inline: 'center', block: 'nearest', behavior: smooth ? 'smooth' : 'auto' }); } catch (e) {}
+      try {
+        active.scrollIntoView({
+          inline: vertical ? 'nearest' : 'center',
+          block: vertical ? 'center' : 'nearest',
+          behavior: smooth ? 'smooth' : 'auto'
+        });
+      } catch (e) {}
     }
   }
 
@@ -4239,16 +4258,20 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       switchTab(id);
     });
 
-    /* 页签键盘操作（WAI-ARIA Tabs 模式）：左右箭头循环切换，Home / End 到首尾。
+    /* 页签键盘操作（WAI-ARIA Tabs 模式）：方向键循环切换，Home / End 到首尾。
+       侧栏竖排时主轴是上下，窄屏横条时是左右 —— 按实测 flex-direction 认，两套都收。
        Tab 键只落在当前页签上，进入内容区用 Tab，回页签用 Shift+Tab。 */
     $('tabs').addEventListener('keydown', (e) => {
       const b = e.target.closest('.tab');
       if (!b) return;
       const list = Array.from(document.querySelectorAll('#tabs .tab'));
       const i = list.indexOf(b);
+      const vertical = getComputedStyle($('tabs')).flexDirection === 'column';
+      const fwd = vertical ? 'ArrowDown' : 'ArrowRight';
+      const back = vertical ? 'ArrowUp' : 'ArrowLeft';
       let n = -1;
-      if (e.key === 'ArrowRight') n = (i + 1) % list.length;
-      else if (e.key === 'ArrowLeft') n = (i - 1 + list.length) % list.length;
+      if (e.key === fwd || e.key === 'ArrowRight') n = (i + 1) % list.length;
+      else if (e.key === back || e.key === 'ArrowLeft') n = (i - 1 + list.length) % list.length;
       else if (e.key === 'Home') n = 0;
       else if (e.key === 'End') n = list.length - 1;
       if (n < 0) return;
