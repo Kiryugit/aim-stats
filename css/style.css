@@ -3848,14 +3848,22 @@ body.is-desktop .topbar { padding-right: 152px; }
   border-radius: 2px; background: var(--accent); box-shadow: 0 0 10px var(--glow);
 }
 
-.side-foot { margin-top: auto; padding: 10px 8px 2px; border-top: 1px solid rgba(255, 255, 255, .05); }
-.sf-cap { font-size: var(--fs-nano); font-weight: 700; letter-spacing: .16em; color: var(--ghost); margin-bottom: 6px; }
-.sf-row { display: flex; align-items: center; gap: 7px; font-size: var(--fs-nano); color: var(--faint); margin-bottom: 4px; }
-.sf-row kbd {
-  min-width: 17px; padding: 1px 0; text-align: center; border-radius: 4px;
-  font-family: var(--mono); font-size: 9px; color: var(--dim);
-  background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08);
+/* 侧栏底部：设置入口。顶栏只留同步这种高频动作，配置类沉到底部，少一个常驻按钮占位 */
+.side-foot { margin-top: auto; padding: 8px 0 0; border-top: 1px solid rgba(255, 255, 255, .05); }
+.side-set {
+  width: 100%; display: flex; align-items: center; gap: 10px;
+  padding: 8px 9px; border: 0; border-radius: var(--radius-lg); background: transparent;
+  color: var(--dim); font-family: var(--font); font-size: var(--fs-sm); font-weight: 600; letter-spacing: .01em;
+  text-align: left; cursor: pointer;
+  transition: background var(--dur) ease, color var(--dur) ease;
 }
+.side-set .ss-ico { flex: 0 0 18px; width: 18px; display: grid; place-items: center; color: var(--ghost); transition: color var(--dur) ease; }
+.side-set .ss-ico svg { width: 17px; height: 17px; display: block; }
+.side-set .ss-txt { line-height: 1.2; }
+.side-set:hover { background: rgba(255, 255, 255, .04); color: var(--ink); }
+.side-set:hover .ss-ico { color: var(--accent); }
+.side-set:active { background: rgba(255, 255, 255, .075); }
+.side-set:focus-visible { outline: 1px solid rgba(var(--accent-rgb), .55); outline-offset: 2px; }
 
 /* 顶栏：页签走后右边那组要靠 auto 顶到最右；两行品牌压成一行才塞得进 40px */
 .topbar .top-actions { margin-left: auto; }
@@ -3940,3 +3948,18 @@ body.is-desktop ::-webkit-scrollbar-thumb:hover {
 /* 焦点环：键盘 Tab 才画，鼠标点完不留一圈虚框（原生按钮就是这样） */
 body.is-desktop :focus { outline: none; }
 body.is-desktop :focus-visible { outline: 1px solid rgba(var(--accent-rgb), .55); outline-offset: 2px; }
+/* 按钮/链接内部的文字图标要跟着走回手型 —— 上面那条 :where 把它们压成箭头了 */
+body.is-desktop :where(button, a) :where(span, svg, b, i, small) { cursor: pointer; }
+
+/* 中屏：设置钮还在，收成纯图标（不能跟着 side-cap 一起消失，否则窄窗口没有设置入口） */
+@media (max-width: 1180px) {
+  .side-foot { display: block; padding: 8px 0 0; }
+  .side-set { justify-content: center; padding: 10px 0; gap: 0; }
+  .side-set .ss-txt { display: none; }
+}
+/* 窄屏：侧栏转横条，设置推到最右，文字放回来 */
+@media (max-width: 900px) {
+  .side-foot { display: flex; margin: 0 0 0 auto; padding: 0; border-top: 0; }
+  .side-set { width: auto; padding: 6px 10px; gap: 7px; }
+  .side-set .ss-txt { display: inline; }
+}

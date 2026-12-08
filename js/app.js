@@ -4073,7 +4073,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
           <a class="chip" href="https://beta.evxl.app/u/kiryuz" target="_blank" rel="noopener">站长的 evxl 主页</a>
           <a class="chip" href="https://github.com/Kiryugit/aim-stats" target="_blank" rel="noopener">源码 · GitHub</a>
         </div>
-        <p class="about-note">换号、加号、清缓存都在右上角「设置」（快捷键 <b>D</b>）。</p>
+        <p class="about-note">换号、加号、清缓存都在左下角「设置」。</p>
       </div>`;
 
     const ob = $('method-owner');
@@ -4380,17 +4380,9 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     });
     syncAllHscroll();
 
-    document.addEventListener('keydown', (e) => {
-      const tag = (e.target && e.target.tagName) || '';
-      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-      if (e.key === 'd' || e.key === 'D') {
-        toggleSettings();
-        return;
-      }
-      if (e.key === 'r' || e.key === 'R') { sync({ manual: true }); return; }
-      const idx = ['1', '2', '3', '4', '5'].indexOf(e.key);
-      if (idx >= 0) switchTab(NAV_IDS[idx]);
-    });
+    /* 全局快捷键（D 设置 / R 同步 / 1-5 切页签）已按需求整体移除。
+       留下的只有控件自身的键盘交互：Esc 关弹层、Enter 确认、Tab 与方向键走页签 —— 那些属于无障碍，
+       不是「快捷键」，删掉会让弹层关不掉、键盘用户动不了。 */
 
     $('main').addEventListener('click', (e) => {
       const t = e.target.closest('[data-act]');
