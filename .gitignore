@@ -6,3 +6,8 @@ dist-netlify/
 data/snapshot.json
 dist-netlify.zip
 data/history.backup.json
+
+# Tauri 桌面端
+src-tauri/target/
+src-tauri/gen/
+dist-tauri/
