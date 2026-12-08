@@ -3698,8 +3698,8 @@
       // tier 3 = 高收益（≥ 上三分位），2 = 中，1 = 低，0 = 无数据
       const tier = gain == null || !isFinite(cut.hi) ? 0 : gain >= cut.hi ? 3 : gain >= cut.lo ? 2 : 1;
       const posTxt = isNew
-        ? `未打过 · ${C.fmtInt(it.players)} 人 · 目标 #${C.fmtInt(it.targetPosition)}`
-        : `现在 #${C.fmtInt(it.position)} / ${C.fmtInt(it.players)} · Top ${C.fmtPct(it.topPercent)} → 目标 #${C.fmtInt(t ? t.position : 0)}`;
+        ? `<span class="pfx">未打过</span> · ${C.fmtInt(it.players)} 人 · <span class="pfx">目标</span> #${C.fmtInt(it.targetPosition)}`
+        : `<span class="pfx">现在</span> #${C.fmtInt(it.position)} / ${C.fmtInt(it.players)} · Top ${C.fmtPct(it.topPercent)} → <span class="pfx">目标</span> #${C.fmtInt(t ? t.position : 0)}`;
       return `
         <div class="plan-item ${on ? 'is-picked' : ''}${tier ? ' is-tier-' + tier : ''}">
           <button class="pick" data-act="pick" data-id="${esc(it.leaderboardId)}" title="加入 / 移出计划">✓</button>

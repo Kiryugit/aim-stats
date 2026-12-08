@@ -4145,3 +4145,22 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
   .plan-item .gain b { display: inline; font-size: var(--fs-md); }
   .plan-item .play { grid-area: play; align-self: start; }
 }
+
+/* ---- 第 3 轮体验优化（2026-12-09）-------------------------------------
+   A. 375/768 的触控区偏小：顶部 tab 只有 45×30、chip 28 高，
+      手指点下去容易落空（移动端最小可靠触控高度 36–44）。窄屏抬到 36/32。
+   B. 表格横向滚动条原来 6px + 蓝色 alpha .2 / 白色 .14，在深底上几乎看不见，
+      375 下用户不知道右侧还有「Top% / 名次 / 人数」几列。把 thumb 提亮到
+      能看见的程度，仍保留 hover 加强。
+   C. 「提升计划」卡的状态行在窄屏去掉“现在 / 目标”两个前缀词——
+      信息量不变（箭头本身已经表达了“→ 目标”），一行能放下，卡片少一行。 */
+@media (max-width: 900px) {
+  .tabs .tab { min-height: 36px; }
+  .chip { min-height: 32px; }
+  .sw-btn { min-width: 32px; min-height: 32px; }
+}
+.table-wrap::-webkit-scrollbar-thumb { background: rgba(var(--accent-rgb), .34); }
+.lab-wrap::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .26); }
+@media (max-width: 720px) {
+  .plan-item .s .pfx { display: none; }
+}
