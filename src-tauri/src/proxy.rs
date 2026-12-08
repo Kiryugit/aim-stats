@@ -2,13 +2,22 @@
 // 生产环境里前端是「同源 + 无 Origin 头」的 GET，这里刻意复刻同一行为：
 // 只带 Referer，不带 Origin（实测带 Origin 会被上游 403）。
 
+use std::collections::HashMap;
 use std::io::Read;
 use std::net::TcpListener;
+use std::sync::{Mutex, OnceLock};
 use std::thread;
+use std::time::{Duration, Instant};
 
 const UPSTREAM: &str = "https://api.evxl.app";
 const REFERER: &str = "https://beta.evxl.app/";
 const MAX_BODY: u64 = 12 * 1024 * 1024;
+/// Steam 现在把头像放在 fastly 子域，旧域名 avatars.steamstatic.com 在国内被 TLS 阻断。
+const AVATAR_HOST: &str = "avatars.fastly.steamstatic.com";
+/// Netlify 站点：它的 /api/steam/id/* 是服务端转发，本机能直连它、它自己能上 Steam。
+const NETLIFY: &str = "https://evxl-ratings.netlify.app";
+/// 头像缓存有效期：同一个人 10 分钟内只回源一次
+const AVA_TTL: u64 = 600;
 
 /// 从 start 开始找一个能绑上的端口，成功即返回监听器。
 pub fn bind_any(start: u16, end: u16) -> Option<(TcpListener, u16)> {
@@ -76,11 +85,19 @@ fn handle(request: tiny_http::Request) {
         return;
     }
 
-    // 头像：上游 api.evxl.app 没有 /avatar，这里自己去 Steam 抓 XML 再把图转回来
+    // 头像：上游 api.evxl.app 没有 /avatar，这里自己去 Steam 抓 XML 再把图转回来。
+    // key 可以是 17 位 ID，也可以是自定义链接（前端拿到 steamAccountName 时用后者，走得通）。
     if let Some(rest) = path.strip_prefix("/api/avatar/") {
-        let id = rest.split('?').next().unwrap_or("").to_string();
-        match fetch_avatar(&id) {
-            Some((code, body, ctype)) => reply(request, code, body, &ctype),
+        let key = percent_decode(rest.split('?').next().unwrap_or(""));
+        if let Some((code, body, ctype)) = cached_avatar(&key) {
+            reply(request, code, body, &ctype);
+            return;
+        }
+        match fetch_avatar(&key) {
+            Some((code, body, ctype)) => {
+                remember_avatar(&key, &body, &ctype);
+                reply(request, code, body, &ctype);
+            }
             None => reply(request, 404, b"avatar unavailable".to_vec(), "text/plain"),
         }
         return;
@@ -155,28 +172,101 @@ fn percent_decode(s: &str) -> String {
 }
 
 fn steam_xml(url: &str) -> Option<String> {
+    // 1) 直连。本机对 steamcommunity 的 TLS 基本都被 RST，通常几百毫秒就失败
+    if let Some(x) = http_text(url, 8) {
+        if x.contains("<steamID64>") {
+            return Some(x);
+        }
+    }
+    // 2) 兜底：走 Netlify 的服务端转发取同一份 XML（本机能直连 Netlify，Netlify 能上 Steam）
+    let vanity = url
+        .strip_prefix("https://steamcommunity.com/id/")?
+        .split('/')
+        .next()?
+        .split('?')
+        .next()?;
+    if vanity.is_empty() {
+        return None;
+    }
+    http_text(&format!("{NETLIFY}/api/steam/id/{vanity}/?xml=1"), 20)
+}
+
+fn http_text(url: &str, secs: u64) -> Option<String> {
     let resp = ureq::get(url)
         .set("User-Agent", UA)
-        .timeout(std::time::Duration::from_secs(12))
+        .timeout(std::time::Duration::from_secs(secs))
         .call()
         .ok()?;
     resp.into_string().ok()
 }
 
-fn cdata(xml: &str, tag: &str) -> Option<String> {
-    let open = format!("<{tag}><![CDATA[");
-    let start = xml.find(&open)? + open.len();
-    let rest = &xml[start..];
-    let end = rest.find("]]>")?;
-    Some(rest[..end].to_string())
+/// 不管 Steam 回的是哪个头像域名，统一换成国内能通的 fastly 域
+fn normalize_avatar(url: &str) -> String {
+    let u = url.trim();
+    let rest = match u.split_once("://") {
+        Some((_, r)) => r,
+        None => return u.to_string(),
+    };
+    let (host, path) = match rest.split_once('/') {
+        Some((h, p)) => (h, p),
+        None => return u.to_string(),
+    };
+    if host.ends_with("steamstatic.com") {
+        return format!("https://{AVATAR_HOST}/{path}");
+    }
+    u.to_string()
 }
 
-fn fetch_avatar(id: &str) -> Option<(u16, Vec<u8>, String)> {
-    if id.len() != 17 || !id.chars().all(|c| c.is_ascii_digit()) {
+fn is_id64(s: &str) -> bool {
+    s.len() == 17 && s.chars().all(|c| c.is_ascii_digit())
+}
+
+/* 头像按 key 缓存在进程里：同一个号反复渲染/切号不再回源。
+   Steam 头像变动很慢，10 分钟粒度足够，重启程序自动清空。 */
+type AvaEntry = (Instant, Vec<u8>, String);
+
+fn avatar_cache() -> &'static Mutex<HashMap<String, AvaEntry>> {
+    static C: OnceLock<Mutex<HashMap<String, AvaEntry>>> = OnceLock::new();
+    C.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn cached_avatar(key: &str) -> Option<(u16, Vec<u8>, String)> {
+    let m = avatar_cache().lock().ok()?;
+    let (at, body, ctype) = m.get(key)?;
+    if at.elapsed() > Duration::from_secs(AVA_TTL) {
         return None;
     }
-    let xml = steam_xml(&format!("https://steamcommunity.com/profiles/{id}/?xml=1"))?;
+    Some((200, body.clone(), ctype.clone()))
+}
+
+fn remember_avatar(key: &str, body: &[u8], ctype: &str) {
+    if let Ok(mut m) = avatar_cache().lock() {
+        // 顺手清理过期项，避免长跑后无限增长
+        m.retain(|_, (at, _, _)| at.elapsed() <= Duration::from_secs(AVA_TTL));
+        m.insert(key.to_string(), (Instant::now(), body.to_vec(), ctype.to_string()));
+    }
+}
+
+fn fetch_avatar(key: &str) -> Option<(u16, Vec<u8>, String)> {
+    let key = key.trim();
+    if key.is_empty() || key.len() > 64 {
+        return None;
+    }
+    // 17 位 ID 走 profiles（这条 Netlify 没转发，只能直连，国内多数失败）；
+    // 自定义链接走 /id/，直连失败后会自动改走 Netlify。
+    let xml = if is_id64(key) {
+        steam_xml(&format!("https://steamcommunity.com/profiles/{key}/?xml=1"))?
+    } else {
+        if !key
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '.')
+        {
+            return None;
+        }
+        steam_xml(&format!("https://steamcommunity.com/id/{key}/?xml=1"))?
+    };
     let url = cdata(&xml, "avatarMedium").or_else(|| cdata(&xml, "avatarFull"))?;
+    let url = normalize_avatar(&url);
     let resp = ureq::get(&url)
         .set("User-Agent", UA)
         .timeout(std::time::Duration::from_secs(12))
@@ -192,6 +282,14 @@ fn fetch_avatar(id: &str) -> Option<(u16, Vec<u8>, String)> {
         return None;
     }
     Some((200, body, ctype))
+}
+
+fn cdata(xml: &str, tag: &str) -> Option<String> {
+    let open = format!("<{tag}><![CDATA[");
+    let start = xml.find(&open)? + open.len();
+    let rest = &xml[start..];
+    let end = rest.find("]]>")?;
+    Some(rest[..end].to_string())
 }
 
 fn fetch_vanity(vanity: &str) -> Option<String> {

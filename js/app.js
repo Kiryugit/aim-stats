@@ -383,10 +383,17 @@
 
   /* 昵称搜到人之后先让人自己挑：头像 + 名字 + SteamID64 + 资料页跳转。
      返回 SteamID64；用户关掉弹层就返回 ''，调用方按「取消」处理，不动任何状态。 */
+  /* 弹层里点中的那个人的 steam 自定义链接，用来取真头像（17 位 ID 反查不到 vanity） */
+  let lastPickVanity = '';
+  /* resolvePlayerRef 本次解析到的 vanity，addAndOpen 读它写进账号 */
+  let pendingVanity = '';
+
   function loadPickAvatar(box) {
     const id = box.getAttribute('data-ava');
-    if (!/^\d{17}$/.test(String(id || ''))) return;
-    const base = (state.api && state.api.base) || PUBLIC_PROXY;
+    const vanity = box.getAttribute('data-vanity') || '';
+    if (!vanity && !/^\d{17}$/.test(String(id || ''))) return;
+    const base = avatarBase();
+    if (!base) return;
     const img = document.createElement('img');
     img.alt = '';
     img.style.display = 'none';
@@ -398,7 +405,7 @@
       if (ini) ini.style.opacity = '0';
     }, { once: true });
     img.addEventListener('error', () => img.remove(), { once: true });
-    img.src = String(base).replace(/\/+$/, '') + '/avatar/' + id;
+    img.src = base + '/avatar/' + encodeURIComponent(vanity || id);
     box.appendChild(img);
   }
 
@@ -416,8 +423,9 @@
         c.steamAccountName ? 'steam: ' + c.steamAccountName : '',
       ].filter(Boolean).join(' · ');
       const ini = acctInitials(nm, id);
-      return `<div class="pick-item" role="button" tabindex="0" data-i="${i}" data-id="${esc(id)}">
-        <span class="pick-ava" data-ava="${esc(id)}"><span>${esc(ini)}</span></span>
+      const vn = String(c.steamAccountName || '');
+      return `<div class="pick-item" role="button" tabindex="0" data-i="${i}" data-id="${esc(id)}" data-vanity="${esc(vn)}">
+        <span class="pick-ava" data-ava="${esc(id)}" data-vanity="${esc(vn)}"><span>${esc(ini)}</span></span>
         <span class="pick-meta"><b>${esc(nm)}</b>${sub ? `<i>${esc(sub)}</i>` : ''}<em>${esc(id)}</em></span>
         <span class="pick-act">
           <a class="pick-go pick-link" href="https://steamcommunity.com/profiles/${esc(id)}" target="_blank" rel="noopener">资料 ↗</a>
@@ -438,9 +446,10 @@
 
     return new Promise((resolve) => {
       let done = false;
-      const settle = (v) => {
+      const settle = (v, vanity) => {
         if (done) return;
         done = true;
+        lastPickVanity = String(vanity || '');
         sheet.hidden = true;
         list.innerHTML = '';
         document.removeEventListener('keydown', onKey, true);
@@ -455,14 +464,14 @@
         if (ev.target.closest('.pick-link')) return;
         const row = ev.target.closest('.pick-item');
         if (!row) return;
-        settle(row.getAttribute('data-id') || '');
+        settle(row.getAttribute('data-id') || '', row.getAttribute('data-vanity') || '');
       });
       list.addEventListener('keydown', (ev) => {
         const row = ev.target.closest('.pick-item');
         if (!row) return;
         if (ev.key === 'Enter' || ev.key === ' ') {
           ev.preventDefault();
-          settle(row.getAttribute('data-id') || '');
+          settle(row.getAttribute('data-id') || '', row.getAttribute('data-vanity') || '');
         }
       });
     });
@@ -472,6 +481,7 @@
   async function resolvePlayerRef(raw) {
     const r = parsePlayerRefEx(raw);
     if (!r) throw new Error('认不出这个输入 —— 填 17 位 SteamID64、昵称，或者整条粘贴 Steam / evxl 的个人资料链接。');
+    pendingVanity = '';
     if (r.id) return r.id;
 
     // 先按昵称在 evxl 库里搜：这个号打过榜、名字对得上就能一步定位
@@ -487,6 +497,7 @@
       const id = await pickCandidate(r.vanity, ordered);
       if (!id) return '';
       const hit = ordered.find((h) => String(h.steamId || h.steamid) === id) || ordered[0];
+      pendingVanity = String((hit && hit.steamAccountName) || lastPickVanity || '');
       const nm = hit.displayName || hit.webappUsername || r.vanity;
       toast('已选中 ' + nm + ' · ' + id, '');
       return id;
@@ -494,6 +505,7 @@
     // 兜底：当成 Steam 自定义链接去查（有人 nickname 就是自己的 vanity）
     const resolved = await resolveVanity(r.vanity);
     const picked = await pickCandidate(r.vanity, [{ steamId: resolved, displayName: r.vanity }]);
+    pendingVanity = picked ? r.vanity : '';
     return picked || '';
   }
 
@@ -505,10 +517,25 @@
       const list = JSON.parse(raw);
       if (!Array.isArray(list) || !list.length) return [];
       return list.filter((a) => a && /^\d{5,20}$/.test(String(a.playerId)))
-        .map((a) => ({ playerId: String(a.playerId), name: String(a.name || ''), game: a.game || 'kovaaks' }));
+        .map((a) => ({ playerId: String(a.playerId), name: String(a.name || ''), game: a.game || 'kovaaks', vanity: String(a.vanity || '') }));
     } catch (e) { return []; }
   }
   function saveAccounts() { try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(state.accounts)); } catch (e) {} }
+
+  /* 老账号存的时候没有 vanity：拿名字在 evxl 库里反查一次，命中就写回去，头像才有真图。
+     只查没 vanity 的前 5 个，失败静默 —— 头像不是主功能，绝不能挡住启动。 */
+  async function backfillVanity() {
+    const todo = (state.accounts || []).filter((a) => !a.vanity && a.name).slice(0, 5);
+    let changed = false;
+    for (const a of todo) {
+      try {
+        const hits = await playerSearch(a.name);
+        const hit = (hits || []).find((h) => String(h.steamId || h.steamid) === String(a.playerId));
+        if (hit && hit.steamAccountName) { a.vanity = String(hit.steamAccountName); changed = true; }
+      } catch (e) {}
+    }
+    if (changed) { saveAccounts(); renderAccountMenu(); renderAccountsPanel(); }
+  }
   /** 静态快照里已经预置的账号（GitHub Pages 下只有这些能离线看） */
   function snapshotAccounts() {
     const snap = window.EVXL_SNAPSHOT;
@@ -2553,7 +2580,7 @@
     const sid = String(p.playerId || '');
     const identity = `
       <div class="panel identity">
-        <div class="avatar" data-ava="${esc(sid)}"><span>${esc((p.name || 'KZ').slice(0, 2).toUpperCase())}</span><img alt="" hidden></div>
+        <div class="avatar" data-ava="${esc(sid)}" data-vanity="${esc(acctVanity(sid))}"><span>${esc((p.name || 'KZ').slice(0, 2).toUpperCase())}</span><img alt="" hidden></div>
         <div class="who">
           <div class="name">${esc(p.name || 'UNKNOWN')}${p.country ? `<span class="tag">${esc(p.country.toUpperCase())}</span>` : ''}</div>
           <div class="meta">
@@ -4940,10 +4967,32 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
   /* 失败过的账号记下来，避免每次重渲染都对同一个拿不到的地址再打一次 */
   const avatarFailed = new Set();
 
-  function avatarSrc(id) {
-    const base = state.api && state.api.base;
-    if (!base || !/^\d{17}$/.test(String(id || ''))) return '';
-    return String(base).replace(/\/+$/, '') + '/avatar/' + id;
+  /* 已存账号里查这个 ID 的自定义链接，供各处头像复用 */
+  function acctVanity(id) {
+    const a = (state.accounts || []).find((x) => String(x.playerId) === String(id));
+    return (a && a.vanity) || '';
+  }
+
+  /* 头像的 base 必须是「绝对地址」：桌面端注入脚本只改写 fetch，<img> 会老老实实按页面源
+     去请求 tauri.localhost/api/... 然后 404。所以这里直接指向本地反代端口。 */
+  function avatarBase() {
+    const d = window.__EVXL_DESKTOP__;
+    if (d && d.direct && d.port) return 'http://127.0.0.1:' + d.port + '/api';
+    const b = (state.api && state.api.base) || PUBLIC_PROXY || '';
+    return String(b).replace(/\/+$/, '');
+  }
+
+  /* 真头像只能靠自定义链接取：17 位 ID 反查不到 vanity，本地服务对 profiles 路径也没通路。
+     有 vanity 走 vanity，没有再退回 17 位 ID（后端会尽力，通常还是拿不到，保留字母）。 */
+  function avatarSrc(id, vanity) {
+    const base = avatarBase();
+    if (!base) return '';
+    const v = String(vanity || '').trim();
+    if (v && /^[A-Za-z0-9_.-]{1,64}$/.test(v)) {
+      return base + '/avatar/' + encodeURIComponent(v);
+    }
+    if (!/^\d{17}$/.test(String(id || ''))) return '';
+    return base + '/avatar/' + id;
   }
 
   /* 头像块必须自己兜住样式：宽度、定位、裁切全写成内联，
@@ -4976,7 +5025,11 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
   function hydrateAvatars() {
     document.querySelectorAll('[data-ava]').forEach((box) => {
       const id = box.getAttribute('data-ava');
-      if (!id || avatarFailed.has(id)) return;
+      const vanity = box.getAttribute('data-vanity') || '';
+      if (!id) return;
+      /* 缓存键带上 vanity：先按 ID 失败过、后来补上自定义链接的人，还能再试一次 */
+      const key = id + '|' + vanity;
+      if (avatarFailed.has(key)) return;
       styleAvaBox(box);
       let img = box.querySelector('img');
       /* 上一轮加载失败时 img 已被移除，换了账号（或网络恢复）要能重新长回来 */
@@ -4987,14 +5040,14 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         box.appendChild(img);
       }
       styleAvaImg(img);
-      if (img.dataset.done === id) return;
-      const src = avatarCache.get(id) || avatarSrc(id);
+      if (img.dataset.done === key) return;
+      const src = avatarCache.get(key) || avatarSrc(id, vanity);
       if (!src) return;
-      img.dataset.done = id;
+      img.dataset.done = key;
       img.addEventListener('load', () => {
         /* 本地服务拿不到 Steam 时回 200 + 1×1 透明占位：按失败处理，保留字母缩写 */
         if (img.naturalWidth <= 1) {
-          avatarFailed.add(id);
+          avatarFailed.add(key);
           img.remove();
           box.classList.remove('has-img');
           setAvaIni(box, false);
@@ -5003,10 +5056,10 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         img.style.display = 'block';
         box.classList.add('has-img');
         setAvaIni(box, true);
-        avatarCache.set(id, src);
+        avatarCache.set(key, src);
       }, { once: true });
       img.addEventListener('error', () => {
-        avatarFailed.add(id);
+        avatarFailed.add(key);
         img.remove();
         box.classList.remove('has-img');
         setAvaIni(box, false);
@@ -5028,7 +5081,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       const snapAcc = snapAccs.find((x) => String(x.playerId) === id);
       const nm = a.name || (on && state.player ? state.player.name : '') || (snapAcc && snapAcc.name) || '未命名';
       return `<button class="am-row${on ? ' is-on' : ''}" type="button" role="menuitem" data-act="acct-use" data-id="${esc(id)}"${on ? ' aria-current="true"' : ''}>
-        <span class="ava" data-ava="${esc(id)}"><span>${esc(acctInitials(nm, id))}</span><img alt="" hidden></span>
+        <span class="ava" data-ava="${esc(id)}" data-vanity="${esc(a.vanity || '')}"><span>${esc(acctInitials(nm, id))}</span><img alt="" hidden></span>
         <span class="am-tx"><b>${esc(nm)}</b><i data-act="acct-copy" data-id="${esc(id)}" title="点击复制 SteamID64">${esc(id)}</i></span>
         ${on ? '<em class="am-cur">当前</em>' : '<span class="am-go" aria-hidden="true">切换</span>'}
       </button>`;
@@ -5045,6 +5098,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     const swAva = $('sw-ava');
     if (swAva) {
       swAva.dataset.ava = cur ? String(cur) : '';
+      swAva.dataset.vanity = (curAcc && curAcc.vanity) || '';
       const ini = swAva.firstElementChild;
       if (ini) ini.textContent = acctInitials(curName, cur);
       const img = swAva.querySelector('img');
@@ -5075,7 +5129,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       const id = String(a.playerId);
       const tail = ok ? '' : ' title="快照里还没有这个号，切过去会是空的"';
       return `<div class="acct${on ? ' is-on' : ''}${ok ? '' : ' is-dim'}${state.accounts.length === 1 ? ' is-solo' : ''}" data-act="acct-use" data-id="${esc(id)}" role="button" tabindex="${on ? -1 : 0}"${on ? '' : ' title="点一下切到这个账号"'}${tail}>
-        <span class="ava" data-ava="${esc(id)}"><span>${esc(acctInitials(nm, id))}</span><img alt="" hidden></span>
+        <span class="ava" data-ava="${esc(id)}" data-vanity="${esc(a.vanity || '')}"><span>${esc(acctInitials(nm, id))}</span><img alt="" hidden></span>
         <div class="info">
           <b>${esc(nm)}</b>
           <span class="sid" data-act="acct-copy" data-id="${esc(id)}" title="点击复制 SteamID64">${esc(id)}</span>
@@ -5223,8 +5277,12 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     const pid = String(playerId || '').trim();
     if (!/^\d{17}$/.test(pid)) { toast('SteamID64 应该是 17 位数字', 'err'); return false; }
     const acc = state.accounts.find((a) => a.playerId === pid);
-    if (acc) { if (name && !acc.name) acc.name = name; }
-    else state.accounts.push({ playerId: pid, name: name || '', game: state.cfg.game || 'kovaaks' });
+    if (acc) {
+      if (name && !acc.name) acc.name = name;
+      if (pendingVanity && !acc.vanity) acc.vanity = pendingVanity;
+    }
+    else state.accounts.push({ playerId: pid, name: name || '', game: state.cfg.game || 'kovaaks', vanity: pendingVanity || '' });
+    pendingVanity = '';
     saveAccounts();
     hideWelcome();
     state.cfg.game = state.cfg.game || 'kovaaks';
@@ -5312,6 +5370,9 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     startTimers();
 
     if (!hasAcct) { showWelcome(); setStatus('', '待添加账号'); syncDebugPanel(); return; }
+
+    // 后台补齐老账号缺的自定义链接（决定了头像能不能取到），不阻塞首屏
+    backfillVanity();
 
     ensureScores().then(attachScenarioScores, () => {});
     await resolveApi();
