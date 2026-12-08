@@ -57,7 +57,11 @@
 ```powershell
 node src-tauri/prepare.mjs          # 把 index.html/css/js/data/assets 拷进 dist-tauri/，并同步版本号
 npx --yes @tauri-apps/cli@2 build   # 产物同上路径
+node tools/portable.mjs             # 拷进 dist-portable/，只留当前版，旧版自动挪进 dist-portable\OLD\
 ```
+
+`dist-portable\` 里永远只有两个文件：固定名 `EVXL-Dashboard.exe`（Release 固定链接指向它）和带版本号的
+`EVXL-Dashboard-<版本>.exe`。历史版本由 `tools/portable.mjs` 自动归档到 `OLD\`，不用手动清。
 
 > 版本号只改 `tools/version.mjs`，它会同步 `index.html`、`tauri.conf.json`、`Cargo.toml`。
 
