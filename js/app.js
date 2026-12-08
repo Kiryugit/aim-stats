@@ -4869,6 +4869,14 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       if (!src) return;
       img.dataset.done = id;
       img.addEventListener('load', () => {
+        /* 本地服务拿不到 Steam 时回 200 + 1×1 透明占位：按失败处理，保留字母缩写 */
+        if (img.naturalWidth <= 1) {
+          avatarFailed.add(id);
+          img.remove();
+          box.classList.remove('has-img');
+          setAvaIni(box, false);
+          return;
+        }
         img.style.display = 'block';
         box.classList.add('has-img');
         setAvaIni(box, true);

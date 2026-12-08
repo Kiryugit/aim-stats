@@ -143,28 +143,42 @@ async function proxySteam(req, res, url) {
 
 /** Steam 头像：/api/avatar/<17 位 ID>
     做法和 Worker 一样：先抓资料 XML 拿 avatarFull，再把图整条转回来。
-    本机直连 steamcommunity 常常连不上（SNI 被掐），拿不到就返回 502，前端自动退回字母缩写。 */
+    本机直连 steamcommunity 常常连不上（SNI 被掐）。拿不到时不再回 502 ——
+    返回 200 + 1×1 透明 PNG，前端按「图宽 ≤1px」识别失败、保留字母缩写，
+    控制台不再刷 Bad Gateway 报错。 */
+const EMPTY_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 async function proxyAvatar(req, res, url) {
   const id = decodeURIComponent(url.pathname.replace(/^\/api\/avatar\//, '')).replace(/\/+$/, '').trim();
   if (!/^\d{17}$/.test(id)) { sendJson(res, 400, { error: 'bad id' }); return; }
+  const quiet = () => {
+    cors(res);
+    res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' });
+    res.end(EMPTY_PNG);
+  };
   try {
     const xml = await fetch('https://steamcommunity.com/profiles/' + id + '/?xml=1', {
-      headers: { 'user-agent': 'Mozilla/5.0 (compatible; evxl-dashboard-local)' }
+      headers: { 'user-agent': 'Mozilla/5.0 (compatible; evxl-dashboard-local)' },
+      signal: AbortSignal.timeout(8000)
     });
+    if (!xml.ok) { quiet(); return; }
     const text = await xml.text();
     const m = text.match(/<avatarFull><!\[CDATA\[([^\]]+)\]\]><\/avatarFull>/) ||
               text.match(/<avatarMedium><!\[CDATA\[([^\]]+)\]\]><\/avatarMedium>/);
-    if (!m) { sendJson(res, 404, { error: 'no avatar', id }); return; }
-    const img = await fetch(m[1], { headers: { 'user-agent': 'Mozilla/5.0' } });
+    if (!m) { quiet(); return; }
+    const img = await fetch(m[1], {
+      headers: { 'user-agent': 'Mozilla/5.0' },
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!img.ok) { quiet(); return; }
     const buf = Buffer.from(await img.arrayBuffer());
     cors(res);
-    res.writeHead(img.status, {
+    res.writeHead(200, {
       'content-type': img.headers.get('content-type') || 'image/jpeg',
       'cache-control': 'public, max-age=86400'
     });
     res.end(buf);
   } catch (e) {
-    sendJson(res, 502, { error: 'steam avatar failed', detail: String(e && e.message ? e.message : e) });
+    quiet();
   }
 }
 

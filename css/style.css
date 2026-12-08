@@ -3648,3 +3648,24 @@ body.debug-open::before {
 @media (min-width: 561px) and (max-width: 1180px) {
   .stat-row.is-compact.is-spec { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* ============================================================
+   v1.15.0 · 计划/设置页触控区补齐 + 训练清单尾行补满
+*/
+@media (max-width: 560px) {
+  .plan-item .pick { width: 28px; height: 28px; }
+  .act.is-mini { min-height: 28px; padding: 5px 9px; }
+  .link-btn { min-height: 28px; display: flex; align-items: center; justify-content: center; }
+  .acct-switch .sw-btn { min-height: 28px; min-width: 28px; }
+  .chip.is-mini { min-height: 28px; display: inline-flex; align-items: center; padding: 5px 9px; }
+  .debug .close { width: 28px; height: 28px; }
+}
+
+/* 训练清单宽屏尾行补满：奇数个条目时最后一行不再留格（居中铺满） */
+@media (min-width: 1200px) {
+  .dp-list { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 2px 22px; }
+  .dp-row { flex: 1 1 calc(50% - 22px); width: auto; }
+}
+@media (min-width: 1400px) {
+  .dp-row { flex: 1 1 calc(33.333% - 18px); }
+}
