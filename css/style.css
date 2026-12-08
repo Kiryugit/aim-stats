@@ -4112,3 +4112,36 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
     line-height: 1.85;
   }
 }
+
+/* ---- 第 2 轮稳定性补齐（2026-12-09）-----------------------------------
+   A. BENCH 页左栏「各子分类的档位完成度」是三列栅格（名字 / 条 / 百分比）。
+      1366 下这一栏只有 ~400px，名字列被压到 120px，“Control Tracking ·
+      Wrist” 一律截成 “Control Tracking · Wr…”，14 行全是省略号，
+      等于看不出是哪个子分类。改成名字独占一行、条与百分比并排第二行，
+      栏宽不变但名字完整，行距只多 8px。
+   B. 375 的「提升计划」卡是 4 列栅格：勾选框 / 信息 / 增益 / 打开。
+      “积分增益 · 约 6.13” 这一格不换行，撑到 ~140px，信息列只剩 ~110px，
+      状态行被挤成 4 行，勾选框还被 align-items:center 拉到卡片中间。
+      窄屏改成 3 列 + 增益独占第二行，勾选框回到第一行左侧。 */
+.bm-mode .pw {
+  grid-template-columns: minmax(0, 1fr) 52px;
+  grid-template-areas: "nm nm" "tr vl";
+  gap: 4px 10px;
+  padding: 6px 0;
+}
+.bm-mode .pw .nm { grid-area: nm; }
+.bm-mode .pw .tr { grid-area: tr; }
+.bm-mode .pw .vl { grid-area: vl; }
+
+@media (max-width: 720px) {
+  .plan-item {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "pick info play" ". gain gain";
+    gap: 6px 10px;
+  }
+  .plan-item .pick { grid-area: pick; align-self: start; margin-top: 2px; }
+  .plan-item .info { grid-area: info; }
+  .plan-item .gain { grid-area: gain; text-align: left; display: flex; align-items: baseline; gap: 10px; }
+  .plan-item .gain b { display: inline; font-size: var(--fs-md); }
+  .plan-item .play { grid-area: play; align-self: start; }
+}
