@@ -3754,3 +3754,46 @@ body.debug-open::before {
 @media (max-width: 899px) {
   .panel { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+/* ============================================================
+   v1.17.1 · L3 视觉焕新 R2：组件层（面板分层 / 描边 / 冷色降噪）
+   只覆盖既有变量与容器外观，不改结构、不改类名
+   ============================================================ */
+:root {
+  --bg: #03060a;
+  --bg-2: #060a0e;
+  --panel: rgba(26, 36, 45, .92);
+  --panel-2: rgba(32, 43, 53, .94);
+  --panel-solid: #0a1015;
+  --line: rgba(214, 229, 238, .10);
+  --line-2: rgba(214, 229, 238, .14);
+  --line-strong: rgba(214, 229, 238, .22);
+  --accent-soft: rgba(var(--accent-rgb), .10);
+  --glow: rgba(var(--accent-rgb), .20);
+  --panel-edge: rgba(255, 255, 255, .065);
+}
+/* 面板：哑光实体化 + 单层柔和落影，去掉彩色内发光 */
+.panel,
+.card,
+.kpi,
+.wk,
+.stat,
+.hero-card,
+.drill-card,
+.hud {
+  background-color: var(--panel);
+  background-image: var(--panel-sheen);
+  border-color: var(--panel-edge);
+  box-shadow:
+    0 1px 0 0 rgba(255, 255, 255, .04) inset,
+    0 10px 28px -24px rgba(0, 0, 0, .9);
+}
+/* 行分割线统一到冷灰发丝线，弱化彩色描边 */
+.tr-row,
+.sc-row,
+.am-row,
+.hist-row,
+.goal-row {
+  border-color: var(--line);
+}
+/* 桌面端保留极轻毛玻璃，避免大面积模糊叠加 */
+.panel { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
