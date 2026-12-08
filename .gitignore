@@ -11,3 +11,4 @@ data/history.backup.json
 src-tauri/target/
 src-tauri/gen/
 dist-tauri/
+dist-portable/

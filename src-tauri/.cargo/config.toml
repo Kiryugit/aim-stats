@@ -1,0 +1,4 @@
+# 绿色版要求：exe 双击即用，不能依赖用户机器上装没装 VC++ 运行库。
+# 静态链接 CRT 之后只剩 WebView2 一个系统级依赖（Win10 1803+ / Win11 自带）。
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
