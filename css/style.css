@@ -4093,3 +4093,22 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
   animation: addBusySpin .68s linear infinite;
 }
 @keyframes addBusySpin { to { transform: rotate(360deg); } }
+
+/* ---- 第 1 轮稳定性补齐（2026-12-09）-----------------------------------
+   A. 训练页列表行的技能标签：.nm 里名字优先，标签只吃剩余宽度。
+      1366 时剩余只有 ~79px（连一个胶囊都放不下），标签被 mask 切成
+      “MOVEMENT (” 这种残片，等于没显示。1400 以下整块让位给场景名，
+      1401 以上（.nm 有 300px+）才显示完整标签。
+   B. 375/768 下「核心公式」块是 white-space:pre + 横向滚动，公式尾部
+      （× 0.86^(排序序号) 的说明）完全看不到。窄屏改为换行显示。 */
+@media (max-width: 1400px) {
+  .tr-row .nm .tags { display: none; }
+}
+@media (max-width: 720px) {
+  .formula {
+    white-space: pre-wrap;
+    overflow-x: visible;
+    font-size: var(--fs-xs);
+    line-height: 1.85;
+  }
+}

@@ -72,6 +72,15 @@
     const base = `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())}`;
     return withTime ? `${base} ${p(d.getHours())}:${p(d.getMinutes())}` : base;
   }
+  /* 发布版本号长这样：20261208T183200Z~a0aebe（构建时间戳 + 提交短哈希）。
+     它只是接口的构建标识，直接铺到页面上是噪音，也和页脚的应用版本 v1.17.x 打架。
+     页面上只留日期，完整值继续放在 title 里给排查用。 */
+  function fmtBuild(v) {
+    if (!v) return '—';
+    const s = String(v);
+    const m = s.match(/^(\d{4})(\d{2})(\d{2})T/);
+    return m ? `${m[1]}.${m[2]}.${m[3]}` : s;
+  }
   function timeAgo(iso) {
     if (!iso) return '—';
     const t = new Date(iso).getTime();
@@ -882,7 +891,7 @@
       {
         title: '数据来源',
         body: `直接抓取 KovaaK's 官方全球排行榜（kovaaks.com/webapp-backend）。当前快照：${fmtInt(c.players)} 名玩家、${fmtInt(c.scenarios)} 个场景、${fmtInt(c.results)} 条成绩，其中 ${fmtInt(c.rated)} 人达到评级门槛。`,
-        facts: [['采集时间', fmtDate(meta && meta.collectedAt, true)], ['构建时间', fmtDate(meta && meta.builtAt, true)], ['发布版本', (meta && meta.publication) || '—']]
+        facts: [['采集时间', fmtDate(meta && meta.collectedAt, true)], ['构建时间', fmtDate(meta && meta.builtAt, true)], ['数据版本', fmtBuild(meta && meta.publication)]]
       },
       {
         title: '场景分类',
@@ -934,7 +943,7 @@
   /* ---------------------------------------------------------------- export */
   const API = {
     KIND_LABEL, KIND_CN, KIND_DESC, KIND_SHORT, ACTION_CN, TARGETS, TARGET_BY_ID, DECAY, DEFAULT_EXP,
-    num, clamp, topPct, fmtInt, fmtNum, fmtPct, fmtSigned, fmtDate, timeAgo,
+    num, clamp, topPct, fmtInt, fmtNum, fmtPct, fmtSigned, fmtDate, fmtBuild, timeAgo,
     normalizePlayer, normalizeMeta, normalizeResults, normalizeScenarios,
     rankFromValue, nextMilestone, ratingCards, rankLadder,
     areasRadar, kindsBars, labelRows, bandsData, resultsStats,

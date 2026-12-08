@@ -389,6 +389,7 @@
   let pendingVanity = '';
 
   function loadPickAvatar(box) {
+    if (!avatarUsable()) return;
     const id = box.getAttribute('data-ava');
     const vanity = box.getAttribute('data-vanity') || '';
     if (!vanity && !/^\d{17}$/.test(String(id || ''))) return;
@@ -1272,7 +1273,7 @@
         snapMode
           ? '读的是每 6 小时更新一次的静态快照（国内网络下 workers.dev 常被掐，会自动退到这里）'
           : '直连 evxl 接口，每次打开都是最新；点右边的「同步」可以手动再拉一次');
-      if (prevPub && prevPub !== state.player.publication) toast('检测到新发布版本：' + state.player.publication, 'ok');
+      if (prevPub && prevPub !== state.player.publication) toast('数据版本已更新到 ' + C.fmtBuild(state.player.publication), 'ok');
       if (recorded && state.history.length > 1) toast('已记录新快照 · 趋势已更新', 'ok');
       if (manual) toast('同步完成 · ' + C.fmtDate(state.lastSync, true), 'ok');
 
@@ -2422,7 +2423,7 @@
     const bn = document.getElementById('brand-name');
     if (bn) bn.textContent = p && p.name ? p.name : 'EVXL';
     const pubEl = $('foot-pub');
-    if (pubEl) pubEl.innerHTML = p ? `PUB <b class="pub-id">${esc(p.publication || '—')}</b> · 采集 ${C.fmtDate(p.collectedAt)}` : 'PUB —';
+    if (pubEl) pubEl.innerHTML = p ? `PUB <b class="pub-id" title="${esc(p.publication || '')}">${esc(C.fmtBuild(p.publication))}</b> · 采集 ${C.fmtDate(p.collectedAt)}` : 'PUB —';
     const src = $('foot-src');
     if (src && p && p.name) {
       src.href = `https://beta.evxl.app/u/${encodeURIComponent(p.name)}/ratings`;
@@ -4021,7 +4022,7 @@
         <div class="section-title"><h2>评分是怎么算的</h2><span class="en">METHOD</span></div>
         <button class="chip" data-act="goto" data-tab="overview">← 返回总览</button>
       </div>
-      <div class="section-note" style="margin:-6px 0 var(--sp-3)">以下参数直接读自 evxl 当前发布版本的 meta 接口 · 版本 ${esc(meta ? meta.publication : '—')}</div>
+      <div class="section-note" style="margin:-6px 0 var(--sp-3)">以下参数直接读自 evxl 当前发布版本的 meta 接口 · 数据版本 <span title="${esc(meta ? meta.publication : '')}">${esc(meta ? C.fmtBuild(meta.publication) : '—')}</span></div>
 
       <div class="panel" style="margin-bottom:var(--sp-3)">
         <div class="panel-head"><div class="panel-title"><b>00</b> 核心公式</div></div>
@@ -4997,6 +4998,16 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
 
   /* 头像的 base 必须是「绝对地址」：桌面端注入脚本只改写 fetch，<img> 会老老实实按页面源
      去请求 tauri.localhost/api/... 然后 404。所以这里直接指向本地反代端口。 */
+  /* 头像能不能取到，先看渠道是否还活着。
+     现状（2026-12）：公网 Worker 已下线，访问 /avatar/* 一定 400；
+     网页端的 <img> 又压不住浏览器那条红色资源错误，于是每打开一次首页
+     就往控制台扔两条 Error，而头像本来就只是装饰（失败即退化成字母缩写）。
+     所以只在桌面端本地反代可用时才请求；哪天 Worker 恢复了，把这里放开即可。 */
+  function avatarUsable() {
+    const d = window.__EVXL_DESKTOP__;
+    return !!(d && d.direct && d.port);
+  }
+
   function avatarBase() {
     const d = window.__EVXL_DESKTOP__;
     if (d && d.direct && d.port) return 'http://127.0.0.1:' + d.port + '/api';
@@ -5007,6 +5018,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
   /* 真头像只能靠自定义链接取：17 位 ID 反查不到 vanity，本地服务对 profiles 路径也没通路。
      有 vanity 走 vanity，没有再退回 17 位 ID（后端会尽力，通常还是拿不到，保留字母）。 */
   function avatarSrc(id, vanity) {
+    if (!avatarUsable()) return '';
     const base = avatarBase();
     if (!base) return '';
     const v = String(vanity || '').trim();

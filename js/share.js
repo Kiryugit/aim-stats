@@ -11,6 +11,8 @@
   const ACCENTS = { ice: '#9fdcff', cyan: '#5bf2dc', pink: '#fa96c8', lime: '#d8ff5a' };
 
   const f = (v, d) => (v == null || !isFinite(v) ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }));
+  /* 接口的 publication 是 20261208T183200Z~a0aebe 这种构建戳，印在分享图上没意义，只留日期 */
+  const pubDate = (v) => String(v || '').replace(/^(\d{4})(\d{2})(\d{2})T[\s\S]*$/, '$1.$2.$3');
   const fNum = (v) => {
     if (v == null || !isFinite(v)) return '—';
     const a = Math.abs(v);
@@ -220,7 +222,7 @@
     const meta = [
       p.playerId ? 'STEAMID ' + p.playerId : null,
       p.scenarios != null ? p.scenarios + ' 个场景' : null,
-      p.publication ? 'PUB ' + p.publication : null
+      p.publication ? 'PUB ' + pubDate(p.publication) : null
     ].filter(Boolean).join('  ·  ');
     ctx.fillText(meta, 48, 136);
 
@@ -301,7 +303,7 @@
     const meta = [
       p.playerId ? 'STEAMID ' + p.playerId : null,
       p.scenarios != null ? p.scenarios + ' 个场景' : null,
-      p.publication ? 'PUB ' + p.publication : null
+      p.publication ? 'PUB ' + pubDate(p.publication) : null
     ].filter(Boolean).join('  ·  ');
     fitText(ctx, meta, M, 286, PW - M * 2, MONO, 24, 14, 600);
 
