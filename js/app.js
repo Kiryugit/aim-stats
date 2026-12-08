@@ -5393,6 +5393,27 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     });
   }
 
+  /* 桌面端剥掉「浏览器味」。WebView2 默认把 Edge 那套行为全开着：右键弹刷新/打印/另存为、
+     图片能拖出半透明幽灵图、双击能选词、选中一片文字——原生控件根本没有这些能力，
+     所以软件里一出现就露馅。这里只在 is-desktop 下关掉，网页版保留右键（新标签打开 / 检查是正常需求）。 */
+  function bindDesktopChrome() {
+    if (!window.__EVXL_DESKTOP__) return;
+    /* 右键菜单：输入框里放行，那里需要系统的粘贴 / 拼写菜单 */
+    document.addEventListener('contextmenu', (e) => {
+      const t = e.target;
+      if (t && t.closest && t.closest('input, textarea, [contenteditable="true"]')) return;
+      e.preventDefault();
+    });
+    /* 图片拖拽：不拦的话按住头像一拖，会跟着鼠标飘一张半透明副本 */
+    document.addEventListener('dragstart', (e) => {
+      const t = e.target;
+      if (t && (t.tagName === 'IMG' || t.tagName === 'A')) e.preventDefault();
+    }, true);
+    /* 拖文件进窗口：WebView 默认会「导航到那个文件」，整页变成文件内容且回不来 */
+    document.addEventListener('dragover', (e) => e.preventDefault());
+    document.addEventListener('drop', (e) => e.preventDefault());
+  }
+
   async function boot() {
     /* 桌面端不需要「下载桌面版」这颗按钮，标记一下让 CSS 摘掉 */
     if (window.__EVXL_DESKTOP__) document.body.classList.add('is-desktop');
@@ -5406,6 +5427,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     }
     bindEvents();
     bindWindowChrome();
+    bindDesktopChrome();
     paintVersion();
     initWelcome();
 

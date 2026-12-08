@@ -3906,3 +3906,37 @@ body.is-desktop .topbar { padding-right: 152px; }
   .loading-bar { top: calc(var(--bar-h) + 42px); }
   .frame { inset: calc(var(--bar-h) + 56px) 12px calc(var(--bar-h) + 14px); }
 }
+
+/* ============================================================ 桌面端去「浏览器味」
+   WebView2 内核默认带着浏览器的一整套交互：文字能框选、图片能拖、滚动条又粗又亮、
+   光标变 I 形。原生控件没有这些，所以只要留着就一眼是网页。只对 body.is-desktop 生效，
+   网页版保持正常 —— 那边复制文字、右键开新标签是真需求。 */
+body.is-desktop { -webkit-user-select: none; user-select: none; }
+/* 纯文本节点上不要 I 形光标（那是"这行字能选中"的信号）。
+   用 :where() 让优先级归零，按钮自己的 cursor:pointer 照旧压得住。 */
+body.is-desktop :where(div, span, p, b, i, strong, em, small, label, td, th, li, h1, h2, h3, h4) { cursor: default; }
+/* 例外：输入框、下拉、以及明确标了可复制的字段（SteamID / 场景名这种要能拖选） */
+body.is-desktop input,
+body.is-desktop textarea,
+body.is-desktop select,
+body.is-desktop [contenteditable="true"],
+body.is-desktop .sel,
+body.is-desktop kbd { -webkit-user-select: text; user-select: text; }
+/* 输入框里仍要 I 形光标，别被上面的 default 压平 */
+body.is-desktop input,
+body.is-desktop textarea { cursor: text; }
+/* 图片一律不可拖：按住头像不会飘出半透明副本 */
+body.is-desktop img { -webkit-user-drag: none; user-drag: none; }
+/* 滚动条收细变暗：默认那条 9px 亮青在暗底上太抢眼，像浏览器 */
+body.is-desktop ::-webkit-scrollbar { width: 8px; }
+body.is-desktop ::-webkit-scrollbar-track { background: transparent; }
+body.is-desktop ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, .16);
+  border: 2px solid transparent; background-clip: content-box; border-radius: 999px;
+}
+body.is-desktop ::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--accent-rgb), .34); background-clip: content-box;
+}
+/* 焦点环：键盘 Tab 才画，鼠标点完不留一圈虚框（原生按钮就是这样） */
+body.is-desktop :focus { outline: none; }
+body.is-desktop :focus-visible { outline: 1px solid rgba(var(--accent-rgb), .55); outline-offset: 2px; }
