@@ -2452,9 +2452,9 @@
         <div class="empty-sub">网页版是只读静态站，快照里只烤了固定几个号（每 6 小时刷新一次）。两条路：</div>
         <div class="empty-actions">
           <a class="chip is-primary" href="${url}" target="_blank" rel="noopener">在 evxl 上看他的评分 →</a>
-          <a class="chip" href="https://beta.evxl.app/u/${encodeURIComponent(id)}" target="_blank" rel="noopener">资料页</a>
+          <a class="chip" href="https://github.com/Kiryugit/aim-stats/releases/latest/download/EVXL-Dashboard.exe" target="_blank" rel="noopener">下载桌面版</a>
         </div>
-        <div class="empty-sub">想在这个看板里直接看：本地双击 <b>启动.bat</b>，任意 SteamID64 都能实时查。</div>
+        <div class="empty-sub">桌面版就一个 exe，下载双击即用、不用安装 —— 任意 SteamID64 都能实时查。</div>
       </div>`;
     }
     if (state.error) {
