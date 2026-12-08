@@ -2127,7 +2127,7 @@
       <div class="panel" style="margin-bottom:var(--sp-3)">
         <div class="bm-head">
           <div class="bm-rank">
-            <div class="gem" style="background:${esc(tree.overall.color)}">${tree.overall.idx}</div>
+            <div class="gem" style="background:${esc(tree.overall.color)}22;box-shadow:inset 0 0 0 1px ${esc(tree.overall.color)}8c">${tree.overall.idx}</div>
             <div>
               <div class="nm">${esc(tree.overall.name)}</div>
               <div class="sub">${esc(bench.name)} · ${esc(diff.name)} · 总进度 ${fmtScore(tree.overall.score)}</div>

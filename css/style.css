@@ -4164,3 +4164,28 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
 @media (max-width: 720px) {
   .plan-item .s .pfx { display: none; }
 }
+
+/* ---- 第 4 轮质感打磨（2026-12-09）-------------------------------------
+   A. 窄屏表格右侧加一道 22px 渐隐：表格比视口宽时，右边缘被硬切，
+      用户看不出后面还有「Top% / 名次 / 人数」几列。渐隐比 6px 滚动条
+      更直观（滚动条在触屏上经常是 overlay，根本不常驻）。
+   B. 切屏加 0.2s 淡入 + 4px 上移：原来是一帧硬切，五屏之间跳转很生硬。
+      尊重 prefers-reduced-motion。
+   C. BENCH 段位方块从"实心色块"改成"淡色底 + 同色描边"：实心紫块是
+      黑白霓虹主题里唯一还刺眼的彩色面，改完后颜色仍能区分档位，
+      但不再抢视线（内联样式已在 JS 里同步，这里只补文字色）。 */
+@media (max-width: 900px) {
+  .table-wrap, .lab-wrap {
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent 100%);
+  }
+}
+@keyframes screenIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.screen.is-active { animation: screenIn .2s ease both; }
+@media (prefers-reduced-motion: reduce) {
+  .screen.is-active { animation: none; }
+}
+.bm-rank .gem { color: var(--ink); }
