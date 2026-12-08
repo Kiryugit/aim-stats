@@ -3877,16 +3877,9 @@ body.is-desktop .topbar { padding-right: 152px; }
 /* 竖排装饰字原来贴左边缘，会被侧栏压住 —— 挪到右边缘，开关依旧有效 */
 .vertical { left: auto; right: 6px; }
 
-/* 中屏：只留图标，文字收起（title 属性兜住认读） */
-@media (max-width: 1180px) {
-  :root { --side-w: 60px; }
-  .sidebar { padding: 10px 8px; }
-  .side-cap, .side-foot { display: none; }
-  .sidebar .tab { grid-template-columns: 1fr; grid-template-rows: auto; place-items: center; padding: 10px 0; }
-  .sidebar .tab .tab-ico { grid-column: 1; grid-row: 1; }
-  .sidebar .tab .cn, .sidebar .tab .en { display: none; }
-  .sidebar .tab.is-active::before { top: 24%; bottom: 24%; }
-}
+/* 侧栏不再折叠成纯图标：以前 1180px 以下会收成 60px 只剩图标，1024–1180 这段窗口
+   明明放得下 172px 图文，却被迫认图标、还得靠 title 提示。现在任何宽度都保持图文侧栏，
+   只有 ≤900（手机/网页端）才转顶部横条。 */
 
 /* 窄屏：侧栏转回顶部横条，导航不丢；主区顶部让出这条的高度 */
 @media (max-width: 900px) {
@@ -3896,10 +3889,13 @@ body.is-desktop .topbar { padding-right: 152px; }
     flex-direction: row; align-items: center; padding: 0 12px;
     border-right: 0; border-bottom: 1px solid rgba(255, 255, 255, .06);
   }
+  /* 横条里没地方放「看板 DASHBOARD」和英文小标，显式收掉（原先靠 1180 折叠档顺手隐藏） */
+  .side-cap { display: none; }
   .sidebar .tabs { flex-direction: row; align-items: center; gap: 2px; padding: 3px; overflow-x: auto; overflow-y: hidden; flex: 1 1 auto; }
   .sidebar .tab { display: flex; align-items: baseline; gap: 6px; padding: 6px 10px; }
   .sidebar .tab .tab-ico { display: none; }
   .sidebar .tab .cn { display: block; }
+  .sidebar .tab .en { display: none; }
   .sidebar .tab.is-active::before { display: none; }
   .sidebar .tab-ind { top: 3px; left: 0; height: calc(100% - 6px); }
   .main { top: calc(var(--bar-h) + 46px); left: 0; }
@@ -3951,12 +3947,7 @@ body.is-desktop :focus-visible { outline: 1px solid rgba(var(--accent-rgb), .55)
 /* 按钮/链接内部的文字图标要跟着走回手型 —— 上面那条 :where 把它们压成箭头了 */
 body.is-desktop :where(button, a) :where(span, svg, b, i, small) { cursor: pointer; }
 
-/* 中屏：设置钮还在，收成纯图标（不能跟着 side-cap 一起消失，否则窄窗口没有设置入口） */
-@media (max-width: 1180px) {
-  .side-foot { display: block; padding: 8px 0 0; }
-  .side-set { justify-content: center; padding: 10px 0; gap: 0; }
-  .side-set .ss-txt { display: none; }
-}
+/* 设置钮不再有中屏纯图标态：侧栏一直 172px 图文，「设置」二字一直在 */
 /* 窄屏：侧栏转横条，设置推到最右，文字放回来 */
 @media (max-width: 900px) {
   .side-foot { display: flex; margin: 0 0 0 auto; padding: 0; border-top: 0; }
