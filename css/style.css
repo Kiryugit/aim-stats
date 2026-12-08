@@ -4079,3 +4079,17 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
 #scr-results table.tbl tbody tr.heat-row.is-mid { background: transparent; }
 #scr-results table.tbl tbody tr.heat-row.is-good:hover { background: linear-gradient(90deg, rgba(var(--accent-rgb), .10), transparent 60%); }
 .grain { display: none !important; }
+
+/* ---- 添加账号的忙碌态（2026-12-09）-------------------------------------
+   点「添加」到出结果之间要解析自定义链接、再拉一次评分，1–3 秒不等。
+   原来只把按钮 disabled，视觉上几乎没变化，用户会以为没点上而重复点击。
+   改成文字隐去 + 中央转圈：按钮宽度由 .acct-add-row 的 84px 网格列固定，不会跳。 */
+.acct-add button.is-busy { position: relative; color: transparent; opacity: 1; cursor: progress; }
+.acct-add button.is-busy::after {
+  content: ""; position: absolute; inset: 0; margin: auto;
+  width: 12px; height: 12px; border-radius: 50%;
+  border: 1.6px solid rgba(var(--accent-rgb), .26);
+  border-top-color: var(--accent);
+  animation: addBusySpin .68s linear infinite;
+}
+@keyframes addBusySpin { to { transform: rotate(360deg); } }

@@ -4656,7 +4656,14 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       const name = $('dbg-new-name').value.trim();
       if (!raw) { toast('填 SteamID64，或直接粘贴 Steam / evxl 个人资料链接', 'err'); return; }
       const btn = $('dbg-add');
-      btn.disabled = true;
+      // 从点击到出结果中间可能要解析自定义链接、再拉一次评分，1–3 秒不等。
+      // 只置灰的话按钮看着没变，用户会以为没点上，所以要有一个明确的转动指示。
+      const setIdle = (busy) => {
+        btn.disabled = busy;
+        btn.classList.toggle('is-busy', busy);
+        if (busy) btn.setAttribute('aria-busy', 'true'); else btn.removeAttribute('aria-busy');
+      };
+      setIdle(true);
       try {
         const id = await resolvePlayerRef(raw);
         if (!id) return;
@@ -4665,7 +4672,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         await addAndOpen(id, name);
       } catch (e) {
         toast((e && e.message) || '没认出这个输入', 'err');
-      } finally { btn.disabled = false; }
+      } finally { setIdle(false); }
     };
     $('dbg-add').addEventListener('click', doAdd);
     // 回车直接提交：输入 ID 之后不用再去点按钮
