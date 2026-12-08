@@ -3669,3 +3669,16 @@ body.debug-open::before {
 @media (min-width: 1400px) {
   .dp-row { flex: 1 1 calc(33.333% - 18px); }
 }
+
+/* ============================================================
+   v1.16.0 · Bench 空目标直达设档位入口 + 挑法说明触控区 ≥28px
+*/
+.select.is-mini.pulse { animation: goal-pulse 1.8s ease; }
+@keyframes goal-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(91, 242, 220, .6); }
+  55%  { box-shadow: 0 0 0 5px rgba(91, 242, 220, .26); }
+  100% { box-shadow: 0 0 0 0 rgba(91, 242, 220, 0); }
+}
+@media (max-width: 560px) {
+  .dp-guide > summary { min-height: 28px; }
+}

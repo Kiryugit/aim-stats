@@ -2152,11 +2152,11 @@
           <div class="panel-title"><b>02</b> 目标档位 · 还差多少分</div>
           <div class="panel-tools">
             ${sum.total ? `<span class="hint">已达成 <b style="color:var(--up)">${sum.reached}</b> / ${sum.total} · 平均进度 ${Math.round(sum.avgPct * 100)}%</span>` : ''}
-            <button class="chip" data-act="snapshot" title="把当前目标进度写进趋势历史">记录进度</button>
+            ${rows.length ? `<button class="chip" data-act="snapshot" title="把当前目标进度写进趋势历史">记录进度</button>` : ''}
           </div>
         </div>`;
     if (!rows.length) {
-      return head + `<div class="empty is-slim">还没有目标 · 在「全部分类与场景」里用子分类右上角的下拉框设档位，这里就会显示还差多少分</div></div>`;
+      return head + `<div class="empty is-slim">还没有目标 · 在「全部分类与场景」里用子分类右上角的下拉框设档位，这里就会显示还差多少分 <button class="chip" data-act="goal-jump">去设档位</button></div></div>`;
     }
     const body = rows.map((r) => {
       if (r.missing) {
@@ -4331,6 +4331,15 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         return;
       }
       if (act === 'goal-del') { delete state.goals[t.dataset.key]; saveGoals(); renderTrain(); return; }
+      if (act === 'goal-jump') {
+        const sel = document.querySelector('select[data-act="goal-set"]');
+        if (sel) {
+          sel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          sel.classList.add('pulse');
+          window.setTimeout(() => sel.classList.remove('pulse'), 1800);
+        }
+        return;
+      }
       if (act === 'bm-diff') { state.ui.bench.diff = t.dataset.name; saveBenchPref(); loadBench(false); return; }
       if (act === 'bm-mode') { state.ui.bench.mode = t.dataset.mode; saveBenchPref(); renderTrain(); return; }
       if (act === 'bm-reload') { loadBench(true); return; }
