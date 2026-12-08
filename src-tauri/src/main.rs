@@ -2,10 +2,26 @@
 
 mod proxy;
 
-use tauri::{WebviewUrl, WebviewWindowBuilder};
+use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 
 const PORT_FROM: u16 = 18321;
 const PORT_TO: u16 = 18340;
+
+/// 把外链交给系统默认程序：http(s) 走浏览器，steam:// 走 Steam 客户端。
+/// 只放行这三种协议，别的直接拒绝，避免被当成任意命令执行器。
+#[tauri::command]
+fn open_external(url: String) -> Result<(), String> {
+    let u = url.trim();
+    let ok = u.starts_with("https://") || u.starts_with("http://") || u.starts_with("steam://");
+    if !ok {
+        return Err(format!("不支持的协议: {u}"));
+    }
+    std::process::Command::new("cmd")
+        .args(["/C", "start", "", u])
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
 
 fn main() {
     let (listener, port) = match proxy::bind_any(PORT_FROM, PORT_TO) {
@@ -18,6 +34,7 @@ fn main() {
     proxy::serve(listener);
 
     // 前端零改动：只在页面加载前把「同源 + /api」的 fetch 指向本地反代。
+    // 另外把外链点击拦下来交给系统浏览器（WebView 里直接跳会顶掉整个应用界面）。
     let script = format!(
         r#"(() => {{
   const BASE = 'http://127.0.0.1:{port}';
@@ -33,6 +50,43 @@ fn main() {
     }} catch (e) {{}}
     return orig(input, init);
   }};
+
+  const openOut = (href) => {{
+    try {{
+      const invoke = window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke;
+      if (invoke) {{ invoke('open_external', {{ url: href }}); return true; }}
+    }} catch (e) {{}}
+    return false;
+  }};
+
+  window.__EVXL_OPEN_EXTERNAL__ = openOut;
+
+  const isExternal = (href) => {{
+    try {{
+      const abs = new URL(href, location.href);
+      if (abs.protocol === 'steam:') return true;
+      if (abs.protocol !== 'http:' && abs.protocol !== 'https:') return false;
+      return abs.origin !== location.origin;
+    }} catch (e) {{ return false; }}
+  }};
+
+  document.addEventListener('click', (ev) => {{
+    if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+    const a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+    if (!a) return;
+    const href = a.getAttribute('href') || '';
+    if (!href || href.charAt(0) === '#' || href.indexOf('javascript:') === 0) return;
+    if (isExternal(href) && openOut(new URL(href, location.href).href)) {{
+      ev.preventDefault();
+      ev.stopPropagation();
+    }}
+  }}, true);
+
+  window.open = function (href) {{
+    if (href && openOut(String(href))) return null;
+    return null;
+  }};
+
   window.__EVXL_DESKTOP__ = {{ port: {port}, direct: true }};
 }})();"#,
         port = port
@@ -40,6 +94,17 @@ fn main() {
     let script: &'static str = Box::leak(script.into_boxed_str());
 
     tauri::Builder::default()
+        // 单实例必须第一个注册：第二个实例把老窗口顶到前面然后自己退出，
+        // 免得两个进程抢同一个端口、同时写 localStorage。
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.show();
+                let _ = w.set_focus();
+            }
+        }))
+        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .invoke_handler(tauri::generate_handler![open_external])
         .setup(move |app| {
             let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("EVXL · Kovaak's Player Ratings")
@@ -48,10 +113,10 @@ fn main() {
                 .resizable(true)
                 .initialization_script(script);
             // 诊断用：设 EVXL_DEBUG_PORT 才开 WebView2 远程调试，正常启动不受影响
-            if let Ok(port) = std::env::var("EVXL_DEBUG_PORT") {
-                if !port.trim().is_empty() {
+            if let Ok(p) = std::env::var("EVXL_DEBUG_PORT") {
+                if !p.trim().is_empty() {
                     let args: &'static str =
-                        Box::leak(format!("--remote-debugging-port={}", port.trim()).into_boxed_str());
+                        Box::leak(format!("--remote-debugging-port={}", p.trim()).into_boxed_str());
                     builder = builder.additional_browser_args(args);
                 }
             }
