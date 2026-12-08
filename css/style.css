@@ -1539,8 +1539,11 @@ td.name.is-copy > span.is-copied {
 }
 .wb-side { display: grid; gap: var(--sp-3); min-width: 0; }
 /* 右栏「该练什么」是几十行的长列表，左栏（雷达 + 排行）只有半屏高，
-   滚到下面左栏就空了。让左栏跟手：看长列表时仍能随时换领域。 */
-@media (min-width: 901px) {
+   滚到下面左栏就空了。让左栏跟手：看长列表时仍能随时换领域。
+   注意：只有两栏并排时才安全。≤1180 是单列堆叠（1616 行），此时左栏 sticky 会浮在
+   右栏上面 —— 滚动后「移动 · Movement」那张统计卡直接压在「移动 · 该练什么」的
+   工具条和表头上，文字互相穿插（2026-12-09 用户截图反馈）。 */
+@media (min-width: 1181px) {
   .wb:not(.wb-skills):not(.wb-history) > .wb-side {
     position: sticky; top: calc(var(--bar-h) + 12px); align-self: start;
   }
@@ -3966,4 +3969,73 @@ body.is-desktop :where(button, a) :where(span, svg, b, i, small) { cursor: point
 @media (min-width: 901px) {
   .acct-menu { left: calc(100% + 34px); top: -7px; margin-top: 0; }
   .acct-menu::before { left: -35px; right: auto; top: 0; bottom: 0; width: 35px; height: auto; }
+}
+
+/* ============================================================ 宇宙黑紫主题（2026-12-09）
+   按《站点翻新执行手册》阶段二落地。做法是"换 token 不换骨架"：
+   全站颜色都从 :root 变量取，只覆盖色值就能整站换肤，布局、间距、字号、圆角一律不动
+   —— 手册里的骨架 CSS 只采用配色部分，尺寸体系沿用现有（1440 实测过的一屏高度依赖它）。
+
+   气质：深空、星云、冷寂。底色近黑带紫，紫为主光源，靛蓝作次强调，紫红作高光。
+   手册禁止项：纯黑 #000 / 纯白 #fff / 大面积高饱和霓虹 / 发光压在正文背后。 */
+:root {
+  /* 背景三层：页面底 → 卡片面 → 浮层面 */
+  --bg: #08060D;
+  --bg-2: #0B0913;
+  --panel-solid: #12101C;
+  --chart-dot: #0B0913;
+
+  /* 文字：正文必须是近白，紫色只做装饰与强调（深紫底 + 紫字读不清） */
+  --ink: #EDE9FE;
+  --dim: rgba(237, 233, 254, .58);
+  --muted: #A79FC2;
+
+  /* 主色系 */
+  --ice: #C084FC;
+  --accent-rgb: 192, 132, 252;
+  --accent-2: #6366F1;
+  --cyan: #6366F1;
+  --pink: #E879F9;
+  --lime: #A3E635;
+  --accent-soft: rgba(168, 85, 247, .14);
+  --glow: rgba(168, 85, 247, .32);
+
+  /* 线框与面：紫边取代原来的白色半透明边 */
+  --line: rgba(168, 143, 255, .14);
+  --line-2: rgba(192, 132, 252, .20);
+  --line-strong: rgba(192, 132, 252, .42);
+  --panel: rgba(168, 143, 255, .045);
+  --panel-2: rgba(168, 143, 255, .085);
+
+  /* 语义状态（手册色值，绿/琥珀/红三档，不再用青色当"好"） */
+  --pf-good: #34D399;
+  --pf-good-ink: #6EE7B7;
+  --pf-good-rgb: 52, 211, 153;
+  --pf-mid: #FBBF24;
+  --pf-mid-ink: #FCD34D;
+  --pf-mid-rgb: 251, 191, 36;
+  --pf-low: #F87171;
+  --pf-low-ink: #FCA5A5;
+  --pf-low-rgb: 248, 113, 113;
+  --pf-hi-rgb: 192, 132, 252;
+  --amber: #FBBF24;
+  --up: #34D399;
+  --down: #F87171;
+
+  /* 四种动作色：在紫底上要能互相区分，不能再都是青 */
+  --act-clicking: #F87171;
+  --act-clicking-rgb: 248, 113, 113;
+  --act-tracking: #818CF8;
+  --act-switching: #22D3EE;
+  --act-movement: #FBBF24;
+}
+/* 背景层原本按旧配色硬编码了两颗光球和压边：o2 是粉、o3 是青，底色是深蓝黑。
+   换肤后要一起改，否则紫底上还飘着青色和粉色光斑。 */
+.orb.o2 { background: radial-gradient(circle at 50% 50%, rgba(232, 121, 249, .22), transparent 70%); }
+.orb.o3 { background: radial-gradient(circle at 50% 50%, rgba(99, 102, 241, .18), transparent 70%); }
+.bg-vignette {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(var(--accent-rgb), .07), transparent 55%),
+    linear-gradient(0deg, rgba(8, 6, 13, .84) 0%, transparent 38%),
+    linear-gradient(90deg, rgba(8, 6, 13, .58) 0%, transparent 30%, transparent 70%, rgba(8, 6, 13, .58) 100%);
 }

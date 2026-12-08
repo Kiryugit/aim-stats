@@ -12,3 +12,6 @@ src-tauri/target/
 src-tauri/gen/
 dist-tauri/
 dist-portable/
+
+# 布局走查工具（含个人 fixture 与 node_modules）
+site-revamp/
