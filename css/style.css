@@ -3770,3 +3770,9 @@ body.debug-open::before {
   .pick-go { display: inline-flex; }
   .pick-item .pick-go.pick-link { display: none; }
 }
+
+/* 网页版右上角：桌面版下载入口。桌面端自己摘掉（body.is-desktop），窄屏收起免得挤爆顶栏 */
+.top-actions a.chip { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; }
+.top-actions a.chip svg { width: 11px; height: 11px; opacity: .75; }
+body.is-desktop #btn-download { display: none; }
+@media (max-width: 900px) { #btn-download { display: none; } }

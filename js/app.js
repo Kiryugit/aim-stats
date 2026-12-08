@@ -5339,6 +5339,8 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
   }
 
   async function boot() {
+    /* 桌面端不需要「下载桌面版」这颗按钮，标记一下让 CSS 摘掉 */
+    if (window.__EVXL_DESKTOP__) document.body.classList.add('is-desktop');
     applyFx();
     loadUi();
     loadBenchPref();
