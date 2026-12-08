@@ -3735,3 +3735,38 @@ body.debug-open::before {
 /* 只剩一个账号时也允许删除：✕ 不再只在悬停时冒出来，否则看着像删不了 */
 .acct.is-solo .del { opacity: .45; }
 .acct.is-solo:hover .del { opacity: .8; }
+
+/* 昵称弹层里的两个动作：原来是两行纯文字，主次不分、容易点错。
+   改成并排两颗按钮——「用这个」实心冰蓝当主操作，「资料 ↗」只有细边框当次操作，点击区域分开。 */
+.pick-act { flex-direction: row; align-items: center; gap: 8px; }
+.pick-go {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 30px; padding: 0 13px; border-radius: 999px;
+  font: 700 var(--fs-micro)/1 var(--mono); letter-spacing: .06em;
+  border: 1px solid transparent; text-decoration: none; cursor: pointer;
+  transition: background var(--dur-fast) ease, color var(--dur-fast) ease,
+              border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease,
+              transform var(--dur-fast) ease;
+}
+/* 主操作：实心，和引导页「开始」同一套渐变，眼睛先落在它上面 */
+.pick-item .pick-go:not(.pick-link) {
+  color: #04121a; border-color: var(--accent);
+  background: linear-gradient(180deg, #bfe9ff, var(--accent));
+  box-shadow: 0 6px 18px rgba(var(--accent-rgb), .2);
+}
+.pick-item:hover .pick-go:not(.pick-link) { box-shadow: 0 8px 22px rgba(var(--accent-rgb), .34); }
+.pick-item:active .pick-go:not(.pick-link) { transform: translateY(1px); }
+/* 次操作：只给描边，绝不和主按钮长一样 */
+.pick-item .pick-go.pick-link {
+  color: var(--muted); border-color: var(--line); background: rgba(255, 255, 255, .03);
+}
+.pick-item .pick-go.pick-link:hover {
+  color: var(--ice); border-color: rgba(var(--accent-rgb), .55); background: rgba(var(--accent-rgb), .1);
+}
+.pick-go:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
+/* 窄屏：主按钮留在行内，次按钮让位（点整行照样能选，不会误触） */
+@media (max-width: 520px) {
+  .pick-item { grid-template-columns: 38px 1fr auto; }
+  .pick-go { display: inline-flex; }
+  .pick-item .pick-go.pick-link { display: none; }
+}
