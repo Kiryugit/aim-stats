@@ -3797,3 +3797,39 @@ body.debug-open::before {
 }
 /* 桌面端保留极轻毛玻璃，避免大面积模糊叠加 */
 .panel { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+/* ============================================================
+   v1.17.2 · L3 视觉焕新 R3：动效收敛 + 微交互规范
+   常驻循环动画由 8 处收敛到 3 处（gridDrift / idField / pulse）
+   ============================================================ */
+/* 1) 停掉整屏噪点抖动（1.1s steps 全屏重绘，移动端最大开销） */
+.grain { animation: none; opacity: .04; }
+/* 2) 停掉横向扫光与取景框呼吸：静态冷调更有“仪表盘”感 */
+.sweep { animation: none; opacity: .5; }
+.frame { animation: none; }
+/* 3) 头像/标识的无限呼吸灯统一停用，改为 hover 时的一次性反馈 */
+.identity .avatar.has-img:not(:hover),
+.am-row.is-on .ava.has-img { animation: none; }
+/* 4) 状态灯保留，但周期放慢到 3.2s，降低视觉噪声 */
+.status i { animation: pulse 3.2s ease-in-out infinite; }
+/* 5) 微交互统一节奏：hover 走 --dur-micro + --ease-std，不做位移 */
+.btn, .nav-i, .chip, .mini, .icon-btn, .sw-add, .am-add {
+  transition:
+    background-color var(--dur-micro) var(--ease-std),
+    border-color var(--dur-micro) var(--ease-std),
+    color var(--dur-micro) var(--ease-std),
+    box-shadow var(--dur-micro) var(--ease-std);
+}
+/* 6) 列表行 hover 只做底色渐入，禁止整行跳动 */
+.tr-row, .sc-row, .am-row, .hist-row {
+  transition: background-color var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
+}
+/* 7) 面板进入用极短淡入，替代原有的上浮位移 */
+.panel { transition: background-color var(--dur) var(--ease-std), border-color var(--dur) var(--ease-std); }
+/* 8) 尊重系统减弱动效：所有装饰层与循环动画一并停止 */
+@media (prefers-reduced-motion: reduce) {
+  .grain, .sweep, .orb, .frame, .status i,
+  .identity, .identity .avatar.has-img, .am-row.is-on .ava.has-img,
+  .bg-grid, .bg-scan { animation: none; }
+  .panel, .btn, .nav-i, .chip, .mini, .icon-btn, .tr-row, .sc-row, .am-row, .hist-row { transition-duration: .001s; }
+}/* 9) 三个 80px 模糊光斑的浮动循环停用：模糊层位移最贵，静态冷光更稳 */
+.orb { animation: none; opacity: .26; }
