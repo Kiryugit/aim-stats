@@ -4690,6 +4690,23 @@ body.debug-open::before { opacity: 0; }
   display: none; font-family: var(--mono); font-size: var(--fs-xs);
   color: var(--faint); text-align: right; white-space: nowrap;
 }
+/* 实时查询结果：贴在搜索框下、表头之上，只有输入 17 位 SteamID64 才出现。
+   和快照列表用同一套 .lb-row，所以点一下照样能加账号，不用另写交互。 */
+.lb-live { margin: 0 0 10px; }
+.lb-live[hidden] { display: none; }
+.lb-live-head {
+  padding: 0 10px 4px; font-family: var(--mono); font-size: var(--fs-micro);
+  letter-spacing: .12em; text-transform: uppercase; color: var(--accent);
+}
+.lb-live .lb-row {
+  background: rgba(var(--accent-rgb), .055);
+  border-top: 1px solid rgba(var(--accent-rgb), .32);
+  border-bottom: 1px solid rgba(var(--accent-rgb), .32);
+}
+.lb-live-hint { padding: 4px 10px; font-size: var(--fs-xs); color: var(--muted); line-height: 1.5; }
+/* 贴 ID 查询时整张表让位：否则同一个人会在实时块和快照里各出现一次。
+   实时失败会把这个 class 摘掉，快照照常显示。 */
+.lb-id-mode .lb-head, .lb-id-mode .lb-list { display: none; }
 .lb-act { display: flex; justify-content: flex-end; }
 .lb-copy {
   padding: 3px 8px; cursor: pointer;

@@ -3861,6 +3861,87 @@ const LB_URL = 'data/leaderboard.js';
     return (r.n || '').toLowerCase().indexOf(q) >= 0 || String(r.id).indexOf(q) >= 0;
   }
 
+  /* ── 搜索时实时查人 ────────────────────────────────────────────────────
+     名字搜索做不到实时：官方接口没有 search / q / name 参数（实测都被忽略，
+     返回的还是第 1 页那三行），按名字找只能一页一页翻，45 万人 = 4549 页。
+     但「按 SteamID64 查单个玩家」有单点接口：/ratings/kovaaks/player?playerId=
+     它直接回这个人 skill 的 {value, rank, population}，一次请求，不翻页。
+     所以：粘贴 17 位 ID → 实时；打名字 → 快照。
+
+     通道：只有同源 /api 能过（Netlify 的 _redirects、本地 server.js）。
+     GitHub Pages 没有转发规则，返回 no-channel，此时退回快照并说明原因。 */
+  const LB_ID_RE = /^\d{17}$/;
+  async function lbLivePlayer(id) {
+    const base = state.api && state.api.base;
+    if (!base) return { ok: false, why: 'no-channel' };
+    try {
+      const r = await fetch(base + '/ratings/kovaaks/player?playerId=' + encodeURIComponent(id), { headers: { accept: 'application/json' } });
+      if (r.status === 404) return { ok: false, why: 'notfound' };
+      if (!r.ok) return { ok: false, why: 'http-' + r.status };
+      const j = await r.json();
+      const sk = j.ratings && j.ratings.skill;
+      if (!sk || !sk.rank) return { ok: false, why: 'unrated' };
+      return {
+        ok: true,
+        row: {
+          p: sk.rank, id: j.playerId || id, n: j.name || '',
+          c: j.country || '', v: sk.value, s: j.scenarios || 0,
+        },
+      };
+    } catch (e) {
+      return { ok: false, why: 'net' };
+    }
+  }
+
+  function lbLiveNote(st, id) {
+    if (st.ok) return '';
+    const M = {
+      'no-channel': '当前是纯静态托管（GitHub Pages 没有转发规则），这条路只走快照。桌面版、Netlify 版可以直接查。',
+      notfound: 'evxl 那边没有这个 ID 的记录。确认是 17 位 SteamID64，不是自定义链接或 SteamID32。',
+      unrated: '这个号在库里，但还没达到上榜门槛（评分场景数不够），所以没有名次。',
+      net: '请求没发出去，可能是网络或代理断了，稍后再试。',
+    };
+    if (M[st.why]) return M[st.why];
+    return '实时查询失败（' + String(st.why || '未知') + '），先试快照里的结果。';
+  }
+
+  let lbLiveTimer = null;
+  let lbLiveSeq = 0;
+  function paintLive(root, q) {
+    const box = root && root.querySelector('.lb-live');
+    if (!box) return;
+    const id = String(q || '').trim();
+    if (!LB_ID_RE.test(id)) {
+      box.hidden = true; box.innerHTML = '';
+      root.classList.remove('lb-id-mode');
+      return;
+    }
+    const seq = ++lbLiveSeq;
+    box.hidden = false;
+    /* 贴 ID 时整张表让位给实时结果：不然同一个人会在上面和下面各出现一次。
+       实时失败（没代理通道）就把表放回来，靠快照兜底。 */
+    root.classList.add('lb-id-mode');
+    box.innerHTML = '<div class="lb-live-hint">正在实时查 ' + esc(id) + '…</div>';
+    lbLivePlayer(id).then((st) => {
+      /* 输入框每敲一个字符都会重新排一次，回来晚的旧请求直接丢弃 */
+      if (seq !== lbLiveSeq || !box.isConnected) return;
+      if (!st.ok) {
+        root.classList.remove('lb-id-mode');
+        box.innerHTML = '<div class="lb-live-hint">' + esc(lbLiveNote(st, id)) + '</div>';
+        return;
+      }
+      const top = ((window.EVXL_LEADERBOARD && window.EVXL_LEADERBOARD.rows) || [])
+        .reduce((m, r) => Math.max(m, r.v || 0), 0);
+      box.innerHTML = '<div class="lb-live-head">实时结果</div>' + lbRowHTML(st.row, top, String(state.cfg.playerId || ''));
+      const cnt = root.querySelector('.lb-count');
+      if (cnt) cnt.textContent = '实时';
+    });
+  }
+  function paintLiveSoon(root, q) {
+    clearTimeout(lbLiveTimer);
+    lbLiveTimer = setTimeout(() => paintLive(root, q), 380);
+  }
+
   function lbRowHTML(r, topVal, me) {
     const isMe = me && String(r.id) === me;
     const pct = topVal && r.v != null ? (r.v / topVal) * 100 : 0;
@@ -3877,7 +3958,7 @@ const LB_URL = 'data/leaderboard.js';
             <i>${esc((r.c || '').toUpperCase())}${r.c ? ' · ' : ''}${esc(r.id)}</i>
           </span>
           <span class="lb-val"><b>${r.v == null ? '—' : C.fmtInt(Math.round(r.v))}</b><i class="lb-meter"><s style="width:${Math.max(2, Math.min(100, pct)).toFixed(1)}%"></s></i></span>
-          <span class="lb-gap">${gap == null ? '—' : gap === 0 ? '榜首' : '−' + C.fmtInt(gap)}</span>
+          <span class="lb-gap">${gap == null ? '—' : (r.p === 1 || gap === 0) ? '榜首' : '−' + C.fmtInt(gap)}</span>
           <span class="lb-sc">${r.s || 0}</span>
           <span class="lb-act"><button class="lb-copy" type="button" data-lb-copy="${esc(r.id)}" title="只复制 SteamID64，不加账号">复制 ID</button></span>
         </div>`;
@@ -3920,11 +4001,15 @@ const LB_URL = 'data/leaderboard.js';
           <input id="lb-q" type="text" placeholder="搜名字或 SteamID64…" spellcheck="false" autocomplete="off" value="${esc(state.ui.rank.q || '')}">
           <span class="lb-count">${list.length === all.length ? all.length + ' 人' : list.length + ' / ' + all.length}</span>
         </div>
+        <div class="lb-live" hidden></div>
         <div class="lb-head">
           <span>#</span><span>玩家</span><span>Rating</span><span class="lb-gap">差榜首</span><span class="lb-sc">场景</span><span></span>
         </div>
         <div class="lb-list">${rows || '<div class="lb-empty">没有匹配的名字，换个关键词试试。</div>'}</div>
       </div>`;
+
+    /* 手上有 17 位 ID 就直接实时查（切页回来也不丢） */
+    if (LB_ID_RE.test(q)) paintLiveSoon(host, q);
   }
 
   function renderHistory() {
@@ -4504,6 +4589,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         if (!e.target || e.target.id !== 'lb-q') return;
         state.ui.rank.q = e.target.value;
         redraw();
+        paintLiveSoon(rankHost, e.target.value);
       });
       rankHost.addEventListener('click', (e) => {
         const cp = e.target.closest('[data-lb-copy]');
