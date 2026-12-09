@@ -4930,7 +4930,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
   /* 深链：页签 ⇄ 地址栏。用 #/train 这种 hash 而不是 /train，
      因为 Pages 是纯静态托管，没有服务端重写，路径式路由一刷新就 404；
      hash 也不受 file:// 双击打开的限制（history.pushState 在 file:// 下会抛 SecurityError）。 */
-  const TAB_IDS = ['overview', 'skills', 'results', 'train', 'history', 'rankings', 'method'];
+  const TAB_IDS = ['overview', 'skills', 'results', 'train', 'history', 'rankings', 'method', 'settings'];
   // 导航栏上真正有按钮的页签（算法页挂在设置面板里，不算一格）
   const NAV_IDS = ['overview', 'skills', 'results', 'train', 'history', 'rankings'];
 
@@ -4982,6 +4982,13 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     });
     syncTabInd();
     document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('is-active', s.id === 'scr-' + tab));
+    /* 设置不在那一列页签里，它自己的入口是侧栏底部那颗按钮 —— 进设置时把它点亮，
+       别的页签时灭掉，否则会留下一颗「看起来还在设置里」的按钮。 */
+    const setBtn = $('btn-settings');
+    if (setBtn) {
+      setBtn.classList.toggle('is-on', tab === 'settings');
+      setBtn.setAttribute('aria-pressed', tab === 'settings' ? 'true' : 'false');
+    }
     // 算法页没有自己的导航格（入口在设置面板里），高亮「总览」当锚点，不然顶上会一格都不亮
     if (tab === 'method') {
       const b = document.getElementById('tab-overview');
@@ -5042,155 +5049,207 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     renderTrain();
   }
 
-  /* 设置面板 · 第 1 轮结构重建。
-     本轮不改 index.html，所以旧标记留着不动，运行时把 #debug 的内容换成新骨架：
-     左下角锚定、向上弹出、五组（账号 / 导出 / 外观 / 数据 / 更多）。
-     所有 id 与 data-act 原样沿用 —— bindEvents 里那些直接绑定的监听，
-     以及挂在 #debug 上的事件委托，都不需要改一行。 */
+  /* 设置 · 整页版。
+     以前是右下角 372px 的滑出浮层，压着内容、还要自己管 Esc / 点外面 / 焦点锁。
+     现在它就是主区里的一个 screen：外面这层只管排版，左边一列分组导航、右边内容。
+     所有 id 与 data-act 原样沿用 —— bindEvents 里那些直接绑定的监听一行都不用改。 */
   function buildSettingsPanel() {
-    const box = $('debug');
+    const box = $('scr-settings');
     if (!box) return;
     const meta = document.querySelector('meta[name="evxl-version"]');
     const ver = (meta && meta.content) || '';
-    box.classList.add('set-panel');
+    /* 注意：不能把 .set-page 挂到 #scr-settings 自己身上 ——
+       .screen{display:none} 与 .set-page{display:flex} 特异性打平，后定义的那条会赢，
+       结果就是设置页永远显示。里面再套一层，各管各的。 */
     box.setAttribute('tabindex', '-1');
-    box.setAttribute('aria-hidden', 'true');
-    box.setAttribute('aria-modal', 'true');
-    box.innerHTML = `
+    box.innerHTML = `<div class="set-page">
       <header class="set-hd">
-        <span class="set-hd-t">设置</span>
-        <button type="button" class="set-x" id="dbg-close" aria-label="关闭设置 (Esc)">✕</button>
+        <div class="set-hd-l">
+          <span class="set-kicker">PREFERENCES</span>
+          <h1 class="set-hd-t">设置</h1>
+          <p class="set-sub">改动即时生效并自动保存 · 按 <b>Esc</b> 回到上一页</p>
+        </div>
+        <button type="button" class="set-back" id="dbg-close" title="回到上一页 (Esc)">
+          <span aria-hidden="true">←</span> 返回
+        </button>
       </header>
 
-      <div class="set-body">
-        <section class="set-grp">
-          <h3 class="set-grp-t">账号 <span class="set-fold-n" id="dbg-acct-num"></span></h3>
-          <div class="acct-list" id="dbg-accounts"></div>
-          <!-- 添加账号的入口在顶栏名字旁的下拉里，点开是一张居中卡片；
-               面板这里只负责列出现有的号，不再塞一排输入框。 -->
-        </section>
+      <div class="set-wrap">
+        <nav class="set-nav" id="set-nav" aria-label="设置分组">
+          <button type="button" class="set-nav-i is-on" data-goto="acct">账号<i id="set-nav-n">—</i></button>
+          <button type="button" class="set-nav-i" data-goto="export">导出</button>
+          <button type="button" class="set-nav-i" data-goto="look">外观与操作</button>
+          <button type="button" class="set-nav-i" data-goto="data">数据</button>
+          <button type="button" class="set-nav-i" data-goto="more">更多</button>
+        </nav>
 
-        <section class="set-grp">
-          <h3 class="set-grp-t">导出 <em>先预览再存</em></h3>
-          <div class="set-tools">
-            <button class="set-tool" id="dbg-share" type="button" title="先预览原图，再决定存不存">分享图</button>
-            <button class="set-tool" id="dbg-share-portrait" type="button" title="先预览原图，再决定存不存">竖版卡</button>
-            <button class="set-tool" id="dbg-export" type="button">JSON</button>
-            <button class="set-tool" id="dbg-export-csv" type="button">成绩CSV</button>
-          </div>
-        </section>
+        <div class="set-cols">
+          <section class="set-grp" id="set-acct" data-sec="acct">
+            <h3 class="set-grp-t">账号 <span class="set-fold-n" id="dbg-acct-num"></span></h3>
+            <div class="acct-list" id="dbg-accounts"></div>
+            <p class="set-note">切号、加号都在这里。顶栏名字旁的浮层是同一份列表的快捷入口。</p>
+          </section>
 
-        <section class="set-grp">
-          <h3 class="set-grp-t">外观</h3>
-          <div class="set-row">
-            <span class="set-lb">密度</span>
-            <div class="seg" id="dbg-seg" role="group" aria-label="密度">
-              <button type="button" data-density="compact">紧凑</button>
-              <button type="button" data-density="standard">舒适</button>
+          <section class="set-grp" id="set-export" data-sec="export">
+            <h3 class="set-grp-t">导出 <em>先预览再存</em></h3>
+            <div class="set-tools">
+              <button class="set-tool" id="dbg-share" type="button" title="先预览原图，再决定存不存">分享图</button>
+              <button class="set-tool" id="dbg-share-portrait" type="button" title="先预览原图，再决定存不存">竖版卡</button>
+              <button class="set-tool" id="dbg-export" type="button">JSON</button>
+              <button class="set-tool" id="dbg-export-csv" type="button">成绩CSV</button>
             </div>
-            <select id="dbg-density" hidden tabindex="-1" aria-hidden="true">
-              <option value="compact">紧凑</option>
-              <option value="standard">舒适</option>
-            </select>
-          </div>
-          <details class="set-fold">
-            <summary>背景动效 <span class="set-fold-n">8 项</span></summary>
-            <div class="fx-grid">
-              <label><input type="checkbox" id="fx-grain"><span>胶片颗粒</span></label>
-              <label><input type="checkbox" id="fx-sweep"><span>掠光</span></label>
-              <label><input type="checkbox" id="fx-orbs"><span>光球</span></label>
-              <label><input type="checkbox" id="fx-grid"><span>网格漂移</span></label>
-              <label><input type="checkbox" id="fx-scan"><span>扫描线</span></label>
-              <label><input type="checkbox" id="fx-frame"><span>取景框</span></label>
-              <label><input type="checkbox" id="fx-vertical"><span>竖排标签</span></label>
-              <label><input type="checkbox" id="fx-letterbox"><span>状态栏</span></label>
+          </section>
+
+          <section class="set-grp" id="set-look" data-sec="look">
+            <h3 class="set-grp-t">外观与操作</h3>
+            <div class="set-row">
+              <span class="set-lb">密度</span>
+              <div class="seg" id="dbg-seg" role="group" aria-label="密度">
+                <button type="button" data-density="compact">紧凑</button>
+                <button type="button" data-density="standard">舒适</button>
+              </div>
+              <select id="dbg-density" hidden tabindex="-1" aria-hidden="true">
+                <option value="compact">紧凑</option>
+                <option value="standard">舒适</option>
+              </select>
             </div>
-          </details>
-        </section>
-
-        <section class="set-grp">
-          <h3 class="set-grp-t">操作 <em>场景名怎么点</em></h3>
-          <div class="set-row">
-            <span class="set-lb">场景名</span>
-            <div class="seg" id="dbg-press-seg" role="group" aria-label="场景名的操作方式">
-              <button type="button" data-press="both" title="点一下复制 · 按住 0.6s 搜 B 站 · 右键也有">都要</button>
-              <button type="button" data-press="press" title="点一下复制 · 按住 0.6s 搜 B 站，右键交回系统菜单">只单击长按</button>
-              <button type="button" data-press="menu" title="点一下不再复制，只用右键">只右键</button>
+            <div class="set-row">
+              <span class="set-lb">场景名</span>
+              <div class="seg" id="dbg-press-seg" role="group" aria-label="场景名的操作方式">
+                <button type="button" data-press="both" title="点一下复制 · 按住 0.6s 搜 B 站 · 右键也有">都要</button>
+                <button type="button" data-press="press" title="点一下复制 · 按住 0.6s 搜 B 站，右键交回系统菜单">只单击长按</button>
+                <button type="button" data-press="menu" title="点一下不再复制，只用右键">只右键</button>
+              </div>
+              <select id="dbg-press" hidden tabindex="-1" aria-hidden="true">
+                <option value="both">都要</option>
+                <option value="press">只单击长按</option>
+                <option value="menu">只右键</option>
+              </select>
             </div>
-            <select id="dbg-press" hidden tabindex="-1" aria-hidden="true">
-              <option value="both">都要</option>
-              <option value="press">只单击长按</option>
-              <option value="menu">只右键</option>
-            </select>
-          </div>
-          <p class="set-note">右键菜单里：复制场景名 / 复制链接 / 在 B 站搜 / 在 KovaaK's 打开</p>
-        </section>
+            <p class="set-note">场景名的右键菜单：复制场景名 / 复制链接 / 在 B 站搜 / 在 KovaaK's 打开</p>
+            <details class="set-fold">
+              <summary>背景动效 <span class="set-fold-n">8 项</span></summary>
+              <div class="fx-grid">
+                <label><input type="checkbox" id="fx-grain"><span>胶片颗粒</span></label>
+                <label><input type="checkbox" id="fx-sweep"><span>掠光</span></label>
+                <label><input type="checkbox" id="fx-orbs"><span>光球</span></label>
+                <label><input type="checkbox" id="fx-grid"><span>网格漂移</span></label>
+                <label><input type="checkbox" id="fx-scan"><span>扫描线</span></label>
+                <label><input type="checkbox" id="fx-frame"><span>取景框</span></label>
+                <label><input type="checkbox" id="fx-vertical"><span>竖排标签</span></label>
+                <label><input type="checkbox" id="fx-letterbox"><span>状态栏</span></label>
+              </div>
+            </details>
+          </section>
 
-        <section class="set-grp">
-          <h3 class="set-grp-t">数据</h3>
-          <p class="set-line"><span>上次同步</span><b id="kv-at">—</b><i id="kv-data">—</i></p>
-          <p class="set-note" id="dbg-api-note">—</p>
-          <p class="set-note is-warn" id="dbg-note" hidden></p>
-          <div class="set-tools is-pair">
-            <button class="set-btn" id="dbg-sync" type="button">立即同步</button>
-            <button class="set-btn" id="dbg-snapshot" type="button">记录快照</button>
-          </div>
-          <details class="set-fold">
-            <summary>数据明细</summary>
-            <dl class="kv">
-              <div><dt>成绩</dt><dd id="kv-rows">—</dd></div>
-              <div><dt>场景</dt><dd id="kv-scen">—</dd></div>
-              <div><dt>历史</dt><dd id="kv-hist">—</dd></div>
-              <div><dt>目标</dt><dd id="kv-goals">—</dd></div>
-            </dl>
-          </details>
-        </section>
+          <section class="set-grp" id="set-data" data-sec="data">
+            <h3 class="set-grp-t">数据</h3>
+            <p class="set-line"><span>上次同步</span><b id="kv-at">—</b><i id="kv-data">—</i></p>
+            <p class="set-note" id="dbg-api-note">—</p>
+            <p class="set-note is-warn" id="dbg-note" hidden></p>
+            <div class="set-tools is-pair">
+              <button class="set-btn" id="dbg-sync" type="button">立即同步</button>
+              <button class="set-btn" id="dbg-snapshot" type="button">记录快照</button>
+            </div>
+            <p class="set-note">平时不用管：打开页面会自动同步，之后每 5 分钟一次。这两个只在你想要「立刻拉一次」或「手动存一条快照」时才点。</p>
+            <details class="set-fold">
+              <summary>数据明细</summary>
+              <dl class="kv">
+                <div><dt>成绩</dt><dd id="kv-rows">—</dd></div>
+                <div><dt>场景</dt><dd id="kv-scen">—</dd></div>
+                <div><dt>历史</dt><dd id="kv-hist">—</dd></div>
+                <div><dt>目标</dt><dd id="kv-goals">—</dd></div>
+              </dl>
+            </details>
+          </section>
 
-        <details class="set-fold set-fold-more" id="dbg-more">
-          <summary>更多</summary>
-          <div class="set-field">
-            <span class="set-lb">自定义代理</span>
-            <input class="set-inp" type="text" id="dbg-proxy" placeholder="留空即可，一般不用改" spellcheck="false" autocomplete="off">
-          </div>
-          <div class="set-danger">
-            <button class="set-dbtn" id="dbg-clear-cache" type="button">清空缓存</button>
-            <button class="set-dbtn" id="dbg-clear-history" type="button">清空历史</button>
-          </div>
-        </details>
+          <section class="set-grp" id="set-more" data-sec="more">
+            <h3 class="set-grp-t">更多</h3>
+            <div class="set-field">
+              <span class="set-lb">自定义代理</span>
+              <input class="set-inp" type="text" id="dbg-proxy" placeholder="留空即可，一般不用改" spellcheck="false" autocomplete="off">
+            </div>
+            <p class="set-note">只有你自己部署了转发服务（Cloudflare Worker 或 Netlify 镜像）才需要填它的地址。默认留空，走内置通道。</p>
+            <div class="set-danger">
+              <button class="set-dbtn" id="dbg-clear-cache" type="button">清空缓存</button>
+              <button class="set-dbtn" id="dbg-clear-history" type="button">清空历史</button>
+            </div>
+            <p class="set-note">清空缓存只删本地快照，重新打开页面会自动拉；清空历史删的是趋势曲线的所有快照，删了补不回来。</p>
+          </section>
+
+          <footer class="set-ft">
+            <a id="dbg-find" href="https://beta.evxl.app/ratings" target="_blank" rel="noopener">获取 SteamID ↗</a>
+            <button type="button" id="dbg-method">算法说明</button>
+            <span class="set-ver">v${esc(ver)}</span>
+          </footer>
+        </div>
       </div>
-
-      <footer class="set-ft">
-        <a id="dbg-find" href="https://beta.evxl.app/ratings" target="_blank" rel="noopener">获取 SteamID ↗</a>
-        <button type="button" id="dbg-method">算法说明</button>
-        <span class="set-ver">v${esc(ver)}</span>
-      </footer>
       <div class="set-saved" id="dbg-saved" role="status" aria-live="polite">已保存</div>
-    `;
+    </div>`;
+    bindSetNav();
   }
 
-  /* 关闭统一走这里：✕ / Esc / 点面板外 三条路径都调它，
-     保证 aria-hidden 与焦点回收行为一致，不会某条路径漏掉。 */
+  /* 左栏分组导航：点一下滚到对应分组，滚动时反过来高亮当前那一段。
+     #main 才是滚动容器（不是 window），所以位置都按它算。 */
+  function bindSetNav() {
+    const nav = $('set-nav');
+    const main = $('main');
+    if (!nav || !main) return;
+    const secs = [...document.querySelectorAll('#scr-settings .set-grp')];
+    nav.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-goto]');
+      if (!b) return;
+      const sec = document.querySelector('#set-' + b.dataset.goto);
+      if (!sec) return;
+      const top = sec.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop - 12;
+      const soft = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      try { main.scrollTo({ top: Math.max(0, top), behavior: soft ? 'smooth' : 'auto' }); }
+      catch (err) { main.scrollTop = Math.max(0, top); }
+    });
+    const mark = () => {
+      if (state.tab !== 'settings') return;
+      const maxTop = main.scrollHeight - main.clientHeight;
+      let cur;
+      /* 内容不够高时最后两组顶不到页首，光比 top 会永远停在倒数第三项 —— 到底就认最后一项 */
+      if (maxTop > 0 && main.scrollTop >= maxTop - 4) {
+        cur = secs[secs.length - 1];
+      } else {
+        const y = main.scrollTop + 90;
+        cur = secs[0];
+        for (const s of secs) {
+          const top = s.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
+          if (top <= y) cur = s;
+        }
+      }
+      const id = cur ? cur.dataset.sec : '';
+      nav.querySelectorAll('[data-goto]').forEach((b) => b.classList.toggle('is-on', b.dataset.goto === id));
+    };
+    main.addEventListener('scroll', mark, { passive: true });
+  }
+
+  /* 设置现在是一整页，没有「关掉」这回事 —— 只有「回到进来之前那一页」。
+     回来时把焦点还给侧栏那颗按钮，键盘用户不会掉到页面顶部去。 */
   function closeSettings() {
-    if (!document.body.classList.contains('debug-open')) return;
-    document.body.classList.remove('debug-open');
-    const box = $('debug');
-    if (box) box.setAttribute('aria-hidden', 'true');
+    if (state.tab !== 'settings') return;
+    const back = state.ui.setBack && state.ui.setBack !== 'settings' ? state.ui.setBack : 'overview';
+    switchTab(back);
     const btn = $('btn-settings');
     if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) {} }
   }
 
   function toggleSettings() {
-    const on = !document.body.classList.contains('debug-open');
-    document.body.classList.toggle('debug-open', on);
-    const box = $('debug');
-    if (box) box.setAttribute('aria-hidden', on ? 'false' : 'true');
-    if (!on) { closeSettings(); return; }
+    /* 再点一次同一颗按钮 = 回去，和页签的「再点一次回顶」不是一回事 */
+    if (state.tab === 'settings') { closeSettings(); return; }
+    state.ui.setBack = state.tab || 'overview';
+    switchTab('settings', { keepScroll: true });
+    const m = $('main'); if (m) m.scrollTop = 0;
     /* 快照已经就位也要刷一次，否则「账号」组会停在空列表、
        「当前：…」停在破折号上 —— 只有首次加载那条路径才刷新过 */
     if (window.EVXL_SNAPSHOT) syncDebugPanel();
     else loadSnapshot().then(() => syncDebugPanel());
-    /* 焦点交给面板容器本身（tabindex=-1），不抢第一个输入框：
-       既能马上用 Tab 走面板内部，也不会让人以为输入框是空的必填项 */
+    /* 焦点交给页面本身（tabindex=-1），不抢第一个输入框：
+       既能马上用 Tab 走内部，也不会让人以为输入框是空的必填项 */
+    const box = $('scr-settings');
     if (box) setTimeout(() => { try { box.focus({ preventScroll: true }); } catch (e) {} }, 60);
   }
 
@@ -5379,21 +5438,8 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     bindSidPress();
     $('dbg-close').addEventListener('click', () => closeSettings());
 
-    /* 点面板外关闭。挂在冒泡末端，面板内部与入口按钮的点击都放过；
-       分享层 / 写法说明这类弹层本身在面板外，里面的点击不算「点外部」。 */
-    document.addEventListener('click', (e) => {
-      if (!document.body.classList.contains('debug-open')) return;
-      /* 顶栏账号浮层的「添加账号」不再打开这个面板，它有自己的居中卡片；
-         这里只放过入口按钮本身，免得将来又把面板顺手关掉。 */
-      const box = $('debug');
-      if (!box || box.contains(e.target)) return;
-      const t = e.target;
-      /* #acct-switch 是顶栏账号浮层，也是设置面板的入口之一：
-         它的「添加账号」在同一个 click 里先把面板打开，如果这里不放过，
-         冒泡上来会立刻 closeSettings()，表现就是点了毫无反应。 */
-      if (t.closest && (t.closest('#btn-settings') || t.closest('.sheet') || t.closest('#acct-switch'))) return;
-      closeSettings();
-    });
+    /* 以前这里有一块「点面板外关闭」。设置变成整页之后，点页面其它地方不该把人从设置里踢出去
+       （那和普通页签的行为相反），整块拆掉。 */
 
     /* 输入格式说明弹层：设置面板和引导页各有一个入口，指向同一层 */
     bindIdHelp();
@@ -5668,8 +5714,8 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       if (!document.hidden && state.nextSyncAt && Date.now() > state.nextSyncAt) sync({});
     });
 
-    // 调试面板
-    const dbg = $('debug');
+    // 设置页（整页，不再是浮层；容器换成了 #scr-settings，id 全都沿用）
+    const dbg = $('scr-settings');
 
     /* 顶栏账号浮层：悬停展开，点一行就切号。
        切完必须把焦点收回去 —— 浮层是靠 :focus-within 保持可见的，不收就会一直挂着。 */
@@ -5895,7 +5941,6 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     if (spBtn) spBtn.addEventListener('click', exportSharePortrait);
     const methodBtn = $('dbg-method');
     if (methodBtn) methodBtn.addEventListener('click', () => {
-      document.body.classList.remove('debug-open');
       switchTab('method');
       renderMethod();
     });
@@ -5933,19 +5978,17 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       sel.dispatchEvent(new Event('change', { bubbles: true }));
     });
 
-    // 面板里的键盘：Esc 关面板，Tab 锁在面板内
+    /* 设置页里的键盘：Esc 回上一页。
+       原来还有一层「Tab 锁在面板内」—— 那是 dialog 才需要的东西，
+       现在是普通页签，锁住反而出不去，一并去掉。 */
     document.addEventListener('keydown', (e) => {
-      if (!document.body.classList.contains('debug-open')) return;
+      if (state.tab !== 'settings') return;
       const shotOpen = $('shot') && !$('shot').hidden;
-      if (e.key === 'Escape' && !shotOpen) { e.stopPropagation(); e.preventDefault(); closeSettings(); return; }
-      if (e.key !== 'Tab' || shotOpen) return;
-      const f = [...dbg.querySelectorAll('button, input, select, summary, a[href]')]
-        .filter((el) => !el.disabled && el.offsetParent !== null && !el.hidden);
-      if (!f.length) return;
-      const first = f[0], last = f[f.length - 1];
-      if (!dbg.contains(document.activeElement)) { e.preventDefault(); first.focus(); return; }
-      if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      const helpOpen = $('idhelp') && !$('idhelp').hidden;
+      if (shotOpen || helpOpen) return;              // 让弹层自己先吃这一下
+      if (e.key !== 'Escape') return;
+      e.stopPropagation(); e.preventDefault();
+      closeSettings();
     }, true);
   }
 
@@ -6358,6 +6401,8 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     const canLive = state.api.mode === 'direct' || state.api.mode === 'proxy';
     const num = $('dbg-acct-num');
     if (num) num.textContent = state.accounts.length > 1 ? state.accounts.length + ' 个' : '';
+    const navN = $('set-nav-n');
+    if (navN) navN.textContent = state.accounts.length ? String(state.accounts.length) : '';
     if (!state.accounts.length) {
       host.innerHTML = '<div class="acct-empty">还没有账号。点顶栏名字旁的下拉 →「添加账号」，填一个 SteamID64，或者直接粘昵称 / 资料链接。</div>';
       return;
@@ -6491,10 +6536,10 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     document.body.classList.remove('is-welcome');
   }
 
-  /** 账号被删空：当前账号和它派生出来的一切都清掉，关掉设置面板、退回引导页。
+  /** 账号被删空：当前账号和它派生出来的一切都清掉，离开设置页、退回引导页。
       和 boot() 里 hasAcct=false 的那条路保持同一套重置，别让上一个号的数据挂在页面上。 */
   function resetToWelcome() {
-    document.body.classList.remove('debug-open');
+    if (state.tab === 'settings') switchTab('overview');
     state.cfg.playerId = '';
     saveCfg();
     state.player = null; state.playerRaw = null;
