@@ -5026,11 +5026,13 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
 
   /* 头像块必须自己兜住样式：宽度、定位、裁切全写成内联，
      不赌样式表里那条 .am-row .ava img 一定命中。命不中时图会掉进
-     grid 的第二行、和字母缩写上下并排 —— 就是「KI 上面一半、头像下面一半」那种破相。 */
+     grid 的第二行、和字母缩写上下并排 —— 就是「KI 上面一半、头像下面一半」那种破相。
+     overflow 用 visible：圆形裁切已交给 img 自己的 border-radius:50%（见 style.css 第 7 轮块），
+     容器若继续 hidden，右下角那个「当前账号」状态点会被裁掉一半。 */
   function styleAvaBox(box) {
     const cs = getComputedStyle(box);
     if (cs.position === 'static') box.style.position = 'relative';
-    box.style.overflow = 'hidden';
+    box.style.overflow = 'visible';
     box.style.display = 'flex';
     box.style.alignItems = 'center';
     box.style.justifyContent = 'center';

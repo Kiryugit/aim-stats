@@ -4230,3 +4230,77 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
 .debug h3 .g-note { color: var(--muted); }
 /* 抽屉里的次级按钮不能被 --dim 拖成"禁用态"，保持主文色；主按钮是深字压在霓虹底上，排除 */
 .debug .act:not(.is-primary) { color: var(--ink); }
+
+/* ==================== 第 7 轮 L2 · 头像控件统一体系 ==================== */
+/* 五处头像此前各写一套：圆角 4px/8px/50% 三种、描边真 border 与 box-shadow 两种、
+   辉光用硬编码青色 rgba(91,242,220,·) 与 --accent 冰蓝并存。此处收敛为四档尺寸 + 单一描边语言：
+   直径严格等于 token、圆角一律 50%、边框一律走 inset 内环（不走真 border，避免 border-box 吃内容区）。 */
+:root {
+  --ava-xs: 20px; --ava-fs-xs: 9px;
+  --ava-sm: 26px; --ava-fs-sm: 10px;
+  --ava-md: 30px; --ava-fs-md: 11px;
+  --ava-lg: 40px; --ava-fs-lg: 14px;
+  --ava-dot: 6px; --ava-dot-lg: 8px; --ava-dot-ring: 2px;
+  --ava-dur: .14s; --ava-scale: 1.03;
+}
+
+/* 1) 尺寸与形状 */
+.sw-ava, .identity .avatar, .am-row .ava, .acct .ava, .pick-ava {
+  border: 0; border-radius: 50%; overflow: visible;
+  transition: box-shadow var(--ava-dur) ease, transform var(--ava-dur) ease;
+}
+.sw-ava { width: var(--ava-xs); height: var(--ava-xs); flex: 0 0 var(--ava-xs); font-size: var(--ava-fs-xs); }
+.identity .avatar { width: var(--ava-lg); height: var(--ava-lg); flex: 0 0 var(--ava-lg); font-size: var(--ava-fs-lg); }
+.am-row .ava { width: var(--ava-md); height: var(--ava-md); font-size: var(--ava-fs-md); }
+.acct .ava { width: var(--ava-sm); height: var(--ava-sm); font-size: var(--ava-fs-sm); }
+.pick-ava { width: var(--ava-lg); height: var(--ava-lg); font-size: var(--ava-fs-lg); }
+
+/* 2) 圆形裁切交给图片自己负责：容器要让开 overflow，右下角状态点才露得出来 */
+[data-ava] img { border-radius: 50%; }
+
+/* 3) 描边三态：无图 = 内环占位；有图 = 内白边 + accent 细环；当前账号 = 细环 + 单层柔光 */
+.sw-ava:not(.has-img), .identity .avatar:not(.has-img),
+.am-row .ava:not(.has-img), .acct .ava:not(.has-img), .pick-ava:not(.has-img) {
+  background: rgba(var(--accent-rgb), .12);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .18);
+}
+.sw-ava.has-img, .identity .avatar.has-img, .am-row .ava.has-img,
+.acct .ava.has-img, .pick-ava.has-img {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10), 0 0 0 1px rgba(var(--accent-rgb), .42);
+}
+.identity .avatar.has-img, .am-row.is-on .ava.has-img, .acct.is-on .ava.has-img {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), 0 0 0 1px rgba(var(--accent-rgb), .62), 0 0 10px -4px rgba(var(--accent-rgb), .45);
+}
+
+/* 4) 状态点取代粗边框与呼吸光晕：右下角 token 圆点 + 2px 底色分离环 */
+.identity .avatar::after, .am-row.is-on .ava::after, .acct.is-on .ava::after {
+  content: ""; position: absolute; right: -1px; bottom: -1px; z-index: 2;
+  width: var(--ava-dot-lg); height: var(--ava-dot-lg); border-radius: 50%;
+  background: var(--up); box-shadow: 0 0 0 var(--ava-dot-ring) var(--panel-solid);
+  pointer-events: none;
+}
+.acct.is-on .ava::after { width: var(--ava-dot); height: var(--ava-dot); }
+
+/* 5) 悬浮：描边提亮 + 轻微放大，不做上浮位移 */
+.am-row:hover .ava, .acct:hover .ava, .identity .avatar:hover { transform: scale(var(--ava-scale)); }
+.am-row:hover .ava.has-img, .acct:hover .ava.has-img, .identity .avatar.has-img:hover {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), 0 0 0 1px rgba(var(--accent-rgb), .82), 0 0 12px -4px rgba(var(--accent-rgb), .55);
+}
+
+/* 6) 键盘焦点可视 */
+[data-ava]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 7) 关掉无限呼吸（原 avaBreath 4.2s + idAva 7s），改由 hover 一次性提亮 */
+.am-row.is-on .ava.has-img, .identity .avatar.has-img:not(:hover) { animation: none; }
+
+/* 8) 选择浮层：头像 44→40，栅格首列同步（默认三列，≤520 两列各写一次） */
+.pick-item { grid-template-columns: var(--ava-lg) 1fr auto; }
+@media (max-width: 520px) {
+  .pick-item { grid-template-columns: var(--ava-lg) 1fr; }
+  .pick-ava { width: var(--ava-lg); height: var(--ava-lg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sw-ava, .identity .avatar, .am-row .ava, .acct .ava, .pick-ava { transition: none; }
+  .am-row:hover .ava, .acct:hover .ava, .identity .avatar:hover { transform: none; }
+}
