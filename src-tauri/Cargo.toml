@@ -1,6 +1,6 @@
 [package]
 name = "evxl-dashboard"
-version = "1.18.23"
+version = "1.18.24"
 description = "EVXL Dashboard desktop shell"
 edition = "2021"
 rust-version = "1.77"

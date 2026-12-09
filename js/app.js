@@ -2924,8 +2924,8 @@ const LB_URL = 'data/leaderboard.js';
         <div class="facts">
           <div class="fact"><span class="k">已打场景</span><span class="v">${C.fmtInt(p.scenarios)}<small>/ 门槛 ${C.fmtInt(p.minScenarios)}</small></span></div>
           <div class="fact"><span class="k">数据采集</span><span class="v">${C.fmtDate(p.collectedAt)}<small>${C.timeAgo(p.collectedAt)}</small></span></div>
-          <div class="fact"><span class="k">典型名次</span><span class="v">#${C.fmtInt(p.highlights && p.highlights.typicalPosition)}<small>Top ${C.fmtPct(p.highlights && p.highlights.typicalTopPercent)}</small></span></div>
-          <div class="fact"><span class="k">最佳 Top%</span><span class="v">${C.fmtPct(p.highlights && p.highlights.bestTopPercent)}</span></div>
+          <div class="fact" title="全部成绩名次的中位数：一半成绩比它好，一半比它差。它不会被某一张特别强的图拉高，比「最佳名次」更能代表整体水平"><span class="k">中位名次</span><span class="v">#${C.fmtInt(p.highlights && p.highlights.typicalPosition)}<small title="这个名次在全部已评级玩家里的位置：Top 2.3% 即排在前 2.3%">Top ${C.fmtPct(p.highlights && p.highlights.typicalTopPercent)}</small></span></div>
+          <div class="fact" title="所有成绩里最好的那一个 Top%"><span class="k">最佳 Top%</span><span class="v">${C.fmtPct(p.highlights && p.highlights.bestTopPercent)}</span></div>
         </div>
       </div>`;
 
@@ -3029,7 +3029,7 @@ const LB_URL = 'data/leaderboard.js';
             <div class="stat"><span class="k">前 5 条</span><span class="v">${C.fmtNum(stats.shareTop5, 1)}<small>%</small></span></div>
             <div class="stat"><span class="k">前 10 条</span><span class="v">${C.fmtNum(stats.shareTop10, 1)}<small>%</small></span></div>
             <div class="stat"><span class="k">前 30 条</span><span class="v">${C.fmtNum(stats.shareTop30, 1)}<small>%</small></span></div>
-            <div class="stat"><span class="k">中位名次</span><span class="v">#${C.fmtInt(stats.medianPosition)}</span></div>
+            <div class="stat" title="全部成绩名次的中位数：一半成绩比它好，一半比它差"><span class="k">中位名次</span><span class="v">#${C.fmtInt(stats.medianPosition)}</span></div>
             <div class="stat"><span class="k">基尼系数</span><span class="v">${C.fmtNum(stats.gini, 2)}</span></div>
           </div>` : ''}
       </div>`;
@@ -3831,7 +3831,7 @@ const LB_URL = 'data/leaderboard.js';
         <div class="stat"><span class="k">经验总分</span><span class="v">${C.fmtNum(stats.totalCareer)}</span><span class="sub">= Experience</span></div>
         <div class="stat"><span class="k">Peak 总分</span><span class="v">${C.fmtNum(stats.totalSkill)}</span><span class="sub">加权后</span></div>
         <div class="stat"><span class="k">平均每条</span><span class="v">${C.fmtNum(stats.avgCareer)}</span><span class="sub">积分</span></div>
-        <div class="stat"><span class="k">中位名次</span><span class="v">#${C.fmtInt(stats.medianPosition)}</span><span class="sub">全部成绩</span></div>
+        <div class="stat" title="全部成绩名次的中位数：一半成绩比它好，一半比它差"><span class="k">中位名次</span><span class="v">#${C.fmtInt(stats.medianPosition)}</span><span class="sub">全部成绩</span></div>
         <div class="stat"><span class="k">最佳名次</span><span class="v">#${C.fmtInt(stats.best ? stats.best.position : null)}</span><span class="sub">${esc(stats.best ? stats.best.name : '')}</span></div>
       </div>
 
