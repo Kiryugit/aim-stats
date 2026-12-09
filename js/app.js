@@ -52,6 +52,12 @@ const LB_URL = 'data/leaderboard.js';
     proxyUrl: '',
     accent: 'ice',
     density: 'compact',
+    /* 场景名的操作方式：
+         both  —— 单击复制、长按搜 B 站，右键也有（默认，老用户不用改）
+         press —— 只要单击/长按，右键不做拦截
+         menu  —— 只要右键，点一下不再复制、按住也不再跳 B 站
+       存的是使用习惯，不是排版，所以挂在 cfg 里跟账号一起走 */
+    press: 'both',
     fx: { grain: true, sweep: true, orbs: true, grid: true, scan: true, frame: true, vertical: true, letterbox: true }
   };
 
@@ -97,13 +103,21 @@ const LB_URL = 'data/leaderboard.js';
     if (a === 'movement') return 'movement';
     return null;
   }
+  /* 场景名的悬停说明跟着「操作」设置走，不然改成只右键了还挂着「单击复制」，等于骗人 */
+  function nameTip(name) {
+    const p = (state.cfg && state.cfg.press) || 'both';
+    if (p === 'press') return '单击复制 · 长按搜 B 站：' + name;
+    if (p === 'menu') return '右键：复制 / 在 B 站搜：' + name;
+    return '单击复制 · 长按搜 B 站 · 右键更多：' + name;
+  }
+
   /* 场景名 + 辉光。技能未知时保持默认字色，不加辉光。 */
   function glowName(name, r, extraCls, suffixHtml, tag) {
     const sid = skillOf(r);
     const g = sid ? SKILL_GLOW[sid] : null;
     const cls = 'name is-copy' + (extraCls ? ' ' + extraCls : '') + (g ? ' is-glow' : '');
     const style = g ? ` style="--glow:${g.c}"` : '';
-    const tip = `单击复制 · 长按搜 B 站：${esc(name)}` + (g ? ` · ${g.cn}` : '');
+    const tip = esc(nameTip(name)) + (g ? ` · ${g.cn}` : '');
     const t = tag || 'td';
     // 名称与后缀（如「末位」徽标）分开：只有名称本身可点复制
     return `<${t} class="${cls}" title="${tip}"${style}><span data-act="copy" data-copy="${esc(name)}">${esc(name)}</span>${suffixHtml || ''}</${t}>`;
@@ -728,6 +742,43 @@ const LB_URL = 'data/leaderboard.js';
       return;
     }
 
+    /* 场景名：右键给「复制 + 去 B 站搜」。
+       设成「只要单击/长按」时这里不拦，交回系统菜单 —— 有人习惯用系统的「复制链接/搜索」。
+       名字落在训练页的行里时，顺手把那一行自己的动作放到最上面，别让人为了勾清单去点空白处。 */
+    const sceneName = t.closest('[data-act="copy"][data-copy]');
+    if (sceneName && !t.closest('.sid-btn')) {
+      /* 选「只单击长按」就是想让右键回到系统菜单：连行菜单也不弹，否则等于没关 */
+      if ((state.cfg.press || 'both') === 'press') return;
+      e.preventDefault();
+      const nm = sceneName.dataset.copy || '';
+      const head = [];
+      const doneBtn = t.closest('#scr-train [data-act="plan-done"]');
+      const pItem = t.closest('#scr-train .plan-item');
+      if (doneBtn) {
+        const done = doneBtn.classList.contains('is-done');
+        head.push({ label: done ? '取消「练完」标记' : '标记今天练完', run: () => doneBtn.click() }, { sep: true });
+      } else if (pItem) {
+        const inPlan = pItem.classList.contains('is-picked');
+        head.push({
+          label: inPlan ? '从训练清单移除' : '加进训练清单',
+          danger: inPlan,
+          run: () => {
+            const b2 = pItem.querySelector('[data-act="pick"]');
+            if (b2) b2.click();
+            toast(inPlan ? '已移出训练清单 · ' + nm : '已加进训练清单 · ' + nm, '');
+          }
+        }, { sep: true });
+      }
+      openCtx(e.clientX, e.clientY, head.concat([
+        { label: '复制场景名', run: () => copyToast(nm, '场景名') },
+        { label: '复制场景链接', run: () => copyToast(B.scenarioUrl(nm), '链接') },
+        { sep: true },
+        { label: '在 B 站搜这个场景', href: biliSearchUrl(nm) },
+        { label: '在 KovaaK\'s 打开', href: B.scenarioUrl(nm) }
+      ]), nm);
+      return;
+    }
+
     const lbRow = t.closest('.lb-row');
     if (lbRow && lbRow.dataset.id) {
       e.preventDefault();
@@ -1022,6 +1073,8 @@ const LB_URL = 'data/leaderboard.js';
 
   document.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    /* 只留右键的人：点一下不该复制，按住更不该跳 B 站 */
+    if ((state.cfg.press || 'both') === 'menu') return;
     const t = e.target && e.target.closest ? e.target.closest('[data-act="copy"]') : null;
     if (!t) return;
     const name = t.dataset.copy || '';
@@ -1823,7 +1876,7 @@ const LB_URL = 'data/leaderboard.js';
       : (sc.tier.isMax ? '<span style="color:var(--up)">已到顶</span>' : '—');
     return `<div class="sc-row${sc.played ? '' : ' is-unplayed'}">
       ${playBtn(sc.playUrl, '在 KovaaK\'s 中打开 ' + sc.name)}
-      <div class="nm is-copy" data-act="copy" data-copy="${esc(sc.name)}" title="单击复制 · 长按搜 B 站：${esc(sc.name)}">${esc(sc.name)}</div>
+      <div class="nm is-copy" data-act="copy" data-copy="${esc(sc.name)}" title="${esc(nameTip(sc.name))}">${esc(sc.name)}</div>
       <div class="sc">${sc.played ? fmtScore(sc.score) : '未打'}</div>
       ${tierBar(sc, names, diff)}
       <div class="gap">${gap}</div>
@@ -2043,7 +2096,7 @@ const LB_URL = 'data/leaderboard.js';
   function trainRowPlayed(r, area) {
     return `<div class="tr-row" data-lb="${esc(r.leaderboardId)}">
       ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
-      <div class="nm"><span class="n" data-act="copy" data-copy="${esc(r.name)}" title="单击复制 · 长按搜 B 站：${esc(r.name)}">${esc(r.name)}</span><span class="tags">${areaTag(area)}${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
+      <div class="nm"><span class="n" data-act="copy" data-copy="${esc(r.name)}" title="${esc(nameTip(r.name))}">${esc(r.name)}</span><span class="tags">${areaTag(area)}${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
       <div class="c">#${C.fmtInt(r.position)}<small>/ ${C.fmtInt(r.players)}</small></div>
       <div class="c">${r.score == null ? '—' : C.fmtNum(r.score)}</div>
       <div class="c">${C.fmtNum(r.careerPoints)}</div>
@@ -2054,7 +2107,7 @@ const LB_URL = 'data/leaderboard.js';
   function trainRowUnplayed(r, area) {
     return `<div class="tr-row is-unplayed" data-lb="${esc(r.leaderboardId)}">
       ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
-      <div class="nm"><span class="n" data-act="copy" data-copy="${esc(r.name)}" title="单击复制 · 长按搜 B 站：${esc(r.name)}">${esc(r.name)}</span><span class="tags">${areaTag(area)}${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
+      <div class="nm"><span class="n" data-act="copy" data-copy="${esc(r.name)}" title="${esc(nameTip(r.name))}">${esc(r.name)}</span><span class="tags">${areaTag(area)}${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
       <div class="c">${C.fmtInt(r.players)}<small>人打过</small></div>
       <div class="c">${C.fmtNum(r.pointsForFirst)}</div>
       ${gainCell(null, null, false, '打进 Top 1% 约得 +' + C.fmtNum(r.estPoints) + ' 分')}
@@ -2179,7 +2232,7 @@ const LB_URL = 'data/leaderboard.js';
             ${top.map((r) => `
               <div class="tr-more-row">
                 ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
-                <span class="n is-copy" data-act="copy" data-copy="${esc(r.name)}" title="单击复制 · 长按搜 B 站：${esc(r.name)}">${esc(r.name)}</span>
+                <span class="n is-copy" data-act="copy" data-copy="${esc(r.name)}" title="${esc(nameTip(r.name))}">${esc(r.name)}</span>
                 <span class="c">${C.fmtInt(r.players)}<small>人</small></span>
                 <span class="c">+${C.fmtNum(r.estPoints)}</span>
               </div>`).join('')}
@@ -2414,12 +2467,12 @@ const LB_URL = 'data/leaderboard.js';
     const drillCards = plan.slice(0, 8).map((p) => {
       const items = p.picks.map((s) => `<div class="drill-item">
           ${playBtn(s.playUrl, '在 KovaaK\'s 中打开 ' + s.name)}
-          <div class="nm is-copy" data-act="copy" data-copy="${esc(s.name)}" title="单击复制 · 长按搜 B 站：${esc(s.name)}">${esc(s.name)}</div>
+          <div class="nm is-copy" data-act="copy" data-copy="${esc(s.name)}" title="${esc(nameTip(s.name))}">${esc(s.name)}</div>
           <div class="meta">${fmtScore(s.score)} · 差 <b>${fmtScore(s.tier.gap)}</b> → ${esc(names[s.tier.idx + 1] || '下一档')}</div>
         </div>`).join('');
       const fresh = p.fresh.map((s) => `<div class="drill-item">
           ${playBtn(s.playUrl, '在 KovaaK\'s 中打开 ' + s.name)}
-          <div class="nm is-copy" data-act="copy" data-copy="${esc(s.name)}" title="单击复制 · 长按搜 B 站：${esc(s.name)}">${esc(s.name)}</div>
+          <div class="nm is-copy" data-act="copy" data-copy="${esc(s.name)}" title="${esc(nameTip(s.name))}">${esc(s.name)}</div>
           <div class="meta">未打 · 首档 <b>${fmtScore(s.maxes[0])}</b></div>
         </div>`).join('');
       return `<div class="drill-card" style="--sub:${esc(p.color)}">
@@ -4104,7 +4157,7 @@ const LB_URL = 'data/leaderboard.js';
         <div class="plan-item ${on ? 'is-picked' : ''}${tier ? ' is-tier-' + tier : ''}" data-id="${esc(it.leaderboardId)}" data-name="${esc(it.name)}">
           <button class="pick" data-act="pick" data-id="${esc(it.leaderboardId)}" title="加入 / 移出计划">✓</button>
           <div class="info">
-            <span class="t is-copy" data-act="copy" data-copy="${esc(it.name)}" title="单击复制 · 长按搜 B 站：${esc(it.name)}">${esc(it.name)}</span>
+            <span class="t is-copy" data-act="copy" data-copy="${esc(it.name)}" title="${esc(nameTip(it.name))}">${esc(it.name)}</span>
             <span class="s">${posTxt}${skillTags(it.skills, it.actions)}${isNew && it.benchmarks && it.benchmarks.length ? `<span class="tag is-ghost">${esc(it.benchmarks[0])}</span>` : ''}</span>
           </div>
           <div class="gain">
@@ -4336,6 +4389,19 @@ const LB_URL = 'data/leaderboard.js';
       root.classList.remove('lb-id-mode');
       return;
     }
+    /* 已经查过这个人（60 秒内）就直接画：切号、同步回流、切页回来都会把排行榜重绘一遍，
+       每绘一遍就再拉一次同一个人的档案，看着就像"又搜了一次"，也给上游白送请求。 */
+    const memo = state.ui.rank.live;
+    if (memo && memo.id === id && Date.now() - memo.at < 60000 && memo.row) {
+      box.hidden = false;
+      root.classList.add('lb-id-mode');
+      const top0 = ((window.EVXL_LEADERBOARD && window.EVXL_LEADERBOARD.rows) || [])
+        .reduce((m, r) => Math.max(m, r.v || 0), 0);
+      box.innerHTML = '<div class="lb-live-head">实时结果</div>' + lbRowHTML(memo.row, top0, String(state.cfg.playerId || ''));
+      const c0 = root.querySelector('.lb-count');
+      if (c0) c0.textContent = '实时';
+      return;
+    }
     const seq = ++lbLiveSeq;
     box.hidden = false;
     /* 贴 ID 时整张表让位给实时结果：不然同一个人会在上面和下面各出现一次。
@@ -4351,6 +4417,7 @@ const LB_URL = 'data/leaderboard.js';
         box.innerHTML = '<div class="lb-live-hint">' + esc(lbLiveNote(st, id)) + '</div>';
         return;
       }
+      state.ui.rank.live = { id, at: Date.now(), row: st.row };
       const top = ((window.EVXL_LEADERBOARD && window.EVXL_LEADERBOARD.rows) || [])
         .reduce((m, r) => Math.max(m, r.v || 0), 0);
       box.innerHTML = '<div class="lb-live-head">实时结果</div>' + lbRowHTML(st.row, top, String(state.cfg.playerId || ''));
@@ -4360,6 +4427,10 @@ const LB_URL = 'data/leaderboard.js';
   }
   function paintLiveSoon(root, q) {
     clearTimeout(lbLiveTimer);
+    /* 缓存里已经有这个人：立刻画，不留那 380ms 的空档 —— 重绘时闪着空窗最像「又在搜」 */
+    const ex = lbExtractId(q);
+    const memo = state.ui.rank.live;
+    if (ex && ex.id && memo && memo.id === ex.id && Date.now() - memo.at < 60000) { paintLive(root, q); return; }
     lbLiveTimer = setTimeout(() => paintLive(root, q), 380);
   }
 
@@ -5038,6 +5109,24 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         </section>
 
         <section class="set-grp">
+          <h3 class="set-grp-t">操作 <em>场景名怎么点</em></h3>
+          <div class="set-row">
+            <span class="set-lb">场景名</span>
+            <div class="seg" id="dbg-press-seg" role="group" aria-label="场景名的操作方式">
+              <button type="button" data-press="both" title="点一下复制 · 按住 0.6s 搜 B 站 · 右键也有">都要</button>
+              <button type="button" data-press="press" title="点一下复制 · 按住 0.6s 搜 B 站，右键交回系统菜单">只单击长按</button>
+              <button type="button" data-press="menu" title="点一下不再复制，只用右键">只右键</button>
+            </div>
+            <select id="dbg-press" hidden tabindex="-1" aria-hidden="true">
+              <option value="both">都要</option>
+              <option value="press">只单击长按</option>
+              <option value="menu">只右键</option>
+            </select>
+          </div>
+          <p class="set-note">右键菜单里：复制场景名 / 复制链接 / 在 B 站搜 / 在 KovaaK's 打开</p>
+        </section>
+
+        <section class="set-grp">
           <h3 class="set-grp-t">数据</h3>
           <p class="set-line"><span>上次同步</span><b id="kv-at">—</b><i id="kv-data">—</i></p>
           <p class="set-note" id="dbg-api-note">—</p>
@@ -5661,6 +5750,15 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         syncDebugPanel();
         savedPing();
       }
+      if (id === 'dbg-press') {
+        const v = e.target.value;
+        state.cfg.press = v === 'press' || v === 'menu' ? v : 'both';
+        saveCfg();
+        syncDebugPanel();
+        savedPing();
+        renderAll();                 // 场景名的 title 要跟着换，不然还写着「单击复制」
+        toast(state.cfg.press === 'both' ? '场景名：单击长按 + 右键都开' : state.cfg.press === 'press' ? '场景名：只保留单击 / 长按' : '场景名：只保留右键', '');
+      }
       if (id.startsWith('fx-')) {
         const k = id.slice(3);
         state.cfg.fx[k] = e.target.checked;
@@ -5822,6 +5920,16 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       const sel = $('dbg-density');
       if (!sel || sel.value === b.dataset.density) return;
       sel.value = b.dataset.density;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    // 场景名手势：同理，走隐藏 select 的 change
+    const prSeg = $('dbg-press-seg');
+    if (prSeg) prSeg.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-press]');
+      if (!b) return;
+      const sel = $('dbg-press');
+      if (!sel || sel.value === b.dataset.press) return;
+      sel.value = b.dataset.press;
       sel.dispatchEvent(new Event('change', { bubbles: true }));
     });
 
@@ -6296,6 +6404,11 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       const cur = state.cfg.density === 'standard' ? 'standard' : 'compact';
       seg.querySelectorAll('button[data-density]').forEach((b) => b.classList.toggle('is-on', b.dataset.density === cur));
     }
+    const prSel = $('dbg-press');
+    const prCur = (state.cfg.press === 'press' || state.cfg.press === 'menu') ? state.cfg.press : 'both';
+    if (prSel) prSel.value = prCur;
+    const prSeg = $('dbg-press-seg');
+    if (prSeg) prSeg.querySelectorAll('button[data-press]').forEach((b) => b.classList.toggle('is-on', b.dataset.press === prCur));
     const note = $('dbg-api-note'); if (note) note.textContent = '当前：' + (state.api.note || '未连接');
     for (const k in state.cfg.fx) { const elx = $('fx-' + k); if (elx) elx.checked = state.cfg.fx[k] !== false; }
     /* 主色切换已移除：主题锁死单色霓虹，cfg.accent 只作为旧存储兼容字段保留 */
