@@ -4711,6 +4711,34 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
        切完必须把焦点收回去 —— 浮层是靠 :focus-within 保持可见的，不收就会一直挂着。 */
     const swMenu = $('acct-menu');
     if (swMenu) {
+      /* 点击兜底：WebView2 里鼠标划过按钮时 :hover 不一定会落到祖先上
+         （尤其窗口刚激活、或者鼠标是从窗口外直接移进来的那一下），
+         只挂 hover 会出现"移到名字上什么都不弹"。这里补一套点击开关，
+         和 hover 并存：鼠标用户在哪儿松开都能亮，键盘用户也能用 Enter 打开。 */
+      const swBtn = $('acct-sw-btn');
+      const swWrap = $('acct-switch');
+      const setSwOpen = (on) => {
+        if (!swWrap) return;
+        swWrap.classList.toggle('is-open', on);
+        /* 鼠标还停在按钮上时 :hover 会把浮层撑住，点了关不掉。
+           关闭时挂一个抑制标记，等鼠标移开再摘掉，下次悬停照常展开。 */
+        if (!on) swWrap.classList.add('is-suppress');
+        if (swBtn) swBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      };
+      if (swWrap) {
+        swWrap.addEventListener('mouseenter', () => swWrap.classList.remove('is-suppress'));
+        swWrap.addEventListener('mouseleave', () => swWrap.classList.remove('is-suppress'));
+      }
+      if (swBtn) {
+        swBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setSwOpen(!swWrap.classList.contains('is-open'));
+        });
+      }
+      document.addEventListener('click', (e) => {
+        if (!swWrap || !swWrap.classList.contains('is-open')) return;
+        if (!e.target.closest('#acct-switch')) setSwOpen(false);
+      });
       swMenu.addEventListener('click', (e) => {
         const t = e.target.closest('[data-act]');
         if (!t) return;
@@ -4725,10 +4753,18 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
           const inp = $('dbg-new-id');
           if (inp) { try { inp.focus(); } catch (err) {} }
         }
+        setSwOpen(false);
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       });
       swMenu.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        if (e.key === 'Escape') {
+          setSwOpen(false);
+          if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        }
+      });
+      /* Esc 在任何位置都能收起浮层 */
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && swWrap && swWrap.classList.contains('is-open')) setSwOpen(false);
       });
     }
 
@@ -5580,6 +5616,9 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       saveAccounts();
     }
     buildSettingsPanel();
+    /* 账号浮层先画一遍：它的数据（state.accounts）此刻已经在手，
+       没理由等到下面的 await 走完才出现 —— 否则开头几秒悬停上去是个空框。 */
+    renderAccountMenu();
     bindEvents();
     bindWindowChrome();
     bindDesktopChrome();

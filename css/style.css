@@ -4509,3 +4509,17 @@ body.debug-open::before { opacity: 0; }
   .set-x, .set-btn, .set-tool, .set-inp, .set-help, .set-dbtn, .set-fold > summary,
   .set-fold > summary::before, .set-saved, .set-panel .acct, .set-ft a, .set-ft button { transition: none; }
 }
+
+/* ------------------------------------------------------------ 账号浮层修复
+   1. 点击也能开：只挂 :hover 时，鼠标从窗口外直接移进来那一下 WebView2 不一定派发
+      hover 到祖先，表现就是"鼠标放在名字上什么都不弹"。这里让 .is-open 与 :hover 并存，
+      点了能开、点外面能关、Esc 能关，键盘 Enter 也走同一条路。
+   2. 桌面端向右展开那版用 top:-7px，浮层顶边顶到窗口最上沿：标题条被切掉一截、
+      还整块压住顶栏。改成从按钮下沿往下 6px 展开，宽度不动。 */
+.acct-switch.is-open .acct-menu { opacity: 1; visibility: visible; transform: none; }
+.acct-switch.is-open .sw-caret { color: var(--accent); transform: rotate(180deg); }
+/* 点击关闭后鼠标还压着按钮，:hover 会把浮层顶回来 —— 抑制到鼠标离开为止 */
+.acct-switch.is-suppress:hover .acct-menu { opacity: 0; visibility: hidden; transform: translateY(-4px); }
+@media (min-width: 901px) {
+  .acct-menu { top: calc(100% + 6px); margin-top: 0; }
+}
