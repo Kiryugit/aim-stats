@@ -103,3 +103,22 @@ pub fn perf_stop(mon: State<'_, Monitor>) -> Result<(), String> {
     mon.gen.fetch_add(1, Ordering::SeqCst);
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 只验一件事：sysinfo 的「只刷我自己」这套调用真能拿到内存与 CPU 字段。
+    /// 类型对得上不代表语义对得上（比如 ProcessesToUpdate 传错就永远是 None）。
+    #[test]
+    fn samples_own_process() {
+        let pid = Pid::from_u32(std::process::id());
+        let mut sys = System::new();
+        sys.refresh_processes(ProcessesToUpdate::Some(&[pid]), true);
+        let p = sys.process(pid).expect("应当能拿到自身进程");
+        assert!(p.memory() > 0, "常驻内存不该是 0");
+        assert!(p.cpu_usage() >= 0.0);
+        let m = Monitor::new();
+        assert!(!m.running.load(Ordering::SeqCst));
+    }
+}
