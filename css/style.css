@@ -1787,6 +1787,12 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
 /* ---- 基础层 ---- */
 .main { display: flex; flex-direction: column; }
 .screen.is-active { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+/* 卡片流页面（总览 / 结构 / 趋势 / 算法）不允许被压回容器高：
+   内容比一屏高时，flex:1 1 auto + min-height:0 会把屏幕压成容器高（如 623px），
+   卡片溢出到主区 padding 之外 —— 视觉上最后一张卡片紧贴底栏（间距 0px），
+   底栏像把内容咬掉一截。改成不许收缩，内容高就顶高整页滚动，主区 padding-bottom 才生效。
+   成绩页是长列表 + .is-fill 内部滚动，必须能被压扁，所以排除掉。 */
+.screen.is-active:not(#scr-results) { flex: 1 0 auto; }
 .screen.is-active > * { flex: 0 0 auto; }
 /* 通用：需要吃掉剩余高度的容器 */
 .is-fill { flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-width: thin; }
@@ -1797,7 +1803,11 @@ table.tbl.lab-tbl .mini-bar { width: 74px; margin-right: 6px; vertical-align: mi
 /* ---- 总览：上下两区按比例吃掉剩余高度 ---- */
 #scr-overview > .ov-main { flex: 1.02 1 0; min-height: 0; }
 #scr-overview > .ov-bottom { flex: 1 1 0; min-height: 0; }
-#scr-overview .ov-col { align-content: stretch; grid-auto-rows: minmax(0, 1fr); }
+/* 行高不给 0 下限：内容比"一屏"高时（系统字号放大、字体渲染更高），
+   原来 minmax(0,1fr) 会把行压回可用高度，卡片内容溢出卡框、又被主区的滚动边裁掉，
+   表现为「最后一行被切一半 + 页面已经到底了还看不到」。改成 min-content 下限，
+   空间够就均分铺满，不够就顶高整页滚动。 */
+#scr-overview .ov-col { align-content: stretch; grid-auto-rows: minmax(min-content, 1fr); }
 #scr-overview .ov-panel { min-height: 0; }
 /* 名次阶梯：内容少，撑高后按行均分，别再顶在上边留一大块空白 */
 #scr-overview .ladder-grid { align-content: space-evenly; height: 100%; }
