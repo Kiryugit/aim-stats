@@ -7,8 +7,8 @@
 <title>KiryuZ · EVXL 评分看板</title>
 <!-- 版本号与更新时间：底栏正中显示的那一串。
      改完代码跑 node tools/version.mjs 会自动 bump 并刷新时间，别手写别的格式。 -->
-<meta name="evxl-version" content="1.18.6">
-<meta name="evxl-built" content="2026-12-09T19:58+08:00">
+<meta name="evxl-version" content="1.18.7">
+<meta name="evxl-built" content="2026-12-09T20:11+08:00">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2305090f'/%3E%3Cpath d='M9 8v16M9 16l8-8M12 13l7 11' stroke='%239fdcff' stroke-width='2.4' fill='none' stroke-linecap='square'/%3E%3Ccircle cx='23' cy='10' r='2.6' fill='%235bf2dc'/%3E%3C/svg%3E">
 <meta name="description" content="把 evxl 的 KovaaK's 评分读成能练的东西：峰值实力、四项总评、名次门槛、场景强弱与技术短板，一屏看完。">
 <meta name="author" content="KiryuZ">
@@ -30,7 +30,7 @@
 <meta name="twitter:description" content="峰值实力、四项总评、名次门槛、场景强弱与技术短板，一屏看完。">
 <meta name="twitter:image" content="https://kiryugit.github.io/aim-stats/assets/og-cover.jpg">
 
-<link rel="stylesheet" href="css/style.css?v=1.18.6">
+<link rel="stylesheet" href="css/style.css?v=1.18.7">
 </head>
 <body data-accent="ice" data-density="compact">
 
@@ -172,20 +172,8 @@
   <div class="group">
     <h3>账号 <span class="g-num" id="dbg-acct-num"></span></h3>
     <div class="acct-list" id="dbg-accounts"></div>
-    <!-- 添加账号：常显，不再折叠。加号是最常用的动作，藏进折叠里等于多一次点击 -->
-    <div class="acct-add-box" id="acct-add-box">
-      <div class="acct-add">
-        <input type="text" id="dbg-new-id" placeholder="SteamID64 / 昵称 / 资料链接" spellcheck="false" autocomplete="off">
-        <div class="acct-add-row">
-          <input type="text" id="dbg-new-name" placeholder="备注名（可留空）" spellcheck="false" autocomplete="off">
-          <button id="dbg-add">添加</button>
-        </div>
-      </div>
-      <div class="id-help-row">
-        <span class="ih-tx">ID、昵称、链接都认</span>
-        <button type="button" class="act is-mini" id="dbg-id-help" title="看四种写法的具体例子">写法说明</button>
-      </div>
-    </div>
+    <!-- 添加账号不再放在这一栏：入口收到顶栏名字旁的下拉里，点开是居中的一张卡片
+         （和引导页的输入框同一个形态）。这里只留列表本身。 -->
   </div>
 
   <div class="group">
@@ -273,6 +261,30 @@
   <div class="saved" id="dbg-saved" role="status" aria-live="polite">已保存</div>
 </aside>
 
+<!-- 添加账号：顶栏名字旁的下拉里点「添加账号」直接开这一张，居中弹出。
+     以前是从左上角点进浮层、再从左下角设置面板里弹出一格输入框，路径绕且方向相反；
+     现在和引导页的入口同一个形态：填 ID / 粘链接 / 粘昵称 → 解析 → 加进列表。 -->
+<div class="sheet" id="acctadd" hidden>
+  <div class="sheet-mask" id="acctadd-mask"></div>
+  <div class="sheet-card is-narrow" role="dialog" aria-modal="true" aria-labelledby="acctadd-title">
+    <button type="button" class="sheet-x" id="acctadd-x" aria-label="关闭">✕</button>
+    <p class="sheet-kicker">ACCOUNT · 添加账号</p>
+    <h2 id="acctadd-title">加一个 Steam 账号</h2>
+    <p class="sheet-lead">填 SteamID64，或者直接把个人资料链接 / 昵称粘进来 —— 自动换成 ID。不用注册，不用授权，只读。</p>
+    <form class="acctadd-form" id="acctadd-form" autocomplete="off">
+      <label class="acctadd-lb" for="acctadd-id">账号</label>
+      <input type="text" id="acctadd-id" placeholder="76561198… 或 steamcommunity.com/id/你的自定义链接" spellcheck="false" autocomplete="off">
+      <label class="acctadd-lb" for="acctadd-name">备注名<em>可留空</em></label>
+      <input type="text" id="acctadd-name" placeholder="大号 / 小号 / 练枪用" spellcheck="false" autocomplete="off">
+      <div class="acctadd-act">
+        <button type="button" class="acctadd-help" id="acctadd-help">能看到哪几种写法？</button>
+        <button type="submit" class="acctadd-go" id="acctadd-go">添加</button>
+      </div>
+    </form>
+    <p class="acctadd-hint" id="acctadd-hint" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
 <!-- 输入格式说明：从设置面板 / 引导页的「写法说明」按钮打开。
      以前这段是塞在设置面板里的一行小字，四条 17 位 URL 挤成四行、中间还会被省略号截掉，
      所以单独做成弹层，一次把四种写法、例子、以及什么时候会失败讲清楚。 -->
@@ -344,12 +356,12 @@
   </div>
 </div>
 
-<script src="js/core.js?v=1.18.6"></script>
-<script src="js/bench.js?v=1.18.6"></script>
-<script src="js/skills.js?v=1.18.6"></script>
-<script src="js/goals.js?v=1.18.6"></script>
-<script src="js/charts.js?v=1.18.6"></script>
-<script src="js/share.js?v=1.18.6"></script>
-<script src="js/app.js?v=1.18.6"></script>
+<script src="js/core.js?v=1.18.7"></script>
+<script src="js/bench.js?v=1.18.7"></script>
+<script src="js/skills.js?v=1.18.7"></script>
+<script src="js/goals.js?v=1.18.7"></script>
+<script src="js/charts.js?v=1.18.7"></script>
+<script src="js/share.js?v=1.18.7"></script>
+<script src="js/app.js?v=1.18.7"></script>
 </body>
 </html>

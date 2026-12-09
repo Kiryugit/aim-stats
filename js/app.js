@@ -4239,16 +4239,8 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         <section class="set-grp">
           <h3 class="set-grp-t">账号 <span class="set-fold-n" id="dbg-acct-num"></span></h3>
           <div class="acct-list" id="dbg-accounts"></div>
-          <div class="acct-add" id="acct-add-box">
-            <div class="set-add-row">
-              <input class="set-inp" type="text" id="dbg-new-id" placeholder="SteamID64 / 昵称 / 链接" spellcheck="false" autocomplete="off">
-              <button class="set-btn is-solid" id="dbg-add" type="button">添加</button>
-            </div>
-            <div class="set-add-row is-sub">
-              <input class="set-inp" type="text" id="dbg-new-name" placeholder="备注名（可留空）" spellcheck="false" autocomplete="off">
-              <button class="set-help" type="button" id="dbg-id-help" title="ID、昵称、资料链接都认，点开看四种写法">?</button>
-            </div>
-          </div>
+          <!-- 添加账号的入口在顶栏名字旁的下拉里，点开是一张居中卡片；
+               面板这里只负责列出现有的号，不再塞一排输入框。 -->
         </section>
 
         <section class="set-grp">
@@ -4374,7 +4366,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       sheet.hidden = true;
       if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} }
     };
-    [$('dbg-id-help'), $('wl-fmt')].forEach((b) => {
+    [$('acctadd-help'), $('wl-fmt')].forEach((b) => {
       if (b) b.addEventListener('click', (e) => { e.preventDefault(); open(); });
     });
     if (mask) mask.addEventListener('click', close);
@@ -4444,10 +4436,8 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
        分享层 / 写法说明这类弹层本身在面板外，里面的点击不算「点外部」。 */
     document.addEventListener('click', (e) => {
       if (!document.body.classList.contains('debug-open')) return;
-      /* 顶栏账号浮层的「添加账号」是在同一次 click 里把面板打开的，而且面板一开就会
-         重刷 #acct-menu，等冒泡到这里时 e.target 已经脱离文档，closest 找不到 #acct-switch。
-         所以那一支留一个一次性标记，吃掉紧跟其后的这一次 document 点击。 */
-      if (document.body.dataset.swOpened) { delete document.body.dataset.swOpened; return; }
+      /* 顶栏账号浮层的「添加账号」不再打开这个面板，它有自己的居中卡片；
+         这里只放过入口按钮本身，免得将来又把面板顺手关掉。 */
       const box = $('debug');
       if (!box || box.contains(e.target)) return;
       const t = e.target;
@@ -4756,17 +4746,11 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
              —— 这串字平时是 10px，手选必然漏位。 */
           copyText(t.dataset.id).then((ok) => toast(ok ? '已复制 SteamID64' : '复制失败，手动选一下', ok ? '' : 'err'));
         } else if (t.dataset.act === 'open-acct-add') {
-          /* 走 toggleSettings 而不是直接加类：账号组要重刷、aria-hidden 要一起同步。
-             它内部 60ms 后把焦点交给面板容器，所以输入框的聚焦往后挪到 140ms，
-             再 return —— 不能落到下面那条统一 blur 上，否则刚聚焦的输入框立刻被打掉。 */
-          if (!document.body.classList.contains('debug-open')) toggleSettings();
-          /* 面板一开就重刷浮层，等事件冒泡到 document 时按钮已经换新，
-             e.target 认不出祖先 —— 用标记把这一次「点面板外」兜掉。 */
-          document.body.dataset.swOpened = '1';
-          const inp = $('dbg-new-id');
-          if (inp) setTimeout(() => { try { inp.focus(); inp.select(); } catch (err) {} }, 140);
+          /* 不再绕进左下角设置面板：直接开居中的添加卡片，和引导页入口同一形态。
+             先收浮层再开卡片，两个浮层不同时挂着。 */
           setSwOpen(false);
-          return;
+          openAcctAdd();
+          return;   /* 不落到下面那条统一 blur 上 */
         }
         setSwOpen(false);
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -4849,37 +4833,77 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         return;
       }
     });
-    const doAdd = async () => {
-      const raw = $('dbg-new-id').value.trim();
-      const name = $('dbg-new-name').value.trim();
-      if (!raw) { toast('填 SteamID64，或直接粘贴 Steam / evxl 个人资料链接', 'err'); return; }
-      const btn = $('dbg-add');
-      // 从点击到出结果中间可能要解析自定义链接、再拉一次评分，1–3 秒不等。
-      // 只置灰的话按钮看着没变，用户会以为没点上，所以要有一个明确的转动指示。
-      const setIdle = (busy) => {
-        btn.disabled = busy;
-        btn.classList.toggle('is-busy', busy);
-        if (busy) btn.setAttribute('aria-busy', 'true'); else btn.removeAttribute('aria-busy');
-      };
-      setIdle(true);
+    /* -------------------------------------------------- 添加账号（居中卡片）
+       入口只有顶栏名字旁下拉里的「添加账号」；它和引导页的输入框最终都落到
+       resolvePlayerRef → addAndOpen，差别只在外面那层壳子。 */
+    function openAcctAdd() {
+      const sheet = $('acctadd');
+      if (!sheet) return;
+      sheet.hidden = false;
+      acctAddHint('');
+      const inp = $('acctadd-id');
+      setTimeout(() => { try { inp.focus(); } catch (e) {} }, 60);
+    }
+    function closeAcctAdd() {
+      const sheet = $('acctadd');
+      if (!sheet || sheet.hidden) return;
+      sheet.hidden = true;
+      const inp = $('acctadd-id'), nm = $('acctadd-name');
+      if (inp) inp.value = '';
+      if (nm) nm.value = '';
+      acctAddHint('');
+      const btn = $('acct-sw-btn');
+      if (btn) {
+        try { btn.focus({ preventScroll: true }); } catch (e) {}
+        /* 焦点回到按钮会触发 :focus-within 把浮层展开 —— 用户按 Esc 是想关掉一切，
+           不是想再开一个浮层，所以顺手压一下，等鼠标移开再解除。 */
+        const wrap = $('acct-switch');
+        if (wrap) wrap.classList.add('is-suppress');
+      }
+    }
+    function acctAddHint(msg, kind) {
+      const h = $('acctadd-hint');
+      if (!h) return;
+      h.textContent = msg || '';
+      h.className = 'acctadd-hint' + (kind ? ' is-' + kind : '');
+    }
+    async function submitAcctAdd() {
+      const inp = $('acctadd-id');
+      const nameEl = $('acctadd-name');
+      const btn = $('acctadd-go');
+      if (!inp) return;
+      const raw = inp.value.trim();
+      const name = (nameEl && nameEl.value.trim()) || '';
+      if (!raw) { acctAddHint('先填 SteamID64，或粘贴个人资料链接', 'warn'); inp.focus(); return; }
+      /* 解析自定义链接 + 拉一次评分要 1–3 秒，只置灰看不出在动，得给个转动指示 */
+      if (btn) { btn.disabled = true; btn.classList.add('is-busy'); btn.setAttribute('aria-busy', 'true'); }
+      let looksVanity = false;
+      try { const p = parsePlayerRefEx(raw); looksVanity = !!p && !p.id; } catch (e) {}
+      acctAddHint(looksVanity ? '正在把自定义链接换成 SteamID64…' : '正在拉取评分…');
       try {
         const id = await resolvePlayerRef(raw);
-        if (!id) return;
-        $('dbg-new-id').value = '';
-        $('dbg-new-name').value = '';
+        if (!id) { acctAddHint('已取消，账号没加进列表', 'warn'); return; }
+        acctAddHint('SteamID64 · ' + id, 'ok');
         await addAndOpen(id, name);
+        closeAcctAdd();
+        toast('已添加 · ' + (name || id), 'ok');
       } catch (e) {
-        toast((e && e.message) || '没认出这个输入', 'err');
-      } finally { setIdle(false); }
-    };
-    $('dbg-add').addEventListener('click', doAdd);
-    // 回车直接提交：输入 ID 之后不用再去点按钮
-    ['dbg-new-id', 'dbg-new-name'].forEach((k) => {
-      const el = $(k);
-      if (el) el.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); doAdd(); }
-      });
-    });
+        acctAddHint((e && e.message) || '没认出这个输入，换个 ID 试试', 'warn');
+      } finally {
+        if (btn) { btn.disabled = false; btn.classList.remove('is-busy'); btn.removeAttribute('aria-busy'); }
+      }
+    }
+    const addForm = $('acctadd-form');
+    if (addForm) addForm.addEventListener('submit', (e) => { e.preventDefault(); submitAcctAdd(); });
+    const addMask = $('acctadd-mask'), addX = $('acctadd-x');
+    if (addMask) addMask.addEventListener('click', closeAcctAdd);
+    if (addX) addX.addEventListener('click', closeAcctAdd);
+    document.addEventListener('keydown', (e) => {
+      const sheet = $('acctadd');
+      if (e.key === 'Escape' && sheet && !sheet.hidden) {
+        e.stopPropagation(); e.preventDefault(); closeAcctAdd();
+      }
+    }, true);
     $('dbg-sync').addEventListener('click', () => sync({ manual: true }));
     $('dbg-snapshot').addEventListener('click', () => recordNow());
     $('dbg-export').addEventListener('click', exportJson);
@@ -5343,7 +5367,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     const num = $('dbg-acct-num');
     if (num) num.textContent = state.accounts.length > 1 ? state.accounts.length + ' 个' : '';
     if (!state.accounts.length) {
-      host.innerHTML = '<div class="acct-empty">还没有账号。在下面「添加账号」里填一个 SteamID64，或者直接粘昵称 / 资料链接。</div>';
+      host.innerHTML = '<div class="acct-empty">还没有账号。点顶栏名字旁的下拉 →「添加账号」，填一个 SteamID64，或者直接粘昵称 / 资料链接。</div>';
       return;
     }
     host.innerHTML = state.accounts.map((a) => {
