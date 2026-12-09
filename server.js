@@ -98,26 +98,42 @@ async function proxy(req, res, url) {
   }
 }
 
-/** KovaaK's 官方 benchmark 接口代理（分类 / 档位线 / 每场景成绩） */
+/** KovaaK's 官方接口代理（benchmark 分类 / 档位线 / 每场景成绩 / 单场景榜单） */
 async function proxyKvk(req, res, url) {
   const rest = url.pathname.replace(/^\/kvk/, '');
-  if (!/^\/player-progress-rank-benchmark$/.test(rest)) { sendJson(res, 404, { error: 'not found', path: rest }); return; }
-  const bid = url.searchParams.get('benchmarkId');
-  const sid = url.searchParams.get('steamId');
-  if (!/^\d{1,9}$/.test(bid || '') || !/^\d{17}$/.test(sid || '')) { sendJson(res, 400, { error: 'bad params' }); return; }
-  const target = `${UPSTREAM_KVK}/player-progress-rank-benchmark?benchmarkId=${bid}&steamId=${sid}&page=0&max=100`;
-  try {
-    const upstream = await fetch(target, {
-      headers: { accept: 'application/json', 'user-agent': 'evxl-dashboard-local' },
-      cache: 'no-store'
-    });
-    const buf = Buffer.from(await upstream.arrayBuffer());
+  const pass = (upstream) => {
+    const buf = Buffer.from(upstream.body);
     cors(res);
     res.writeHead(upstream.status, {
       'content-type': upstream.headers.get('content-type') || 'application/json; charset=utf-8',
       'cache-control': 'no-store'
     });
     res.end(buf);
+  };
+  try {
+    /* 单场景全球榜：?leaderboardId=2&page=0&max=50 */
+    if (/^\/leaderboard\/scores\/global$/.test(rest)) {
+      const lid = url.searchParams.get('leaderboardId');
+      const page = url.searchParams.get('page') || '0';
+      const max = url.searchParams.get('max') || '50';
+      if (!/^\d{1,9}$/.test(lid || '') || !/^\d{1,4}$/.test(page) || !/^\d{1,3}$/.test(max)) { sendJson(res, 400, { error: 'bad params' }); return; }
+      const r = await fetch(`https://kovaaks.com/webapp-backend/leaderboard/scores/global?leaderboardId=${lid}&page=${page}&max=${Math.min(100, Number(max))}`, {
+        headers: { accept: 'application/json', 'user-agent': 'evxl-dashboard-local' },
+        cache: 'no-store'
+      });
+      pass({ status: r.status, headers: r.headers, body: Buffer.from(await r.arrayBuffer()) });
+      return;
+    }
+    if (!/^\/player-progress-rank-benchmark$/.test(rest)) { sendJson(res, 404, { error: 'not found', path: rest }); return; }
+    const bid = url.searchParams.get('benchmarkId');
+    const sid = url.searchParams.get('steamId');
+    if (!/^\d{1,9}$/.test(bid || '') || !/^\d{17}$/.test(sid || '')) { sendJson(res, 400, { error: 'bad params' }); return; }
+    const target = `${UPSTREAM_KVK}/player-progress-rank-benchmark?benchmarkId=${bid}&steamId=${sid}&page=0&max=100`;
+    const upstream = await fetch(target, {
+      headers: { accept: 'application/json', 'user-agent': 'evxl-dashboard-local' },
+      cache: 'no-store'
+    });
+    pass({ status: upstream.status, headers: upstream.headers, body: Buffer.from(await upstream.arrayBuffer()) });
   } catch (e) {
     sendJson(res, 502, { error: 'kovaaks upstream failed', detail: String(e && e.message ? e.message : e) });
   }

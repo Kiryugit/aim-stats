@@ -3529,6 +3529,7 @@ const LB_URL = 'data/leaderboard.js';
     const p = state.player;
     if (!p || !state.results) { host.innerHTML = emptyState(); return; }
     preserveScroll(() => { host.innerHTML = resultsHtml(p); });
+    mountResLb(host);
   }
 
   function resultsHtml(p) {
@@ -3599,7 +3600,7 @@ const LB_URL = 'data/leaderboard.js';
         ${phone ? resCardsHtml(list, hasScore) : `<div class="table-wrap is-fill" data-scroll="res-table">
           <table class="tbl">
             <thead><tr>
-              <th scope="col" style="width:30px"></th>
+              <th scope="col" style="width:46px"></th>
               ${th('results', 'name', '场景')}
               ${th('results', 'position', '名次', true)}
               ${th('results', 'players', '人数', true)}
@@ -3610,9 +3611,11 @@ const LB_URL = 'data/leaderboard.js';
               ${hasScore ? th('results', 'score', '分数', true) : ''}
             </tr></thead>
             <tbody>
-              ${list.map((r) => `
-                <tr class="heat-row is-${S.proficiency(r.topPercent, true).id}">
-                  <td>${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}</td>
+              ${list.map((r) => {
+                const opened = state.ui.results.lbOpen && state.ui.results.lbOpen.lid === String(r.leaderboardId || '');
+                return `
+                <tr class="heat-row is-${S.proficiency(r.topPercent, true).id} is-expandable${opened ? ' is-open' : ''}" data-act="res-lb" data-lb="${esc(r.leaderboardId || '')}" data-name="${esc(r.name)}" data-pos="${r.position || ''}" data-score="${r.score == null ? '' : r.score}" title="点一行 → 展开这个场景的全球榜">
+                  <td class="res-open"><span class="res-caret" aria-hidden="true"></span>${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}</td>
                   ${glowName(r.name, r, '', r.lastPlace ? ' <span class="tag is-ghost">末位</span>' : '')}
                   <td class="n"><span class="pos-badge ${r.position <= 3 ? 'is-podium' : ''}">#${C.fmtInt(r.position)}</span></td>
                   <td class="n">${C.fmtInt(r.players)}</td>
@@ -3621,7 +3624,9 @@ const LB_URL = 'data/leaderboard.js';
                   <td class="n">${r.skillWeight ? r.skillWeight.toFixed(3) : '—'}</td>
                   <td class="n">${C.fmtNum(r.skillPoints)}</td>
                   ${hasScore ? `<td class="n">${r.score == null ? '—' : C.fmtNum(r.score)}</td>` : ''}
-                </tr>`).join('') || `<tr><td colspan="${hasScore ? 9 : 8}" class="muted">没有符合条件的成绩 · 清空搜索或筛选再看看</td></tr>`}
+                </tr>
+                ${opened ? `<tr class="res-lb-row"><td colspan="${hasScore ? 9 : 8}">${rlbShell(String(r.leaderboardId || ''), r.name, r.position || 0)}</td></tr>` : ''}`;
+              }).join('') || `<tr><td colspan="${hasScore ? 9 : 8}" class="muted">没有符合条件的成绩 · 清空搜索或筛选再看看</td></tr>`}
             </tbody>
           </table>
         </div>`}
@@ -3645,6 +3650,143 @@ const LB_URL = 'data/leaderboard.js';
         <span class="rc-meta"><span class="pos-badge ${r.position <= 3 ? 'is-podium' : ''}">#${C.fmtInt(r.position)}</span><em>Top ${C.fmtPct(r.topPercent)}</em><em>积分 ${C.fmtNum(r.careerPoints)}</em>${hasScore && isScore ? `<em>Peak ${C.fmtNum(r.skillPoints)}</em>` : ''}</span>
       </div>`;
     }).join('')}</div>`;
+  }
+
+  /* ------------------------------------------------------------- 成绩行 → 场景榜
+     点成绩表任意一行，就地展开该场景的 KovaaK's 全球榜（前 10 + 我的位置）。
+     数据来自 kovaaks.com 官方接口，必须经代理（本地 server.js / 桌面反代 / Netlify _redirects），
+     三条通道都拿不到时只提示「通道不可用」，不假装没数据。 */
+  function rlbAttr(it) {
+    const a = it && it.attributes;
+    if (!a) return {};
+    if (Array.isArray(a)) {
+      const o = {};
+      for (const x of a) if (x && x.key != null) o[x.key] = x.value;
+      return o;
+    }
+    return a;
+  }
+
+  async function rlbFetch(lid, page, max) {
+    const res = await fetch(`/kvk/leaderboard/scores/global?leaderboardId=${encodeURIComponent(lid)}&page=${page}&max=${max}`, {
+      headers: { accept: 'application/json' }, cache: 'no-store'
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  }
+
+  /* 上游偶尔 502（限流/抖动），重试一次就够 —— 连点第二下的是人不是机器 */
+  async function rlbFetchRetry(lid, page, max) {
+    try { return await rlbFetch(lid, page, max); }
+    catch (e) {
+      await new Promise((r) => setTimeout(r, 600));
+      return rlbFetch(lid, page, max);
+    }
+  }
+
+  function rlbRowHtml(it, meId) {
+    const A = rlbAttr(it);
+    const me = meId && String(it.steamId) === String(meId);
+    const cm = A.cm360 != null && A.cm360 !== '' && Number(A.cm360) > 0 && Number(A.cm360) < 1000 ? `cm/360 ${Number(A.cm360).toFixed(2)}` : '';
+    return `<li class="rlb-i${me ? ' is-me' : ''}">
+      <span class="rk">${C.fmtInt(it.rank)}</span>
+      <span class="nm" title="${esc(it.steamAccountName || '')}">${esc(it.steamAccountName || '—')}${me ? '<i class="rlb-you">我</i>' : ''}</span>
+      <span class="sc">${C.fmtNum(it.score)}</span>
+      <span class="cm">${esc(cm)}</span>
+    </li>`;
+  }
+
+  function rlbShell(lid, name, pos) {
+    return `<div class="rlb" data-rlb="${esc(lid)}">
+      <div class="rlb-head">
+        <span class="rlb-t">${esc(name)}</span>
+        <span class="rlb-tag">全球场景榜</span>
+        <span class="rlb-meta">${pos ? `我 #${C.fmtInt(pos)}` : ''}</span>
+        <button type="button" class="chip is-mini" data-act="res-lb-reload" data-lb="${esc(lid)}">刷新</button>
+        <button type="button" class="chip is-mini" data-act="res-lb-close">收起</button>
+      </div>
+      <div class="rlb-body"><div class="rlb-load">正在读 KovaaK's 官方榜…</div></div>
+    </div>`;
+  }
+
+  function closeResLb() {
+    state.ui.results.lbOpen = null;
+    document.querySelectorAll('#scr-results tr.res-lb-row').forEach((w) => w.remove());
+    document.querySelectorAll('#scr-results tr.is-open').forEach((r) => r.classList.remove('is-open'));
+  }
+
+  async function fillResLb(wrap, lid, name, pos, score, force) {
+    const body = wrap.querySelector('.rlb-body');
+    const meta = wrap.querySelector('.rlb-meta');
+    const meId = (state.player && state.player.playerId) || (state.cfg && state.cfg.playerId) || '';
+    const cache = (state.ui.results.lbCache || (state.ui.results.lbCache = {}));
+    let data = !force && cache[lid];
+    if (!data) {
+      body.innerHTML = '<div class="rlb-load">正在读 KovaaK\'s 官方榜…</div>';
+      try {
+        /* 官方没有「某人在某榜」的接口，只能翻页找人。evxl 快照的 position 可能是几天前的，
+           所以取它前后各一页（100 名）当搜索窗口，在窗口里按 steamId 认人。
+           请求串行 + 失败重试：三发并发实测会被上游限流打回 502，一旦抓空就会把
+           隔壁名次的人当成"我"（曾经真的显示成别人）。 */
+        const top = await rlbFetchRetry(lid, 0, 10);
+        let win = [], winErr = false;
+        const base = pos > 10 ? Math.floor((pos - 1) / 50) : 0;
+        const pages = pos > 10 ? [base, base - 1, base + 1].filter((n) => n >= 0) : [];
+        for (const pg of pages) {
+          try { const d = await rlbFetchRetry(lid, pg, 50); win = win.concat((d && d.data) || []); }
+          catch (e) { winErr = true; }
+          if (meId && win.some((x) => String(x.steamId) === String(meId))) break;
+          await new Promise((r) => setTimeout(r, 160));
+        }
+        const myItem = meId ? win.find((x) => String(x.steamId) === String(meId)) || null : null;
+        data = { top, total: top && top.total, myItem, winErr, base };
+        cache[lid] = data;
+      } catch (e) {
+        body.innerHTML = `<div class="rlb-err">读不到官方榜（${esc(String(e && e.message || e))}）。
+          <span class="muted">本地预览 / Netlify 有 /kvk 代理；GitHub Pages 与未更新内核的旧桌面版没有。</span></div>`;
+        return;
+      }
+    }
+    const list = (data.top && Array.isArray(data.top.data)) ? data.top.data : [];
+    if (!list.length) { body.innerHTML = '<div class="rlb-err">这个场景官方榜拿回来是空的。</div>'; return; }
+    const myRank = data.myItem ? data.myItem.rank : null;
+    if (meta) meta.textContent = `共 ${C.fmtInt(data.total)} 人${myRank ? ` · 我 #${C.fmtInt(myRank)}` : pos ? ` · 快照记我 #${C.fmtInt(pos)}` : ''}`;
+    const myInTop = list.some((x) => String(x.steamId) === String(meId));
+    const mineRow = !myInTop && data.myItem ? rlbRowHtml(data.myItem, meId) : '';
+    const missNote = !myInTop && !data.myItem && pos > 10
+      ? `<div class="rlb-miss">${data.winErr ? '翻页读失败，没敢乱认人' : `官方榜 #${C.fmtInt(data.base * 50 + 1)}±100 这一带没找到你`}（快照记的名次 #${C.fmtInt(pos)} 可能已经变了）</div>`
+      : '';
+    const diffScore = data.myItem && score != null && Math.abs(Number(data.myItem.score) - Number(score)) >= 0.01;
+    body.innerHTML = `<ol class="rlb-list">${list.map((x) => rlbRowHtml(x, meId)).join('')}</ol>
+      ${mineRow ? `<div class="rlb-sep">… 我的位置</div><ol class="rlb-list is-me">${mineRow}</ol>` : ''}
+      ${missNote}
+      <div class="rlb-foot">前 10 名来自 KovaaK's 官方榜${myInTop ? ' · 我在前 10 里' : ''}${diffScore ? ` · 榜上我 ${C.fmtNum(data.myItem.score)}，本地快照记的是 ${C.fmtNum(score)}` : ''}</div>`;
+  }
+
+  /* 展开面板走「声明式」：开哪一行记在 state.ui.results.lbOpen 里，由 resultsHtml 直接画出来。
+     这条不是洁癖 —— 成绩同步回流时会整体重画 tbody，命令式插进去的 <tr> 会被冲掉，
+     表现就是「点开了、过两秒自己没了」。 */
+  function toggleResLb(tr) {
+    if (!tr || !tr.dataset.lb) return;
+    const lid = tr.dataset.lb;
+    const cur = state.ui.results.lbOpen;
+    if (cur && cur.lid === lid) { closeResLb(); return; }
+    state.ui.results.lbOpen = {
+      lid,
+      name: tr.dataset.name || '',
+      pos: Number(tr.dataset.pos) || 0,
+      score: tr.dataset.score === '' || tr.dataset.score == null ? null : Number(tr.dataset.score)
+    };
+    renderResults();
+  }
+
+  /* 重画完再灌数据：面板壳先出来（高度稳定，不会因为异步返回而跳） */
+  function mountResLb(host) {
+    const o = state.ui.results.lbOpen;
+    if (!o) return;
+    const wrap = host.querySelector('#scr-results .rlb');
+    if (!wrap) return;
+    fillResLb(wrap, o.lid, o.name, o.pos, o.score);
   }
 
   /* ------------------------------------------------------------- 提升计划 */
@@ -4954,6 +5096,13 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     });
     syncAllHscroll();
 
+    // Esc 收起成绩行的场景榜（搜索框里按 Esc 交给输入框自己处理）
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
+      closeResLb();
+    });
+
     /* 全局快捷键（D 设置 / R 同步 / 1-5 切页签）已按需求整体移除。
        留下的只有控件自身的键盘交互：Esc 关弹层、Enter 确认、Tab 与方向键走页签 —— 那些属于无障碍，
        不是「快捷键」，删掉会让弹层关不掉、键盘用户动不了。 */
@@ -4962,6 +5111,19 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       const t = e.target.closest('[data-act]');
       if (!t) return;
       const act = t.dataset.act;
+      // 成绩行展开场景榜：行内的播放按钮 / 收起按钮不参与行的展开
+      if (act === 'res-lb') {
+        if (e.target.closest('a, button, input, select, label')) return;
+        toggleResLb(t);
+        return;
+      }
+      if (act === 'res-lb-close') { closeResLb(); return; }
+      if (act === 'res-lb-reload') {
+        const wrap = t.closest('.rlb');
+        const o = state.ui.results.lbOpen;
+        if (wrap && o) fillResLb(wrap, o.lid, o.name, o.pos, o.score, true);
+        return;
+      }
       if (act === 'hero-delta') { toggleHeroPop(t, t.dataset.card); return; }
       // 成绩表的「N/M · 清空」：一键把搜索和两个筛选都复位
       if (act === 'res-clear') {

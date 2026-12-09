@@ -7,3 +7,6 @@
 
 # evxl 评分数据
 /api/*  https://api.evxl.app/:splat  200
+
+# KovaaK's 官方场景榜（单场景所有玩家成绩，前端用它做「点一行展开场景榜」）
+/kvk/*  https://kovaaks.com/webapp-backend/:splat  200

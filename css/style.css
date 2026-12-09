@@ -816,6 +816,38 @@ table.tbl tbody tr.is-picked { background: rgba(91, 242, 220, .07); }
 #scr-results table.tbl tbody tr.heat-row.is-mid td:first-child { box-shadow: inset 3px 0 0 rgba(var(--pf-mid-rgb), .8); }
 #scr-results table.tbl tbody tr.heat-row:hover { background: linear-gradient(90deg, rgba(var(--accent-rgb), .11), transparent 60%); }
 #scr-results table.tbl tbody tr.heat-row.is-good:hover { background: linear-gradient(90deg, rgba(var(--pf-good-rgb), .14), rgba(var(--accent-rgb), .08) 52%); }
+
+/* 点一行展开场景榜：行本身整块可点，左侧一个小 ▸ 提示能展开；展开后 ▾ */
+#scr-results table.tbl tbody tr.is-expandable { cursor: pointer; }
+#scr-results table.tbl tbody tr.is-expandable.is-open { background: rgba(var(--accent-rgb), .1); }
+#scr-results table.tbl tbody tr.is-expandable.is-open td:first-child { box-shadow: inset 3px 0 0 rgba(var(--accent-rgb), .9); }
+#scr-results td.res-open { white-space: nowrap; }
+.res-caret { display: inline-block; vertical-align: middle; margin-right: 6px; width: 0; height: 0; border-left: 4px solid var(--dim); border-top: 4px solid transparent; border-bottom: 4px solid transparent; transition: transform .16s ease, border-color .16s ease; }
+tr.is-expandable:hover .res-caret { border-left-color: var(--ink); }
+tr.is-open .res-caret { transform: rotate(90deg); border-left-color: var(--accent); }
+
+#scr-results table.tbl tbody tr.res-lb-row > td { padding: 0; background: rgba(255, 255, 255, .015); border-top: 1px solid var(--line); }
+.rlb { padding: 10px 12px 10px 14px; }
+.rlb-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.rlb-t { font-family: var(--mono); font-size: var(--fs-sm); font-weight: 700; letter-spacing: .01em; color: var(--ink); }
+.rlb-tag { font-family: var(--mono); font-size: var(--fs-micro); letter-spacing: .08em; color: var(--cyan); border: 1px solid rgba(91, 242, 220, .3); border-radius: 2px; padding: 1px 5px; }
+.rlb-meta { font-family: var(--mono); font-size: var(--fs-micro); color: var(--dim); font-variant-numeric: tabular-nums; margin-left: auto; }
+.rlb-head .chip { flex: none; }
+.rlb-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, auto); grid-auto-flow: column; gap: 2px 22px; }
+.rlb-list.is-me { grid-template-columns: minmax(0, 1fr); max-width: 50%; }
+.rlb-i { display: grid; grid-template-columns: 40px minmax(0, 1fr) 78px 92px; align-items: center; gap: 8px; padding: 3px 6px; border-radius: 2px; font-size: var(--fs-sm); }
+.rlb-i .rk { font-family: var(--mono); font-size: var(--fs-micro); color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.rlb-i .nm { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rlb-i .sc { font-family: var(--mono); color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
+.rlb-i .cm { font-family: var(--mono); font-size: var(--fs-micro); color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.rlb-i.is-me { background: rgba(var(--accent-rgb), .12); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .3); }
+.rlb-i.is-me .nm { color: var(--accent); font-weight: 700; }
+.rlb-you { font-style: normal; font-family: var(--mono); font-size: var(--fs-micro); color: var(--accent); border: 1px solid rgba(var(--accent-rgb), .4); border-radius: 2px; padding: 0 3px; margin-left: 8px; }
+.rlb-sep { font-family: var(--mono); font-size: var(--fs-micro); letter-spacing: .1em; color: var(--muted); margin: 7px 0 4px; }
+.rlb-miss { font-size: var(--fs-sm); color: var(--amber, var(--dim)); margin-top: 6px; }
+.rlb-load, .rlb-err, .rlb-foot { font-size: var(--fs-sm); color: var(--dim); }
+.rlb-err { color: var(--pf-low-ink, var(--dim)); }
+.rlb-foot { font-family: var(--mono); font-size: var(--fs-micro); color: var(--muted); margin-top: 8px; }
 .tag { display: inline-block; font-family: var(--mono); font-size: var(--fs-micro); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 2px 6px; border: 1px solid var(--line); border-radius: 2px; color: var(--dim); margin-right: 4px; }
 .tag.is-click { color: var(--ice); border-color: rgba(var(--accent-rgb), .3); }
 .tag.is-track { color: var(--cyan); border-color: rgba(91, 242, 220, .3); }

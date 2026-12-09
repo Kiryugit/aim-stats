@@ -72,7 +72,7 @@ fn main() {
       const raw = typeof input === 'string' ? input : (input && input.url) || '';
       const abs = new URL(raw, location.href);
       const sameOrigin = abs.origin === location.origin || location.origin === 'null';
-      if (sameOrigin && abs.pathname.indexOf('/api') === 0) {{
+      if (sameOrigin && (abs.pathname.indexOf('/api') === 0 || abs.pathname.indexOf('/kvk') === 0)) {{
         return orig(BASE + abs.pathname + abs.search, init);
       }}
     }} catch (e) {{}}

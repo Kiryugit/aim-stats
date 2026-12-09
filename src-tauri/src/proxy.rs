@@ -10,6 +10,8 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 const UPSTREAM: &str = "https://api.evxl.app";
+/// KovaaK's 官方榜：前端 /kvk/* 走这里（场景榜、档位线），和 Netlify 的 _redirects 同一条路
+const UPSTREAM_KVK: &str = "https://kovaaks.com/webapp-backend";
 const REFERER: &str = "https://beta.evxl.app/";
 const MAX_BODY: u64 = 12 * 1024 * 1024;
 /// Steam 现在把头像放在 fastly 子域，旧域名 avatars.steamstatic.com 在国内被 TLS 阻断。
@@ -80,8 +82,42 @@ fn handle(request: tiny_http::Request) {
     }
 
     let path = request.url().to_string();
-    if !path.starts_with("/api") {
+    if !path.starts_with("/api") && !path.starts_with("/kvk") {
         reply(request, 404, b"not found".to_vec(), "text/plain");
+        return;
+    }
+
+    // KovaaK's 官方接口：只放行读榜单需要的两个路由，其余一律 404（不当开放代理）
+    if let Some(rest) = path.strip_prefix("/kvk") {
+        let ok = rest.starts_with("/leaderboard/scores/global")
+            || rest.starts_with("/player-progress-rank-benchmark")
+            || rest.starts_with("/scenario/details");
+        if !ok {
+            reply(request, 404, b"{\"error\":\"not allowed\"}".to_vec(), "application/json");
+            return;
+        }
+        let target = format!("{UPSTREAM_KVK}{rest}");
+        match ureq::get(&target)
+            .set("Accept", "application/json")
+            .set("User-Agent", "EVXL-Desktop/2.0 (+tauri)")
+            .timeout(Duration::from_secs(20))
+            .call()
+        {
+            Ok(resp) | Err(ureq::Error::Status(_, resp)) => {
+                let code = resp.status();
+                let ctype = resp
+                    .header("content-type")
+                    .unwrap_or("application/json")
+                    .to_string();
+                let mut body = Vec::new();
+                let _ = resp.into_reader().take(MAX_BODY).read_to_end(&mut body);
+                reply(request, code, body, &ctype);
+            }
+            Err(e) => {
+                eprintln!("[proxy] kvk 上游失败 {target}: {e}");
+                reply(request, 502, b"{\"error\":\"kvk upstream\"}".to_vec(), "application/json");
+            }
+        }
         return;
     }
 
