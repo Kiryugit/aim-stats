@@ -4293,6 +4293,18 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
 /* 7) 关掉无限呼吸（原 avaBreath 4.2s + idAva 7s），改由 hover 一次性提亮 */
 .am-row.is-on .ava.has-img, .identity .avatar.has-img:not(:hover) { animation: none; }
 
+/* 9) 空 src 的那张占位 img 必须真的不画。
+   模板里写的是 <img alt="" hidden>，本意「没图就不占位」，但上面 304/349/664/1441 四处
+   .xxx img { display: block } 是作者样式，压得过 [hidden] 自带的 UA display:none，
+   于是空 src 的 img 从第一天起就在渲染：浏览器给它画的破图方框被 border-radius:50%
+   裁掉四角，只剩上下左右四段贴着切线的白弧 —— 看着像头像四周多了四个白点。
+   这里把 hidden 重新抬到能生效的权重；加载成功后 JS 写的内联 display:block 优先级更高，
+   不会把真头像一起藏掉。 */
+.sw-ava img[hidden],
+.am-row .ava img[hidden],
+.identity .avatar img[hidden],
+.acct .ava img[hidden] { display: none; }
+
 /* 8) 选择浮层：头像 44→40，栅格首列同步（默认三列，≤520 两列各写一次） */
 .pick-item { grid-template-columns: var(--ava-lg) 1fr auto; }
 @media (max-width: 520px) {
