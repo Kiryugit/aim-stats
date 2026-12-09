@@ -4215,11 +4215,143 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     renderTrain();
   }
 
+  /* 设置面板 · 第 1 轮结构重建。
+     本轮不改 index.html，所以旧标记留着不动，运行时把 #debug 的内容换成新骨架：
+     左下角锚定、向上弹出、五组（账号 / 导出 / 外观 / 数据 / 更多）。
+     所有 id 与 data-act 原样沿用 —— bindEvents 里那些直接绑定的监听，
+     以及挂在 #debug 上的事件委托，都不需要改一行。 */
+  function buildSettingsPanel() {
+    const box = $('debug');
+    if (!box) return;
+    const meta = document.querySelector('meta[name="evxl-version"]');
+    const ver = (meta && meta.content) || '';
+    box.classList.add('set-panel');
+    box.setAttribute('tabindex', '-1');
+    box.setAttribute('aria-hidden', 'true');
+    box.setAttribute('aria-modal', 'true');
+    box.innerHTML = `
+      <header class="set-hd">
+        <span class="set-hd-t">设置</span>
+        <button type="button" class="set-x" id="dbg-close" aria-label="关闭设置 (Esc)">✕</button>
+      </header>
+
+      <div class="set-body">
+        <section class="set-grp">
+          <h3 class="set-grp-t">账号 <span class="set-fold-n" id="dbg-acct-num"></span></h3>
+          <div class="acct-list" id="dbg-accounts"></div>
+          <div class="acct-add" id="acct-add-box">
+            <div class="set-add-row">
+              <input class="set-inp" type="text" id="dbg-new-id" placeholder="SteamID64 / 昵称 / 链接" spellcheck="false" autocomplete="off">
+              <button class="set-btn is-solid" id="dbg-add" type="button">添加</button>
+            </div>
+            <div class="set-add-row is-sub">
+              <input class="set-inp" type="text" id="dbg-new-name" placeholder="备注名（可留空）" spellcheck="false" autocomplete="off">
+              <button class="set-help" type="button" id="dbg-id-help" title="ID、昵称、资料链接都认，点开看四种写法">?</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="set-grp">
+          <h3 class="set-grp-t">导出 <em>先预览再存</em></h3>
+          <div class="set-tools">
+            <button class="set-tool" id="dbg-share" type="button" title="先预览原图，再决定存不存">分享图</button>
+            <button class="set-tool" id="dbg-share-portrait" type="button" title="先预览原图，再决定存不存">竖版卡</button>
+            <button class="set-tool" id="dbg-export" type="button">JSON</button>
+            <button class="set-tool" id="dbg-export-csv" type="button">成绩CSV</button>
+          </div>
+        </section>
+
+        <section class="set-grp">
+          <h3 class="set-grp-t">外观</h3>
+          <div class="set-row">
+            <span class="set-lb">密度</span>
+            <div class="seg" id="dbg-seg" role="group" aria-label="密度">
+              <button type="button" data-density="compact">紧凑</button>
+              <button type="button" data-density="standard">舒适</button>
+            </div>
+            <select id="dbg-density" hidden tabindex="-1" aria-hidden="true">
+              <option value="compact">紧凑</option>
+              <option value="standard">舒适</option>
+            </select>
+          </div>
+          <details class="set-fold">
+            <summary>背景动效 <span class="set-fold-n">8 项</span></summary>
+            <div class="fx-grid">
+              <label><input type="checkbox" id="fx-grain"><span>胶片颗粒</span></label>
+              <label><input type="checkbox" id="fx-sweep"><span>掠光</span></label>
+              <label><input type="checkbox" id="fx-orbs"><span>光球</span></label>
+              <label><input type="checkbox" id="fx-grid"><span>网格漂移</span></label>
+              <label><input type="checkbox" id="fx-scan"><span>扫描线</span></label>
+              <label><input type="checkbox" id="fx-frame"><span>取景框</span></label>
+              <label><input type="checkbox" id="fx-vertical"><span>竖排标签</span></label>
+              <label><input type="checkbox" id="fx-letterbox"><span>状态栏</span></label>
+            </div>
+          </details>
+        </section>
+
+        <section class="set-grp">
+          <h3 class="set-grp-t">数据</h3>
+          <p class="set-line"><span>上次同步</span><b id="kv-at">—</b><i id="kv-data">—</i></p>
+          <p class="set-note" id="dbg-api-note">—</p>
+          <p class="set-note is-warn" id="dbg-note" hidden></p>
+          <div class="set-tools is-pair">
+            <button class="set-btn" id="dbg-sync" type="button">立即同步</button>
+            <button class="set-btn" id="dbg-snapshot" type="button">记录快照</button>
+          </div>
+          <details class="set-fold">
+            <summary>数据明细</summary>
+            <dl class="kv">
+              <div><dt>成绩</dt><dd id="kv-rows">—</dd></div>
+              <div><dt>场景</dt><dd id="kv-scen">—</dd></div>
+              <div><dt>历史</dt><dd id="kv-hist">—</dd></div>
+              <div><dt>目标</dt><dd id="kv-goals">—</dd></div>
+            </dl>
+          </details>
+        </section>
+
+        <details class="set-fold set-fold-more" id="dbg-more">
+          <summary>更多</summary>
+          <div class="set-field">
+            <span class="set-lb">自定义代理</span>
+            <input class="set-inp" type="text" id="dbg-proxy" placeholder="留空即可，一般不用改" spellcheck="false" autocomplete="off">
+          </div>
+          <div class="set-danger">
+            <button class="set-dbtn" id="dbg-clear-cache" type="button">清空缓存</button>
+            <button class="set-dbtn" id="dbg-clear-history" type="button">清空历史</button>
+          </div>
+        </details>
+      </div>
+
+      <footer class="set-ft">
+        <a id="dbg-find" href="https://beta.evxl.app/ratings" target="_blank" rel="noopener">获取 SteamID ↗</a>
+        <button type="button" id="dbg-method">算法说明</button>
+        <span class="set-ver">v${esc(ver)}</span>
+      </footer>
+      <div class="set-saved" id="dbg-saved" role="status" aria-live="polite">已保存</div>
+    `;
+  }
+
+  /* 关闭统一走这里：✕ / Esc / 点面板外 三条路径都调它，
+     保证 aria-hidden 与焦点回收行为一致，不会某条路径漏掉。 */
+  function closeSettings() {
+    if (!document.body.classList.contains('debug-open')) return;
+    document.body.classList.remove('debug-open');
+    const box = $('debug');
+    if (box) box.setAttribute('aria-hidden', 'true');
+    const btn = $('btn-settings');
+    if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) {} }
+  }
+
   function toggleSettings() {
-    document.body.classList.toggle('debug-open');
-    if (document.body.classList.contains('debug-open') && !window.EVXL_SNAPSHOT) {
-      loadSnapshot().then(() => syncDebugPanel());
-    }
+    const on = !document.body.classList.contains('debug-open');
+    document.body.classList.toggle('debug-open', on);
+    const box = $('debug');
+    if (box) box.setAttribute('aria-hidden', on ? 'false' : 'true');
+    if (!on) { closeSettings(); return; }
+    if (!window.EVXL_SNAPSHOT) loadSnapshot().then(() => syncDebugPanel());
+    /* 焦点交给面板容器本身（tabindex=-1），不抢第一个输入框：
+       既能马上用 Tab 走面板内部，也不会让人以为输入框是空的必填项 */
+    if (box) setTimeout(() => { try { box.focus({ preventScroll: true }); } catch (e) {} }, 60);
   }
 
   /* 输入格式说明（#idhelp）：设置面板的「写法说明」和引导页的「能看到哪几种写法？」共用一层。
@@ -4303,7 +4435,18 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     $('btn-share').addEventListener('click', () => exportShare());
     $('btn-settings').addEventListener('click', toggleSettings);
     bindSidPress();
-    $('dbg-close').addEventListener('click', () => document.body.classList.remove('debug-open'));
+    $('dbg-close').addEventListener('click', () => closeSettings());
+
+    /* 点面板外关闭。挂在冒泡末端，面板内部与入口按钮的点击都放过；
+       分享层 / 写法说明这类弹层本身在面板外，里面的点击不算「点外部」。 */
+    document.addEventListener('click', (e) => {
+      if (!document.body.classList.contains('debug-open')) return;
+      const box = $('debug');
+      if (!box || box.contains(e.target)) return;
+      const t = e.target;
+      if (t.closest && (t.closest('#btn-settings') || t.closest('.sheet'))) return;
+      closeSettings();
+    });
 
     /* 输入格式说明弹层：设置面板和引导页各有一个入口，指向同一层 */
     bindIdHelp();
@@ -4724,7 +4867,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     document.addEventListener('keydown', (e) => {
       if (!document.body.classList.contains('debug-open')) return;
       const shotOpen = $('shot') && !$('shot').hidden;
-      if (e.key === 'Escape' && !shotOpen) { e.stopPropagation(); e.preventDefault(); document.body.classList.remove('debug-open'); return; }
+      if (e.key === 'Escape' && !shotOpen) { e.stopPropagation(); e.preventDefault(); closeSettings(); return; }
       if (e.key !== 'Tab' || shotOpen) return;
       const f = [...dbg.querySelectorAll('button, input, select, summary, a[href]')]
         .filter((el) => !el.disabled && el.offsetParent !== null && !el.hidden);
@@ -5433,6 +5576,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       state.accounts.unshift({ playerId: state.cfg.playerId, name: '', game: state.cfg.game });
       saveAccounts();
     }
+    buildSettingsPanel();
     bindEvents();
     bindWindowChrome();
     bindDesktopChrome();
