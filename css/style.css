@@ -900,7 +900,7 @@ table.tbl tbody tr.prof-row:hover { background: rgba(var(--accent-rgb), .07); }
 .input:focus, .select:focus { border-color: var(--line-strong); background: rgba(var(--accent-rgb), .05); }
 .input::placeholder { color: var(--muted); }
 .select { cursor: pointer; }
-.select option { background: #0a121b; color: var(--ink); }
+.select option { background: var(--panel-solid); color: var(--ink); }
 
 /* ------------------------------------------------------------ 统计块 */
 .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
@@ -1105,7 +1105,7 @@ body.debug-open .debug { transform: none; }
 }
 .debug .act.is-primary:hover { background: linear-gradient(180deg, #bdeaff, #8fd4f7); }
 .debug a.act { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
-.debug .act.is-mini.is-link { color: #9fdcff; border-color: rgba(var(--accent-rgb), .26); background: rgba(var(--accent-rgb), .075); }
+.debug .act.is-mini.is-link { color: var(--accent); border-color: rgba(var(--accent-rgb), .26); background: rgba(var(--accent-rgb), .075); }
 .debug .act.is-mini.is-link:hover { color: var(--ink); border-color: rgba(var(--accent-rgb), .5); background: rgba(var(--accent-rgb), .14); }
 .debug .act.is-mini { flex: none; padding: 3px 8px; font-size: var(--fs-micro); color: var(--muted); border-color: transparent; background: rgba(255, 255, 255, .05); }
 .debug .act.is-danger { color: #ff9aa6; border-color: rgba(var(--act-clicking-rgb), .26); background: rgba(var(--act-clicking-rgb), .055); }
@@ -1232,7 +1232,7 @@ body.debug-open .debug { transform: none; }
 
 .bm-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 .bm-rank { display: flex; align-items: center; gap: 12px; }
-.bm-rank .gem { width: 34px; height: 34px; border-radius: var(--radius); display: grid; place-items: center; font-family: var(--mono); font-size: var(--fs-md); font-weight: 800; color: #05090f; box-shadow: 0 0 18px -4px currentColor; }
+.bm-rank .gem { width: 34px; height: 34px; border-radius: var(--radius); display: grid; place-items: center; font-family: var(--mono); font-size: var(--fs-md); font-weight: 800; color: var(--bg); box-shadow: 0 0 18px -4px currentColor; }
 .bm-rank .nm { font-size: var(--fs-lg); font-weight: 800; letter-spacing: .06em; }
 .bm-rank .sub { font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .1em; color: var(--muted); margin-top: 2px; }
 
@@ -2955,14 +2955,14 @@ select.select:focus-visible {
   box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .12);
 }
 select.select optgroup {
-  background: #0a121b;
+  background: var(--panel-solid);
   color: var(--accent);
   font-family: var(--mono);
   font-size: var(--fs-xs);
   letter-spacing: .1em;
 }
 select.select option {
-  background: #0a121b;
+  background: var(--panel-solid);
   color: var(--ink);
 }
 select.select option:checked {
@@ -4081,7 +4081,11 @@ body.is-desktop :where(button, a) :where(span, svg, b, i, small) { cursor: point
   /* 背景三层 */
   --bg: #0B0B0D;
   --bg-2: #0E0E11;
+  /* 底色与面板的 rgb 三元组：rgba(var(--bg-rgb), .86) 这类写法要用，
+     由设置页「色调」滑块写入，默认值就是现在的近黑 */
+  --bg-rgb: 11, 11, 13;
   --panel-solid: #141417;
+  --panel-solid-rgb: 20, 20, 23;
   --chart-dot: #17171B;
 
   /* 文字：近白而非纯白（纯白 #fff 在暗底上会晕），次级色也要能读 */
@@ -4103,8 +4107,8 @@ body.is-desktop :where(button, a) :where(span, svg, b, i, small) { cursor: point
   --amber: #FBBF24;
   --up: #4ADE80;
   --down: #F87171;
-  --accent-soft: rgba(56, 189, 248, .11);
-  --glow: rgba(56, 189, 248, .26);
+  --accent-soft: rgba(var(--accent-rgb), .11);
+  --glow: rgba(var(--accent-rgb), .26);
 
   /* 线框与面：中性白为主，只有强调线用蓝。
      2026-12 v1.19.0：面从半透明改为实色。
@@ -4114,7 +4118,7 @@ body.is-desktop :where(button, a) :where(span, svg, b, i, small) { cursor: point
      描边仍然靠 --line 那条 1px 半透明线，实色面 + 1px 描边 = 哑光分层，不靠阴影。 */
   --line: rgba(255, 255, 255, .09);
   --line-2: rgba(255, 255, 255, .14);
-  --line-strong: rgba(56, 189, 248, .40);
+  --line-strong: rgba(var(--accent-rgb), .40);
   --panel: #141417;
   --panel-2: #1c1c20;
   --raise: #1e1e23;            /* 浮起层：弹窗、下拉、toast。比 panel-2 再高一档 */
@@ -4131,12 +4135,12 @@ body.is-desktop :where(button, a) :where(span, svg, b, i, small) { cursor: point
   --pf-low: #F87171;
   --pf-low-ink: #FCA5A5;
   --pf-low-rgb: 248, 113, 113;
-  --pf-hi-rgb: 56, 189, 248;
+  --pf-hi-rgb: var(--accent-rgb);
 
   /* 四类动作：单色系里靠明度分档，第四档用中性白，雷达图上仍能分辨 */
-  --act-clicking: #38BDF8;
-  --act-clicking-rgb: 56, 189, 248;
-  --act-tracking: #22D3EE;
+  --act-clicking: var(--accent);
+  --act-clicking-rgb: var(--accent-rgb);
+  --act-tracking: var(--accent-2);
   --act-switching: #7DD3FC;
   --act-movement: #E4E4E7;
 }
@@ -4150,24 +4154,24 @@ body.is-desktop :where(button, a) :where(span, svg, b, i, small) { cursor: point
    光球从三颗彩色降到一颗冷蓝微光；网格压到原来的三成，噪点减半，
    避免"纯黑白"被满屏纹理搅成脏灰。 */
 .orb { display: none; }
-.orb.o1 { display: block; background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, .085), transparent 70%); }
+.orb.o1 { display: block; background: radial-gradient(circle at 50% 50%, rgba(var(--accent-rgb), .085), transparent 70%); }
 .bg-grid { opacity: .34; }
 .grain { opacity: .45; }
 .bg-vignette {
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(56, 189, 248, .045), transparent 55%),
-    linear-gradient(0deg, rgba(11, 11, 13, .86) 0%, transparent 38%),
-    linear-gradient(90deg, rgba(11, 11, 13, .62) 0%, transparent 30%, transparent 70%, rgba(11, 11, 13, .62) 100%);
+    radial-gradient(ellipse at 50% 0%, rgba(var(--accent-rgb), .045), transparent 55%),
+    linear-gradient(0deg, rgba(var(--bg-rgb), .86) 0%, transparent 38%),
+    linear-gradient(90deg, rgba(var(--bg-rgb), .62) 0%, transparent 30%, transparent 70%, rgba(var(--bg-rgb), .62) 100%);
 }
 
 /* ---- 旧配色硬编码的四处底色 -------------------------------------------
    顶栏 / 底栏 / 侧栏 / 下拉选项当初直接写死了深蓝黑 rgba(4,9,15) 与 #0a121b，
    不吃 token，换肤后会留下一层蓝调，一并改中性。 */
-.topbar { background: linear-gradient(180deg, rgba(11, 11, 13, .96), rgba(11, 11, 13, .80)); border-bottom-color: rgba(255, 255, 255, .07); }
-.bottombar { background: rgba(11, 11, 13, .86); border-top-color: rgba(255, 255, 255, .08); }
-.sidebar { background: linear-gradient(180deg, rgba(11, 11, 13, .94), rgba(11, 11, 13, .80)); }
+.topbar { background: linear-gradient(180deg, rgba(var(--bg-rgb), .96), rgba(var(--bg-rgb), .80)); border-bottom-color: rgba(255, 255, 255, .07); }
+.bottombar { background: rgba(var(--bg-rgb), .86); border-top-color: rgba(255, 255, 255, .08); }
+.sidebar { background: linear-gradient(180deg, rgba(var(--bg-rgb), .94), rgba(var(--bg-rgb), .80)); }
 select.select option, select.select optgroup { background: var(--panel-solid); color: var(--ink); }
-.bm-rank .gem { color: #0B0B0D; }
+.bm-rank .gem { color: var(--bg); }
 
 /* ---- 去彩收尾：这三处原先是全站最扎眼的彩色来源 --------------------------
    1) 成绩表场景名按技能上色并带 text-shadow 辉光（.is-glow，颜色由 JS 内联 --glow 传入）。
@@ -4606,7 +4610,7 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
 .set-saved {
   position: fixed; right: 24px; bottom: calc(var(--bar-h) + 14px); z-index: 60;
   padding: 5px 11px; font-size: var(--fs-micro); color: var(--ink);
-  background: rgba(10, 18, 27, .92); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09);
+  background: rgba(var(--panel-solid-rgb), .92); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09);
   opacity: 0; pointer-events: none; transform: translateY(3px);
   transition: opacity 150ms ease-out, transform 150ms ease-out;
 }
@@ -5057,4 +5061,66 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
 .side-set {
   width: 100%; justify-content: flex-start; gap: 10px;
   padding: 8px 10px; border-radius: var(--radius);
+}
+
+
+/* ============================================================ 全局色调滑块（2026-12-10）
+   设置 · 外观与操作 里的一行。轨道是一条完整色相带，thumb 落在哪个位置，
+   全站主色就是哪个色相 —— 底色、面板、强调线、图表、光斑全部从同一个 h 算出来
+   （见 app.js 的 applyHue）。明度写死不随 hue 变，所以无论停在哪个色，
+   黑白灰的对比关系都不动，只有色温在走。 */
+.set-row-hue { align-items: flex-start; }
+.hue-box {
+  display: flex; align-items: center; gap: 12px;
+  flex: 1; min-width: 0; flex-wrap: wrap;
+}
+#set-hue {
+  -webkit-appearance: none; appearance: none;
+  flex: 1 1 180px; min-width: 160px; max-width: 420px; height: 18px;
+  background: transparent; cursor: pointer;
+  --hue-track: linear-gradient(90deg, #ff5f5f 0%, #ffb15f 12%, #f7ef5f 25%, #6ff08a 37%,
+    #5fe6dc 50%, #5fa8f5 62%, #9b7dff 75%, #ef6fd0 87%, #ff5f5f 100%);
+}
+#set-hue::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 3px; background: var(--hue-track);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14);
+}
+#set-hue::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 14px; margin-top: -4px;
+  border: 0; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .30), 0 2px 6px rgba(0, 0, 0, .65);
+  transition: box-shadow var(--dur) var(--ease);
+}
+#set-hue:active::-webkit-slider-thumb {
+  box-shadow: 0 0 0 5px rgba(var(--accent-rgb), .36), 0 2px 8px rgba(0, 0, 0, .7);
+}
+#set-hue:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px rgba(var(--accent-rgb), .45), 0 2px 8px rgba(0, 0, 0, .7);
+}
+#set-hue::-moz-range-track {
+  height: 6px; border-radius: 3px; background: var(--hue-track);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14);
+}
+#set-hue::-moz-range-thumb {
+  width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .30);
+}
+.hue-v {
+  min-width: 46px; text-align: right;
+  font: 600 var(--fs-xs)/1 var(--mono); color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.hue-picks { display: flex; gap: 7px; }
+.hue-picks button {
+  width: 16px; height: 16px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--c); cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .38);
+  transition: transform var(--dur-micro) var(--ease), box-shadow var(--dur-micro) var(--ease);
+}
+.hue-picks button:hover { transform: scale(1.18); }
+.hue-picks button.is-on {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--c), 0 0 12px -2px var(--c);
+}
+@media (max-width: 900px) {
+  .hue-picks { order: 3; }
 }

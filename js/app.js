@@ -51,6 +51,7 @@ const LB_URL = 'data/leaderboard.js';
     game: 'kovaaks',
     proxyUrl: '',
     accent: 'ice',
+    hue: 199,
     density: 'compact',
     /* 场景名的操作方式：
          both  —— 单击复制、长按搜 B 站，右键也有（默认，老用户不用改）
@@ -2769,10 +2770,93 @@ const LB_URL = 'data/leaderboard.js';
     el.title = `站点版本 v${v || '—'} · 部署于 ${when}`;
   }
 
+  /* --------------------------------------------------------------- 全局色调
+   * 只调一个色相（0–360），其余颜色按固定明度/饱和度从它算出来：
+   * 明度不变 → 对比度恒定，不会出现某个色相下字看不清；
+   * 骨架的饱和度压到 10% 以下 → 底色肉眼看仍是近黑，只是带一点点同向的色温。
+   * 默认 199 = 现在的 #38BDF8。 */
+  const HUE_DEFAULT = 199;
+
+  function hsl2rgb(h, s, l) {
+    h = ((h % 360) + 360) % 360; s /= 100; l /= 100;
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = l - c / 2;
+    let r = 0, g = 0, b = 0;
+    if (h < 60) [r, g, b] = [c, x, 0];
+    else if (h < 120) [r, g, b] = [x, c, 0];
+    else if (h < 180) [r, g, b] = [0, c, x];
+    else if (h < 240) [r, g, b] = [0, x, c];
+    else if (h < 300) [r, g, b] = [x, 0, c];
+    else [r, g, b] = [c, 0, x];
+    return [r, g, b].map((v) => Math.round((v + m) * 255));
+  }
+  const rgbCss = (a) => a.join(', ');
+  const hexCss = (a) => '#' + a.map((v) => v.toString(16).padStart(2, '0')).join('');
+
+  /** 把色相写进根节点：所有 var(--…) 派生的地方自动跟着变，不用重渲染页面 */
+  function applyHue(h) {
+    const hue = Number.isFinite(+h) ? ((+h % 360) + 360) % 360 : HUE_DEFAULT;
+    const root = document.documentElement.style;
+    const accent = hsl2rgb(hue, 93, 60);
+    const accent2 = hsl2rgb(hue - 10, 88, 53);
+    const bg = hsl2rgb(hue, 10, 5);
+    const bg2 = hsl2rgb(hue, 10, 6.6);
+    const panel = hsl2rgb(hue, 6, 8.4);
+    const panel2 = hsl2rgb(hue, 6, 11);
+    const raise = hsl2rgb(hue, 6, 12.4);
+    const solid = hsl2rgb(hue, 6, 8.4);
+    const dot = hsl2rgb(hue, 12, 9);
+    const muted = hsl2rgb(hue, 4, 60);
+    const onAccent = hsl2rgb(hue, 55, 7);
+    const switching = hsl2rgb(hue, 95, 74);
+    root.setProperty('--accent-rgb', rgbCss(accent));
+    root.setProperty('--ice', hexCss(accent));
+    root.setProperty('--accent-2', hexCss(accent2));
+    root.setProperty('--cyan', hexCss(accent2));
+    root.setProperty('--bg', hexCss(bg));
+    root.setProperty('--bg-rgb', rgbCss(bg));
+    root.setProperty('--bg-2', hexCss(bg2));
+    root.setProperty('--panel', hexCss(panel));
+    root.setProperty('--panel-2', hexCss(panel2));
+    root.setProperty('--raise', hexCss(raise));
+    root.setProperty('--panel-solid', hexCss(solid));
+    root.setProperty('--panel-solid-rgb', rgbCss(solid));
+    root.setProperty('--chart-dot', hexCss(dot));
+    root.setProperty('--muted', hexCss(muted));
+    root.setProperty('--on-accent', hexCss(onAccent));
+    root.setProperty('--act-switching', hexCss(switching));
+    root.setProperty('--hue', String(Math.round(hue)));
+    document.body.dataset.hue = String(Math.round(hue));
+    return hue;
+  }
+
+  /** 滑块那一行：轨道是完整色相条，滑到哪主色就是哪 */
+  /* 首帧就定色：脚本跑到这里立刻写进去，别等 applyFx/renderAll，
+     否则设成紫色的人每次刷新都要先看见一帧默认蓝。 */
+  applyHue(state.cfg.hue);
+
+  function paintHueRow() {
+    const cur = Math.round(applyHue(state.cfg.hue));
+    const rng = $('set-hue'), out = $('set-hue-v');
+    if (rng) rng.value = String(cur);
+    if (out) out.textContent = cur + '°';
+    document.querySelectorAll('#set-hue-picks [data-hue]').forEach((b) => {
+      b.classList.toggle('is-on', Math.abs(+b.dataset.hue - cur) < 2);
+    });
+  }
+
+  function setHue(v) {
+    state.cfg.hue = applyHue(v);
+    saveCfg();
+    paintHueRow();
+  }
+
   function applyFx() {
     const fx = state.cfg.fx;
     document.body.dataset.accent = state.cfg.accent || 'ice';
     document.body.dataset.density = state.cfg.density === 'standard' ? 'standard' : 'compact';
+    applyHue(state.cfg.hue);
     const map = { grain: 'no-grain', sweep: 'no-sweep', orbs: 'no-orbs', grid: 'no-grid', scan: 'no-scan', frame: 'no-frame', vertical: 'no-vertical', letterbox: 'no-letterbox' };
     for (const k in map) document.body.classList.toggle(map[k], fx[k] === false);
   }
@@ -5140,6 +5224,22 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
 
           <section class="set-grp" id="set-look" data-sec="look">
             <h3 class="set-grp-t">外观与操作</h3>
+            <div class="set-row set-row-hue">
+              <span class="set-lb">色调</span>
+              <div class="hue-box">
+                <input type="range" id="set-hue" min="0" max="359" step="1" value="199"
+                       aria-label="全局色调" title="拖动调整全站主色相">
+                <b class="hue-v" id="set-hue-v">199°</b>
+                <div class="hue-picks" id="set-hue-picks" role="group" aria-label="色调预设">
+                  <button type="button" data-hue="199" style="--c:#38BDF8" title="霓虹蓝（默认）"></button>
+                  <button type="button" data-hue="172" style="--c:#2FD8C0" title="青"></button>
+                  <button type="button" data-hue="268" style="--c:#9B7DFF" title="紫"></button>
+                  <button type="button" data-hue="330" style="--c:#F472B6" title="粉"></button>
+                  <button type="button" data-hue="30" style="--c:#FB923C" title="橙"></button>
+                  <button type="button" data-hue="140" style="--c:#4ADE80" title="绿"></button>
+                </div>
+              </div>
+            </div>
             <div class="set-row">
               <span class="set-lb">密度</span>
               <div class="seg" id="dbg-seg" role="group" aria-label="密度">
@@ -5870,6 +5970,26 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       });
     }
 
+    /* 色调滑块：拖动时只写 CSS 变量（不存盘），松手才落盘，避免每像素一次 localStorage */
+    const hueRng = $('set-hue');
+    if (hueRng) {
+      hueRng.addEventListener('input', (e) => {
+        const v = applyHue(e.target.value);
+        const out = $('set-hue-v');
+        if (out) out.textContent = v + '°';
+        document.querySelectorAll('#set-hue-picks [data-hue]').forEach((b) => {
+          b.classList.toggle('is-on', Math.abs(+b.dataset.hue - v) < 2);
+        });
+      });
+      hueRng.addEventListener('change', (e) => {
+        setHue(e.target.value);
+        savedPing();
+      });
+    }
+    document.querySelectorAll('#set-hue-picks [data-hue]').forEach((b) => {
+      b.addEventListener('click', () => { setHue(b.dataset.hue); savedPing(); });
+    });
+
     dbg.addEventListener('change', (e) => {
       const id = e.target.id;
       if (id === 'dbg-proxy') {
@@ -6531,6 +6651,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
   }
 
   function syncDebugPanel() {
+    paintHueRow();
     const px = $('dbg-proxy'); if (px && document.activeElement !== px) px.value = state.cfg.proxyUrl || '';
     const gm = $('dbg-game'); if (gm) gm.value = state.cfg.game;
     const dn = $('dbg-density'); if (dn) dn.value = state.cfg.density === 'standard' ? 'standard' : 'compact';

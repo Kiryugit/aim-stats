@@ -51,7 +51,7 @@
     switching: cssVar('--act-switching', '#5bf2dc'),
     movement: cssVar('--act-movement', '#ffc15a')
   };
-  const RADAR_STROKE = '#8fd3ff';
+  const RADAR_STROKE = cssVar('--accent', '#8fd3ff');
 
   function radar(axes, opts) {
     const o = Object.assign({ width: 460, height: 380, radius: 118, showValues: true, interactive: false, act: 'train-kind', selected: null, hits: null }, opts || {});
@@ -79,7 +79,15 @@
     // 搜索命中：顶点 / 标签改用绿色，和左侧领域排行的绿色高亮保持一致
     const HIT_COLOR = cssVar('--pf-good', '#5fe3a1');
     const isHit = (a) => !!(o.hits && o.hits.has && o.hits.has(a.id));
-    const colorOf = (a) => (isHit(a) ? HIT_COLOR : (RADAR_ACTION_COLOR[a.action] || RADAR_STROKE));
+    /* 顶点/标签色写成 var(--…) 而不是解析后的色值：
+       设置页拖色调滑块时变量一变，已经画好的 SVG 会自己重算，
+       不用整页重绘（雷达图在总览里，重绘一次要跑几百个节点）。 */
+    const ACT_VAR = { clicking: '--act-clicking', tracking: '--act-tracking', switching: '--act-switching', movement: '--act-movement' };
+    const colorOf = (a) => {
+      if (isHit(a)) return `var(--pf-good, ${HIT_COLOR})`;
+      const k = ACT_VAR[a.action];
+      return k ? `var(${k}, ${RADAR_ACTION_COLOR[a.action] || RADAR_STROKE})` : `var(--accent, ${RADAR_STROKE})`;
+    };
 
     // 读屏要说得出「哪个领域多强」，只报「领域雷达图」等于什么都没说
     const radarLabel = axes.map((a) => `${a.name.replace(/ (clicking|tracking|switching)$/i, '')} ${a.played ? 'Top ' + C.fmtPct(a.topPercent) : '未涉及'}`).join('，');
@@ -254,13 +262,13 @@
        曲线才有"从地面长出来"的感觉，也不会把网格线闷住。 */
     const gid = `ag${uid}`;
     s += `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="rgba(159,220,255,.38)"/>
-      <stop offset="0.55" stop-color="rgba(159,220,255,.14)"/>
-      <stop offset="1" stop-color="rgba(159,220,255,0)"/>
+      <stop offset="0" style="stop-color:rgba(var(--accent-rgb),.38)"/>
+      <stop offset="0.55" style="stop-color:rgba(var(--accent-rgb),.14)"/>
+      <stop offset="1" style="stop-color:rgba(var(--accent-rgb),0)"/>
     </linearGradient></defs>`;
     if (hasDemo) {
       s += `<defs><pattern id="demoHatch${uid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-        <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(159,220,255,.30)" stroke-width="1.6"/>
+        <line x1="0" y1="0" x2="0" y2="6" style="stroke:rgba(var(--accent-rgb),.30)" stroke-width="1.6"/>
       </pattern></defs>`;
     }
     for (let i = 0; i <= 3; i++) {
