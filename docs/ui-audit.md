@@ -1,5 +1,9 @@
 # 界面体检 · 2026-12（v1.10.6）
 
+> **文档状态：历史存档，无待办项。** 下列 9 条整改在 v1.10.6 当轮已全部落地，
+> 后续轮次（至 v1.18.3）又有代码变动，本文数值不再代表现状。
+> 现行判定标准看 `docs/visual-qa-checklist.md`（v1.1），面板结构看 `docs/settings-panel-redesign.md`（v1.1）。
+
 依据：本地 skill `ui-ux-pro-max`（`products.csv` / `styles.csv` / `charts.csv` / `ux-guidelines.csv` 检索）+ 页面实测（对比度按 WCAG 公式算，不含感觉分）。
 
 ## 一、检索给出的定位
