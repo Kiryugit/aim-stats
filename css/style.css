@@ -4327,7 +4327,13 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
   position: fixed; left: 0; right: auto; top: auto; bottom: var(--bar-h);
   width: 340px; max-width: none; height: auto; max-height: calc(100vh - var(--bar-h) * 2 - 8px);
   display: flex; flex-direction: column; padding: 0; overflow: hidden; z-index: var(--z-overlay);
-  color: var(--dim); font: 500 var(--fs-sm)/1.5 var(--font); background: var(--panel-solid);
+  color: var(--dim); font: 500 var(--fs-sm)/1.5 var(--font);
+  /* 底色压到与页面同一档：桌面端页面就是纯 #0B0B0D，不含蓝光晕，
+     面板原先整块 --panel-solid(#141417) 亮出一档，看着像贴了层灰膜。
+     现在只留 --bg-2 打底 + 顶部一档微光，靠 1px 描边划分边界。 */
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .022) 0%, rgba(255, 255, 255, 0) 12%),
+    var(--bg-2);
   border: 0; border-top: 1px solid var(--line); border-right: 1px solid var(--line);
   border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
   transform-origin: bottom left; opacity: 0; visibility: hidden; transform: translateY(10px) scale(.995);
@@ -4453,7 +4459,8 @@ body.debug-open::before { opacity: 0; }
 .set-fold-more > summary { height: 24px; color: var(--muted); }
 .set-line { display: flex; align-items: baseline; gap: 6px; margin: 0 0 4px; font-size: var(--fs-micro); color: var(--faint); }
 .set-line b { font-weight: 600; color: var(--dim); }
-.set-line i { font-style: normal; margin-left: auto; color: var(--faint); }
+.set-line i { font-style: normal; color: var(--faint); }
+.set-line i::before { content: "·"; margin: 0 5px; color: var(--ghost); }
 .set-note { margin: 0 0 5px; font-size: var(--fs-micro); line-height: 1.45; color: var(--faint); }
 .set-note.is-warn { color: var(--warn, #f0b429); }
 .set-note[hidden] { display: none; }

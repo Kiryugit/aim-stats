@@ -4348,7 +4348,10 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     const box = $('debug');
     if (box) box.setAttribute('aria-hidden', on ? 'false' : 'true');
     if (!on) { closeSettings(); return; }
-    if (!window.EVXL_SNAPSHOT) loadSnapshot().then(() => syncDebugPanel());
+    /* 快照已经就位也要刷一次，否则「账号」组会停在空列表、
+       「当前：…」停在破折号上 —— 只有首次加载那条路径才刷新过 */
+    if (window.EVXL_SNAPSHOT) syncDebugPanel();
+    else loadSnapshot().then(() => syncDebugPanel());
     /* 焦点交给面板容器本身（tabindex=-1），不抢第一个输入框：
        既能马上用 Tab 走面板内部，也不会让人以为输入框是空的必填项 */
     if (box) setTimeout(() => { try { box.focus({ preventScroll: true }); } catch (e) {} }, 60);
