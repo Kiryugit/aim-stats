@@ -4203,3 +4203,30 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
   --pf-low-ink: #FF8698;
   --pf-low-rgb: 255, 51, 85;
 }
+
+/* ==================== 第 6 轮 质感打磨：抽屉灰阶归位 + 小字可读性 ==================== */
+/* 1) 设置抽屉整块仍是旧主题的冷蓝灰阶（#cfe6f2/#7893a2/#8ba6b5/#5d7684/#56707e/#e4f3fc），
+      与全站 --ink/--dim/--muted/--faint 中性灰体系并存两套灰；
+      其中 .kv dt、.hint、.swatches em 实测对比度 3.76–4.11，低于 4.5 下限。统一回 token。 */
+.debug { color: var(--dim); font-size: var(--fs-sm); }
+.debug h3 { color: var(--muted); }
+.debug h3 .g-num { color: var(--faint); }
+.debug h4 { color: var(--muted); }
+.debug .kv dt { color: var(--muted); }
+.debug .kv dd { color: var(--ink); }
+.debug label { color: var(--dim); }
+.debug .hint, .debug .note, .debug .swatches em, .debug .g-note { color: var(--muted); }
+.debug summary { color: var(--dim); }
+.debug summary::after { color: var(--ghost); }
+
+/* 2) 侧栏 tab 英文副标：9px + α.30 实测对比度 2.33，六屏 × 五 tab 共 30 处；
+      抬到 --fs-nano 并改用 --faint，对比度回到 4.8 */
+.sidebar .tab .en { font-size: var(--fs-nano); color: var(--faint); opacity: 1; }
+
+/* 3) 同类幽灵字（α.30 / 10px）一并归到 --faint：侧栏分组标题、训练页视图英文注、
+      抽屉「先预览再存」小注（后者特异性需与 .debug h3 .g-note 对齐） */
+.side-cap { color: var(--faint); }
+.train-views .tv-s { color: var(--faint); }
+.debug h3 .g-note { color: var(--muted); }
+/* 抽屉里的次级按钮不能被 --dim 拖成"禁用态"，保持主文色；主按钮是深字压在霓虹底上，排除 */
+.debug .act:not(.is-primary) { color: var(--ink); }
