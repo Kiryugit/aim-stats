@@ -3914,6 +3914,32 @@ const LB_URL = 'data/leaderboard.js';
      通道：只有同源 /api 能过（Netlify 的 _redirects、本地 server.js）。
      GitHub Pages 没有转发规则，返回 no-channel，此时退回快照并说明原因。 */
   const LB_ID_RE = /^\d{17}$/;
+
+  /* 输入框不止收 17 位数字：人手上通常只有「Steam 主页链接」「好友代码」「[U:1:x]」。
+     这些都能无歧义地换算成 SteamID64，先换算再走单点接口，比让人自己去查 ID 现实。
+     换不了的只有 /id/<自定义名> —— 那需要 Steam Web API 才能解析，明确告诉他去拿数字。 */
+  const LB_U64_BASE = 76561197960265728n;      // SteamID32 / 好友代码 的固定偏移
+  function lbExtractId(raw) {
+    const s = String(raw || '').trim().replace(/^[<"'`]+|[>"'`]+$/g, '');
+    if (!s) return null;
+    if (/^\d{17}$/.test(s)) return { id: s, kind: 'steamid64' };
+    const link = s.match(/steamcommunity\.com\/(id|profiles)\/([^/?#\s]+)/i);
+    if (link) {
+      const kind = link[1].toLowerCase();
+      const tail = decodeURIComponent(link[2]);
+      if (kind === 'profiles' && LB_ID_RE.test(tail)) return { id: tail, kind: 'link' };
+      return { vanity: tail, kind: 'vanity' };
+    }
+    const id3 = s.match(/(?:\[)?U:1:(\d+)(?:\])?/i);
+    if (id3) return { id: String(LB_U64_BASE + BigInt(id3[1])), kind: 'steamid3' };
+    const evxl = s.match(/^(?:https?:\/\/)?(?:beta\.)?evxl\.app\/u\/([^/?#\s]+)/i);
+    if (evxl) return { name: decodeURIComponent(evxl[1]), kind: 'evxl' };
+    const anyId = s.match(/\b(\d{17})\b/);
+    if (anyId) return { id: anyId[1], kind: 'text' };
+    /* 7~11 位纯数字：好友代码 / SteamID32，同一条换算公式 */
+    if (/^\d{7,11}$/.test(s)) return { id: String(LB_U64_BASE + BigInt(s)), kind: 'friendcode' };
+    return null;
+  }
   async function lbLivePlayer(id) {
     const base = state.api && state.api.base;
     if (!base) return { ok: false, why: 'no-channel' };
@@ -3940,7 +3966,7 @@ const LB_URL = 'data/leaderboard.js';
     if (st.ok) return '';
     const M = {
       'no-channel': '当前是纯静态托管（GitHub Pages 没有转发规则），这条路只走快照。桌面版、Netlify 版可以直接查。',
-      notfound: 'evxl 那边没有这个 ID 的记录。确认是 17 位 SteamID64，不是自定义链接或 SteamID32。',
+      notfound: 'evxl 那边没有这个 ID 的记录。链接和好友代码我已经换算成 SteamID64 了，仍查不到就是这个号没进库。',
       unrated: '这个号在库里，但还没达到上榜门槛（评分场景数不够），所以没有名次。',
       net: '请求没发出去，可能是网络或代理断了，稍后再试。',
     };
@@ -3953,8 +3979,9 @@ const LB_URL = 'data/leaderboard.js';
   function paintLive(root, q) {
     const box = root && root.querySelector('.lb-live');
     if (!box) return;
-    const id = String(q || '').trim();
-    if (!LB_ID_RE.test(id)) {
+    const ex = lbExtractId(q);
+    const id = ex && ex.id ? ex.id : '';
+    if (!id) {
       box.hidden = true; box.innerHTML = '';
       root.classList.remove('lb-id-mode');
       return;
@@ -3964,7 +3991,8 @@ const LB_URL = 'data/leaderboard.js';
     /* 贴 ID 时整张表让位给实时结果：不然同一个人会在上面和下面各出现一次。
        实时失败（没代理通道）就把表放回来，靠快照兜底。 */
     root.classList.add('lb-id-mode');
-    box.innerHTML = '<div class="lb-live-hint">正在实时查 ' + esc(id) + '…</div>';
+    const fromLabel = ex.kind === 'friendcode' ? '（好友代码换算）' : ex.kind === 'steamid3' ? '（SteamID3 换算）' : '';
+    box.innerHTML = '<div class="lb-live-hint">正在实时查 ' + esc(id) + (fromLabel ? ' ' + fromLabel : '') + '…</div>';
     lbLivePlayer(id).then((st) => {
       /* 输入框每敲一个字符都会重新排一次，回来晚的旧请求直接丢弃 */
       if (seq !== lbLiveSeq || !box.isConnected) return;
@@ -4055,14 +4083,22 @@ const LB_URL = 'data/leaderboard.js';
     const all = Array.isArray(rows) ? rows : [];
     const scopeN = all.length;
     const term = String(q || '').trim();
-    const shown = term.length > 24 ? term.slice(0, 24) + '…' : term;
-    const isNum = /^\d+$/.test(term);
+    const ex = lbExtractId(term);
+    /* 贴进来的是 evxl 主页链接时，真正有意义的是里面的名字，标题和候选都按名字算 */
+    const eff = (ex && ex.name) ? ex.name : term;
+    const shown = eff.length > 24 ? eff.slice(0, 24) + '…' : eff;
     let hint = '';
-    if (isNum && !LB_ID_RE.test(term)) hint = `SteamID64 是 17 位纯数字，你这串是 ${term.length} 位。`;
+    if (ex && ex.kind === 'vanity') hint = `「${ex.vanity}」是自定义主页地址，名字换不成数字 ID —— 打开主页看地址栏，/profiles/ 后面那 17 位才是。`;
+    else if (ex && ex.kind === 'evxl') hint = `evxl 主页链接里只有名字，已按「${eff}」在榜内匹配。名字不能反查 ID，贴 /profiles/ 后那 17 位数字才能查到任意名次。`;
+    else if (ex && ex.id) hint = `这个 ID 会走实时接口查任意名次；没有结果通常说明这个号还没进库。`;
+    else if (/^\d+$/.test(term)) hint = `SteamID64 是 17 位纯数字，你这串是 ${term.length} 位。`;
     else if (/\s/.test(term)) hint = '名字里有空格的话，只输其中一段更容易命中。';
     else if (term.length > 12) hint = '名字输长了容易一个字符对不上，试试只留前几个字。';
     else hint = '名字不区分大小写，但符号（. _ 空格）要一致。';
-    const near = lbNearNames(term, all);
+    const near = lbNearNames(eff, all);
+    const title = ex && ex.kind === 'vanity'
+      ? `自定义主页「${esc(ex.vanity)}」换不出 SteamID64`
+      : `前 ${C.fmtInt(scopeN)} 名里没有「${esc(shown)}」`;
     const nearHTML = near.length
       ? `<div class="lbe-near"><span>榜里最接近的</span>${near
           .map((r) => `<button class="lbe-try" type="button" data-lb-try="${esc(r.n || '')}" title="第 ${r.p} 名 · ${esc(String(r.id || ''))}">${esc(r.n || '未命名')}<i>#${r.p}</i></button>`)
@@ -4073,7 +4109,7 @@ const LB_URL = 'data/leaderboard.js';
         <svg class="lbe-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
           <circle cx="10.5" cy="10.5" r="6.2"></circle><path d="M15.2 15.2 20 20"></path><path d="M7.6 10.5h5.8"></path>
         </svg>
-        <div class="lbe-title">前 ${C.fmtInt(scopeN)} 名里没有「${esc(shown)}」</div>
+        <div class="lbe-title">${title}</div>
         <div class="lbe-desc">
           搜索只在这张榜已加载的 <b>前 ${C.fmtInt(scopeN)} 名</b>里做本地匹配，全服共 <b>${C.fmtInt(totalN || 0)}</b> 人。
           名次在这之外的话，按名字是搜不到的 —— 贴 SteamID64 才能查到任意一名。
@@ -4102,7 +4138,10 @@ const LB_URL = 'data/leaderboard.js';
     }
 
     const all = Array.isArray(d.rows) ? d.rows : [];
-    const q = (state.ui.rank.q || '').trim().toLowerCase();
+    /* evxl 主页链接里带的是名字，直接拿整条 URL 去 filter 必然 0 命中；
+       先抽出来当名字用，等于「贴链接」也能得到一次有意义的榜内匹配。 */
+    const qEx = lbExtractId(state.ui.rank.q || '');
+    const q = ((qEx && qEx.name) || state.ui.rank.q || '').trim().toLowerCase();
     const list = q ? all.filter((r) => lbHit(r, q)) : all;
     const me = String(state.cfg.playerId || '');
     const topVal = all.length && all[0].v ? all[0].v : 0;
@@ -4122,7 +4161,7 @@ const LB_URL = 'data/leaderboard.js';
           </div>
         </div>
         <div class="lb-search">
-          <input id="lb-q" type="text" placeholder="搜名字或 SteamID64…" spellcheck="false" autocomplete="off" value="${esc(state.ui.rank.q || '')}">
+          <input id="lb-q" type="text" placeholder="搜名字 · 或贴 SteamID64 / 主页链接 / 好友代码…" spellcheck="false" autocomplete="off" value="${esc(state.ui.rank.q || '')}">
           <span class="lb-count">${list.length === all.length ? all.length + ' 人' : list.length + ' / ' + all.length}</span>
         </div>
         <div class="lb-live" hidden></div>
@@ -4132,8 +4171,8 @@ const LB_URL = 'data/leaderboard.js';
         <div class="lb-list">${rows || lbEmptyHTML(q, all, d.total)}</div>
       </div>`;
 
-    /* 手上有 17 位 ID 就直接实时查（切页回来也不丢） */
-    if (LB_ID_RE.test(q)) paintLiveSoon(host, q);
+    /* 认出 ID（含链接 / 好友代码换算）就直接实时查（切页回来也不丢） */
+    if (lbExtractId(q)) paintLiveSoon(host, q);
   }
 
   function renderHistory() {
@@ -4700,7 +4739,8 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       const redraw = () => {
         const d = window.EVXL_LEADERBOARD;
         const all = d && Array.isArray(d.rows) ? d.rows : [];
-        const q = (state.ui.rank.q || '').trim().toLowerCase();
+        const qEx = lbExtractId(state.ui.rank.q || '');
+        const q = ((qEx && qEx.name) || state.ui.rank.q || '').trim().toLowerCase();
         const list = q ? all.filter((r) => lbHit(r, q)) : all;
         const topVal = all.length && all[0].v ? all[0].v : 0;
         const me = String(state.cfg.playerId || '');
@@ -4740,7 +4780,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
           if (inp) {
             try { inp.focus({ preventScroll: true }); inp.select(); } catch (err) {}
           }
-          toast('粘 17 位 SteamID64（纯数字），边输边实时查');
+          toast('贴 SteamID64、Steam 主页链接或好友代码，边输边实时查');
           return;
         }
         const cp = e.target.closest('[data-lb-copy]');
