@@ -4768,7 +4768,7 @@ body.debug-open::before { opacity: 0; }
 /* 搜不到时的空状态：左对齐的窄卡，不铺满整张表的高度——
    1500px 高的一屏里只飘一行小字，比没有文案更难受。 */
 .lb-empty.lb-empty-q {
-  display: block; max-width: 720px; margin: 18px 0 6px;
+  display: block; max-width: 860px; margin: 18px 0 6px;
   padding: 20px 22px 18px; text-align: left;
   border: 1px solid var(--line); border-radius: var(--radius);
   background: rgba(255, 255, 255, .016);
@@ -4788,6 +4788,25 @@ body.debug-open::before { opacity: 0; }
 .lbe-try i { font-family: var(--mono); font-style: normal; font-size: var(--fs-micro); color: var(--faint); }
 .lbe-try:hover { color: var(--accent); border-color: rgba(var(--accent-rgb), .45); }
 .lbe-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+/* 榜内没命中 → 全服搜一次的结果块。它才是这块空状态的主出口：
+   一千名以外的人在这里点一下就直接出评级，不需要再去官网。 */
+.lbe-remote { margin-top: 14px; }
+.lbe-remote:empty { display: none; }
+.lbe-remote-load { font-family: var(--mono); font-size: var(--fs-micro); color: var(--faint); letter-spacing: .04em; }
+.lbe-remote-head { font-size: var(--fs-micro); color: var(--muted); margin-bottom: 8px; }
+.lbe-remote-head em { font-style: normal; color: var(--faint); margin-left: 6px; }
+.lbe-remote-head span { color: var(--faint); margin-left: 6px; }
+.lbe-hits { display: flex; flex-wrap: wrap; gap: 8px; }
+.lbe-hit {
+  display: inline-flex; align-items: baseline; gap: 7px;
+  padding: 5px 10px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: rgba(255, 255, 255, .02); color: var(--text);
+  font-family: inherit; font-size: var(--fs-sm);
+  transition: color .14s ease, border-color .14s ease, background .14s ease;
+}
+.lbe-hit i { font-family: var(--mono); font-style: normal; font-size: var(--fs-micro); color: var(--faint); }
+.lbe-hit:hover { color: var(--accent); border-color: rgba(var(--accent-rgb), .5); background: rgba(var(--accent-rgb), .08); }
 .lbe-btn {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 6px 12px; cursor: pointer; text-decoration: none;

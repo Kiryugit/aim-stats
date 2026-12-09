@@ -4221,6 +4221,63 @@ const LB_URL = 'data/leaderboard.js';
     return out;
   }
 
+  /* 榜内没命中时，不把人往官网推 —— 直接拿名字去全服搜一次。
+     evxl 的 /player-search 是全库检索（454,851 人），返回 steamId；
+     拿到 ID 就等于「贴 SteamID64」，后面实时查评级那条路直接复用。
+     千名之外的人，这样在本页就能查到了。 */
+  async function lbRemoteSearch(term) {
+    const base = state.api && state.api.base;
+    if (!base) return { ok: false, why: 'no-channel' };
+    try {
+      const r = await fetch(base + '/player-search?q=' + encodeURIComponent(term) + '&limit=8', { headers: { accept: 'application/json' }, cache: 'no-store' });
+      if (!r.ok) return { ok: false, why: 'http-' + r.status };
+      const j = await r.json();
+      const list = (j && Array.isArray(j.data) ? j.data : []).map((x) => ({
+        id: String(x.steamId || ''),
+        name: x.displayName || x.steamAccountName || x.webappUsername || '',
+        alt: x.steamAccountName && x.steamAccountName !== x.displayName ? x.steamAccountName : ''
+      })).filter((x) => x.id);
+      return { ok: true, list, total: j && j.total };
+    } catch (e) {
+      return { ok: false, why: 'net' };
+    }
+  }
+
+  let lbRemoteSeq = 0;
+  async function fillRemote(host, term) {
+    const slot = host.querySelector('.lbe-remote');
+    if (!slot || !term) return;
+    const cached = state.ui.rank.remote;
+    if (cached && cached.q === term.toLowerCase() && cached.state !== 'loading') { paintRemote(slot, cached); return; }
+    const seq = ++lbRemoteSeq;
+    slot.innerHTML = `<div class="lbe-remote-load">正在全服 ${C.fmtInt((window.EVXL_LEADERBOARD && window.EVXL_LEADERBOARD.total) || 0)} 人里搜「${esc(term)}」…</div>`;
+    const st = await lbRemoteSearch(term);
+    if (seq !== lbRemoteSeq || !slot.isConnected) return;
+    state.ui.rank.remote = { q: term.toLowerCase(), ...st, state: 'done' };
+    paintRemote(slot, state.ui.rank.remote);
+  }
+
+  function paintRemote(slot, st) {
+    if (!st.ok) {
+      slot.innerHTML = `<div class="lbe-remote-load">全服搜索没走通（${esc(st.why === 'no-channel' ? '当前没有转发通道' : String(st.why))}）。贴 17 位 SteamID64 仍然能查。</div>`;
+      return;
+    }
+    const list = st.list || [];
+    if (!list.length) {
+      slot.innerHTML = '<div class="lbe-remote-load">全服也没有这个名字。检查一下拼写，或者贴对方主页链接。</div>';
+      return;
+    }
+    /* 全服已经有明确命中，「榜里最接近的」就是干扰项了，收起来
+       （这里必须动 style：.lbe-near 自己带了 display:flex，会压掉 [hidden]） */
+    const near = slot.parentElement && slot.parentElement.querySelector('.lbe-near');
+    if (near) near.style.display = 'none';
+    const more = st.total && st.total > list.length ? `<em>共 ${C.fmtInt(st.total)} 个，先给前 ${list.length} 个</em>` : '';
+    slot.innerHTML = `<div class="lbe-remote-head">全服搜到 ${C.fmtInt(st.total || list.length)} 个${more} <span>点一个 → 就地查评级，不跳转</span></div>
+      <div class="lbe-hits">${list.map((x) => `<button class="lbe-hit" type="button" data-lb-pick="${esc(x.id)}" title="${esc(x.id)}">
+        <b>${esc(x.name || '未命名')}</b>${x.alt ? `<i>${esc(x.alt)}</i>` : ''}
+      </button>`).join('')}</div>`;
+  }
+
   function lbEmptyHTML(q, rows, totalN) {
     const all = Array.isArray(rows) ? rows : [];
     const scopeN = all.length;
@@ -4253,14 +4310,14 @@ const LB_URL = 'data/leaderboard.js';
         </svg>
         <div class="lbe-title">${title}</div>
         <div class="lbe-desc">
-          搜索只在这张榜已加载的 <b>前 ${C.fmtInt(scopeN)} 名</b>里做本地匹配，全服共 <b>${C.fmtInt(totalN || 0)}</b> 人。
-          名次在这之外的话，按名字是搜不到的 —— 贴 SteamID64 才能查到任意一名。
+          搜索先在这张榜已加载的 <b>前 ${C.fmtInt(scopeN)} 名</b>里本地匹配，全服共 <b>${C.fmtInt(totalN || 0)}</b> 人。
+          没命中的话会接着去全服按名字搜一次 —— 一千名以外的人也在这儿查得到，不用跳站。
         </div>
         ${nearHTML}
+        <div class="lbe-remote"></div>
         <div class="lbe-acts">
           <button class="lbe-btn is-primary" type="button" data-lb-clear>清空搜索</button>
           <button class="lbe-btn" type="button" data-lb-id>改用 SteamID64 查</button>
-          <a class="lbe-btn" href="https://beta.evxl.app/ratings" target="_blank" rel="noopener">去 evxl 官网搜 ↗</a>
         </div>
         <div class="lbe-hint">${esc(hint)}</div>
       </div>`;
@@ -4315,6 +4372,10 @@ const LB_URL = 'data/leaderboard.js';
 
     /* 认出 ID（含链接 / 好友代码换算）就直接实时查（切页回来也不丢） */
     if (lbExtractId(q)) paintLiveSoon(host, q);
+    else if (!list.length) {
+      const term = ((qEx && qEx.name) || state.ui.rank.q || '').trim();
+      if (term.length >= 2) fillRemote(host, term);
+    }
   }
 
   function renderHistory() {
@@ -4890,6 +4951,11 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         const cnt = rankHost.querySelector('.lb-count');
         if (box) box.innerHTML = list.length ? list.map((r) => lbRowHTML(r, topVal, me)).join('') : lbEmptyHTML(state.ui.rank.q, all, d && d.total);
         if (cnt) cnt.textContent = list.length === all.length ? all.length + ' 人' : list.length + ' / ' + all.length;
+        /* 榜内空手而归 → 顺手去全服搜一次（term 用名字，ID 走实时那条路） */
+        if (!list.length) {
+          const term = ((qEx && qEx.name) || state.ui.rank.q || '').trim();
+          if (term.length >= 2 && !(qEx && qEx.id)) fillRemote(rankHost, term);
+        }
       };
       rankHost.addEventListener('input', (e) => {
         if (!e.target || e.target.id !== 'lb-q') return;
@@ -4898,7 +4964,19 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         paintLiveSoon(rankHost, e.target.value);
       });
       rankHost.addEventListener('click', (e) => {
-        /* 空状态里的三个动作：清空、换贴 SteamID64、点「最接近的名字」直接改查 */
+        /* 全服搜索的候选：点一下就把它当 SteamID64 贴进搜索框，走同一条实时查询路 */
+        const pick = e.target.closest('[data-lb-pick]');
+        if (pick) {
+          const id = pick.getAttribute('data-lb-pick') || '';
+          if (!id) return;
+          const inp = rankHost.querySelector('#lb-q');
+          if (inp) { inp.value = id; try { inp.focus({ preventScroll: true }); } catch (err) {} }
+          state.ui.rank.q = id;
+          redraw();
+          paintLiveSoon(rankHost, id);
+          return;
+        }
+        /* 空状态里的两个动作：清空、换贴 SteamID64 */
         const tryBtn = e.target.closest('[data-lb-try]');
         if (tryBtn) {
           const v = tryBtn.getAttribute('data-lb-try') || '';
