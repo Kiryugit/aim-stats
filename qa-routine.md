@@ -139,3 +139,4 @@ node tools\ship.mjs --exe --msg "release vX.Y.Z …"
 | 日期 | 结果 | 备注 |
 |---|---|---|
 | 2026-12-09 | 17/17 · 35/35 | 首次全线绿。同日修：删除不重画、切号 null 崩溃、点行 20 秒卡死、toast 双弹；脚本侧修：点击顺序、选择器、method 深链、429 噪声过滤 |
+| 2026-12-09 v1.18.15 | 17/17 · 35/35 | 「卡片贴底栏」真凶：`.screen.is-active` 的 `flex:1 1 auto + min-height:0` 在内容高于一屏时把屏幕压回容器高，卡片溢出主区 padding，末卡与底栏间距变 0。改为 `.screen.is-active:not(#scr-results){flex:1 0 auto}`，成绩页保留内部滚动。layout 圈原有「主区压底栏」判据抓不到这种 0 间距，只能靠 `foot.top - 卡片底` 量，已记在此 |
