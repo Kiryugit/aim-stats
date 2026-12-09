@@ -8,6 +8,10 @@
  */
 
 :root {
+  /* ⚠ 本节是历史默认值。实际生效的颜色令牌在文件末尾「黑白霓虹主题（2026-12-09 二次重设）」
+   那个 :root 里，颜色全部被覆盖。改颜色请改那一处，这里只保留不被覆盖的
+   字号 / 间距 / 动效 / 尺寸类令牌。
+   2026-12 曾尝试在此恢复紫调，已撤回 —— 那个方向在 12-09 被明确弃用。 */
   --bg: #05090f;
   --bg-2: #070d15;
   --ink: #eaf8ff;
@@ -65,14 +69,25 @@
   /* 图表数据点底色：比页面略亮一点的实心，保证点在渐变面积上仍读得出 */
   --chart-dot: #0b1118;
 
-  /* 动效三档：微交互 fast / 常规 base / 展开 slow。条宽生长单独 .6s，不再新增碎片时长 */
-  --dur-fast: .12s;
-  --dur: .18s;
-  --dur-slow: .28s;
+  /* 动效三档：微交互 fast / 常规 base / 展开 slow。条宽生长单独 .6s，不再新增碎片时长
+     2026-12 v1.19.0：全部乘 --speed 倍率，一条缓动走全站。
+     --speed 在 prefers-reduced-motion 下会被置 0，所有过渡一次性归零，
+     不用在每个选择器里再写一遍 @media。 */
+  --ease: cubic-bezier(.23, 1, .32, 1);
+  --speed: 1;
+  --dur-micro: calc(70ms * var(--speed));
+  --dur-fast: calc(.12s * var(--speed));
+  --dur: calc(.18s * var(--speed));
+  --dur-slow: calc(.28s * var(--speed));
 
   --radius: 4px;
   --radius-lg: 8px;
   --radius-pill: 999px;
+  /* 切角分级：按钮/chip 8、卡片/弹窗 12、英雄区大框 18。
+     圆角令牌保留兜底（进度条、圆点这类切角无意义的形状） */
+  --cut-sm: 8px;
+  --cut: 12px;
+  --cut-lg: 18px;
   --bar-h: 46px;
   --letterbox: 7vh;
 
@@ -4013,12 +4028,20 @@ body.is-desktop :where(button, a) :where(span, svg, b, i, small) { cursor: point
   --accent-soft: rgba(56, 189, 248, .11);
   --glow: rgba(56, 189, 248, .26);
 
-  /* 线框与面：中性白为主，只有强调线用蓝 */
+  /* 线框与面：中性白为主，只有强调线用蓝。
+     2026-12 v1.19.0：面从半透明改为实色。
+     原来是 rgba(255,255,255,.032) 铺在 #0B0B0D 上 —— 靠透明度堆层级，
+     卡片压在光斑/噪点背景上时边缘会"渗色"，压暗一档就看不出卡片边界。
+     实色 #141417 与本节开头写的"卡片 #141417"本来就该是同一个值，只是没落到 token 上。
+     描边仍然靠 --line 那条 1px 半透明线，实色面 + 1px 描边 = 哑光分层，不靠阴影。 */
   --line: rgba(255, 255, 255, .09);
   --line-2: rgba(255, 255, 255, .14);
   --line-strong: rgba(56, 189, 248, .40);
-  --panel: rgba(255, 255, 255, .032);
-  --panel-2: rgba(255, 255, 255, .062);
+  --panel: #141417;
+  --panel-2: #1c1c20;
+  --raise: #1e1e23;            /* 浮起层：弹窗、下拉、toast。比 panel-2 再高一档 */
+  /* 蓝底上的字：不用纯黑，用极深的蓝黑，避免大块蓝上出现"挖洞"感 */
+  --on-accent: #06131c;
 
   /* 语义状态：绿 / 琥珀 / 红，色相保留（数据语义不能靠蓝灰区分） */
   --pf-good: #4ADE80;
@@ -4681,3 +4704,4 @@ body.debug-open::before { opacity: 0; }
   .lb-head span:last-child, .lb-row .lb-act { display: none; }
   .lb-who b { font-size: var(--fs-sm); }
 }
+@media (prefers-reduced-motion: reduce) { :root { --speed: 0; } }
