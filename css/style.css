@@ -4890,3 +4890,136 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
   .lb-who b { font-size: var(--fs-sm); }
 }
 @media (prefers-reduced-motion: reduce) { :root { --speed: 0; } }
+
+/* ============================================================ 2026-12-10 设计修正
+   对应 design-issues.md A1–A5。一律追加覆盖，不改上面的历史规则 ——
+   这个文件被十几轮迭代叠过，就地改很容易连带把别的组件带崩。
+   视觉口径对齐 abs-menu：更纯的黑底、1px 白描边、4–6px 小圆角、
+   内侧 1px 高光、靠留白而不是靠色块分层。 */
+
+/* ---- A1 账号浮层 ------------------------------------------------------
+   旧规则 left: calc(100% + 34px) 是账号还在顶栏时写的"往右躲导航"补丁，
+   那时 100% 指的是顶栏按钮宽；账号搬进侧栏后，同一个 100% 变成了 88px 的
+   侧栏按钮宽，浮层就停在按钮右侧 34px 的空地上，与侧栏右缘差 21px，
+   看起来像"凭空飘在主区里"。
+   现在 left 由 placeSwMenu() 按侧栏实际右缘算，CSS 只兜底。
+   展开同样只认 .is-open：hover 只让箭头变色，读页面时划过账号名不再弹。 */
+.acct-menu {
+  width: 306px; margin-top: 0; top: calc(100% + 8px);
+  border: 1px solid rgba(255, 255, 255, .16); border-radius: 6px;
+  background: rgba(11, 11, 14, .97);
+  box-shadow: 0 30px 70px -40px rgba(0, 0, 0, .95), inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+/* 指向账号行的小三角：浮层离开按钮 10px，没有这个尖角就只剩"一块浮在半空的板" */
+.acct-menu::after {
+  content: ""; position: absolute; left: -5px; top: 15px; width: 8px; height: 8px;
+  transform: rotate(45deg); background: rgba(11, 11, 14, .97);
+  border-left: 1px solid rgba(255, 255, 255, .16); border-bottom: 1px solid rgba(255, 255, 255, .16);
+}
+/* 悬停桥跟着缩到 12px：现在点是点击展开，桥只负责让鼠标进浮层时不掉 */
+.acct-menu::before { left: -12px; right: auto; top: 0; bottom: 0; width: 12px; height: auto; }
+.acct-switch:hover .acct-menu,
+.acct-switch:focus-within .acct-menu { opacity: 0; visibility: hidden; }
+.acct-switch.is-open .acct-menu { opacity: 1; visibility: visible; transform: none; }
+.acct-switch:hover .sw-caret { transform: none; }
+.acct-switch.is-open .sw-caret { transform: rotate(180deg); color: var(--accent); }
+@media (max-width: 900px) {
+  .acct-menu { left: 0 !important; top: calc(100% + 8px) !important; width: min(306px, calc(100vw - 20px)); }
+  .acct-menu::after { display: none; }
+}
+
+/* ---- A2 PEAK 卡右半：从"900px 空地"改成名次阶梯 ----------------------
+   原来 lead 卡只有 ring + 数值两段，第二列是 1fr，右边全空；
+   进度条只填 24%，轨道几乎不可见，读起来像一根断线。
+   右半改成一条对数刻度的名次轴：100 / 1,000 / 10,000 / 100,000 四个档，
+   当前点标在上面，一眼能看出"离 #1,000 差多少"。 */
+.hero-card.is-lead {
+  grid-template-columns: 126px minmax(0, 1fr) minmax(250px, 26%);
+  gap: 6px 22px;
+}
+.hero-card.is-lead .hero-side {
+  grid-column: 3; grid-row: 1; align-self: stretch; min-width: 0;
+  display: flex; flex-direction: column; justify-content: center; gap: 10px;
+  padding: 4px 2px 4px 20px; border-left: 1px solid var(--line);
+}
+.hs-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.hs-k { font-family: var(--mono); font-size: var(--fs-micro); font-weight: 700; letter-spacing: .22em; color: var(--muted); }
+.hs-en { font-family: var(--mono); font-size: var(--fs-nano); letter-spacing: .18em; color: var(--ghost); }
+.hs-scale { position: relative; height: 42px; }
+.hs-line {
+  position: absolute; left: 0; right: 0; top: 8px; height: 1px;
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), .42), rgba(255, 255, 255, .10));
+}
+.hs-tick { position: absolute; top: 8px; transform: translateX(-50%); }
+.hs-tick::before { content: ""; display: block; width: 1px; height: 5px; margin: 0 auto; background: rgba(255, 255, 255, .26); }
+.hs-tick b {
+  display: block; margin-top: 20px; font-family: var(--mono); font-size: var(--fs-nano);
+  font-weight: 700; letter-spacing: .06em; color: var(--muted); white-space: nowrap;
+}
+.hs-now { position: absolute; top: 8px; transform: translateX(-50%); }
+.hs-now i {
+  display: block; width: 7px; height: 7px; margin: -3px auto 0; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .16), 0 0 14px var(--glow);
+}
+.hs-now b {
+  display: block; margin-top: 4px; font-family: var(--mono); font-size: var(--fs-micro);
+  font-weight: 700; letter-spacing: .04em; color: var(--ink); white-space: nowrap;
+}
+.hs-note {
+  font-family: var(--mono); font-size: var(--fs-nano); letter-spacing: .08em;
+  color: var(--muted); line-height: 1.5;
+}
+@media (max-width: 1240px) {
+  .hero-card.is-lead { grid-template-columns: 126px minmax(0, 1fr); }
+  .hero-card.is-lead .hero-side { display: none; }
+}
+@media (max-width: 900px) {
+  /* 窄屏也别把光环单独甩在第一行：原来 ring 独占一行、PEAK 标签掉到下面，
+     读起来像两个不相干的东西。保留两列，ring 缩到 96。 */
+  .hero-card.is-lead { grid-template-columns: 96px minmax(0, 1fr); gap: 8px 16px; }
+  .hero-card.is-lead .hero-ring { grid-column: 1; grid-row: 1; width: 96px; height: 96px; }
+  .hero-card.is-lead .hero-main { grid-column: 2; grid-row: 1; }
+  .hero-card.is-lead .hero-foot { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (max-width: 620px) {
+  .hero-card.is-lead { grid-template-columns: minmax(0, 1fr); }
+  .hero-card.is-lead .hero-ring { grid-column: 1; grid-row: auto; justify-self: start; }
+  .hero-card.is-lead .hero-main { grid-column: 1; grid-row: auto; }
+}
+/* 「+ 目标」原来紧贴数值右缘，换成网格后数值列是 auto 宽，间距全靠 gap */
+.hero-card.is-lead .hero-valrow { gap: 16px; }
+/* 阶梯已经把"走到哪一档"画出来了，再留一条百分比进度条就是两套刻度各说各话 */
+.hero-card.is-lead .progress { display: none; }
+/* 数值与名次并排：原来是上下堆叠，1190px 宽的第二列只用掉左侧 1/3，
+   数字右边一直到阶梯之间那段空地就是这么来的。 */
+.hero-card.is-lead .hero-main {
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "top top" "val rank" "note note";
+  align-items: end; gap: 4px 22px;
+}
+.hero-card.is-lead .hero-top { grid-area: top; }
+.hero-card.is-lead .hero-valrow { grid-area: val; align-items: flex-end; }
+.hero-card.is-lead .hero-rank { grid-area: rank; align-self: end; padding-bottom: 8px; }
+.hero-card.is-lead .progress-note { grid-area: note; padding-top: 2px; }
+
+/* ---- A3 主次角标：从卡底移到卡头 --------------------------------------
+   原来「短板优先」压在 foot 上，紧跟卡片短文案，被读成"经验这块该优先练"；
+   现在并进标题行，只作"四项里第几"的注脚，去掉红底红框那种三重强调。 */
+.hero-top .hero-focus {
+  flex: 0 0 auto; align-self: center;
+  padding: 0 0 0 8px; border: 0; background: none;
+  border-left: 1px solid var(--line); border-radius: 0;
+  font-size: var(--fs-nano); letter-spacing: .1em;
+}
+.hero-focus.is-weak { color: var(--down); }
+.hero-focus.is-strong { color: var(--up); }
+.hero-foot .hf-l { gap: 0; }
+
+/* ---- A5 侧栏底与状态栏 ------------------------------------------------
+   设置按钮原来靠 margin-top:auto 顶到最底，和状态栏只隔 1px，读成"被挤下去的东西"。
+   改成一组带分隔线的尾部操作，与导航同样的行高。 */
+.side-foot { padding: 10px 10px 12px; }
+.side-set {
+  width: 100%; justify-content: flex-start; gap: 10px;
+  padding: 8px 10px; border-radius: var(--radius);
+}

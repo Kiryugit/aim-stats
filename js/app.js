@@ -2744,11 +2744,14 @@ const LB_URL = 'data/leaderboard.js';
   }
 
   function updateFoot() {
-    $('foot-sync').innerHTML = state.lastSync ? `SYNC <b>${C.fmtDate(state.lastSync, true)}</b>${state.stale ? ' · 缓存' : ''}` : 'SYNC —';
+    /* 脚注用中文：SYNC / NEXT 两个英文缩写夹在中文界面里，读者要猜它指什么；
+       而 v1.18.24 后面那个构建时间对读者没有意义（内部版本号那行注释也这么说），
+       只留在 title 里。 */
+    $('foot-sync').innerHTML = state.lastSync ? `上次同步 <b>${C.fmtDate(state.lastSync, true)}</b>${state.stale ? ' · 缓存' : ''}` : '上次同步 —';
     if (state.nextSyncAt) {
       const left = Math.max(0, Math.round((state.nextSyncAt - Date.now()) / 1000));
       const m = String(Math.floor(left / 60)).padStart(2, '0'), s = String(left % 60).padStart(2, '0');
-      $('foot-next').innerHTML = `NEXT <b>${m}:${s}</b>`;
+      $('foot-next').innerHTML = left > 0 ? `下次同步 <b>${m}:${s}</b>` : '下次同步 <b>即将开始</b>';
     }
   }
 
@@ -2761,7 +2764,8 @@ const LB_URL = 'data/leaderboard.js';
     const v = meta('evxl-version');
     const built = meta('evxl-built');
     const when = built ? C.fmtDate(built, true) : '—';
-    el.textContent = `v${v || '—'} · ${when}`;
+    // 标签只留版本号：构建时间对读者没用，放 title 里备查
+    el.textContent = v ? `v${v}` : 'v—';
     el.title = `站点版本 v${v || '—'} · 部署于 ${when}`;
   }
 
@@ -2922,7 +2926,7 @@ const LB_URL = 'data/leaderboard.js';
           </div>
         </div>
         <div class="facts">
-          <div class="fact"><span class="k">已打场景</span><span class="v">${C.fmtInt(p.scenarios)}<small>/ 门槛 ${C.fmtInt(p.minScenarios)}</small></span></div>
+          <div class="fact" title="已打出成绩的场景数 / 进入总评排名至少需要的场景数"><span class="k">已打场景</span><span class="v">${C.fmtInt(p.scenarios)}<small>/ 评级需 ${C.fmtInt(p.minScenarios)} 场</small></span></div>
           <div class="fact"><span class="k">数据采集</span><span class="v">${C.fmtDate(p.collectedAt)}<small>${C.timeAgo(p.collectedAt)}</small></span></div>
           <div class="fact" title="全部成绩名次的中位数：一半成绩比它好，一半比它差。它不会被某一张特别强的图拉高，比「最佳名次」更能代表整体水平"><span class="k">中位名次</span><span class="v">#${C.fmtInt(p.highlights && p.highlights.typicalPosition)}<small title="这个名次在全部已评级玩家里的位置：Top 2.3% 即排在前 2.3%">Top ${C.fmtPct(p.highlights && p.highlights.typicalTopPercent)}</small></span></div>
           <div class="fact" title="所有成绩里最好的那一个 Top%"><span class="k">最佳 Top%</span><span class="v">${C.fmtPct(p.highlights && p.highlights.bestTopPercent)}</span></div>
@@ -3129,7 +3133,7 @@ const LB_URL = 'data/leaderboard.js';
       ${recipePanelHtml()}
       <div class="section-head">
         <div class="section-title"><h2>结构分析</h2><span class="en">STRUCTURE</span></div>
-        ${delta ? `<div class="section-note">距上次快照 ${C.fmtDate(delta.since, true)}</div>` : ''}
+        ${delta ? `<div class="section-note" title="本地快照时间：每次同步在这里存一条历史，用来算趋势和涨跌">本地快照 ${C.fmtDate(delta.since, true)}</div>` : ''}
       </div>
       <div class="ov-main">
         <div class="ov-col">${radarPanel}${bandPanel}</div>
@@ -3433,6 +3437,9 @@ const LB_URL = 'data/leaderboard.js';
     const hd = delta && delta.ratings ? delta.ratings[c.id] : null;
     const ms = c.milestone;
     const goal = heroGoalOf(c.id);
+    /* 单位跟着指标走：全面性算的是「六领域 Top% 平均」，差值本身是百分点，
+       再标「分」就是错的（2956 行那张表早就按这个口径改过，这里漏了）。 */
+    const unit = c.lowerIsBetter ? ' 个百分点' : ' 分';
     let prog = 100, note = '已是最高档', noteTip = '';
     if (ms && c.rank > 0) {
       const anchors = (meta && meta.ratingAtRank && meta.ratingAtRank[c.id]) || {};
@@ -3444,7 +3451,7 @@ const LB_URL = 'data/leaderboard.js';
       prog = (worse && endRank < worse)
         ? Math.max(2, Math.min(100, ((lr(worse) - lr(c.rank)) / (lr(worse) - lr(endRank))) * 100))
         : 100;
-      const msNote = `到 #${ms.rank} 还差 ${C.fmtNum(Math.abs(c.gapToMilestone))} 分`;
+      const msNote = `距 #${C.fmtInt(ms.rank)} 还差 ${C.fmtNum(Math.abs(c.gapToMilestone))}${unit}`;
       if (goal && goal < c.rank) {
         const gap = c.rank - goal;
         const eta = heroEta(gap, c.id);
@@ -3457,9 +3464,10 @@ const LB_URL = 'data/leaderboard.js';
       note = `目标 #${C.fmtInt(goal)} · 尚未进入排名`;
     }
     const badge = hd ? deltaBadge(hd.dRank, hd.dValue, c.lowerIsBetter) : deltaBadge(c.deltaRank, c.deltaValue, c.lowerIsBetter);
-    // 主次角标：紧跟 short 文案，不新增行高
+    /* 主次角标：原来挂在卡底、红底红框，和卡片自己的短文案贴在一起，
+       被读成"这一项该优先练"；现在并进标题行，只作"四项里排第几"的注脚。 */
     const focusBadge = focus === 'weak'
-      ? '<span class="hero-focus is-weak" title="四项总评里排名最靠后的一项">短板优先</span>'
+      ? '<span class="hero-focus is-weak" title="四项总评里排名最靠后的一项">最弱项</span>'
       : focus === 'strong' ? '<span class="hero-focus is-strong" title="四项总评里排名最靠前的一项">最强项</span>' : '';
     const goalChip = goal
       ? `<button class="goal-chip is-set" data-act="hero-goal" data-card="${esc(c.id)}" title="点击修改目标名次">目标 #${C.fmtInt(goal)}</button>`
@@ -3473,6 +3481,7 @@ const LB_URL = 'data/leaderboard.js';
             <span class="en">${esc(c.label)}</span>
             <span class="cn">${esc(c.cn)}</span>
           </div>
+          ${focusBadge}
           <button class="delta-btn" data-act="hero-delta" data-card="${esc(c.id)}" title="点击查看变化明细">${badge}</button>
         </div>
         <div class="hero-valrow">
@@ -3482,11 +3491,40 @@ const LB_URL = 'data/leaderboard.js';
         <div class="hero-rank"><b>#${C.fmtInt(c.rank)}</b><span>/ ${C.fmtInt(c.population)} 人 · Top ${C.fmtPct(c.topPercent)}</span></div>
         <div class="progress"><i style="width:${prog.toFixed(1)}%"></i></div>
         <div class="progress-note"><span title="${esc(noteTip)}">${esc(note)}</span>${spark}</div>`;
-    const foot = `<div class="hero-foot"><span class="hf-l"><span>${esc(c.short || '')}</span>${focusBadge}</span><span class="hf-r"><span class="muted">${c.lowerIsBetter ? 'Top% 越低越强' : '分数越高越强'}</span><button class="chip is-mini" data-act="train-weak" data-card="${esc(c.id)}" title="跳到训练页，直接定位到最能涨这一项的那个场景">去练</button></span></div>`;
+    const foot = `<div class="hero-foot"><span class="hf-l"><span>${esc(c.short || '')}</span></span><span class="hf-r"><span class="muted">${c.lowerIsBetter ? 'Top% 越低越强' : '分数越高越强'}</span><button class="chip is-mini" data-act="train-weak" data-card="${esc(c.id)}" title="跳到训练页，直接定位到最能涨这一项的那个场景">去练</button></span></div>`;
     if (lead) {
+      /* 名次阶梯：原来 lead 卡第二列是 1fr，右边整块空地 —— 进度条只填 24%，
+         轨道又几乎看不见，读起来像一根断线。这里把空地填成一条对数刻度轴：
+         100 / 1,000 / 10,000 / 100,000 四档 + 当前点位，跨度用 log10（线性刻度
+         会把 Top 0.3% 和 Top 3% 挤成同一个位置）。 */
+      const pctOf = (r) => {
+        if (!r || !isFinite(r) || r <= 0) return null;
+        const lo = Math.log10(100), hi = Math.log10(100000);
+        return Math.max(0, Math.min(100, (Math.log10(r) - lo) / (hi - lo) * 100));
+      };
+      const nowPct = pctOf(c.rank);
+      const ticks = [100, 1000, 10000, 100000].map((r) => {
+        const p = pctOf(r);
+        return p == null ? '' : `<span class="hs-tick" style="left:${p.toFixed(2)}%"><b>#${C.fmtInt(r)}</b></span>`;
+      }).join('');
+      /* 阶梯只讲"档位"，距下一个门槛差多少由左侧 progress-note 讲，避免同一句话出现两次 */
+      const sideNote = c.rank > 0
+        ? `当前 Top ${C.fmtPct(c.topPercent)} · 全库 ${C.fmtInt(c.population)} 人`
+        : '尚无排名';
+      const leadSide = c.rank > 0 ? `
+        <div class="hero-side">
+          <div class="hs-top"><span class="hs-k">名次阶梯</span><span class="hs-en">RANK LADDER</span></div>
+          <div class="hs-scale">
+            <i class="hs-line"></i>
+            ${ticks}
+            ${nowPct == null ? '' : `<span class="hs-now" style="left:${nowPct.toFixed(2)}%"><i></i><b>#${C.fmtInt(c.rank)}</b></span>`}
+          </div>
+          <div class="hs-note">${esc(sideNote)}</div>
+        </div>` : '';
       return `<div class="panel hero-card is-lead${focus ? ' is-' + focus : ''}">
         ${rankRing(c.topPercent, c.rank)}
         <div class="hero-main">${body}</div>
+        ${leadSide}
         ${foot}
       </div>`;
     }
@@ -3827,7 +3865,7 @@ const LB_URL = 'data/leaderboard.js';
       </div>
 
       <div class="stat-row is-compact is-6" style="margin-bottom:var(--sp-2)">
-        <div class="stat"><span class="k">成绩条数</span><span class="v">${C.fmtInt(stats.count)}</span><span class="sub">门槛 ${C.fmtInt(p.minScenarios)}</span></div>
+        <div class="stat"><span class="k">成绩条数</span><span class="v">${C.fmtInt(stats.count)}</span><span class="sub">评级需 ${C.fmtInt(p.minScenarios)} 场</span></div>
         <div class="stat"><span class="k">经验总分</span><span class="v">${C.fmtNum(stats.totalCareer)}</span><span class="sub">= Experience</span></div>
         <div class="stat"><span class="k">Peak 总分</span><span class="v">${C.fmtNum(stats.totalSkill)}</span><span class="sub">加权后</span></div>
         <div class="stat"><span class="k">平均每条</span><span class="v">${C.fmtNum(stats.avgCareer)}</span><span class="sub">积分</span></div>
@@ -5727,8 +5765,26 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
          和 hover 并存：鼠标用户在哪儿松开都能亮，键盘用户也能用 Enter 打开。 */
       const swBtn = $('acct-sw-btn');
       const swWrap = $('acct-switch');
+      /* 浮层定位：贴着侧栏右缘往外 10px，垂直对齐账号行。
+         以前这条偏移写死在 CSS 里（left: calc(100% + 34px)），那是账号还在顶栏时的
+         补丁 —— 100% 指的是按钮宽，搬进 172px 的侧栏后浮层就落在按钮右侧 34px 的空地上，
+         与侧栏右缘差 21px，看起来像凭空飘在主区里。这里按侧栏实际右缘算，侧栏宽度变了也不会错位。 */
+      const placeSwMenu = () => {
+        if (!swMenu || !swWrap) return;
+        if (window.innerWidth <= 900) { swMenu.style.left = ''; swMenu.style.top = ''; return; }
+        const side = document.getElementById('sidebar');
+        if (!side) return;
+        const sr = side.getBoundingClientRect();
+        const wr = swWrap.getBoundingClientRect();
+        swMenu.style.left = Math.round(sr.right - wr.left + 10) + 'px';
+        swMenu.style.top = Math.round(wr.top - 2) + 'px';
+      };
+      window.addEventListener('resize', () => {
+        if (swWrap && swWrap.classList.contains('is-open')) placeSwMenu();
+      });
       const setSwOpen = (on) => {
         if (!swWrap) return;
+        if (on) placeSwMenu();
         swWrap.classList.toggle('is-open', on);
         /* 鼠标还停在按钮上时 :hover 会把浮层撑住，点了关不掉。
            关闭时挂一个抑制标记，等鼠标移开再摘掉，下次悬停照常展开。 */
