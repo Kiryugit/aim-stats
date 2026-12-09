@@ -4520,6 +4520,17 @@ body.debug-open::before { opacity: 0; }
 .acct-switch.is-open .sw-caret { color: var(--accent); transform: rotate(180deg); }
 /* 点击关闭后鼠标还压着按钮，:hover 会把浮层顶回来 —— 抑制到鼠标离开为止 */
 .acct-switch.is-suppress:hover .acct-menu { opacity: 0; visibility: hidden; transform: translateY(-4px); }
+
+/* ------------------------------------------------------------ 顶栏操作组归位
+   3209 行那套三列 grid 是为「品牌 | 页签 | 操作」写的，但页签后来搬进侧栏，
+   ≥1200 时顶栏顶层只剩 brand 和 top-actions 两个子元素（win-ctrl 是 fixed 不占位）。
+   三个列槽只用掉两个，top-actions 落进中间那个 auto 列 → 1890 宽实测坐在正中央
+   （816→1074，中心 945 = 1890/2），右侧一整片空着。
+   收成两列：品牌吃 1fr，操作组靠右；桌面端右侧的 152px 内边距已给窗口三键留好。 */
+@media (min-width: 1200px) {
+  .topbar { grid-template-columns: minmax(0, 1fr) auto; }
+  .topbar .top-actions { grid-column: 2; justify-self: end; margin-left: 0; }
+}
 @media (min-width: 901px) {
   .acct-menu { top: calc(100% + 6px); margin-top: 0; }
 }
