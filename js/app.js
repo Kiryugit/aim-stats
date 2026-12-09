@@ -4295,8 +4295,8 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       <div class="panel about-card">
         <p class="about-lead">EVXL 评分看板把 <b>beta.evxl.app</b> 的公开评分重新排布成能直接照着练的东西：哪项拖后腿、打哪个场景最涨分、离目标还差多少。纯静态、零依赖、只读 —— 你的账号只存在这台浏览器的 localStorage 里，不上传、不登录、不碰 Steam 密码。</p>
         <div class="about-actions">
-          <button class="chip is-primary" id="method-owner">载入站长 KiryuZ 的数据</button>
-          <a class="chip" href="https://beta.evxl.app/u/kiryuz" target="_blank" rel="noopener">站长的 evxl 主页</a>
+          <button class="chip is-primary" id="method-owner">载入预览数据</button>
+          <a class="chip" href="https://beta.evxl.app/u/kiryuz" target="_blank" rel="noopener">预览账号的 evxl 主页</a>
           <a class="chip" href="https://github.com/Kiryugit/aim-stats" target="_blank" rel="noopener">源码 · GitHub</a>
         </div>
         <p class="about-note">换号、加号、清缓存都在左下角「设置」。</p>
@@ -4306,7 +4306,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     if (ob) {
       ob.addEventListener('click', async () => {
         ob.disabled = true;
-        try { await addAndOpen(OWNER_ID, OWNER_NAME); toast('已载入站长的数据', 'ok'); }
+        try { await addAndOpen(OWNER_ID, OWNER_NAME); toast('已载入预览数据', 'ok'); }
         finally { ob.disabled = false; }
       });
     }
@@ -5862,7 +5862,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       }
     });
     const owner = $('wl-owner');
-    if (owner) owner.addEventListener('click', () => addAndOpen(OWNER_ID, OWNER_NAME).then(() => toast('已载入站长的数据', 'ok')));
+    if (owner) owner.addEventListener('click', () => addAndOpen(OWNER_ID, OWNER_NAME).then(() => toast('已载入预览数据', 'ok')));
   }
 
   /* ------------------------------------------------------------- 启动 */
