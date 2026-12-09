@@ -4007,6 +4007,87 @@ const LB_URL = 'data/leaderboard.js';
         </div>`;
   }
 
+  /* 搜不到时不能只丢一句「没有匹配的名字」——那等于把人晾在这儿。
+     要说清三件事：为什么搜不到（只在前 N 名里本地匹配）、能搜什么（17 位 SteamID64 能实时查）、
+     下一步点哪（清空 / 改走 ID / 去官网）。
+     另外给「最接近」的 3 个名字：榜内拼错一两个字符是最常见的失败原因，
+     直接给出可比对的候选，比让人自己盯着空列表猜有用得多。 */
+  function lbNearNames(term, rows) {
+    const t = String(term || '').trim().toLowerCase();
+    if (t.length < 2) return [];
+    const scored = [];
+    for (const r of rows) {
+      const n = String(r.n || '').toLowerCase();
+      if (n.length < 2) continue;                 // 名字就叫「1」「x」的不算候选，否则永远排第一
+      let s = 0;
+      if (n.includes(t)) {
+        s = 86 + Math.min(10, t.length * 2) - Math.abs(n.length - t.length) * 2;
+      } else if (t.includes(n) && n.length >= 3) {
+        s = 66 - (t.length - n.length) * 3;
+      } else {
+        let pre = 0;
+        while (pre < n.length && pre < t.length && n[pre] === t[pre]) pre++;
+        if (pre >= 2) s = 40 + pre * 6;
+        let hit = 0;
+        const pool = n.split('');
+        for (const ch of t) {
+          const k = pool.indexOf(ch);
+          if (k >= 0) { hit++; pool.splice(k, 1); }
+        }
+        s = Math.max(s, (hit / Math.max(t.length, 1)) * 26);
+      }
+      if (s >= 36) scored.push({ r, s });
+    }
+    scored.sort((a, b) => b.s - a.s || (a.r.p || 0) - (b.r.p || 0));
+    const out = [];
+    const seen = new Set();
+    for (const x of scored) {
+      const k = String(x.r.n || '').toLowerCase();
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      out.push(x.r);
+      if (out.length >= 3) break;
+    }
+    return out;
+  }
+
+  function lbEmptyHTML(q, rows, totalN) {
+    const all = Array.isArray(rows) ? rows : [];
+    const scopeN = all.length;
+    const term = String(q || '').trim();
+    const shown = term.length > 24 ? term.slice(0, 24) + '…' : term;
+    const isNum = /^\d+$/.test(term);
+    let hint = '';
+    if (isNum && !LB_ID_RE.test(term)) hint = `SteamID64 是 17 位纯数字，你这串是 ${term.length} 位。`;
+    else if (/\s/.test(term)) hint = '名字里有空格的话，只输其中一段更容易命中。';
+    else if (term.length > 12) hint = '名字输长了容易一个字符对不上，试试只留前几个字。';
+    else hint = '名字不区分大小写，但符号（. _ 空格）要一致。';
+    const near = lbNearNames(term, all);
+    const nearHTML = near.length
+      ? `<div class="lbe-near"><span>榜里最接近的</span>${near
+          .map((r) => `<button class="lbe-try" type="button" data-lb-try="${esc(r.n || '')}" title="第 ${r.p} 名 · ${esc(String(r.id || ''))}">${esc(r.n || '未命名')}<i>#${r.p}</i></button>`)
+          .join('')}</div>`
+      : '';
+    return `
+      <div class="lb-empty lb-empty-q">
+        <svg class="lbe-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="6.2"></circle><path d="M15.2 15.2 20 20"></path><path d="M7.6 10.5h5.8"></path>
+        </svg>
+        <div class="lbe-title">前 ${C.fmtInt(scopeN)} 名里没有「${esc(shown)}」</div>
+        <div class="lbe-desc">
+          搜索只在这张榜已加载的 <b>前 ${C.fmtInt(scopeN)} 名</b>里做本地匹配，全服共 <b>${C.fmtInt(totalN || 0)}</b> 人。
+          名次在这之外的话，按名字是搜不到的 —— 贴 SteamID64 才能查到任意一名。
+        </div>
+        ${nearHTML}
+        <div class="lbe-acts">
+          <button class="lbe-btn is-primary" type="button" data-lb-clear>清空搜索</button>
+          <button class="lbe-btn" type="button" data-lb-id>改用 SteamID64 查</button>
+          <a class="lbe-btn" href="https://beta.evxl.app/ratings" target="_blank" rel="noopener">去 evxl 官网搜 ↗</a>
+        </div>
+        <div class="lbe-hint">${esc(hint)}</div>
+      </div>`;
+  }
+
   function renderRankings() {
     const host = $('scr-rankings');
     if (!host) return;
@@ -4048,7 +4129,7 @@ const LB_URL = 'data/leaderboard.js';
         <div class="lb-head">
           <span>#</span><span>玩家</span><span>Rating</span><span class="lb-gap">差榜首</span><span class="lb-sc">场景</span><span></span>
         </div>
-        <div class="lb-list">${rows || '<div class="lb-empty">没有匹配的名字，换个关键词试试。</div>'}</div>
+        <div class="lb-list">${rows || lbEmptyHTML(q, all, d.total)}</div>
       </div>`;
 
     /* 手上有 17 位 ID 就直接实时查（切页回来也不丢） */
@@ -4625,7 +4706,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         const me = String(state.cfg.playerId || '');
         const box = rankHost.querySelector('.lb-list');
         const cnt = rankHost.querySelector('.lb-count');
-        if (box) box.innerHTML = list.length ? list.map((r) => lbRowHTML(r, topVal, me)).join('') : '<div class="lb-empty">没有匹配的名字，换个关键词试试。</div>';
+        if (box) box.innerHTML = list.length ? list.map((r) => lbRowHTML(r, topVal, me)).join('') : lbEmptyHTML(state.ui.rank.q, all, d && d.total);
         if (cnt) cnt.textContent = list.length === all.length ? all.length + ' 人' : list.length + ' / ' + all.length;
       };
       rankHost.addEventListener('input', (e) => {
@@ -4635,6 +4716,33 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         paintLiveSoon(rankHost, e.target.value);
       });
       rankHost.addEventListener('click', (e) => {
+        /* 空状态里的三个动作：清空、换贴 SteamID64、点「最接近的名字」直接改查 */
+        const tryBtn = e.target.closest('[data-lb-try]');
+        if (tryBtn) {
+          const v = tryBtn.getAttribute('data-lb-try') || '';
+          const inp = rankHost.querySelector('#lb-q');
+          if (inp) { inp.value = v; try { inp.focus({ preventScroll: true }); } catch (err) {} }
+          state.ui.rank.q = v;
+          redraw();
+          return;
+        }
+        const clr = e.target.closest('[data-lb-clear]');
+        if (clr) {
+          state.ui.rank.q = '';
+          const inp = rankHost.querySelector('#lb-q');
+          if (inp) { inp.value = ''; try { inp.focus({ preventScroll: true }); } catch (err) {} }
+          redraw();
+          return;
+        }
+        const idBtn = e.target.closest('[data-lb-id]');
+        if (idBtn) {
+          const inp = rankHost.querySelector('#lb-q');
+          if (inp) {
+            try { inp.focus({ preventScroll: true }); inp.select(); } catch (err) {}
+          }
+          toast('粘 17 位 SteamID64（纯数字），边输边实时查');
+          return;
+        }
         const cp = e.target.closest('[data-lb-copy]');
         if (cp) {
           e.stopPropagation();

@@ -4733,6 +4733,41 @@ body.debug-open::before { opacity: 0; }
 
 .lb-empty { padding: 40px 10px; text-align: center; font-size: var(--fs-sm); color: var(--muted); }
 
+/* 搜不到时的空状态：左对齐的窄卡，不铺满整张表的高度——
+   1500px 高的一屏里只飘一行小字，比没有文案更难受。 */
+.lb-empty.lb-empty-q {
+  display: block; max-width: 720px; margin: 18px 0 6px;
+  padding: 20px 22px 18px; text-align: left;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: rgba(255, 255, 255, .016);
+}
+.lbe-icon { width: 20px; height: 20px; display: block; opacity: .5; margin-bottom: 10px; color: var(--muted); }
+.lbe-title { font-size: var(--fs-md); font-weight: 700; letter-spacing: .01em; color: var(--text); }
+.lbe-title b, .lbe-desc b { color: var(--text); font-weight: 600; }
+.lbe-desc { margin-top: 8px; font-size: var(--fs-sm); line-height: 1.75; color: var(--muted); max-width: 64ch; }
+.lbe-near { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; font-size: var(--fs-micro); color: var(--faint); }
+.lbe-try {
+  display: inline-flex; align-items: baseline; gap: 6px;
+  padding: 4px 9px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: none; color: var(--muted); font-family: inherit; font-size: var(--fs-xs);
+  transition: color .14s ease, border-color .14s ease;
+}
+.lbe-try i { font-family: var(--mono); font-style: normal; font-size: var(--fs-micro); color: var(--faint); }
+.lbe-try:hover { color: var(--accent); border-color: rgba(var(--accent-rgb), .45); }
+.lbe-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.lbe-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; cursor: pointer; text-decoration: none;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: none; color: var(--muted); font-family: var(--mono); font-size: var(--fs-micro);
+  letter-spacing: .08em; transition: color .14s ease, border-color .14s ease, background .14s ease;
+}
+.lbe-btn:hover { color: var(--text); border-color: rgba(255, 255, 255, .28); }
+.lbe-btn.is-primary { color: var(--accent); border-color: rgba(var(--accent-rgb), .45); background: rgba(var(--accent-rgb), .08); }
+.lbe-btn.is-primary:hover { background: rgba(var(--accent-rgb), .14); }
+.lbe-hint { margin-top: 12px; font-size: var(--fs-micro); color: var(--faint); letter-spacing: .02em; }
+
 /* ≥1180（桌面常态）：「差榜首」进列，玩家列封顶 260，剩余全给 Rating 条。
    四档列宽都有上限，窗口再宽也不会重新拉出空隙 —— 宽度只落在进度条上。 */
 @media (min-width: 1180px) {
