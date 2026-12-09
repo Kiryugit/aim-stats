@@ -131,6 +131,11 @@ const LB_URL = 'data/leaderboard.js';
     tab: 'overview',
     uiPhone: window.innerWidth <= 560,
     loading: false,
+    /* 同步序号：切号时 +1，让还在飞行中的上一轮结果作废，不许写进新账号的界面。
+       syncQueued 记录"同步正忙时又来的那一次"，结束后补跑，不再像以前那样直接被丢掉。 */
+    syncGen: 0,
+    syncQueued: null,
+    scoresPending: null,
     error: null,
     lastSync: null,
     nextSyncAt: null,
@@ -1240,7 +1245,17 @@ const LB_URL = 'data/leaderboard.js';
 
   async function sync(opts) {
     const manual = opts && opts.manual;
-    if (state.loading) return;
+    /* quiet：切号这类"由别的动作顺带触发"的同步，不要自己再发一条「同步完成」，
+       那个动作的调用方已经给了一句提示了。 */
+    const quiet = !!(opts && opts.quiet);
+    if (state.loading) {
+      /* 同步正忙时又来一次（切号 / 点排行榜行 / 定时同时撞上）：
+         以前这里直接 return，结果是新账号的那次请求被静默丢掉，
+         界面停在"数据没拉到，稍后点同步再试"上。改成排队，本轮结束立刻补跑一次。 */
+      state.syncQueued = { manual, quiet };
+      return;
+    }
+    const gen = ++state.syncGen;
     state.loading = true;
     state.error = null;
     setStatus('loading', '同步中');
@@ -1255,6 +1270,8 @@ const LB_URL = 'data/leaderboard.js';
         apiGet(`/ratings/${g}/player/results`, { playerId: pid })
       ]);
       if (!playerRaw) throw new Error('找不到这个玩家（404）· 检查 SteamID64 是否正确');
+      /* 等这一批请求的工夫里切了号 → 这批数据属于上一个号，扔掉，别写进新号的界面 */
+      if (gen !== state.syncGen) return;
 
       const prevPub = state.player && state.player.publication;
       applyPayload({ meta: metaRaw, player: playerRaw, results: resultsRaw });
@@ -1265,8 +1282,10 @@ const LB_URL = 'data/leaderboard.js';
       if (Object.keys(goalsForPlayer()).length) { try { await loadBench(false); } catch (e) {} }
 
       // 先把逐场景分数补齐再写快照 —— 否则同一天覆盖记录时会写进一条没有场景分数的快照，
-      // 趋势页的场景矩阵就会显示"只有 1 天"，等异步回填又赶不上这次渲染
-      try { await ensureScores(); } catch (e) {}
+      // 趋势页的场景矩阵就会显示"只有 1 天"，等异步回填又赶不上这次渲染。
+      // 但最多等 6 秒：接口慢的时候（切号、冷启动）不该让整屏一直停在"同步中"，
+      // 没补完的分数由下面那次后台 ensureScores 回来再 attach 一次。
+      try { await Promise.race([ensureScores(), new Promise((r) => setTimeout(r, 6000))]); } catch (e) {}
 
       const snap = buildSnapshot();
       const recorded = await pushHistory(snap, manual && opts.forceSnapshot);
@@ -1279,22 +1298,30 @@ const LB_URL = 'data/leaderboard.js';
         snapMode
           ? '读的是每 6 小时更新一次的静态快照（国内网络下 workers.dev 常被掐，会自动退到这里）'
           : '直连 evxl 接口，每次打开都是最新；点右边的「同步」可以手动再拉一次');
-      if (prevPub && prevPub !== state.player.publication) toast('数据版本已更新到 ' + C.fmtBuild(state.player.publication), 'ok');
-      if (recorded && state.history.length > 1) toast('已记录新快照 · 趋势已更新', 'ok');
-      if (manual) toast('同步完成 · ' + C.fmtDate(state.lastSync, true), 'ok');
+      const nowPub = state.player && state.player.publication;
+      if (prevPub && nowPub && prevPub !== nowPub) toast('数据版本已更新到 ' + C.fmtBuild(nowPub), 'ok');
+      if (recorded && state.history.length > 1 && !quiet) toast('已记录新快照 · 趋势已更新', 'ok');
+      if (manual && !quiet) toast('同步完成 · ' + C.fmtDate(state.lastSync, true), 'ok');
 
       // 后台补齐：场景表（提升计划要用）+ 实际分数
       ensureScenarios();
       ensureScores().then(attachScenarioScores, () => {});
     } catch (e) {
       state.error = e;
+      try { console.warn('[sync] ' + ((e && e.stack) || e)); } catch (e0) {}
       setStatus('error', '同步失败');
-      toast('同步失败：' + (e && e.message ? e.message : e), 'err');
+      /* 只有手动同步、或者首屏一个字都没有的时候才弹错误条。
+         后台同步（切号 / 定时 / 点排行榜行触发的）失败上百次也只该安静地改状态灯 ——
+         否则点一下行会收到「已加入列表·数据没拉到」+「同步失败」两条，定时重试还要再弹一遍。 */
+      if (!quiet || !state.player) toast('同步失败：' + (e && e.message ? e.message : e), 'err');
       if (!state.player) renderAll();
     } finally {
       state.loading = false;
       $('loadingbar').classList.remove('is-on');
       scheduleNext();
+      /* 期间被挤掉的那次同步（通常是切号）在这里补上，保证最终显示的是当前号 */
+      const q = state.syncQueued;
+      if (q) { state.syncQueued = null; sync(q); }
     }
   }
 
@@ -1349,10 +1376,15 @@ const LB_URL = 'data/leaderboard.js';
     savePlan();
     state.history = [];
     state.api = { base: null, mode: 'unknown', note: '' };
+    /* 让飞行中的上一轮同步作废（它的结果属于上一个号），再等它收尾。
+       以前不等，那一轮结束时会拿 null 的 state.player 去读 publication，
+       于是切号后只看到「数据没拉到」和一条 TypeError。 */
+    state.syncGen = (state.syncGen || 0) + 1;
     renderAll();
+    while (state.loading) await new Promise((r) => setTimeout(r, 100));
     await resolveApi();
     await loadHistory();
-    await sync({ manual: true });
+    await sync({ manual: true, quiet: true });
     if (state.tab === 'train') loadBench(true);
     syncDebugPanel();
   }
@@ -1381,25 +1413,36 @@ const LB_URL = 'data/leaderboard.js';
     if (!state.results) return;
     const rows = state.results.rows;
     if (!force && state.scoresLoaded && !rows.some((r) => r.score == null)) return;
+    /* 同一时刻只跑一轮：sync 里 await 一次、结尾又 fire-and-forget 一次，
+       不挡的话两轮并发发同一批请求，切号要等双倍时间。 */
+    if (state.scoresPending) return state.scoresPending;
     const ids = [...new Set(rows.filter((r) => r.score == null).map((r) => r.leaderboardId))];
     if (!ids.length) { state.scoresLoaded = true; state.scoresError = false; return; }
-    let ok = 0, fail = 0;
-    for (let i = 0; i < ids.length; i += 50) {
-      const batch = ids.slice(i, i + 50);
-      try {
-        const j = await apiGet(`/ratings/${state.cfg.game}/player/scores`, { playerId: state.cfg.playerId, leaderboardIds: batch.join(',') });
-        const scores = (j && j.scores) || {};
-        for (const r of rows) if (scores[r.leaderboardId] != null) r.score = C.num(scores[r.leaderboardId]);
-        ok++;
-      } catch (e) { fail++; }
-    }
-    // 训练页的列表是另外拼出来的行，不直接引用 results.rows —— 用一张 id → 分数的表补过去
-    if (!state.scoreById) state.scoreById = new Map();
-    for (const r of rows) if (r.score != null) state.scoreById.set(r.leaderboardId, r.score);
-    state.scoresLoaded = ok > 0;
-    state.scoresError = ok === 0 && fail > 0;
-    // 成绩页和训练页都带「分数」列：两个页面都要重画（页面是预渲染的，不重画就一直是空的）
-    if (ok > 0) { renderResults(); renderTrain(); }
+    const batches = [];
+    for (let i = 0; i < ids.length; i += 50) batches.push(ids.slice(i, i + 50));
+    let ok = 0, fail = 0, next = 0;
+    const runBatch = async () => {
+      while (next < batches.length) {
+        const batch = batches[next++];
+        try {
+          const j = await apiGet(`/ratings/${state.cfg.game}/player/scores`, { playerId: state.cfg.playerId, leaderboardIds: batch.join(',') });
+          const scores = (j && j.scores) || {};
+          for (const r of rows) if (scores[r.leaderboardId] != null) r.score = C.num(scores[r.leaderboardId]);
+          ok++;
+        } catch (e) { fail++; }
+      }
+    };
+    /* 4 路并发：13 批串行要 20 秒以上，切一次号界面就"同步中"卡住；并发后 4 秒内完 */
+    state.scoresPending = Promise.all(Array.from({ length: Math.min(4, batches.length) }, runBatch)).then(() => {
+      // 训练页的列表是另外拼出来的行，不直接引用 results.rows —— 用一张 id → 分数的表补过去
+      if (!state.scoreById) state.scoreById = new Map();
+      for (const r of rows) if (r.score != null) state.scoreById.set(r.leaderboardId, r.score);
+      state.scoresLoaded = ok > 0;
+      state.scoresError = ok === 0 && fail > 0;
+      // 成绩页和训练页都带「分数」列：两个页面都要重画（页面是预渲染的，不重画就一直是空的）
+      if (ok > 0) { renderResults(); renderTrain(); }
+    }).finally(() => { state.scoresPending = null; });
+    return state.scoresPending;
   }
 
   function scheduleNext() {
@@ -4608,8 +4651,10 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         addAndOpen(id, nm)
           .then(() => {
             /* 切换成功但数据没拉回来时（接口被墙 / 代理挂了），页面上会是空的；
-               这时候说"已切到"会让人以为坏了，据实提示一句。 */
+               这时候说"已切到"会让人以为坏了，据实提示一句。
+               同步层已经弹过错误条的情况就别再补一条 —— 一次点击只留一条提示。 */
             const ok = !!state.player;
+            if (!ok && state.error) return;
             toast((ok ? '已切到 · ' : '已加入列表 · ') + (nm || id) + (ok ? '' : '（数据没拉到，稍后点同步再试）'), ok ? 'ok' : 'warn');
           })
           .catch((err) => toast((err && err.message) || '这个号加不进来', 'err'));
@@ -5054,6 +5099,12 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         }
         clearTimeout(armDelTimer);
         const id = t.dataset.id;
+        /* 先把 armed 摘掉再动数据。syncDebugPanel 里有一道
+           「有按钮处于待确认状态就别重画」的护栏，靠 .del.is-armed 判断；
+           这里不清掉的话，护栏会把删除后的重画挡回去 ——
+           数组删了、toast 弹了、界面还是原来那一行（v1.18.11 的真实 bug）。 */
+        t.classList.remove('is-armed');
+        t.dataset.armed = '';
         const gone = state.accounts.find((a) => a.playerId === id);
         const goneName = (gone && gone.name) || id;
         state.accounts = state.accounts.filter((a) => a.playerId !== id);
