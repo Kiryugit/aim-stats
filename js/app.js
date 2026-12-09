@@ -604,6 +604,214 @@ const LB_URL = 'data/leaderboard.js';
     } catch (e) { return false; }
   }
 
+  /* ------------------------------------------------------------------ 右键菜单
+     一套壳，三种上下文：排行榜行（/ 实时结果行）、成绩明细行、场景榜展开里的玩家行。
+     桌面版是 WebView，右键本来什么都不弹；网页版弹的是浏览器默认菜单，
+     在表格上一堆「查看源代码 / 检查」都是废项。这里把「这一行能干什么」摆成菜单。
+     输入框、可选中文本处一律放行默认菜单 —— 那些地方用户要的是粘贴和复制。 */
+
+  let ctxEl = null;
+
+  function closeCtx() {
+    if (!ctxEl) return;
+    ctxEl.remove();
+    ctxEl = null;
+  }
+
+  function openCtx(x, y, items, title) {
+    closeCtx();
+    const box = el('div', 'ctx');
+    box.setAttribute('role', 'menu');
+    if (title) box.insertAdjacentHTML('beforeend', `<div class="ctx-t">${esc(title)}</div>`);
+    box.insertAdjacentHTML('beforeend', items.map((it, i) => {
+      if (it.sep) return '<div class="ctx-sep" role="separator"></div>';
+      const cls = 'ctx-i' + (it.danger ? ' is-danger' : '');
+      const attr = `class="${cls}" role="menuitem" data-i="${i}"${it.disabled ? ' disabled' : ''}`;
+      const inner = `<span>${esc(it.label)}</span>${it.hint ? `<i>${esc(it.hint)}</i>` : ''}`;
+      return it.href
+        ? `<a ${attr} href="${esc(it.href)}" target="_blank" rel="noopener">${inner}</a>`
+        : `<button ${attr} type="button">${inner}</button>`;
+    }).join(''));
+    document.body.appendChild(box);
+
+    // 先量再放：贴到右/下边时翻到反方向，别让菜单被裁掉
+    const r = box.getBoundingClientRect();
+    const left = Math.max(8, Math.min(x, window.innerWidth - r.width - 8));
+    const top = y + r.height > window.innerHeight - 8 ? Math.max(8, y - r.height) : y;
+    box.style.left = left + 'px';
+    box.style.top = top + 'px';
+
+    box.addEventListener('click', (ev) => {
+      const b = ev.target.closest('.ctx-i');
+      if (!b || b.hasAttribute('disabled')) return;
+      const it = items[Number(b.dataset.i)];
+      closeCtx();
+      if (it && it.run) it.run();
+    });
+
+    ctxEl = box;
+    /* 不抢焦点：抢了第一项会一直高亮，看着像"已经选中了"。
+       键盘用户按第一下方向键时再落到首/末项。 */
+  }
+
+  /* 菜单里的键盘：上下走、Esc 关。Enter 由 button 自己认。 */
+  document.addEventListener('keydown', (e) => {
+    if (!ctxEl) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeCtx(); return; }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const list = [...ctxEl.querySelectorAll('.ctx-i:not([disabled])')];
+    if (!list.length) return;
+    e.preventDefault();
+    const i = list.indexOf(document.activeElement);
+    let n;
+    if (i < 0) n = e.key === 'ArrowDown' ? 0 : list.length - 1;
+    else n = e.key === 'ArrowDown' ? (i + 1) % list.length : (i <= 0 ? list.length - 1 : i - 1);
+    list[n].focus();
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (ctxEl && !e.target.closest('.ctx')) closeCtx();
+  }, true);
+  window.addEventListener('resize', closeCtx);
+  window.addEventListener('scroll', closeCtx, true);
+
+  const steamUrl = (id) => 'https://steamcommunity.com/profiles/' + id;
+
+  function copyToast(text, what) {
+    copyText(text).then((ok) => toast(ok ? '已复制' + (what || '') : '复制失败，手动选一下', ok ? '' : 'err'));
+  }
+
+  /* 「这个人」能用的一组动作，排行榜行和场景榜里的玩家行共用 */
+  function playerCtxItems(id, nm) {
+    const acc = (state.accounts || []).find((a) => String(a.playerId) === String(id));
+    const isMe = String(id) === String(state.cfg.playerId);
+    const out = [];
+    if (isMe) out.push({ label: '这就是当前账号', disabled: true, hint: '在看的' });
+    else if (acc) out.push({ label: '切到这个账号', hint: nm || '', run: () => switchAccount(id) });
+    else out.push({
+      label: '加进账号列表并切过去', hint: '',
+      run: () => addAndOpen(id, nm).then(() => toast('已加入 · ' + (nm || id), 'ok')).catch((err) => toast((err && err.message) || '这个号加不进来', 'err'))
+    });
+    out.push({ sep: true });
+    out.push({ label: '复制 SteamID64', run: () => copyToast(id, ' ID') });
+    if (nm) out.push({ label: '复制名字', run: () => copyToast(nm, '名字') });
+    out.push({ label: '复制主页链接', run: () => copyToast(steamUrl(id), '主页链接') });
+    out.push({ label: '打开 Steam 主页', href: steamUrl(id) });
+    if (acc && !isMe) {
+      out.push({ sep: true });
+      out.push({
+        label: '从账号列表移除', danger: true,
+        run: () => {
+          const gone = state.accounts.find((a) => a.playerId === id);
+          state.accounts = state.accounts.filter((a) => a.playerId !== id);
+          saveAccounts();
+          toast('已移除 ' + ((gone && gone.name) || id), '');
+          if (!state.accounts.length) { resetToWelcome(); return; }
+          if (String(state.cfg.playerId) === String(id)) switchAccount(state.accounts[0].playerId);
+          else syncDebugPanel();
+        }
+      });
+    }
+    return out;
+  }
+
+  document.addEventListener('contextmenu', (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    /* 输入框 / 可编辑区：留给系统菜单，粘贴要用 */
+    if (t.closest('input, textarea, [contenteditable="true"]')) return;
+    if (window.getSelection && String(window.getSelection()) ) return;   // 划了字想复制，别抢
+
+    const scenePlayer = t.closest('.rlb-i');
+    if (scenePlayer && scenePlayer.dataset.id) {
+      e.preventDefault();
+      openCtx(e.clientX, e.clientY, playerCtxItems(scenePlayer.dataset.id, scenePlayer.dataset.name || ''), scenePlayer.dataset.name || '');
+      return;
+    }
+
+    const lbRow = t.closest('.lb-row');
+    if (lbRow && lbRow.dataset.id) {
+      e.preventDefault();
+      openCtx(e.clientX, e.clientY, playerCtxItems(lbRow.dataset.id, lbRow.dataset.name || ''), lbRow.dataset.name || '');
+      return;
+    }
+
+    /* 今日训练清单的行（练完勾选那一排）：能做的更少，但「复制名字 / 去 KovaaK's」照样有用 */
+    const doneRow = t.closest('#scr-train [data-act="plan-done"]');
+    if (doneRow && doneRow.dataset.name) {
+      e.preventDefault();
+      const nm = doneRow.dataset.name;
+      const done = doneRow.classList.contains('is-done');
+      openCtx(e.clientX, e.clientY, [
+        { label: done ? '取消「练完」标记' : '标记今天练完', run: () => doneRow.click() },
+        { sep: true },
+        { label: '复制场景名', run: () => copyToast(nm, '场景名') },
+        { label: '复制场景链接', run: () => copyToast(B.scenarioUrl(nm), '链接') },
+        { label: '在 KovaaK\'s 打开', href: B.scenarioUrl(nm) }
+      ], nm);
+      return;
+    }
+
+    /* 提升计划里的行：这里没有榜单，能做的就三件 —— 移出清单、复制、去 KovaaK's */
+    const planRow = t.closest('#scr-train .plan-item');
+    if (planRow && planRow.dataset.name) {
+      e.preventDefault();
+      const name = planRow.dataset.name;
+      const inPlan = planRow.classList.contains('is-picked');
+      openCtx(e.clientX, e.clientY, [
+        {
+          label: inPlan ? '从训练清单移除' : '加进训练清单',
+          danger: inPlan,
+          run: () => {
+            const btn = planRow.querySelector('[data-act="pick"]');
+            if (btn) btn.click();
+            toast(inPlan ? '已移出训练清单 · ' + name : '已加进训练清单 · ' + name, '');
+          }
+        },
+        { sep: true },
+        { label: '复制场景名', run: () => copyToast(name, '场景名') },
+        { label: '复制场景链接', run: () => copyToast(B.scenarioUrl(name), '链接') },
+        { label: '在 KovaaK\'s 打开', href: B.scenarioUrl(name) }
+      ], name);
+      return;
+    }
+
+    const resRow = t.closest('#scr-results tr.is-expandable');
+    if (resRow && resRow.dataset.name) {
+      e.preventDefault();
+      const lid = resRow.dataset.lb || '';
+      const name = resRow.dataset.name;
+      const pos = Number(resRow.dataset.pos) || 0;
+      const score = resRow.dataset.score === '' ? null : Number(resRow.dataset.score);
+      const opened = state.ui.results.lbOpen && state.ui.results.lbOpen.lid === lid;
+      const inPlanSrc = (state.upside || []).some((u) => u.leaderboardId === lid) || (state.unplayed || []).some((u) => u.leaderboardId === lid);
+      openCtx(e.clientX, e.clientY, [
+        {
+          label: opened ? '收起场景榜' : '展开这个场景的全球榜',
+          run: () => {
+            if (state.ui.results.lbOpen && state.ui.results.lbOpen.lid === lid) { closeResLb(); renderResults(); return; }
+            state.ui.results.lbOpen = { lid, name, pos, score };
+            renderResults();
+          }
+        },
+        { sep: true },
+        { label: '复制场景名', run: () => copyToast(name, '场景名') },
+        { label: '复制场景链接', run: () => copyToast(B.scenarioUrl(name), '链接') },
+        { label: '在 KovaaK\'s 打开', href: B.scenarioUrl(name) },
+        { sep: true },
+        {
+          label: state.plan.indexOf(lid) >= 0 ? '已在训练清单' : '加到训练清单',
+          disabled: !inPlanSrc || state.plan.indexOf(lid) >= 0,
+          hint: !inPlanSrc ? '只收低于榜首的场景' : (state.plan.indexOf(lid) >= 0 ? '已加' : ''),
+          run: () => {
+            if (state.plan.indexOf(lid) >= 0) { toast('已经在训练清单里了'); return; }
+            state.plan.push(lid); savePlan(); renderPlanner();
+            toast('已加进训练清单 · ' + name, 'ok');
+          }
+        }
+      ], name);
+    }
+  });
+
   /* ------------------------------------------------------------------ 顶栏：滑动的页签指示片 */
 
   /* 身份条上的 STEAMID：单击复制，按住 550ms 开 Steam 资料页。
@@ -3688,7 +3896,7 @@ const LB_URL = 'data/leaderboard.js';
     const A = rlbAttr(it);
     const me = meId && String(it.steamId) === String(meId);
     const cm = A.cm360 != null && A.cm360 !== '' && Number(A.cm360) > 0 && Number(A.cm360) < 1000 ? `cm/360 ${Number(A.cm360).toFixed(2)}` : '';
-    return `<li class="rlb-i${me ? ' is-me' : ''}">
+    return `<li class="rlb-i${me ? ' is-me' : ''}" data-id="${esc(it.steamId || '')}" data-name="${esc(it.steamAccountName || '')}">
       <span class="rk">${C.fmtInt(it.rank)}</span>
       <span class="nm" title="${esc(it.steamAccountName || '')}">${esc(it.steamAccountName || '—')}${me ? '<i class="rlb-you">我</i>' : ''}</span>
       <span class="sc">${C.fmtNum(it.score)}</span>
@@ -3893,7 +4101,7 @@ const LB_URL = 'data/leaderboard.js';
         ? `<span class="pfx">未打过</span> · ${C.fmtInt(it.players)} 人 · <span class="pfx">目标</span> #${C.fmtInt(it.targetPosition)}`
         : `<span class="pfx">现在</span> #${C.fmtInt(it.position)} / ${C.fmtInt(it.players)} · Top ${C.fmtPct(it.topPercent)} → <span class="pfx">目标</span> #${C.fmtInt(t ? t.position : 0)}`;
       return `
-        <div class="plan-item ${on ? 'is-picked' : ''}${tier ? ' is-tier-' + tier : ''}">
+        <div class="plan-item ${on ? 'is-picked' : ''}${tier ? ' is-tier-' + tier : ''}" data-id="${esc(it.leaderboardId)}" data-name="${esc(it.name)}">
           <button class="pick" data-act="pick" data-id="${esc(it.leaderboardId)}" title="加入 / 移出计划">✓</button>
           <div class="info">
             <span class="t is-copy" data-act="copy" data-copy="${esc(it.name)}" title="单击复制 · 长按搜 B 站：${esc(it.name)}">${esc(it.name)}</span>

@@ -1006,6 +1006,38 @@ table.tbl tbody tr.prof-row:hover { background: rgba(var(--accent-rgb), .07); }
 .toast.is-ok { border-color: rgba(91, 242, 220, .5); }
 @keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
+/* ------------------------------------------------------------ 右键菜单
+   哑光深底 + 1px 描边，和 toast 同一套材质；不用阴影堆体积，
+   靠 backdrop-filter 让底下的表格隐约透一点，避免"一块黑板贴上来"。 */
+.ctx {
+  position: fixed; z-index: 940; min-width: 198px; max-width: 300px; padding: 5px;
+  border: 1px solid var(--line-strong); border-radius: 4px;
+  background: rgba(5, 12, 18, .95);
+  -webkit-backdrop-filter: var(--blur-hud); backdrop-filter: var(--blur-hud);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, .58);
+  animation: ctxIn .12s ease both;
+}
+@keyframes ctxIn { from { opacity: 0; transform: translateY(-3px) scale(.99); } to { opacity: 1; transform: none; } }
+.ctx-t {
+  padding: 6px 9px 7px; color: var(--faint);
+  font-family: var(--mono); font-size: var(--fs-micro); letter-spacing: .04em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  border-bottom: 1px solid var(--line); margin-bottom: 4px;
+}
+.ctx-i {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 14px;
+  width: 100%; padding: 6px 9px; cursor: pointer;
+  border: 0; border-radius: 3px; background: none;
+  color: var(--text); font: inherit; font-size: var(--fs-sm); text-align: left; text-decoration: none;
+  transition: background .12s ease, color .12s ease;
+}
+.ctx-i i { font-family: var(--mono); font-style: normal; font-size: var(--fs-micro); color: var(--faint); white-space: nowrap; }
+.ctx-i:hover, .ctx-i:focus-visible { background: rgba(var(--accent-rgb), .13); color: var(--accent); outline: none; }
+.ctx-i:hover i, .ctx-i:focus-visible i { color: rgba(var(--accent-rgb), .75); }
+.ctx-i:disabled { opacity: .42; cursor: default; background: none; color: var(--text); }
+.ctx-i.is-danger:hover, .ctx-i.is-danger:focus-visible { background: rgba(var(--pf-low-rgb), .16); color: var(--pf-low-ink); }
+.ctx-sep { height: 1px; margin: 4px 7px; background: var(--line); }
+
 /* ------------------------------------------------------------ 设置面板
    信息层级：h3 一条「标签 + 渐隐细线」切开分组；组内先看数字（.kv），再看动作（.act）。
    全组只保留一个实心主按钮，破坏性操作压进「高级」并降饱和。 */
