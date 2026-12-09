@@ -10,6 +10,10 @@ const out = path.join(root, 'dist-tauri');
 
 const ENTRIES = ['index.html', 'css', 'js', 'data', 'assets'];
 
+/** 性能面板只在 EVXL_PERF=1 时挂进来。默认 false：release 包既不引用也不携带这个脚本 */
+const PERF = process.env.EVXL_PERF === '1';
+const PERF_SCRIPT = 'js/perf-monitor.js';
+
 const readVersion = async () => {
   const html = await readFile(path.join(root, 'index.html'), 'utf8');
   const m =
@@ -48,6 +52,20 @@ const main = async () => {
     }
   }
 
+  // 性能面板：js 目录是整目录拷的，所以脚本一定进了 dist。
+  // 开着 → 在 </body> 前补一行 script；关着 → 直接把文件删掉，包里不出现这个文件名。
+  const htmlPath = path.join(out, 'index.html');
+  const html = await readFile(htmlPath, 'utf8');
+  if (PERF) {
+    if (!html.includes(PERF_SCRIPT)) {
+      const next = html.replace(/<\/body>/i, `  <script src="${PERF_SCRIPT}" defer></script>\n</body>`);
+      if (next === html) throw new Error('index.html 里找不到 </body>，无法注入 perf-monitor');
+      await writeFile(htmlPath, next, 'utf8');
+    }
+  } else {
+    await rm(path.join(out, PERF_SCRIPT), { force: true });
+  }
+
   for (const [rel, from, to] of [
     ['src-tauri/tauri.conf.json', /"version":\s*"[^"]+"/, `"version": "${version}"`],
     ['src-tauri/Cargo.toml', /^version\s*=\s*"[^"]+"/m, `version = "${version}"`],
@@ -59,7 +77,7 @@ const main = async () => {
   }
 
   console.log(
-    `[prepare] dist-tauri 就绪 · ${files} 个文件 · ${(bytes / 1024 / 1024).toFixed(2)} MB · v${version}`
+    `[prepare] dist-tauri 就绪 · ${files} 个文件 · ${(bytes / 1024 / 1024).toFixed(2)} MB · v${version} · perf ${PERF ? 'ON' : 'OFF'}`
   );
 };
 

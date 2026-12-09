@@ -2,6 +2,10 @@
 
 mod proxy;
 
+/// 性能自检模块只在 perf-monitor feature 下存在，release 包里连符号都不编进去。
+#[cfg(feature = "perf-monitor")]
+mod monitor;
+
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 
 const PORT_FROM: u16 = 18321;
@@ -117,7 +121,7 @@ fn main() {
     );
     let script: &'static str = Box::leak(script.into_boxed_str());
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         // 单实例必须第一个注册：第二个实例把老窗口顶到前面然后自己退出，
         // 免得两个进程抢同一个端口、同时写 localStorage。
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
@@ -127,14 +131,33 @@ fn main() {
                 let _ = w.set_focus();
             }
         }))
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(tauri_plugin_window_state::Builder::default().build());
+
+    // 两条 handler 二选一，不是运行时判空：没开 feature 时前端根本不存在这几个命令，
+    // 也就没有任何性能采集代码进入二进制。
+    #[cfg(feature = "perf-monitor")]
+    let builder = builder
+        .manage(monitor::Monitor::new())
         .invoke_handler(tauri::generate_handler![
             open_external,
             win_minimize,
             win_toggle_max,
             win_close,
-            win_drag
-        ])
+            win_drag,
+            monitor::perf_ready,
+            monitor::perf_start,
+            monitor::perf_stop
+        ]);
+    #[cfg(not(feature = "perf-monitor"))]
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        open_external,
+        win_minimize,
+        win_toggle_max,
+        win_close,
+        win_drag
+    ]);
+
+    builder
         .setup(move |app| {
             let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("EVXL · Kovaak's Player Ratings")
