@@ -23,6 +23,11 @@
   const UI_KEY = 'evxl.ui.v1';
   const HERO_KEY = 'evxl.hero.v1';
   const SNAP_URL = 'data/snapshot.js';
+/**
+ * 排行榜快照：tools/leaderboard.mjs 抓 evxl 的 Peak 榜前 1000 名写出来的。
+ * 和 snapshot.js 一样用 <script> 加载 —— file:// 下 fetch 会被拦，script 不会。
+ */
+const LB_URL = 'data/leaderboard.js';
   const DIRECT_BASE = 'https://api.evxl.app';
   const KVK_DIRECT = 'https://kovaaks.com/webapp-backend/benchmarks';
   const GAMES = [{ id: 'kovaaks', name: "KovaaK's" }];
@@ -140,7 +145,8 @@
       planUnplayed: { sort: 'est', dir: 'desc' },
       planner: { target: 'top1', view: 'played' },
       bench: { name: 'Viscose Benchmarks S2', diff: 'Medium', mode: 'weak', q: '' },
-      train: { view: 'skills', kind: '', label: '', q: '', list: 'played', sort: 'gain', dir: 'desc' }
+      train: { view: 'skills', kind: '', label: '', q: '', list: 'played', sort: 'gain', dir: 'desc' },
+      rank: { q: '' }
     },
     benchDefs: null,
     benchTree: null,
@@ -2407,6 +2413,7 @@
     // 提升计划现在是训练页的第三个视图，不在这页就别白画
     if (state.ui.train.view === 'plan') renderPlanner();
     renderHistory();
+    renderRankings();
     renderMethod();
     updateFoot();
     hydrateAvatars();
@@ -3830,6 +3837,91 @@
     </div>`;
   }
 
+  /* --------------------------------------------------------------- 排行榜
+     数据来自 data/leaderboard.js，由 tools/leaderboard.mjs 在 GitHub Actions 里每小时抓一次。
+     前端不直连 api.evxl.app —— 那边 CORS 是 Origin 白名单，只有 beta.evxl.app 能过，
+     从 github.io / netlify / tauri://localhost 请求一律 403。
+     顺带的好处：桌面版把这份数据打进 exe，断网也能翻榜。 */
+  let lbPromise = null;
+  function loadLeaderboard() {
+    if (window.EVXL_LEADERBOARD) return Promise.resolve(window.EVXL_LEADERBOARD);
+    if (lbPromise) return lbPromise;
+    lbPromise = new Promise((resolve) => {
+      const s = document.createElement('script');
+      s.src = LB_URL + (location.protocol.startsWith('http') ? '?t=' + Date.now() : '');
+      s.onload = () => resolve(window.EVXL_LEADERBOARD || null);
+      s.onerror = () => { resolve(null); };   // 失败就停在空态，不再反复重试
+      document.head.appendChild(s);
+    });
+    return lbPromise;
+  }
+
+  function lbHit(r, q) {
+    if (!q) return true;
+    return (r.n || '').toLowerCase().indexOf(q) >= 0 || String(r.id).indexOf(q) >= 0;
+  }
+
+  function lbRowHTML(r, topVal, me) {
+    const isMe = me && String(r.id) === me;
+    const pct = topVal && r.v != null ? (r.v / topVal) * 100 : 0;
+    return `
+        <div class="lb-row${isMe ? ' is-me' : ''}" data-id="${esc(r.id)}" data-name="${esc(r.n || '')}" tabindex="0" role="button"
+             title="${esc(r.n || '')} · ${esc(r.id)} —— 点一下加进账号列表">
+          <span class="lb-pos">${r.p}</span>
+          <span class="lb-who">
+            <b>${esc(r.n || '未命名')}</b>
+            <i>${esc((r.c || '').toUpperCase())}${r.c ? ' · ' : ''}${esc(r.id)}</i>
+          </span>
+          <span class="lb-val"><b>${r.v == null ? '—' : C.fmtInt(Math.round(r.v))}</b><i class="lb-meter"><s style="width:${Math.max(2, Math.min(100, pct)).toFixed(1)}%"></s></i></span>
+          <span class="lb-sc">${r.s || 0}</span>
+          <span class="lb-act"><button class="lb-copy" type="button" data-lb-copy="${esc(r.id)}" title="只复制 SteamID64，不加账号">复制 ID</button></span>
+        </div>`;
+  }
+
+  function renderRankings() {
+    const host = $('scr-rankings');
+    if (!host) return;
+    const d = window.EVXL_LEADERBOARD;
+    if (!d) {
+      host.innerHTML = `<div class="panel lb-panel"><div class="lb-empty">排行榜数据还没到位，正在读 data/leaderboard.js…</div></div>`;
+      loadLeaderboard().then((got) => {
+        if (!got) { host.innerHTML = `<div class="panel lb-panel"><div class="lb-empty">没读到排行榜数据。跑一次 <b>node tools/leaderboard.mjs</b> 就有了。</div></div>`; return; }
+        if (state.tab === 'rankings') renderRankings();
+      });
+      return;
+    }
+
+    const all = Array.isArray(d.rows) ? d.rows : [];
+    const q = (state.ui.rank.q || '').trim().toLowerCase();
+    const list = q ? all.filter((r) => lbHit(r, q)) : all;
+    const me = String(state.cfg.playerId || '');
+    const topVal = all.length && all[0].v ? all[0].v : 0;
+
+    const rows = list.map((r) => lbRowHTML(r, topVal, me)).join('');
+
+    const pub = d.publication ? C.fmtBuild(d.publication) : '—';
+    const at = d.fetchedAt ? C.fmtDate(d.fetchedAt) : '—';
+
+    host.innerHTML = `
+      <div class="panel lb-panel">
+        <div class="panel-head">
+          <div class="panel-title"><b>${esc(d.label || 'Peak')} 排行榜</b>
+            <span class="hint">前 ${all.length} 名 · 共 ${C.fmtInt(d.total || 0)} 人</span></div>
+          <div class="panel-tools">
+            <span class="lb-pub" title="官方榜单发布 / 本地抓取时间">PUB ${pub} · 抓于 ${at}</span>
+          </div>
+        </div>
+        <div class="lb-search">
+          <input id="lb-q" type="text" placeholder="搜名字或 SteamID64…" spellcheck="false" autocomplete="off" value="${esc(state.ui.rank.q || '')}">
+          <span class="lb-count">${list.length === all.length ? all.length + ' 人' : list.length + ' / ' + all.length}</span>
+        </div>
+        <div class="lb-head">
+          <span>#</span><span>玩家</span><span>Rating</span><span>场景</span><span></span>
+        </div>
+        <div class="lb-list">${rows || '<div class="lb-empty">没有匹配的名字，换个关键词试试。</div>'}</div>
+      </div>`;
+  }
+
   function renderHistory() {
     const host = $('scr-history');
     const hs = C.historySeries(state.history);
@@ -4103,9 +4195,9 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
   /* 深链：页签 ⇄ 地址栏。用 #/train 这种 hash 而不是 /train，
      因为 Pages 是纯静态托管，没有服务端重写，路径式路由一刷新就 404；
      hash 也不受 file:// 双击打开的限制（history.pushState 在 file:// 下会抛 SecurityError）。 */
-  const TAB_IDS = ['overview', 'skills', 'results', 'train', 'history', 'method'];
+  const TAB_IDS = ['overview', 'skills', 'results', 'train', 'history', 'rankings', 'method'];
   // 导航栏上真正有按钮的页签（算法页挂在设置面板里，不算一格）
-  const NAV_IDS = ['overview', 'skills', 'results', 'train', 'history'];
+  const NAV_IDS = ['overview', 'skills', 'results', 'train', 'history', 'rankings'];
 
   function tabFromHash() {
     const m = /^#\/?([a-z]+)/i.exec(location.hash || '');
@@ -4385,6 +4477,60 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       const id = b.dataset.tab || String(b.id || '').replace(/^tab-/, '');
       switchTab(id);
     });
+
+    /* ------------------------------------------------------------ 排行榜
+       搜索只重画列表，不整页重渲染 —— 整页会连输入框一起换掉，焦点和光标位置全丢。
+       点行 = 直接把这个 SteamID64 加进账号列表（相当于自动完成「去网站复制 ID」那一步）。 */
+    const rankHost = $('scr-rankings');
+    if (rankHost) {
+      const redraw = () => {
+        const d = window.EVXL_LEADERBOARD;
+        const all = d && Array.isArray(d.rows) ? d.rows : [];
+        const q = (state.ui.rank.q || '').trim().toLowerCase();
+        const list = q ? all.filter((r) => lbHit(r, q)) : all;
+        const topVal = all.length && all[0].v ? all[0].v : 0;
+        const me = String(state.cfg.playerId || '');
+        const box = rankHost.querySelector('.lb-list');
+        const cnt = rankHost.querySelector('.lb-count');
+        if (box) box.innerHTML = list.length ? list.map((r) => lbRowHTML(r, topVal, me)).join('') : '<div class="lb-empty">没有匹配的名字，换个关键词试试。</div>';
+        if (cnt) cnt.textContent = list.length === all.length ? all.length + ' 人' : list.length + ' / ' + all.length;
+      };
+      rankHost.addEventListener('input', (e) => {
+        if (!e.target || e.target.id !== 'lb-q') return;
+        state.ui.rank.q = e.target.value;
+        redraw();
+      });
+      rankHost.addEventListener('click', (e) => {
+        const cp = e.target.closest('[data-lb-copy]');
+        if (cp) {
+          e.stopPropagation();
+          const id = cp.getAttribute('data-lb-copy');
+          copyText(id).then((ok) => toast(ok ? '已复制 SteamID64' : '复制失败，手动选一下', ok ? '' : 'err'));
+          return;
+        }
+        const row = e.target.closest('.lb-row');
+        if (!row) return;
+        const id = row.dataset.id;
+        const nm = row.dataset.name || '';
+        if (!id) return;
+        if (String(id) === String(state.cfg.playerId)) { toast('现在看的就是这个号'); return; }
+        addAndOpen(id, nm)
+          .then(() => {
+            /* 切换成功但数据没拉回来时（接口被墙 / 代理挂了），页面上会是空的；
+               这时候说"已切到"会让人以为坏了，据实提示一句。 */
+            const ok = !!state.player;
+            toast((ok ? '已切到 · ' : '已加入列表 · ') + (nm || id) + (ok ? '' : '（数据没拉到，稍后点同步再试）'), ok ? 'ok' : 'warn');
+          })
+          .catch((err) => toast((err && err.message) || '这个号加不进来', 'err'));
+      });
+      rankHost.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const row = e.target.closest('.lb-row');
+        if (!row) return;
+        e.preventDefault();
+        row.click();
+      });
+    }
 
     /* 页签键盘操作（WAI-ARIA Tabs 模式）：方向键循环切换，Home / End 到首尾。
        侧栏竖排时主轴是上下，窄屏横条时是左右 —— 按实测 flex-direction 认，两套都收。

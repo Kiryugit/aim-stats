@@ -4597,3 +4597,87 @@ body.debug-open::before { opacity: 0; }
 .acct-switch.is-suppress:focus-within .acct-menu {
   opacity: 0; visibility: hidden; transform: translateY(-4px);
 }
+
+/* ---------------------------------------------------------------- 排行榜
+   前 1000 名一张表。点整行 = 把这个人加进账号列表（省掉去网站复制 ID 那一步），
+   行尾那个「复制 ID」只复制不添加。前三名的名次给一点颜色，其余保持哑光。 */
+.lb-search { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+.lb-search input {
+  flex: 1 1 auto; min-width: 0; height: 32px; padding: 0 10px;
+  font-family: var(--mono); font-size: var(--fs-sm); color: var(--ink);
+  background: rgba(255, 255, 255, .03); border: 1px solid var(--line);
+  border-radius: var(--radius); outline: none;
+  transition: border-color .16s ease;
+}
+.lb-search input::placeholder { color: var(--faint); font-family: inherit; }
+.lb-search input:focus { border-color: rgba(var(--accent-rgb), .5); }
+.lb-count { font-family: var(--mono); font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
+.lb-pub { font-family: var(--mono); font-size: var(--fs-micro); color: var(--faint); }
+
+.lb-head, .lb-row {
+  display: grid; gap: 10px; align-items: center;
+  grid-template-columns: 46px minmax(0, 1fr) 220px 56px 84px;
+}
+.lb-head {
+  padding: 0 10px 6px; font-size: var(--fs-micro); letter-spacing: .12em;
+  color: var(--faint); text-transform: uppercase;
+  border-bottom: 1px solid var(--line);
+}
+
+/* 1000 行全画出来靠 content-visibility 兜住，别一进页面就排一千个格子 */
+.lb-list {
+  max-height: calc(100vh - var(--bar-h) - 210px);
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.lb-row {
+  padding: 7px 10px; cursor: pointer;
+  border-bottom: 1px solid rgba(255, 255, 255, .04);
+  content-visibility: auto; contain-intrinsic-size: 46px;
+  transition: background .14s ease;
+}
+.lb-row:hover { background: rgba(255, 255, 255, .035); }
+.lb-row.is-me { background: rgba(var(--accent-rgb), .07); box-shadow: inset 2px 0 0 var(--accent); }
+.lb-row:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+
+.lb-pos { font-family: var(--mono); font-size: var(--fs-sm); color: var(--muted); }
+.lb-row:nth-child(-n+3) .lb-pos { color: var(--accent); font-weight: 700; }
+
+.lb-who { display: flex; flex-direction: column; min-width: 0; }
+.lb-who b {
+  font-size: var(--fs-md); font-weight: 600; color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.lb-who i {
+  font-family: var(--mono); font-style: normal; font-size: var(--fs-micro);
+  color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.lb-val { display: flex; flex-direction: column; gap: 3px; }
+.lb-val b { font-family: var(--mono); font-size: var(--fs-sm); color: var(--ink); }
+.lb-meter { display: block; height: 2px; background: rgba(255, 255, 255, .06); }
+.lb-meter s { display: block; height: 100%; background: var(--accent); opacity: .55; text-decoration: none; }
+
+.lb-sc { font-family: var(--mono); font-size: var(--fs-xs); color: var(--muted); text-align: right; }
+.lb-act { display: flex; justify-content: flex-end; }
+.lb-copy {
+  padding: 3px 8px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: none; color: var(--muted); font-size: var(--fs-micro);
+  opacity: 0; transition: opacity .14s ease, color .14s ease, border-color .14s ease;
+}
+.lb-row:hover .lb-copy, .lb-row:focus-within .lb-copy { opacity: 1; }
+.lb-copy:hover { color: var(--accent); border-color: rgba(var(--accent-rgb), .45); }
+
+.lb-empty { padding: 40px 10px; text-align: center; font-size: var(--fs-sm); color: var(--muted); }
+
+@media (max-width: 900px) {
+  .lb-head, .lb-row { grid-template-columns: 34px minmax(0, 1fr) 120px 68px; }
+  .lb-head span:nth-child(4), .lb-row .lb-sc { display: none; }   /* 窄屏先砍场景数 */
+  .lb-copy { opacity: 1; }                                        /* 触摸没有 hover，按钮常显 */
+  .lb-list { max-height: calc(100vh - 250px); }
+}
+@media (max-width: 560px) {
+  .lb-head, .lb-row { grid-template-columns: 30px minmax(0, 1fr) 72px; }
+  .lb-head span:last-child, .lb-row .lb-act { display: none; }
+  .lb-who b { font-size: var(--fs-sm); }
+}
