@@ -107,7 +107,7 @@ const LB_URL = 'data/leaderboard.js';
   function nameTip(name) {
     const p = (state.cfg && state.cfg.press) || 'both';
     if (p === 'press') return '单击复制 · 长按搜 B 站：' + name;
-    if (p === 'menu') return '右键：复制 / 在 B 站搜：' + name;
+    if (p === 'menu') return '右键：复制 / 在 B 站搜索：' + name;
     return '单击复制 · 长按搜 B 站 · 右键更多：' + name;
   }
 
@@ -372,7 +372,7 @@ const LB_URL = 'data/leaderboard.js';
         if (/^\d{17}$/.test(String(id))) return String(id);
       } catch (e) { /* 换下一条通道 */ }
     }
-    throw new Error('没查到「' + name + '」—— evxl 榜单里没有这个名字，Steam 上也没有这个自定义链接。可以直接填 17 位 SteamID64，或在 evxl 榜单点名字复制 ID。');
+    throw new Error('未找到「' + name + '」—— evxl 榜单中无此名称，Steam 中亦无此自定义链接。可直接填写 17 位 SteamID64，或在 evxl 榜单点击名称复制 ID。');
   }
 
   /** 按昵称搜人：走 evxl 自己的 player-search（榜单里名字旁边那个搜索框用的就是它）。
@@ -403,7 +403,7 @@ const LB_URL = 'data/leaderboard.js';
         return Array.isArray(rows) ? rows.filter((x) => x && /^\d{17}$/.test(String(x.steamId || x.steamid || ''))) : [];
       } catch (e) { lastErr = e; }
     }
-    throw lastErr || new Error('昵称查找没连上');
+    throw lastErr || new Error('昵称查询未连通');
   }
 
   /* 昵称搜到人之后先让人自己挑：头像 + 名字 + SteamID64 + 资料页跳转。
@@ -458,13 +458,13 @@ const LB_URL = 'data/leaderboard.js';
           <span class="pick-go">用这个 ›</span>
         </span>
       </div>`;
-    }).join('') || '<p class="pick-empty">没搜到人</p>';
+    }).join('') || '<p class="pick-empty">未找到玩家</p>';
 
     const lead = $('pick-lead');
     if (lead) {
       lead.textContent = rows.length
-        ? `「${raw}」在 evxl 里找到 ${rows.length} 个可能的人，点一行选中；右边「资料 ↗」先在浏览器里核对长相。`
-        : `「${raw}」没搜到人，换个名字或直接填 17 位 SteamID64。`;
+        ? `「${raw}」在 evxl 中匹配到 ${rows.length} 个候选，点击一行选定；可先通过右侧「资料 ↗」核对身份。`
+        : `「${raw}」未匹配到玩家，请更换名称或填写 17 位 SteamID64。`;
     }
 
     sheet.hidden = false;
@@ -506,7 +506,7 @@ const LB_URL = 'data/leaderboard.js';
   /** 统一入口：填什么都不用管，返回 SteamID64；失败抛错（带人话） */
   async function resolvePlayerRef(raw) {
     const r = parsePlayerRefEx(raw);
-    if (!r) throw new Error('认不出这个输入 —— 填 17 位 SteamID64、昵称，或者整条粘贴 Steam / evxl 的个人资料链接。');
+    if (!r) throw new Error('无法识别此输入 —— 请填写 17 位 SteamID64、昵称，或粘贴完整的 Steam / evxl 个人资料链接。');
     pendingVanity = '';
     if (r.id) return r.id;
 
@@ -691,7 +691,7 @@ const LB_URL = 'data/leaderboard.js';
   const steamUrl = (id) => 'https://steamcommunity.com/profiles/' + id;
 
   function copyToast(text, what) {
-    copyText(text).then((ok) => toast(ok ? '已复制' + (what || '') : '复制失败，手动选一下', ok ? '' : 'err'));
+    copyText(text).then((ok) => toast(ok ? '已复制' + (what || '') : '复制失败，请手动复制', ok ? '' : 'err'));
   }
 
   /* 「这个人」能用的一组动作，排行榜行和场景榜里的玩家行共用 */
@@ -700,10 +700,10 @@ const LB_URL = 'data/leaderboard.js';
     const isMe = String(id) === String(state.cfg.playerId);
     const out = [];
     if (isMe) out.push({ label: '这就是当前账号', disabled: true, hint: '在看的' });
-    else if (acc) out.push({ label: '切到这个账号', hint: nm || '', run: () => switchAccount(id) });
+    else if (acc) out.push({ label: '切换到此账号', hint: nm || '', run: () => switchAccount(id) });
     else out.push({
-      label: '加进账号列表并切过去', hint: '',
-      run: () => addAndOpen(id, nm).then(() => toast('已加入 · ' + (nm || id), 'ok')).catch((err) => toast((err && err.message) || '这个号加不进来', 'err'))
+      label: '加入账号列表并切换', hint: '',
+      run: () => addAndOpen(id, nm).then(() => toast('已加入 · ' + (nm || id), 'ok')).catch((err) => toast((err && err.message) || '无法添加此账号', 'err'))
     });
     out.push({ sep: true });
     out.push({ label: '复制 SteamID64', run: () => copyToast(id, ' ID') });
@@ -756,16 +756,16 @@ const LB_URL = 'data/leaderboard.js';
       const pItem = t.closest('#scr-train .plan-item');
       if (doneBtn) {
         const done = doneBtn.classList.contains('is-done');
-        head.push({ label: done ? '取消「练完」标记' : '标记今天练完', run: () => doneBtn.click() }, { sep: true });
+        head.push({ label: done ? '取消「已完成」标记' : '标记今日已完成', run: () => doneBtn.click() }, { sep: true });
       } else if (pItem) {
         const inPlan = pItem.classList.contains('is-picked');
         head.push({
-          label: inPlan ? '从训练清单移除' : '加进训练清单',
+          label: inPlan ? '从训练清单移除' : '加入训练清单',
           danger: inPlan,
           run: () => {
             const b2 = pItem.querySelector('[data-act="pick"]');
             if (b2) b2.click();
-            toast(inPlan ? '已移出训练清单 · ' + nm : '已加进训练清单 · ' + nm, '');
+            toast(inPlan ? '已移出训练清单 · ' + nm : '已加入训练清单 · ' + nm, '');
           }
         }, { sep: true });
       }
@@ -773,7 +773,7 @@ const LB_URL = 'data/leaderboard.js';
         { label: '复制场景名', run: () => copyToast(nm, '场景名') },
         { label: '复制场景链接', run: () => copyToast(B.scenarioUrl(nm), '链接') },
         { sep: true },
-        { label: '在 B 站搜这个场景', href: biliSearchUrl(nm) },
+        { label: '在 B 站搜索此场景', href: biliSearchUrl(nm) },
         { label: '在 KovaaK\'s 打开', href: B.scenarioUrl(nm) }
       ]), nm);
       return;
@@ -793,7 +793,7 @@ const LB_URL = 'data/leaderboard.js';
       const nm = doneRow.dataset.name;
       const done = doneRow.classList.contains('is-done');
       openCtx(e.clientX, e.clientY, [
-        { label: done ? '取消「练完」标记' : '标记今天练完', run: () => doneRow.click() },
+        { label: done ? '取消「已完成」标记' : '标记今日已完成', run: () => doneRow.click() },
         { sep: true },
         { label: '复制场景名', run: () => copyToast(nm, '场景名') },
         { label: '复制场景链接', run: () => copyToast(B.scenarioUrl(nm), '链接') },
@@ -810,12 +810,12 @@ const LB_URL = 'data/leaderboard.js';
       const inPlan = planRow.classList.contains('is-picked');
       openCtx(e.clientX, e.clientY, [
         {
-          label: inPlan ? '从训练清单移除' : '加进训练清单',
+          label: inPlan ? '从训练清单移除' : '加入训练清单',
           danger: inPlan,
           run: () => {
             const btn = planRow.querySelector('[data-act="pick"]');
             if (btn) btn.click();
-            toast(inPlan ? '已移出训练清单 · ' + name : '已加进训练清单 · ' + name, '');
+            toast(inPlan ? '已移出训练清单 · ' + name : '已加入训练清单 · ' + name, '');
           }
         },
         { sep: true },
@@ -837,7 +837,7 @@ const LB_URL = 'data/leaderboard.js';
       const inPlanSrc = (state.upside || []).some((u) => u.leaderboardId === lid) || (state.unplayed || []).some((u) => u.leaderboardId === lid);
       openCtx(e.clientX, e.clientY, [
         {
-          label: opened ? '收起场景榜' : '展开这个场景的全球榜',
+          label: opened ? '收起场景榜' : '展开此场景的全球榜',
           run: () => {
             if (state.ui.results.lbOpen && state.ui.results.lbOpen.lid === lid) { closeResLb(); renderResults(); return; }
             state.ui.results.lbOpen = { lid, name, pos, score };
@@ -850,13 +850,13 @@ const LB_URL = 'data/leaderboard.js';
         { label: '在 KovaaK\'s 打开', href: B.scenarioUrl(name) },
         { sep: true },
         {
-          label: state.plan.indexOf(lid) >= 0 ? '已在训练清单' : '加到训练清单',
+          label: state.plan.indexOf(lid) >= 0 ? '已在训练清单' : '加入训练清单',
           disabled: !inPlanSrc || state.plan.indexOf(lid) >= 0,
           hint: !inPlanSrc ? '只收低于榜首的场景' : (state.plan.indexOf(lid) >= 0 ? '已加' : ''),
           run: () => {
-            if (state.plan.indexOf(lid) >= 0) { toast('已经在训练清单里了'); return; }
+            if (state.plan.indexOf(lid) >= 0) { toast('该场景已在训练清单中'); return; }
             state.plan.push(lid); savePlan(); renderPlanner();
-            toast('已加进训练清单 · ' + name, 'ok');
+            toast('已加入训练清单 · ' + name, 'ok');
           }
         }
       ], name);
@@ -897,7 +897,7 @@ const LB_URL = 'data/leaderboard.js';
       if (!t) return;
       if (held) { held = false; return; }               // 长按已经开了资料页，这次不算复制
       const id = t.dataset.copy || '';
-      copyText(id).then((ok) => toast(ok ? '已复制 SteamID64' : '复制失败，手动选一下', ok ? '' : 'err'));
+      copyText(id).then((ok) => toast(ok ? '已复制 SteamID64' : '复制失败，请手动复制', ok ? '' : 'err'));
     });
   }
 
@@ -1288,7 +1288,7 @@ const LB_URL = 'data/leaderboard.js';
       }
       state.api = snap0
         ? { base: null, mode: 'snapshot', note: '静态快照 data/snapshot.js · 生成于 ' + (snap0.generatedAt || '').slice(0, 16).replace('T', ' ') }
-        : { base: DIRECT_BASE, mode: 'direct', note: '没有快照，只能试着直连 api.evxl.app' };
+        : { base: DIRECT_BASE, mode: 'direct', note: '无快照，仅尝试直连 api.evxl.app' };
       return state.api;
     }
 
@@ -1324,7 +1324,7 @@ const LB_URL = 'data/leaderboard.js';
     const snap = await loadSnapshot();
     state.api = snap
       ? { base: null, mode: 'snapshot', note: '静态快照 data/snapshot.js · 生成于 ' + (snap.generatedAt || '').slice(0, 16).replace('T', ' ') }
-      : { base: DIRECT_BASE, mode: 'direct', note: '没有可用的数据源（既不能直连也没有快照）' };
+      : { base: DIRECT_BASE, mode: 'direct', note: '无可用数据源（既无法直连，也无快照）' };
     return state.api;
   }
 
@@ -1338,7 +1338,7 @@ const LB_URL = 'data/leaderboard.js';
       const s = snapGet(path);
       if (s) return s;
       if (!state.api.base) {
-        throw new Error('实时接口没连上，这个号也不在快照里。换条网络或填个自建代理再试。');
+        throw new Error('实时接口连接失败，该账号亦不在快照中。请更换网络或填写自建代理后重试。');
       }
     }
     try {
@@ -1359,8 +1359,8 @@ const LB_URL = 'data/leaderboard.js';
       const onStaticHost = location.protocol.startsWith('http') &&
         !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
       if (onStaticHost) {
-        state.api = { base: null, mode: 'snapshot', note: '实时接口不可用，快照里也没有这个号' };
-        throw new Error('实时接口没连上，这个号也不在快照里。换条网络或填个自建代理再试。');
+        state.api = { base: null, mode: 'snapshot', note: '实时接口不可用，快照中亦无该账号' };
+        throw new Error('实时接口连接失败，该账号亦不在快照中。请更换网络或填写自建代理后重试。');
       }
       throw e;
     }
@@ -1558,7 +1558,7 @@ const LB_URL = 'data/leaderboard.js';
       setStatus(snapMode ? 'warn' : 'ok', snapMode ? '快照数据' : '实时数据',
         snapMode
           ? '读的是每 6 小时更新一次的静态快照（国内网络下 workers.dev 常被掐，会自动退到这里）'
-          : '直连 evxl 接口，每次打开都是最新；点右边的「同步」可以手动再拉一次');
+          : '直连 evxl 接口，每次打开均为最新；可点击右侧「同步」手动刷新');
       const nowPub = state.player && state.player.publication;
       if (prevPub && nowPub && prevPub !== nowPub) toast('数据版本已更新到 ' + C.fmtBuild(nowPub), 'ok');
       if (recorded && state.history.length > 1 && !quiet) toast('已记录新快照 · 趋势已更新', 'ok');
@@ -1619,7 +1619,7 @@ const LB_URL = 'data/leaderboard.js';
   /** 切换账号 / 游戏：清掉上一个账号的派生数据再重新拉 */
   async function switchAccount(playerId, game) {
     const pid = String(playerId || '').trim();
-    if (!/^\d{5,20}$/.test(pid)) { toast('SteamID64 应该是 17 位数字', 'err'); return; }
+    if (!/^\d{5,20}$/.test(pid)) { toast('SteamID64 应为 17 位数字', 'err'); return; }
     const g = game || state.cfg.game || 'kovaaks';
     if (pid === state.cfg.playerId && g === state.cfg.game) { toast('已经是当前账号'); return; }
     state.cfg.playerId = pid;
@@ -1830,7 +1830,7 @@ const LB_URL = 'data/leaderboard.js';
     renderTrain();
     try {
       const raw = await kvkProgress(diff.id, state.cfg.playerId);
-      if (!raw) { state.benchError = `KovaaK 上没有这个 benchmark（ID ${diff.id}）`; state.benchTree = null; }
+      if (!raw) { state.benchError = `KovaaK 中不存在此 benchmark（ID ${diff.id}）`; state.benchTree = null; }
       else {
         state.benchTree = B.normalizeProgress(raw, diff);
         state.benchCache[key] = state.benchTree;
@@ -1838,7 +1838,7 @@ const LB_URL = 'data/leaderboard.js';
     } catch (e) {
       state.benchTree = null;
       if (e && e.snapshotMiss) {
-        state.benchError = `离线快照里没有「${bench.name} · ${diff.name}」的档位数据。`
+        state.benchError = `离线快照中无「${bench.name} · ${diff.name}」的档位数据。`
           + 'KovaaK 的接口只允许它自己的网站调用，浏览器直接访问会被拦。'
           + '想看全部 153 个 benchmark：双击 start.bat 用本地服务打开，或在「设置 → 自定义代理」里填一个 Cloudflare Worker（见 README）。';
       } else {
@@ -1964,7 +1964,7 @@ const LB_URL = 'data/leaderboard.js';
       const isDone = done.indexOf(it.name) >= 0;
       const hasTarget = it.target != null && it.score != null;
       return `
-        <button class="dp-row${isDone ? ' is-done' : ''}" data-act="plan-done" data-name="${esc(it.name)}" title="点一下标记练完（今天有效）">
+        <button class="dp-row${isDone ? ' is-done' : ''}" data-act="plan-done" data-name="${esc(it.name)}" title="单击标记为今日已完成">
           <span class="dp-box">${isDone ? '✓' : ''}</span>
           <span class="dp-nm" title="${esc(it.name)}">${esc(it.name)}</span>
           <span class="dp-v">${it.score == null ? '—' : C.fmtNum(it.score)}</span>
@@ -1983,7 +1983,7 @@ const LB_URL = 'data/leaderboard.js';
         <div class="dp-list">${rows}</div>
         <details class="dp-guide">
           <summary><span class="g-line">挑法：<b>短板优先</b> · 平台期 · 差一点破 PB</span><span class="g-more">展开</span></summary>
-          <div class="g-body">你现在最弱的是 ${esc(weakCn || '两个')}。其次挑<b>平台期</b>（最近几次没动的场景），再次是<b>离个人最好只差一点</b>的。分数右边的数字是要冲的目标：先破 PB，破过再 +3%（网页快照版读不到实际分数，只给场景、不给目标分）。清单每天自动换，勾选只记本机。</div>
+          <div class="g-body">当前最弱的是 ${esc(weakCn || '两个')}。其次是<b>平台期</b>（近期未发生变化的场景），再次是<b>距个人最好成绩仅差一点</b>的项目。分数右侧的数字为目标值：先破 PB，突破后再 +3%（网页快照版无法读取实际分数，仅给出场景与目标分）。清单每日自动更新，勾选状态仅保存于本机。</div>
         </details>
       </div>`;
   }
@@ -2051,7 +2051,7 @@ const LB_URL = 'data/leaderboard.js';
     mid: { id: 'mid', cn: '中', tip: '分数及格中上，加把劲可以冲分' },
     small: { id: 'small', cn: '小', tip: '分数足够高，不用花大把时间练' },
     top10: { id: 'top10', cn: '冲前十', tip: '分数够了但名次还在前十外，想进前十仍要练' },
-    none: { id: 'none', cn: '—', tip: '没有数据' }
+    none: { id: 'none', cn: '—', tip: '无数据' }
   };
   /** Top% 分档阈值：> 5% 算不够，≤ 1% 算足够高 */
   const GAIN_TOP_BIG = 5;
@@ -2086,7 +2086,7 @@ const LB_URL = 'data/leaderboard.js';
   function gainCell(topPercent, position, played, detail) {
     const t = gainTier(topPercent, position, played);
     const head = played === false
-      ? '还没打过'
+      ? '尚未记录'
       : topPercent == null ? '—' : 'Top ' + C.fmtPct(topPercent);
     return `<div class="c gain is-${t.id}" title="${esc(t.tip)}${detail ? ' · ' + esc(detail) : ''}">
       <span class="gbar"><i style="width:${(t.w * 100).toFixed(1)}%"></i></span><b>${head}</b><em>${t.cn}</em>
@@ -2108,7 +2108,7 @@ const LB_URL = 'data/leaderboard.js';
     return `<div class="tr-row is-unplayed" data-lb="${esc(r.leaderboardId)}">
       ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
       <div class="nm"><span class="n" data-act="copy" data-copy="${esc(r.name)}" title="${esc(nameTip(r.name))}">${esc(r.name)}</span><span class="tags">${areaTag(area)}${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
-      <div class="c">${C.fmtInt(r.players)}<small>人打过</small></div>
+      <div class="c">${C.fmtInt(r.players)}<small>人完成</small></div>
       <div class="c">${C.fmtNum(r.pointsForFirst)}</div>
       ${gainCell(null, null, false, '打进 Top 1% 约得 +' + C.fmtNum(r.estPoints) + ' 分')}
     </div>`;
@@ -2121,7 +2121,7 @@ const LB_URL = 'data/leaderboard.js';
     const areas = S.areas(p);
     if (!areas.length) {
       return `${trainHead('训练 · 按技能领域', 'TRAINING')}
-        <div class="panel"><div class="empty">这个账号还没有领域数据</div></div>`;
+        <div class="panel"><div class="empty">该账号暂无领域数据</div></div>`;
     }
     const weakest = S.weakestArea(areas);
     const kindId = ui.kind && areas.some((a) => a.id === ui.kind) ? ui.kind : (weakest ? weakest.id : areas[0].id);
@@ -2209,7 +2209,7 @@ const LB_URL = 'data/leaderboard.js';
           <button class="lab-chip${l.id === labelId ? ' is-on' : ''}${l.ranked ? '' : ' is-unranked'}" data-act="train-label" data-label="${esc(l.id)}" title="${esc(l.name)} · ${l.scenarios || '—'} 个场景">
             ${esc(l.name)}<span>${l.ranked ? 'Top ' + C.fmtPct(l.topPercent) : '未排名'}</span>
           </button>`).join('')}
-      </div>` : '<div class="hint">这个领域没有细分标签</div>';
+      </div>` : '<div class="hint">该领域无细分标签</div>';
 
     const evxlLink = S.evxlKindUrl(p.name, kindId);
 
@@ -2228,7 +2228,7 @@ const LB_URL = 'data/leaderboard.js';
         if (!top.length) return '';
         return `
           <div class="tr-more-grp">
-            <div class="tr-more-h"><b>${esc(a.cn || a.short)}</b><span>${a.played ? 'Top ' + C.fmtPct(a.topPercent) : '未打'} · ${s2.unplayedCount} 个没打过</span></div>
+            <div class="tr-more-h"><b>${esc(a.cn || a.short)}</b><span>${a.played ? 'Top ' + C.fmtPct(a.topPercent) : '未打'} · ${s2.unplayedCount} 个未涉及</span></div>
             ${top.map((r) => `
               <div class="tr-more-row">
                 ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
@@ -2257,7 +2257,7 @@ const LB_URL = 'data/leaderboard.js';
     const headRow = listMode === 'played'
       ? `<div class="tr-head"><span></span>${thSpan('train', 'name', '场景')}${thSpan('train', 'position', '名次')}${thSpan('train', 'score', '分数')}${thSpan('train', 'points', '积分')}${thSpan('train', 'gain', '提升空间')}</div>`
       : `<div class="tr-head is-unplayed"><span></span>${thSpan('train', 'name', '场景')}${thSpan('train', 'players', '人数')}${thSpan('train', 'first', '第一名分值')}${thSpan('train', 'est', '提升空间')}</div>`;
-    const gainLegend = `<span class="prof-legend" title="按当前分数水平分档：大 = 分数不够还得加强练（Top% &gt; 5%）· 中 = 及格中上加把劲能冲分（1%–5%）· 小 = 分数足够高不用花大把时间（≤1%）· 冲前十 = 分数够了但名次还在前十外"><i class="sw is-big"></i>大<i class="sw is-mid"></i>中<i class="sw is-small"></i>小<i class="sw is-top10"></i>冲前十</span>`;
+    const gainLegend = `<span class="prof-legend" title="按当前分数水平分档：大 = 分数偏低，仍需重点训练（Top% &gt; 5%）· 中 = 及格线以上，仍有提分空间（1%–5%）· 小 = 分数充足，无需大量投入（≤1%）· 冲前十 = 分数已达标，名次仍在前十之外"><i class="sw is-big"></i>大<i class="sw is-mid"></i>中<i class="sw is-small"></i>小<i class="sw is-top10"></i>冲前十</span>`;
 
     return `
       ${trainHead('训练 · 按技能领域', 'TRAINING')}
@@ -2319,7 +2319,7 @@ const LB_URL = 'data/leaderboard.js';
             <div class="panel-title">${q ? `搜索「${esc(ui.q.trim())}」· 跨七个领域` : esc(area.cn) + ' · 该练什么'}${labelId && !q ? ' · ' + esc(labelName(labelId)) : ''}</div>
             <div class="panel-tools">
               <div class="seg">
-                <button data-act="train-list" data-list="unplayed" class="${listMode === 'unplayed' ? 'is-on' : ''}">没打过 ${hitCount('unplayed')}</button>
+                <button data-act="train-list" data-list="unplayed" class="${listMode === 'unplayed' ? 'is-on' : ''}">未涉及 ${hitCount('unplayed')}</button>
                 <button data-act="train-list" data-list="played" class="${listMode === 'played' ? 'is-on' : ''}">已打 · 可冲 PB ${hitCount('played')}</button>
               </div>
               <select class="select" data-filter="train-sort" style="width:auto">
@@ -2334,7 +2334,7 @@ const LB_URL = 'data/leaderboard.js';
           </div>
           ${headRow}
           <div class="tr-list" data-scroll="train-list">
-            ${list.slice(0, 200).map((r) => (listMode === 'played' ? trainRowPlayed : trainRowUnplayed)(r, r.__area)).join('') || `<div class="empty">${q ? '七个领域里都没有叫「' + esc(ui.q.trim()) + '」的场景' : '没有匹配的场景 · 换个关键词或切一下筛选'}</div>`}
+            ${list.slice(0, 200).map((r) => (listMode === 'played' ? trainRowPlayed : trainRowUnplayed)(r, r.__area)).join('') || `<div class="empty">${q ? '七个领域内均未找到名为「' + esc(ui.q.trim()) + '」的场景' : '没有匹配的场景 · 请更换关键词或切换筛选'}</div>`}
           </div>
           <div class="hint" style="margin-top:var(--sp-1)"><b>大</b> = 分数不够还得加强练（Top% &gt; 5%）· <b>中</b> = 及格中上加把劲能冲分（1%–5%）· <b>小</b> = 分数足够高不用花大把时间（≤1%）· <b>冲前十</b> = 分数够了但名次还在前十外</div>
         </div>
@@ -2404,7 +2404,7 @@ const LB_URL = 'data/leaderboard.js';
       </div>`;
 
     if (state.benchLoading) {
-      host.innerHTML = head + '<div class="panel"><div class="empty">正在从 KovaaK 拉取分类与成绩…</div></div>';
+      host.innerHTML = head + '<div class="panel"><div class="empty">正在从 KovaaK 同步分类与成绩…</div></div>';
       return;
     }
     if (state.benchError || !tree) {
@@ -2513,11 +2513,11 @@ const LB_URL = 'data/leaderboard.js';
         <div class="grid g-7-5 bm-mode">
           <div>
             <div class="hint" style="margin-bottom:8px">各子分类的档位完成度 · 条越短越弱</div>
-            ${powerRows || '<div class="empty is-slim">还没有子分类进度 · 打过的场景会出现在这里</div>'}
+            ${powerRows || '<div class="empty is-slim">暂无子分类进度 · 已完成的场景将显示于此</div>'}
           </div>
           <div>
             <div class="hint" style="margin-bottom:8px">${mode === 'weak' ? '每个弱项挑 2 个最接近下一档的场景' : '每个强项挑 2 个分值最高的场景冲刺'}</div>
-            <div class="drill">${drillCards || '<div class="empty is-slim">还没有可推的场景</div>'}</div>
+            <div class="drill">${drillCards || '<div class="empty is-slim">暂无可推荐的场景</div>'}</div>
           </div>
         </div>
       </div>`;
@@ -2545,7 +2545,7 @@ const LB_URL = 'data/leaderboard.js';
             <span class="tier" style="color:${esc(s.tierColor)};border-color:${esc(s.tierColor)}55">${esc(s.tierName)}</span>
             ${goalSelect(diff, c.name, s.name, names)}
           </div>
-          ${rows || '<div class="hint" style="padding:4px 10px">这个子分类下没有场景</div>'}
+          ${rows || '<div class="hint" style="padding:4px 10px">该子分类下无场景</div>'}
         </div>`;
       }).join('');
       if (q && !subs) return '';
@@ -2571,7 +2571,7 @@ const LB_URL = 'data/leaderboard.js';
           </div>
         </div>
         <div class="hint" style="margin-bottom:var(--sp-1)">色块从左到右递增 = 档位 · 亮格 = 当前档 · 半亮格 = 距下一档的进度 · 右上角可设目标档位</div>
-        ${treeHtml ? '<div class="cat-grid">' + treeHtml + '</div>' : '<div class="empty is-slim">没有匹配的场景 · 换个关键词或切一下筛选</div>'}
+        ${treeHtml ? '<div class="cat-grid">' + treeHtml + '</div>' : '<div class="empty is-slim">没有匹配的场景 · 请更换关键词或切换筛选</div>'}
       </div>`;
 
     host.innerHTML = head + focusHtml + overall + goalsPanelHtml(tree, diff, bench) + modeBar + quickPanel + treePanel;
@@ -2619,7 +2619,7 @@ const LB_URL = 'data/leaderboard.js';
           </div>
         </div>`;
     if (!rows.length) {
-      return head + `<div class="empty is-slim">还没有目标 · 在「全部分类与场景」里用子分类右上角的下拉框设档位，这里就会显示还差多少分 <button class="chip" data-act="goal-jump">去设档位</button></div></div>`;
+      return head + `<div class="empty is-slim">尚无目标 · 在「全部分类与场景」中通过子分类右上角的下拉框设置档位，此处将显示差距分值 <button class="chip" data-act="goal-jump">设置档位</button></div></div>`;
     }
     const body = rows.map((r) => {
       if (r.missing) {
@@ -2631,7 +2631,7 @@ const LB_URL = 'data/leaderboard.js';
       }
       const gapTxt = r.reached
         ? '<span style="color:var(--up)">已达成 ✓</span>'
-        : (r.hasLine ? `还差 <b>${fmtScore(r.gap)}</b> 分` : '该分类没有档位线');
+        : (r.hasLine ? `还差 <b>${fmtScore(r.gap)}</b> 分` : '该分类无档位线');
       return `<div class="goal-row${r.reached ? ' is-reached' : ''}" style="--sub:${esc(r.color)}">
         <div class="nm" title="${esc(r.cat)} / ${esc(r.sub)}">${esc(r.cat)} · ${esc(r.sub)}</div>
         <div class="cur">${esc(r.currentName)} <span class="muted">→</span> <b style="color:${esc(r.targetColor)}">${esc(r.targetName)}</b></div>
@@ -2789,7 +2789,7 @@ const LB_URL = 'data/leaderboard.js';
       </div>`;
     }
     if (state.error) {
-      const tail = '检查网络，或在「设置 → 数据源」里换个通道。';
+      const tail = '请检查网络，或在「设置 → 数据源」中切换通道。';
       return `<div class="empty">${esc(msg || '取数失败')}<br><br>${esc(String(state.error.message || state.error))}<br><br>${tail}</div>`;
     }
     return `<div class="empty">${esc(msg || '正在连接 evxl 数据…')}</div>`;
@@ -2857,7 +2857,7 @@ const LB_URL = 'data/leaderboard.js';
             </span>
           </button>`;
       }).join('')
-      : '<div class="rx-empty">还没有基准档位数据 —— 到「训练」页选一个 benchmark，这里就会给出具体该打的场景。</div>';
+      : '<div class="rx-empty">暂无基准档位数据 —— 在「训练」页选择一个 benchmark 后，此处将给出具体场景建议。</div>';
 
     const meta = state.benchTree && state.ui.bench
       ? `${esc(state.ui.bench.name)} · ${esc(state.ui.bench.diff)}`
@@ -2915,7 +2915,7 @@ const LB_URL = 'data/leaderboard.js';
         <div class="who">
           <div class="name">${esc(p.name || 'UNKNOWN')}${p.country ? `<span class="tag">${esc(p.country.toUpperCase())}</span>` : ''}</div>
           <div class="meta">
-            <button type="button" class="sid-btn" data-copy="${esc(sid)}" data-profile="https://steamcommunity.com/profiles/${esc(sid)}" title="点一下复制 SteamID64 · 按住不放打开 Steam 资料页">
+            <button type="button" class="sid-btn" data-copy="${esc(sid)}" data-profile="https://steamcommunity.com/profiles/${esc(sid)}" title="单击复制 SteamID64 · 长按打开 Steam 资料页">
               <span class="k">STEAMID</span><b>${esc(sid)}</b>
             </button>
             <span>${p.rated ? '已评级' : '未达评级门槛'}</span>
@@ -3210,11 +3210,11 @@ const LB_URL = 'data/leaderboard.js';
       const hasOwn = cards.some((c) => c.deltaRank != null || c.deltaValue != null);
       if (!hasOwn) {
         return `<div class="hp-head">变化明细</div>
-          <div class="hp-sub">本地还没有两次同步快照，官方接口也没给最近一次变化。在设置面板里点「记录快照」，之后每次同步都会留下对比。</div>`;
+          <div class="hp-sub">本地尚无两次同步快照，官方接口亦未提供最近一次变化。可在「设置 → 数据」中点击「记录快照」，此后每次同步都会留下对比。</div>`;
       }
       const rows = cards.map((c) => `<div class="hp-row"><span class="k">${esc(c.label)}</span>${deltaBadge(c.deltaRank, c.deltaValue, c.lowerIsBetter)}</div>`).join('');
       return `<div class="hp-head">最近一次变化</div>
-        <div class="hp-sub">本地还没有两次同步快照，暂时无法给出对比区间。下面的变化来自官方接口的最近一次记录。</div>
+        <div class="hp-sub">本地尚无两次同步快照，暂无法给出对比区间。以下变化来自官方接口的最近一次记录。</div>
         <div class="hp-rows">${rows}</div>`;
     }
     const days = Math.max(0, (new Date(d.to).getTime() - new Date(d.since).getTime()) / 864e5);
@@ -3275,7 +3275,7 @@ const LB_URL = 'data/leaderboard.js';
         else {
           const v = Number(raw);
           if (isFinite(v) && v > 0) { heroSetGoal(cardId, v); toast('目标已设定：#' + C.fmtInt(Math.round(v)), 'ok'); }
-          else { toast('目标名次要填大于 0 的整数', 'err'); }
+          else { toast('目标名次需为大于 0 的整数', 'err'); }
         }
       }
       renderOverview();
@@ -3364,7 +3364,7 @@ const LB_URL = 'data/leaderboard.js';
   /** 「去练」：跳到训练页，把它定位并高亮出来 */
   function gotoBestScenario(cardId) {
     const p = state.player;
-    if (!p) { toast('还没有领域数据', 'err'); return; }
+    if (!p) { toast('暂无领域数据', 'err'); return; }
     if (!state.scenarios || !state.scenarios.length) {
       toast('正在载入场景积分表…');
       ensureScenarios().then(() => gotoBestScenario(cardId));
@@ -3413,18 +3413,18 @@ const LB_URL = 'data/leaderboard.js';
   /** 「去练」兜底：跳到训练页并选中这个指标最该补的领域 */
   function gotoWeakArea(cardId) {
     const areas = S.areas(state.player);
-    if (!areas.length) { toast('还没有领域数据', 'err'); return; }
+    if (!areas.length) { toast('暂无领域数据', 'err'); return; }
     const worst = (a) => (a.topPercent == null ? 100 : a.topPercent);
     let target;
     if (cardId === 'versatility') {
-      // 全面性看的是覆盖：没打过的领域优先，其次 Top% 最差
+      // 全面性看的是覆盖：未涉及领域优先，其次 Top% 最差
       target = areas.slice().sort((a, b) => (a.played === b.played ? 0 : a.played ? 1 : -1) || (worst(b) - worst(a)))[0];
     } else {
       target = S.weakestArea(areas);
     }
-    if (!target) { toast('还没有领域数据', 'err'); return; }
+    if (!target) { toast('暂无领域数据', 'err'); return; }
     gotoTrainKind(target.id);
-    toast('已跳到训练页 · ' + (cardId === 'versatility' ? '覆盖最少的领域：' : '短板优先：') + (target.cn || target.name), 'ok');
+    toast('已跳转至训练页 · ' + (cardId === 'versatility' ? '覆盖最少的领域：' : '短板优先：') + (target.cn || target.name), 'ok');
   }
 
   function heroCard(c, meta, hist, delta, focus, lead) {
@@ -3646,10 +3646,10 @@ const LB_URL = 'data/leaderboard.js';
     const areaRows = areaList.map((a) => {
       const pf = S.proficiency(a.topPercent, a.played);
       return `
-      <tr class="prof-row is-${pf.id}" data-act="train-kind" data-kind="${esc(a.id)}" tabindex="0" style="cursor:pointer" title="点这一行 → 去训练页看这个领域该练什么">
+      <tr class="prof-row is-${pf.id}" data-act="train-kind" data-kind="${esc(a.id)}" tabindex="0" style="cursor:pointer" title="单击此行 → 查看该领域的训练建议">
         <td class="name">${esc(a.name)}</td>
         <td>${skillTags([a.id])}</td>
-        <td class="n">${a.played ? C.fmtPct(a.topPercent) : '未打过'}</td>
+        <td class="n">${a.played ? C.fmtPct(a.topPercent) : '未涉及'}</td>
         <td class="n">${a.rank ? '#' + C.fmtInt(a.rank) : '—'}</td>
         <td class="n">${C.fmtInt(a.population)}</td>
         <td class="n"><span class="mini-bar is-${pf.id}"><i style="width:${(a.score * 100).toFixed(1)}%"></i></span>${(a.score * 100).toFixed(0)}</td>
@@ -3757,7 +3757,7 @@ const LB_URL = 'data/leaderboard.js';
                     const pf = S.proficiency(l.topPercent, true);
                     const sk = l.skill || l.parent;
                     return `
-                    <tr class="is-${pf.id}" data-act="goto-train-label" data-label="${esc(l.id)}" data-kind="${esc(sk || '')}" title="点这一行 → 去训练页看这个标签该练什么">
+                    <tr class="is-${pf.id}" data-act="goto-train-label" data-label="${esc(l.id)}" data-kind="${esc(sk || '')}" title="单击此行 → 查看该标签的训练建议">
                       <td class="name">${esc(l.name)}</td>
                       <td>${sk ? skillTags([sk]) : '<span class="tag is-ghost">—</span>'}</td>
                       <td class="n">${C.fmtNum(l.value)}</td>
@@ -3768,7 +3768,7 @@ const LB_URL = 'data/leaderboard.js';
                       <td class="n">${C.fmtInt(l.scenarios)}</td>
                       <td class="n"><span class="prof is-${pf.id}">${pf.cn}</span></td>
                     </tr>`;
-                  }).join('') || '<tr><td colspan="9" class="muted">没有匹配的标签</td></tr>'}
+                  }).join('') || '<tr><td colspan="9" class="muted">无匹配标签</td></tr>'}
                 </tbody>
               </table>
             </div>
@@ -3887,7 +3887,7 @@ const LB_URL = 'data/leaderboard.js';
                   ${hasScore ? `<td class="n">${r.score == null ? '—' : C.fmtNum(r.score)}</td>` : ''}
                 </tr>
                 ${opened ? `<tr class="res-lb-row"><td colspan="${hasScore ? 9 : 8}">${rlbShell(String(r.leaderboardId || ''), r.name, r.position || 0)}</td></tr>` : ''}`;
-              }).join('') || `<tr><td colspan="${hasScore ? 9 : 8}" class="muted">没有符合条件的成绩 · 清空搜索或筛选再看看</td></tr>`}
+              }).join('') || `<tr><td colspan="${hasScore ? 9 : 8}" class="muted">无符合条件的成绩 · 清空搜索或筛选后重试</td></tr>`}
             </tbody>
           </table>
         </div>`}
@@ -3899,7 +3899,7 @@ const LB_URL = 'data/leaderboard.js';
   /* 手机端成绩表：宽度不够八列，改成一行一张卡 —— 播放键 + 场景名 + 分数 + 名次/Top% 元信息。
      桌面端仍走 <table>，同一份数据两套壳，切断点时靠 renderResults 重画。 */
   function resCardsHtml(list, hasScore) {
-    if (!list.length) return '<div class="res-empty">没有符合条件的成绩 · 清空搜索或筛选再看看</div>';
+    if (!list.length) return '<div class="res-empty">无符合条件的成绩 · 清空搜索或筛选后重试</div>';
     return `<div class="res-list">${list.map((r) => {
       const pf = S.proficiency(r.topPercent, true);
       const main = r.score != null ? C.fmtNum(r.score) : C.fmtNum(r.skillPoints);
@@ -4004,7 +4004,7 @@ const LB_URL = 'data/leaderboard.js';
         cache[lid] = data;
       } catch (e) {
         body.innerHTML = `<div class="rlb-err">读不到官方榜（${esc(String(e && e.message || e))}）。
-          <span class="muted">本地预览 / Netlify 有 /kvk 代理；GitHub Pages 与未更新内核的旧桌面版没有。</span></div>`;
+          <span class="muted">本地预览与 Netlify 提供 /kvk 代理；GitHub Pages 与未更新内核的旧桌面版不提供。</span></div>`;
         return;
       }
     }
@@ -4151,7 +4151,7 @@ const LB_URL = 'data/leaderboard.js';
       // tier 3 = 高收益（≥ 上三分位），2 = 中，1 = 低，0 = 无数据
       const tier = gain == null || !isFinite(cut.hi) ? 0 : gain >= cut.hi ? 3 : gain >= cut.lo ? 2 : 1;
       const posTxt = isNew
-        ? `<span class="pfx">未打过</span> · ${C.fmtInt(it.players)} 人 · <span class="pfx">目标</span> #${C.fmtInt(it.targetPosition)}`
+        ? `<span class="pfx">未涉及</span> · ${C.fmtInt(it.players)} 人 · <span class="pfx">目标</span> #${C.fmtInt(it.targetPosition)}`
         : `<span class="pfx">现在</span> #${C.fmtInt(it.position)} / ${C.fmtInt(it.players)} · Top ${C.fmtPct(it.topPercent)} → <span class="pfx">目标</span> #${C.fmtInt(t ? t.position : 0)}`;
       return `
         <div class="plan-item ${on ? 'is-picked' : ''}${tier ? ' is-tier-' + tier : ''}" data-id="${esc(it.leaderboardId)}" data-name="${esc(it.name)}">
@@ -4180,7 +4180,7 @@ const LB_URL = 'data/leaderboard.js';
             <button class="chip" data-act="clear-plan" ${state.plan.length ? '' : 'disabled'}>清空计划（${state.plan.length}）</button>
           </div>
         </div>
-        ${state.plan.length ? projHtml : `<div class="empty is-slim">还没有选场景 · 在下面勾选后，这里会预估 Peak / Experience / 平均表现 的变化 · 当前目标档位 <b style="color:var(--accent)">${esc(tLabel)}</b></div>`}
+        ${state.plan.length ? projHtml : `<div class="empty is-slim">尚未选择场景 · 在下方勾选后，此处将预估 Peak / Experience / 平均表现的变化 · 当前目标档位 <b style="color:var(--accent)">${esc(tLabel)}</b></div>`}
         <div class="hint" style="margin-top:var(--sp-2)">算法：用场景自带的四个积分锚点（中位 / Top 10% / Top 1% / 第一名）在对数刻度上插值，估出目标名次对应的积分，再用你自己的成绩校准。全面性由模型按领域重算，本地算不出来。</div>
       </div>
 
@@ -4214,7 +4214,7 @@ const LB_URL = 'data/leaderboard.js';
                 <option value="name"${uu.sort === 'name' ? ' selected' : ''}>按名称</option>
               </select>
               ${dirBtn('planUnplayed')}
-              <span class="hint">≥1000 人打过 · ${unplayed.length} 条</span>
+              <span class="hint">≥1000 人完成 · ${unplayed.length} 条</span>
             </div>
           </div>
           <div class="plan-list is-fill" data-scroll="plan-unplayed">
@@ -4237,7 +4237,7 @@ const LB_URL = 'data/leaderboard.js';
 
     if (!tr.count) {
       return `<div class="panel mx-panel">${head('0 天')}
-        <div class="empty">还没有带场景分数的快照。<b>同步一次</b>、等分数回填后，这里会按天列出每个场景的变化 —— 现在库里只有四项总评的历史，没有逐场景的底数。</div>
+        <div class="empty">暂无带场景分数的快照。<b>同步一次</b>并等待分数回填后，此处将按天列出各场景变化 —— 当前仅有四项总评的历史记录，缺少逐场景数据。</div>
       </div>`;
     }
 
@@ -4277,14 +4277,14 @@ const LB_URL = 'data/leaderboard.js';
         </table>
       </div>
       <div class="mx-foot">
-        <span class="hint">${baseline ? '基线 = 第一天的成绩，还没有对比对象' : '平台期 = 最近 3 次波动 &lt;1% 且没刷新个人最好 · 按“平台期 → 变化幅度”排序'}</span>
+        <span class="hint">${baseline ? '基线 = 第一天的成绩，暂无对比对象' : '平台期 = 最近 3 次波动 &lt;1% 且未刷新个人最好 · 按「平台期 → 变化幅度」排序'}</span>
         ${ordered.length > 12 ? `<button class="chip" data-act="matrix-all">${all ? '只看前 12 个' : '展开全部 ' + ordered.length + ' 个'}</button>` : ''}
       </div>
     </div>`;
   }
 
   /* --------------------------------------------------------------- 排行榜
-     数据来自 data/leaderboard.js，由 tools/leaderboard.mjs 在 GitHub Actions 里每小时抓一次。
+     数据来自 data/leaderboard.js，由 tools/leaderboard.mjs 在 GitHub Actions 里每小时同步一次。
      前端不直连 api.evxl.app —— 那边 CORS 是 Origin 白名单，只有 beta.evxl.app 能过，
      从 github.io / netlify / tauri://localhost 请求一律 403。
      顺带的好处：桌面版把这份数据打进 exe，断网也能翻榜。 */
@@ -4368,13 +4368,13 @@ const LB_URL = 'data/leaderboard.js';
   function lbLiveNote(st, id) {
     if (st.ok) return '';
     const M = {
-      'no-channel': '当前是纯静态托管（GitHub Pages 没有转发规则），这条路只走快照。桌面版、Netlify 版可以直接查。',
-      notfound: 'evxl 那边没有这个 ID 的记录。链接和好友代码我已经换算成 SteamID64 了，仍查不到就是这个号没进库。',
-      unrated: '这个号在库里，但还没达到上榜门槛（评分场景数不够），所以没有名次。',
+      'no-channel': '当前为纯静态托管（GitHub Pages 无转发规则），此路径仅使用快照。桌面版与 Netlify 版可直接查询。',
+      notfound: 'evxl 中无此 ID 的记录。链接与好友代码已转换为 SteamID64；仍无法查询则表示该账号尚未入库。',
+      unrated: '该账号已在库中，但尚未达到上榜门槛（评分场景数不足），因此无名次。',
       net: '请求没发出去，可能是网络或代理断了，稍后再试。',
     };
     if (M[st.why]) return M[st.why];
-    return '实时查询失败（' + String(st.why || '未知') + '），先试快照里的结果。';
+    return '实时查询失败（' + String(st.why || '未知') + '），先使用快照结果。';
   }
 
   let lbLiveTimer = null;
@@ -4443,7 +4443,7 @@ const LB_URL = 'data/leaderboard.js';
     const gap = topVal && r.v != null ? Math.max(0, Math.round(topVal - r.v)) : null;
     return `
         <div class="lb-row${isMe ? ' is-me' : ''}" data-id="${esc(r.id)}" data-name="${esc(r.n || '')}" tabindex="0" role="button"
-             title="${esc(r.n || '')} · ${esc(r.id)} —— 点一下加进账号列表">
+             title="${esc(r.n || '')} · ${esc(r.id)} —— 点击加入账号列表">
           <span class="lb-pos">${r.p}</span>
           <span class="lb-who">
             <b>${esc(r.n || '未命名')}</b>
@@ -4452,7 +4452,7 @@ const LB_URL = 'data/leaderboard.js';
           <span class="lb-val"><b>${r.v == null ? '—' : C.fmtInt(Math.round(r.v))}</b><i class="lb-meter"><s style="width:${Math.max(2, Math.min(100, pct)).toFixed(1)}%"></s></i></span>
           <span class="lb-gap">${gap == null ? '—' : (r.p === 1 || gap === 0) ? '榜首' : '−' + C.fmtInt(gap)}</span>
           <span class="lb-sc">${r.s || 0}</span>
-          <span class="lb-act"><button class="lb-copy" type="button" data-lb-copy="${esc(r.id)}" title="只复制 SteamID64，不加账号">复制 ID</button></span>
+          <span class="lb-act"><button class="lb-copy" type="button" data-lb-copy="${esc(r.id)}" title="仅复制 SteamID64，不添加账号">复制 ID</button></span>
         </div>`;
   }
 
@@ -4538,20 +4538,20 @@ const LB_URL = 'data/leaderboard.js';
 
   function paintRemote(slot, st) {
     if (!st.ok) {
-      slot.innerHTML = `<div class="lbe-remote-load">全服搜索没走通（${esc(st.why === 'no-channel' ? '当前没有转发通道' : String(st.why))}）。贴 17 位 SteamID64 仍然能查。</div>`;
+      slot.innerHTML = `<div class="lbe-remote-load">全服搜索未连通（${esc(st.why === 'no-channel' ? '当前无转发通道' : String(st.why))}）。填写 17 位 SteamID64 仍可查询。</div>`;
       return;
     }
     const list = st.list || [];
     if (!list.length) {
-      slot.innerHTML = '<div class="lbe-remote-load">全服也没有这个名字。检查一下拼写，或者贴对方主页链接。</div>';
+      slot.innerHTML = '<div class="lbe-remote-load">全服未找到该名称。请检查拼写，或粘贴对方主页链接。</div>';
       return;
     }
     /* 全服已经有明确命中，「榜里最接近的」就是干扰项了，收起来
        （这里必须动 style：.lbe-near 自己带了 display:flex，会压掉 [hidden]） */
     const near = slot.parentElement && slot.parentElement.querySelector('.lbe-near');
     if (near) near.style.display = 'none';
-    const more = st.total && st.total > list.length ? `<em>共 ${C.fmtInt(st.total)} 个，先给前 ${list.length} 个</em>` : '';
-    slot.innerHTML = `<div class="lbe-remote-head">全服搜到 ${C.fmtInt(st.total || list.length)} 个${more} <span>点一个 → 就地查评级，不跳转</span></div>
+    const more = st.total && st.total > list.length ? `<em>共 ${C.fmtInt(st.total)} 个，显示前 ${list.length} 个</em>` : '';
+    slot.innerHTML = `<div class="lbe-remote-head">全服搜到 ${C.fmtInt(st.total || list.length)} 个${more} <span>点击条目 → 就地查询评级，不跳转</span></div>
       <div class="lbe-hits">${list.map((x) => `<button class="lbe-hit" type="button" data-lb-pick="${esc(x.id)}" title="${esc(x.id)}">
         <b>${esc(x.name || '未命名')}</b>${x.alt ? `<i>${esc(x.alt)}</i>` : ''}
       </button>`).join('')}</div>`;
@@ -4568,7 +4568,7 @@ const LB_URL = 'data/leaderboard.js';
     let hint = '';
     if (ex && ex.kind === 'vanity') hint = `「${ex.vanity}」是自定义主页地址，名字换不成数字 ID —— 打开主页看地址栏，/profiles/ 后面那 17 位才是。`;
     else if (ex && ex.kind === 'evxl') hint = `evxl 主页链接里只有名字，已按「${eff}」在榜内匹配。名字不能反查 ID，贴 /profiles/ 后那 17 位数字才能查到任意名次。`;
-    else if (ex && ex.id) hint = `这个 ID 会走实时接口查任意名次；没有结果通常说明这个号还没进库。`;
+    else if (ex && ex.id) hint = `该 ID 将通过实时接口查询任意名次；无结果通常表示该账号尚未入库。`;
     else if (/^\d+$/.test(term)) hint = `SteamID64 是 17 位纯数字，你这串是 ${term.length} 位。`;
     else if (/\s/.test(term)) hint = '名字里有空格的话，只输其中一段更容易命中。';
     else if (term.length > 12) hint = '名字输长了容易一个字符对不上，试试只留前几个字。';
@@ -4576,7 +4576,7 @@ const LB_URL = 'data/leaderboard.js';
     const near = lbNearNames(eff, all);
     const title = ex && ex.kind === 'vanity'
       ? `自定义主页「${esc(ex.vanity)}」换不出 SteamID64`
-      : `前 ${C.fmtInt(scopeN)} 名里没有「${esc(shown)}」`;
+      : `前 ${C.fmtInt(scopeN)} 名中未找到「${esc(shown)}」`;
     const nearHTML = near.length
       ? `<div class="lbe-near"><span>榜里最接近的</span>${near
           .map((r) => `<button class="lbe-try" type="button" data-lb-try="${esc(r.n || '')}" title="第 ${r.p} 名 · ${esc(String(r.id || ''))}">${esc(r.n || '未命名')}<i>#${r.p}</i></button>`)
@@ -4589,7 +4589,7 @@ const LB_URL = 'data/leaderboard.js';
         </svg>
         <div class="lbe-title">${title}</div>
         <div class="lbe-desc">
-          搜索先在这张榜已加载的 <b>前 ${C.fmtInt(scopeN)} 名</b>里本地匹配，全服共 <b>${C.fmtInt(totalN || 0)}</b> 人。
+          搜索先在此榜单已加载的 <b>前 ${C.fmtInt(scopeN)} 名</b>内进行本地匹配，全服共 <b>${C.fmtInt(totalN || 0)}</b> 人。
           没命中的话会接着去全服按名字搜一次 —— 一千名以外的人也在这儿查得到，不用跳站。
         </div>
         ${nearHTML}
@@ -4607,7 +4607,7 @@ const LB_URL = 'data/leaderboard.js';
     if (!host) return;
     const d = window.EVXL_LEADERBOARD;
     if (!d) {
-      host.innerHTML = `<div class="panel lb-panel"><div class="lb-empty">排行榜数据还没到位，正在读 data/leaderboard.js…</div></div>`;
+      host.innerHTML = `<div class="panel lb-panel"><div class="lb-empty">排行榜数据尚未就绪，正在读取 data/leaderboard.js…</div></div>`;
       loadLeaderboard().then((got) => {
         if (!got) { host.innerHTML = `<div class="panel lb-panel"><div class="lb-empty">没读到排行榜数据。跑一次 <b>node tools/leaderboard.mjs</b> 就有了。</div></div>`; return; }
         if (state.tab === 'rankings') renderRankings();
@@ -4635,11 +4635,11 @@ const LB_URL = 'data/leaderboard.js';
           <div class="panel-title"><b>${esc(d.label || 'Peak')} 排行榜</b>
             <span class="hint">前 ${all.length} 名 · 共 ${C.fmtInt(d.total || 0)} 人</span></div>
           <div class="panel-tools">
-            <span class="lb-pub" title="官方榜单发布 / 本地抓取时间">PUB ${pub} · 抓于 ${at}</span>
+            <span class="lb-pub" title="官方榜单发布时间 / 本地更新时间">PUB ${pub} · 更新于 ${at}</span>
           </div>
         </div>
         <div class="lb-search">
-          <input id="lb-q" type="text" placeholder="搜名字 · 或贴 SteamID64 / 主页链接 / 好友代码…" spellcheck="false" autocomplete="off" value="${esc(state.ui.rank.q || '')}">
+          <input id="lb-q" type="text" placeholder="搜索玩家名 · 或粘贴 SteamID64 / 主页链接 / 好友代码…" spellcheck="false" autocomplete="off" value="${esc(state.ui.rank.q || '')}">
           <span class="lb-count">${list.length === all.length ? all.length + ' 人' : list.length + ' / ' + all.length}</span>
         </div>
         <div class="lb-live" hidden></div>
@@ -4664,9 +4664,9 @@ const LB_URL = 'data/leaderboard.js';
     const single = hs.count < 2;
 
     const kinds = [
-      { id: 'skill', label: 'Peak 峰值实力', cn: '峰值实力', invert: false, what: '最好的那些成绩加权算出来的上限' },
-      { id: 'career', label: 'Experience 经验总量', cn: '经验总量', invert: false, what: '所有成绩积分加总，打得多、名次高都会涨' },
-      { id: 'consistency', label: 'Average Performance 平均表现', cn: '平均表现', invert: false, what: '每条成绩的平均积分，弱成绩会拉低它' },
+      { id: 'skill', label: 'Peak 峰值实力', cn: '峰值实力', invert: false, what: '按最好成绩加权计算出的上限' },
+      { id: 'career', label: 'Experience 经验总量', cn: '经验总量', invert: false, what: '所有成绩积分之和，成绩数量与名次越高则越高' },
+      { id: 'consistency', label: 'Average Performance 平均表现', cn: '平均表现', invert: false, what: '全部成绩的平均积分，偏低成绩会拉低该值' },
       { id: 'versatility', label: 'Versatility 全面性', cn: '全面性', invert: true, what: '六个瞄准领域 Top% 的平均，越低越均衡' }
     ];
 
@@ -4779,7 +4779,7 @@ const LB_URL = 'data/leaderboard.js';
           </summary>
           <div class="hg-body">
             <p>前面的虚线是按“稳步进步”假设画出来的示意形状，用来看懂“这条曲线以后会怎么长”。<b>等第 2 个快照进来，演示段会自动换成真实折线。</b></p>
-            <p class="hg-tip">趋势要靠时间积累：网站每 6 小时自动记一次，明天再来看就是真实曲线了。想立刻多一个点：点右上角「立即记录快照」——但 evxl 每天只发布一次新版本，同一天内连点几次数字不会变。</p>
+            <p class="hg-tip">趋势需随时间积累：站点每 6 小时自动记录一次，次日即可看到真实曲线。如需立即追加一个数据点，可点击右上角「立即记录快照」——但 evxl 每日仅发布一次新版本，同日重复记录数值不会变化。</p>
           </div>
         </details>` : ''}
       ${delta ? `
@@ -4829,7 +4829,7 @@ const LB_URL = 'data/leaderboard.js';
                 ${th('hist', 'consistency', '平均表现', true)}
                 ${th('hist', 'goals', '目标', true)}
               </tr></thead>
-              <tbody>${rows || '<tr><td colspan="7" class="muted">还没有快照 · 同步一次即可生成</td></tr>'}</tbody>
+              <tbody>${rows || '<tr><td colspan="7" class="muted">暂无快照 · 同步一次即可生成</td></tr>'}</tbody>
             </table>
           </div>
           <div class="hint" style="margin-top:var(--sp-1)"><b>▲ / ▼</b> = 比上一行的名次变化（▲ 变好）· 站点每天只发一次版，曲线呈阶梯状，不是你练得慢。</div>
@@ -4895,13 +4895,13 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         <div class="section-title"><h2>关于</h2><span class="en">ABOUT</span></div>
       </div>
       <div class="panel about-card">
-        <p class="about-lead">EVXL 评分看板把 <b>beta.evxl.app</b> 的公开评分重新排布成能直接照着练的东西：哪项拖后腿、打哪个场景最涨分、离目标还差多少。纯静态、零依赖、只读 —— 你的账号只存在这台浏览器的 localStorage 里，不上传、不登录、不碰 Steam 密码。</p>
+        <p class="about-lead">EVXL 评分看板把 <b>beta.evxl.app</b> 的公开评分整理为可直接用于训练的参考：哪项偏弱、哪个场景提分最快、与目标相差多少。纯静态、零依赖、只读 —— 你的账号只存在这台浏览器的 localStorage 里，不上传、不登录、不碰 Steam 密码。</p>
         <div class="about-actions">
           <button class="chip is-primary" id="method-owner">载入预览数据</button>
           <a class="chip" href="https://beta.evxl.app/u/kiryuz" target="_blank" rel="noopener">预览账号的 evxl 主页</a>
           <a class="chip" href="https://github.com/Kiryugit/aim-stats" target="_blank" rel="noopener">源码 · GitHub</a>
         </div>
-        <p class="about-note">换号、加号、清缓存都在左下角「设置」。</p>
+        <p class="about-note">账号切换、新增与缓存清理均在左下角「设置」中。</p>
       </div>`;
 
     const ob = $('method-owner');
@@ -5012,7 +5012,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         if (state.ui.train.view === 'bench' && !state.benchTree && !state.benchLoading) loadBench(false);
       }
     } catch (e) {
-      if (typeof toast === 'function') toast('这一页的数据没加载出来：' + ((e && e.message) || '未知错误'), 'err');
+      if (typeof toast === 'function') toast('此页数据未能加载：' + ((e && e.message) || '未知错误'), 'err');
     }
   }
 
@@ -5087,14 +5087,14 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
           <section class="set-grp" id="set-acct" data-sec="acct">
             <h3 class="set-grp-t">账号 <span class="set-fold-n" id="dbg-acct-num"></span></h3>
             <div class="acct-list" id="dbg-accounts"></div>
-            <p class="set-note">切号、加号都在这里。顶栏名字旁的浮层是同一份列表的快捷入口。</p>
+            <p class="set-note">账号切换与新增均在此处。顶栏名称旁的浮层为同一列表的快捷入口。</p>
           </section>
 
           <section class="set-grp" id="set-export" data-sec="export">
-            <h3 class="set-grp-t">导出 <em>先预览再存</em></h3>
+            <h3 class="set-grp-t">导出 <em>预览后保存</em></h3>
             <div class="set-tools">
-              <button class="set-tool" id="dbg-share" type="button" title="先预览原图，再决定存不存">分享图</button>
-              <button class="set-tool" id="dbg-share-portrait" type="button" title="先预览原图，再决定存不存">竖版卡</button>
+              <button class="set-tool" id="dbg-share" type="button" title="预览原图后保存">分享图</button>
+              <button class="set-tool" id="dbg-share-portrait" type="button" title="预览原图后保存">竖版卡</button>
               <button class="set-tool" id="dbg-export" type="button">JSON</button>
               <button class="set-tool" id="dbg-export-csv" type="button">成绩CSV</button>
             </div>
@@ -5116,17 +5116,17 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
             <div class="set-row">
               <span class="set-lb">场景名</span>
               <div class="seg" id="dbg-press-seg" role="group" aria-label="场景名的操作方式">
-                <button type="button" data-press="both" title="点一下复制 · 按住 0.6s 搜 B 站 · 右键也有">都要</button>
-                <button type="button" data-press="press" title="点一下复制 · 按住 0.6s 搜 B 站，右键交回系统菜单">只单击长按</button>
-                <button type="button" data-press="menu" title="点一下不再复制，只用右键">只右键</button>
+                <button type="button" data-press="both" title="单击复制 · 长按 0.6s 搜索 B 站 · 支持右键">全部</button>
+                <button type="button" data-press="press" title="单击复制 · 长按 0.6s 搜索 B 站，右键使用系统菜单">仅单击与长按</button>
+                <button type="button" data-press="menu" title="单击不再复制，仅右键响应">仅右键</button>
               </div>
               <select id="dbg-press" hidden tabindex="-1" aria-hidden="true">
-                <option value="both">都要</option>
-                <option value="press">只单击长按</option>
-                <option value="menu">只右键</option>
+                <option value="both">全部</option>
+                <option value="press">仅单击与长按</option>
+                <option value="menu">仅右键</option>
               </select>
             </div>
-            <p class="set-note">场景名的右键菜单：复制场景名 / 复制链接 / 在 B 站搜 / 在 KovaaK's 打开</p>
+            <p class="set-note">场景名的右键菜单：复制场景名 / 复制链接 / 在 B 站搜索 / 在 KovaaK's 打开</p>
             <details class="set-fold">
               <summary>背景动效 <span class="set-fold-n">8 项</span></summary>
               <div class="fx-grid">
@@ -5151,7 +5151,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
               <button class="set-btn" id="dbg-sync" type="button">立即同步</button>
               <button class="set-btn" id="dbg-snapshot" type="button">记录快照</button>
             </div>
-            <p class="set-note">平时不用管：打开页面会自动同步，之后每 5 分钟一次。这两个只在你想要「立刻拉一次」或「手动存一条快照」时才点。</p>
+            <p class="set-note">通常无需手动操作：打开页面即自动同步，此后每 5 分钟一次。仅在需要立即刷新或手动保存快照时使用。</p>
             <details class="set-fold">
               <summary>数据明细</summary>
               <dl class="kv">
@@ -5167,14 +5167,14 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
             <h3 class="set-grp-t">更多</h3>
             <div class="set-field">
               <span class="set-lb">自定义代理</span>
-              <input class="set-inp" type="text" id="dbg-proxy" placeholder="留空即可，一般不用改" spellcheck="false" autocomplete="off">
+              <input class="set-inp" type="text" id="dbg-proxy" placeholder="留空即可，通常无需修改" spellcheck="false" autocomplete="off">
             </div>
             <p class="set-note">只有你自己部署了转发服务（Cloudflare Worker 或 Netlify 镜像）才需要填它的地址。默认留空，走内置通道。</p>
             <div class="set-danger">
               <button class="set-dbtn" id="dbg-clear-cache" type="button">清空缓存</button>
               <button class="set-dbtn" id="dbg-clear-history" type="button">清空历史</button>
             </div>
-            <p class="set-note">清空缓存只删本地快照，重新打开页面会自动拉；清空历史删的是趋势曲线的所有快照，删了补不回来。</p>
+            <p class="set-note">清空缓存仅删除本地快照，重新打开页面将自动同步；清空历史会删除趋势曲线的全部快照，且无法恢复。</p>
           </section>
 
           <footer class="set-ft">
@@ -5356,14 +5356,14 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
           if (inp) {
             try { inp.focus({ preventScroll: true }); inp.select(); } catch (err) {}
           }
-          toast('贴 SteamID64、Steam 主页链接或好友代码，边输边实时查');
+          toast('填写 SteamID64、Steam 主页链接或好友代码，输入时实时查询');
           return;
         }
         const cp = e.target.closest('[data-lb-copy]');
         if (cp) {
           e.stopPropagation();
           const id = cp.getAttribute('data-lb-copy');
-          copyText(id).then((ok) => toast(ok ? '已复制 SteamID64' : '复制失败，手动选一下', ok ? '' : 'err'));
+          copyText(id).then((ok) => toast(ok ? '已复制 SteamID64' : '复制失败，请手动复制', ok ? '' : 'err'));
           return;
         }
         const row = e.target.closest('.lb-row');
@@ -5371,7 +5371,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         const id = row.dataset.id;
         const nm = row.dataset.name || '';
         if (!id) return;
-        if (String(id) === String(state.cfg.playerId)) { toast('现在看的就是这个号'); return; }
+        if (String(id) === String(state.cfg.playerId)) { toast('当前正在查看此账号'); return; }
         addAndOpen(id, nm)
           .then(() => {
             /* 切换成功但数据没拉回来时（接口被墙 / 代理挂了），页面上会是空的；
@@ -5379,9 +5379,9 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
                同步层已经弹过错误条的情况就别再补一条 —— 一次点击只留一条提示。 */
             const ok = !!state.player;
             if (!ok && state.error) return;
-            toast((ok ? '已切到 · ' : '已加入列表 · ') + (nm || id) + (ok ? '' : '（数据没拉到，稍后点同步再试）'), ok ? 'ok' : 'warn');
+            toast((ok ? '已切到 · ' : '已加入列表 · ') + (nm || id) + (ok ? '' : '（数据未获取，请稍后点击同步重试）'), ok ? 'ok' : 'warn');
           })
-          .catch((err) => toast((err && err.message) || '这个号加不进来', 'err'));
+          .catch((err) => toast((err && err.message) || '无法添加此账号', 'err'));
       });
       rankHost.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -5694,7 +5694,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         const tree = state.benchTree;
         const diff = tree && tree.difficulty;
         const bench = state.benchDefs ? B.findBenchmark(state.benchDefs, state.ui.bench.name) : null;
-        if (!diff) { toast('benchmark 数据还没加载完', 'err'); return; }
+        if (!diff) { toast('benchmark 数据尚未加载完成', 'err'); return; }
         setGoal({ id: diff.id, name: diff.name }, bench, e.target.dataset.cat, e.target.dataset.sub, Number(e.target.value) || 0);
         renderTrain();
         toast(e.target.value === '0' ? '已取消目标' : '目标已设定 · 进度会写进趋势历史', 'ok');
@@ -5757,7 +5757,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         } else if (t.dataset.act === 'acct-copy') {
           /* 行里的 SteamID 单独可点：复制完整 17 位，别再靠肉眼对着一串数字选
              —— 这串字平时是 10px，手选必然漏位。 */
-          copyText(t.dataset.id).then((ok) => toast(ok ? '已复制 SteamID64' : '复制失败，手动选一下', ok ? '' : 'err'));
+          copyText(t.dataset.id).then((ok) => toast(ok ? '已复制 SteamID64' : '复制失败，请手动复制', ok ? '' : 'err'));
         } else if (t.dataset.act === 'open-acct-add') {
           /* 不再绕进左下角设置面板：直接开居中的添加卡片，和引导页入口同一形态。
              先收浮层再开卡片，两个浮层不同时挂着。 */
@@ -5803,7 +5803,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         syncDebugPanel();
         savedPing();
         renderAll();                 // 场景名的 title 要跟着换，不然还写着「单击复制」
-        toast(state.cfg.press === 'both' ? '场景名：单击长按 + 右键都开' : state.cfg.press === 'press' ? '场景名：只保留单击 / 长按' : '场景名：只保留右键', '');
+        toast(state.cfg.press === 'both' ? '场景名：单击/长按与右键均已启用' : state.cfg.press === 'press' ? '场景名：仅保留单击与长按' : '场景名：仅保留右键', '');
       }
       if (id.startsWith('fx-')) {
         const k = id.slice(3);
@@ -5822,7 +5822,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         return;
       }
       if (act === 'acct-copy') {
-        copyText(t.dataset.id).then((ok) => toast(ok ? '已复制 SteamID64' : '复制失败，手动选一下', ok ? '' : 'err'));
+        copyText(t.dataset.id).then((ok) => toast(ok ? '已复制 SteamID64' : '复制失败，请手动复制', ok ? '' : 'err'));
         return;
       }
       if (act === 'acct-del') {
@@ -5852,7 +5852,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         // 删到最后一个也放行：没有账号就退回引导页，而不是留在空面板上
         if (!state.accounts.length) {
           resetToWelcome();
-          toast('已移除 ' + goneName + ' · 现在没有账号了', '');
+          toast('已移除 ' + goneName + ' · 当前已无账号', '');
           return;
         }
         toast('已从列表移除', '');
@@ -5902,21 +5902,21 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       if (!inp) return;
       const raw = inp.value.trim();
       const name = (nameEl && nameEl.value.trim()) || '';
-      if (!raw) { acctAddHint('先填 SteamID64，或粘贴个人资料链接', 'warn'); inp.focus(); return; }
+      if (!raw) { acctAddHint('请填写 SteamID64，或粘贴个人资料链接', 'warn'); inp.focus(); return; }
       /* 解析自定义链接 + 拉一次评分要 1–3 秒，只置灰看不出在动，得给个转动指示 */
       if (btn) { btn.disabled = true; btn.classList.add('is-busy'); btn.setAttribute('aria-busy', 'true'); }
       let looksVanity = false;
       try { const p = parsePlayerRefEx(raw); looksVanity = !!p && !p.id; } catch (e) {}
-      acctAddHint(looksVanity ? '正在把自定义链接换成 SteamID64…' : '正在拉取评分…');
+      acctAddHint(looksVanity ? '正在将自定义链接转换为 SteamID64…' : '正在拉取评分…');
       try {
         const id = await resolvePlayerRef(raw);
-        if (!id) { acctAddHint('已取消，账号没加进列表', 'warn'); return; }
+        if (!id) { acctAddHint('已取消，账号未加入列表', 'warn'); return; }
         acctAddHint('SteamID64 · ' + id, 'ok');
         await addAndOpen(id, name);
         closeAcctAdd();
         toast('已添加 · ' + (name || id), 'ok');
       } catch (e) {
-        acctAddHint((e && e.message) || '没认出这个输入，换个 ID 试试', 'warn');
+        acctAddHint((e && e.message) || '无法识别此输入，请更换 ID 重试', 'warn');
       } finally {
         if (btn) { btn.disabled = false; btn.classList.remove('is-busy'); btn.removeAttribute('aria-busy'); }
       }
@@ -6005,7 +6005,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     if (btn.dataset.timer) clearTimeout(+btn.dataset.timer);
     btn.dataset.armed = '1';
     btn.classList.add('is-armed');
-    btn.textContent = '再点一次';
+    btn.textContent = '再次点击确认';
     btn.dataset.timer = String(setTimeout(() => {
       delete btn.dataset.armed; delete btn.dataset.timer;
       btn.classList.remove('is-armed');
@@ -6015,7 +6015,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
   }
 
   async function recordNow() {
-    if (!state.player) { toast('还没拿到数据，先点一次同步', 'err'); return; }
+    if (!state.player) { toast('暂无数据，请先点击同步', 'err'); return; }
     if (Object.keys(goalsForPlayer()).length && !state.benchTree) { try { await loadBench(false); } catch (e) {} }
     const snap = buildSnapshot();
     await pushHistory(snap, true);
@@ -6213,14 +6213,14 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     // 没就绪就画会用回退字体，文字宽度算错导致重叠 / 溢出
     try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
     const canvas = shareCanvas();
-    if (!canvas) { toast('还没拿到数据，先点一次同步', 'err'); return; }
+    if (!canvas) { toast('暂无数据，请先点击同步', 'err'); return; }
     await showShot(canvas, SHARE.fileName(state.player), '分享图');
   }
 
   async function exportSharePortrait() {
     try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
     const canvas = sharePortraitCanvas();
-    if (!canvas) { toast('还没拿到数据，先点一次同步', 'err'); return; }
+    if (!canvas) { toast('暂无数据，请先点击同步', 'err'); return; }
     await showShot(canvas, SHARE.fileName(state.player).replace('.png', '-竖版.png'), '竖版卡');
   }
 
@@ -6404,7 +6404,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     const navN = $('set-nav-n');
     if (navN) navN.textContent = state.accounts.length ? String(state.accounts.length) : '';
     if (!state.accounts.length) {
-      host.innerHTML = '<div class="acct-empty">还没有账号。点顶栏名字旁的下拉 →「添加账号」，填一个 SteamID64，或者直接粘昵称 / 资料链接。</div>';
+      host.innerHTML = '<div class="acct-empty">暂无账号。点击顶栏名称旁的下拉菜单 →「添加账号」，填写 SteamID64，或直接粘贴昵称 / 资料链接。</div>';
       return;
     }
     host.innerHTML = state.accounts.map((a) => {
@@ -6416,7 +6416,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       // 这个账号现在能不能读到数据：实时通道可用 → 都能读；否则只有快照里的账号能读
       const ok = canLive || inSnap;
       const id = String(a.playerId);
-      const tail = ok ? '' : ' title="快照里还没有这个号，切过去会是空的"';
+      const tail = ok ? '' : ' title="快照中暂无此账号，切换后为空"';
       return `<div class="acct${on ? ' is-on' : ''}${ok ? '' : ' is-dim'}${state.accounts.length === 1 ? ' is-solo' : ''}" data-act="acct-use" data-id="${esc(id)}" role="button" tabindex="${on ? -1 : 0}"${on ? '' : ' title="点一下切到这个账号"'}${tail}>
         <span class="ava" data-ava="${esc(id)}" data-vanity="${esc(a.vanity || '')}"><span>${esc(acctInitials(nm, id))}</span><img alt="" hidden></span>
         <div class="info">
@@ -6494,7 +6494,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
   }
 
   function exportJson() {
-    if (!state.player) { toast('没有数据可导出', 'err'); return; }
+    if (!state.player) { toast('无可导出的数据', 'err'); return; }
     const text = JSON.stringify({
       exportedAt: new Date().toISOString(),
       source: `https://beta.evxl.app/u/${state.player.name || ''}/ratings`,
@@ -6505,7 +6505,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
   }
 
   function exportCsv() {
-    if (!state.results) { toast('没有成绩可导出', 'err'); return; }
+    if (!state.results) { toast('无可导出的成绩', 'err'); return; }
     const head = ['scenario', 'leaderboardId', 'name', 'position', 'players', 'topPercent', 'careerPoints', 'skillWeight', 'skillPoints', 'score', 'skills', 'actions'];
     const lines = [head.join(',')];
     for (const r of state.results.rows) {
@@ -6569,7 +6569,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
   /** 加号 → 切过去（引导页 / 设置面板 / 关于页共用一条路） */
   async function addAndOpen(playerId, name) {
     const pid = String(playerId || '').trim();
-    if (!/^\d{17}$/.test(pid)) { toast('SteamID64 应该是 17 位数字', 'err'); return false; }
+    if (!/^\d{17}$/.test(pid)) { toast('SteamID64 应为 17 位数字', 'err'); return false; }
     const acc = state.accounts.find((a) => a.playerId === pid);
     if (acc) {
       if (name && !acc.name) acc.name = name;
@@ -6601,7 +6601,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       const label = go.textContent;
       go.textContent = '取数中';
       const looksVanity = !!parsePlayerRefEx(raw) && !parsePlayerRefEx(raw).id;
-      wlHint(looksVanity ? '正在把自定义链接换成 SteamID64…' : '正在拉取你的评分…');
+      wlHint(looksVanity ? '正在将自定义链接转换为 SteamID64…' : '正在拉取你的评分…');
       try {
         const id = await resolvePlayerRef(raw);
         if (!id) { wlHint('已取消，账号没切换', 'warn'); return; }
@@ -6609,7 +6609,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         await addAndOpen(id, '');
         toast('已载入 · 可以开始看了', 'ok');
       } catch (err) {
-        wlHint((err && err.message) || '没取到数据，换个 ID 试试', 'warn');
+        wlHint((err && err.message) || '未获取到数据，请更换 ID 重试', 'warn');
       } finally {
         go.disabled = false;
         go.textContent = label;

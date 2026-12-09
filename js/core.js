@@ -22,15 +22,15 @@
     versatility: '全面性'
   };
   const KIND_DESC = {
-    skill: '最好的成绩权重最高，越弱的成绩权重越低（每条 ×0.86 递减）。想涨它就去刷新自己的最好成绩。',
-    versatility: '六个瞄准领域的 Top% 平均值（越低越好）。没打过的领域按 Top 100% 计。',
-    career: '所有成绩积分的总和。人多、强手多的场景，好名次权重更大。',
-    consistency: '经验总量 ÷ 已打场景数，也就是每条成绩的平均积分。'
+    skill: '最好成绩权重最高，较弱成绩按每条 ×0.86 递减。提升方式为刷新个人最好成绩。',
+    versatility: '六个瞄准领域 Top% 的平均值（越低越强）。未涉及领域按 Top 100% 计。',
+    career: '所有成绩积分之和。参与人数与高手密度越高的场景，好名次权重越大。',
+    consistency: '经验总量 ÷ 已完成场景数，即每条成绩的平均积分。'
   };
   const KIND_SHORT = {
     skill: '刷新 PB 即可涨分',
     versatility: '六领域 Top% 平均',
-    career: '多打高分场景',
+    career: '增加高分场景',
     consistency: '低分场景提分慢'
   };
   const ACTION_CN = { clicking: '点击', tracking: '追踪', switching: '切换', movement: '移动' };
@@ -890,17 +890,17 @@
     return [
       {
         title: '数据来源',
-        body: `直接抓取 KovaaK's 官方全球排行榜（kovaaks.com/webapp-backend）。当前快照：${fmtInt(c.players)} 名玩家、${fmtInt(c.scenarios)} 个场景、${fmtInt(c.results)} 条成绩，其中 ${fmtInt(c.rated)} 人达到评级门槛。`,
+        body: `直接采集 KovaaK's 官方全球排行榜（kovaaks.com/webapp-backend）。当前快照：${fmtInt(c.players)} 名玩家、${fmtInt(c.scenarios)} 个场景、${fmtInt(c.results)} 条成绩，其中 ${fmtInt(c.rated)} 人达到评级门槛。`,
         facts: [['采集时间', fmtDate(meta && meta.collectedAt, true)], ['构建时间', fmtDate(meta && meta.builtAt, true)], ['数据版本', fmtBuild(meta && meta.publication)]]
       },
       {
         title: '场景分类',
-        body: '每个场景被打上"动作"（点击 / 追踪 / 切换 / 移动）和"技能"标签（静态点击、动态点击、反应追踪、精准追踪、速度切换、躲避切换等），再往下还有 34 个细分 label（如 1 wall、Pasu、Micro、Air、Ground）。分类体系版本：' + (cls.taxonomy || '—') + '。',
+        body: '每个场景均标注「动作」（点击 / 追踪 / 切换 / 移动）与「技能」标签（静态点击、动态点击、反应追踪、精准追踪、速度切换、躲避切换等），其下还有 34 个细分 label（如 1 wall、Pasu、Micro、Air、Ground）。分类体系版本：' + (cls.taxonomy || '—') + '。',
         facts: [['技能体系', cls.skills || '—'], ['带瞄准技能的成绩占比', cls.resultsWithAimSkill != null ? cls.resultsWithAimSkill + '%' : '—'], ['无技能标签的场景', cls.scenariosWithoutSkill != null ? String(cls.scenariosWithoutSkill) : '—']]
       },
       {
         title: '场景积分',
-        body: `一个场景值多少分，取决于它前 ${m.plays ? m.plays.top : 100} 名成绩有多强，并做了反垄断修正——一个人霸榜会压低场景分。至少 ${m.plays ? m.plays.minCounts : 5} 人打过才计入。`,
+        body: `一个场景值多少分，取决于它前 ${m.plays ? m.plays.top : 100} 名成绩有多强，并做了反垄断修正——单人长期占据首位会压低场景分。至少 ${m.plays ? m.plays.minCounts : 5} 人完成才计入。`,
         facts: [['价值字段', 'value / pointsForFirst'], ['积分锚点', 'median / top10% / top1%']]
       },
       {
@@ -915,22 +915,22 @@
       },
       {
         title: 'Peak（峰值实力）',
-        body: `把成绩按强度排序，第 1 名权重 1，之后每条 ×${m.skillDecay || 0.86} 递减，再乘 ${m.skillPerCareerPoint || 100}。所以最好的几条成绩几乎决定了这个分。`,
+        body: `把成绩按强度排序，第 1 名权重 1，之后每条 ×${m.skillDecay || 0.86} 递减，再乘 ${m.skillPerCareerPoint || 100}。因此最好的若干条成绩几乎决定了该分数。`,
         facts: [['衰减系数', String(m.skillDecay || 0.86)], ['每积分换算', String(m.skillPerCareerPoint || 100)]]
       },
       {
         title: 'Versatility（全面性）',
-        body: `六个瞄准领域各取一个 Top%，求平均（越低越强）。没打过的领域按 Top 100% 计入，至少要打过 ${m.allRoundMinAreas || 4} 个领域才算"完整"。`,
+        body: `六个瞄准领域各取一个 Top%，求平均（越低越强）。未涉及领域按 Top 100% 计入，至少覆盖 ${m.allRoundMinAreas || 4} 个领域才计为完整。`,
         facts: [['领域数', '6'], ['最少领域', String(m.allRoundMinAreas || 4)]]
       },
       {
         title: 'Average Performance（平均表现）',
-        body: `经验总量 ÷ 已打场景数，至少 ${m.consistencyMinScenarios || 20} 个场景才计。它考的是稳定性——一条烂成绩会明显拉低它。`,
+        body: `经验总量 ÷ 已完成场景数，至少 ${m.consistencyMinScenarios || 20} 个场景才计入。该指标衡量稳定性——一条偏低成绩会明显拉低该值。`,
         facts: [['最低场景数', String(m.consistencyMinScenarios || 20)], ['缩放基准', m.consistencyScale || 'career']]
       },
       {
         title: '名次与门槛',
-        body: '四项总评各自在"已评级玩家"里排名。名次分布带宽为 1 / 10 / 100 / 1,000 / 10,000。ratingAtRank 给出了每个名次档位对应的分数门槛，本工具用它来估算"再涨多少分能进前 X"。',
+        body: '四项总评分别在「已评级玩家」中排名。名次带宽为 1 / 10 / 100 / 1,000 / 10,000。ratingAtRank 给出每个名次档位对应的分数门槛，本工具据此估算「再涨多少分可进入前 X」。',
         facts: [
           ['已评级玩家', fmtInt((meta && meta.populations && meta.populations.career) || null)],
           ['全面性完整人数', fmtInt((meta && meta.populations && meta.populations.versatilityComplete) || null)],

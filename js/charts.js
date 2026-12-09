@@ -74,7 +74,7 @@
        大命中圈补 tabindex + role=button，svg 自身在可交互时也从 img 降级成 group，
        否则读屏会把整张图当成一张图片、里面的按钮全被吞掉。 */
     const hitA11y = (a) => (o.interactive
-      ? ` tabindex="0" role="button" aria-label="切到训练页看 ${esc(a.name)}（Top ${C.fmtPct(a.topPercent)}）"`
+      ? ` tabindex="0" role="button" aria-label="切至训练页查看 ${esc(a.name)}（Top ${C.fmtPct(a.topPercent)}）"`
       : '');
     // 搜索命中：顶点 / 标签改用绿色，和左侧领域排行的绿色高亮保持一致
     const HIT_COLOR = cssVar('--pf-good', '#5fe3a1');
@@ -82,7 +82,7 @@
     const colorOf = (a) => (isHit(a) ? HIT_COLOR : (RADAR_ACTION_COLOR[a.action] || RADAR_STROKE));
 
     // 读屏要说得出「哪个领域多强」，只报「领域雷达图」等于什么都没说
-    const radarLabel = axes.map((a) => `${a.name.replace(/ (clicking|tracking|switching)$/i, '')} ${a.played ? 'Top ' + C.fmtPct(a.topPercent) : '未打过'}`).join('，');
+    const radarLabel = axes.map((a) => `${a.name.replace(/ (clicking|tracking|switching)$/i, '')} ${a.played ? 'Top ' + C.fmtPct(a.topPercent) : '未涉及'}`).join('，');
     let s = `<svg class="chart${o.interactive ? ' is-interactive' : ''}" viewBox="0 0 ${o.width} ${o.height}" role="${o.interactive ? 'group' : 'img'}" aria-label="${esc('领域雷达图，共 ' + axes.length + ' 个领域：' + radarLabel)}">`;
     s += `<title>领域实力雷达</title>`;
     // 环：4 圈多边形
@@ -116,7 +116,7 @@
       const sel = o.selected && o.selected === a.id ? ' is-selected' : '';
       const ht = isHit(a) ? ' is-hit' : '';
       const col = colorOf(a);
-      const valTxt = a.played ? `Top ${C.fmtPct(a.topPercent)}` : '未打过';
+      const valTxt = a.played ? `Top ${C.fmtPct(a.topPercent)}` : '未涉及';
       /* 窄屏防裁切：把标签 x 钳回 viewBox 内，右标签不越右缘、左标签不越左缘 */
       const lw = Math.max(short.length, o.showValues ? valTxt.length : 0) * 6.6 + 8;
       const lx2 = anchor === 'start' ? Math.min(lx, o.width - lw) : anchor === 'end' ? Math.max(lx, lw) : lx;
@@ -155,9 +155,9 @@
     if (ladder.player && ladder.player.rank > 0) {
       const px = x(Math.min(maxRank, ladder.player.rank));
       s += `<line class="line" x1="${px.toFixed(1)}" y1="${axisY - 44}" x2="${px.toFixed(1)}" y2="${axisY + 8}"/>`;
-      s += `<circle class="marker" cx="${px.toFixed(1)}" cy="${axisY}" r="5"><title>你：#${ladder.player.rank} · ${C.fmtNum(ladder.player.value)}</title></circle>`;
+      s += `<circle class="marker" cx="${px.toFixed(1)}" cy="${axisY}" r="5"><title>本人：#${ladder.player.rank} · ${C.fmtNum(ladder.player.value)}</title></circle>`;
       const anchor = px > o.width - 120 ? 'end' : px < 120 ? 'start' : 'middle';
-      s += `<text class="label-strong" x="${px.toFixed(1)}" y="${axisY - 50}" text-anchor="${anchor}">你 #${ladder.player.rank}</text>`;
+      s += `<text class="label-strong" x="${px.toFixed(1)}" y="${axisY - 50}" text-anchor="${anchor}">本人 #${ladder.player.rank}</text>`;
     }
     s += '</svg>';
     return s;

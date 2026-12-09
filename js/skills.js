@@ -244,7 +244,7 @@
 
   function proficiency(topPercent, played) {
     const tp = topPercent == null ? null : Number(topPercent);
-    if (!played || tp == null || !isFinite(tp)) return { id: 'none', cn: '未打过', topPercent: null };
+    if (!played || tp == null || !isFinite(tp)) return { id: 'none', cn: '未涉及', topPercent: null };
     const t = PROF_TIERS.find((x) => tp <= x.max) || PROF_TIERS[PROF_TIERS.length - 1];
     return { id: t.id, cn: t.cn, topPercent: tp };
   }
