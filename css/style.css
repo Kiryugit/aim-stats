@@ -4616,7 +4616,16 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
 @media (max-width: 900px) {
   .set-page { max-width: none; }
   .set-wrap { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .set-nav { position: static; flex-direction: row; flex-wrap: wrap; gap: 4px; padding: 0 0 14px; }
+  /* 原来是 position: static —— 一滚动就跟着页面走没了，900px 下想换一组只能滚回顶部。
+     改成贴在滚动容器顶端，加一层实底挡住下面透上来的内容。 */
+  .set-nav {
+    position: sticky; top: 0; z-index: 3;
+    flex-direction: row; flex-wrap: wrap; gap: 4px;
+    padding: 8px 0 10px; background: var(--bg);
+    /* 向上的实色投影：sticky 条上面那半行被截断的内容（标题残影）会被这块盖住，
+       不然滚动中间总有一条字从条子缝里透出来 */
+    box-shadow: 0 -34px 0 var(--bg), 0 1px 0 var(--line);
+  }
   .set-nav-i { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); padding: 0 12px; }
   .set-nav-i.is-on { box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .45); }
   .set-nav-i i { margin-left: 4px; }

@@ -5255,7 +5255,10 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       const sec = document.querySelector('#set-' + b.dataset.goto);
       if (!sec) return;
       const maxTop = Math.max(0, main.scrollHeight - main.clientHeight);
-      const raw = sec.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop - 12;
+      /* 窄屏导航折成横排并吸顶，跳转时要额外让出它的高度，否则标题正好被压在条下面 */
+      const navBar = $('set-nav');
+      const navOff = window.innerWidth <= 900 && navBar ? navBar.offsetHeight + 10 : 12;
+      const raw = sec.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop - navOff;
       const top = Math.min(maxTop, Math.max(0, raw));
       const soft = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       try { main.scrollTo({ top, behavior: soft ? 'smooth' : 'auto' }); }
