@@ -5931,6 +5931,19 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     document.addEventListener('drop', (e) => e.preventDefault());
   }
 
+  /* 顶栏 / 底栏的真实高度量出来写进 CSS 变量。
+   --bar-h 是个常量（40/44/46px 按断点切），但底栏在窄窗口、系统字号放大、
+   桌面壳里条目变多时会换行成两行，实际高度比常量高十几像素；
+   主区还按常量让位的话，页面最后一行（比如「名字配色 = 技能」那条图例）
+   就会被压在底栏下面，看着像排版漏出来的脏东西。 */
+  function syncChromeH() {
+    const root = document.documentElement;
+    const top = document.querySelector('.topbar');
+    const bot = document.querySelector('.bottombar');
+    if (top && top.offsetHeight) root.style.setProperty('--bar-h-top', top.offsetHeight + 'px');
+    if (bot && bot.offsetHeight) root.style.setProperty('--bar-h-bot', bot.offsetHeight + 'px');
+  }
+
   async function boot() {
     /* 桌面端不需要「下载桌面版」这颗按钮，标记一下让 CSS 摘掉 */
     if (window.__EVXL_DESKTOP__) document.body.classList.add('is-desktop');
@@ -5949,6 +5962,14 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     bindEvents();
     bindWindowChrome();
     bindDesktopChrome();
+    syncChromeH();
+    /* 字体落地、窗口缩放、底栏文案变长都可能改变两条栏的高度 —— 量到变了就再写一次 */
+    window.addEventListener('resize', syncChromeH);
+    try {
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncChromeH);
+      const bot = document.querySelector('.bottombar');
+      if (bot && window.ResizeObserver) new ResizeObserver(syncChromeH).observe(bot);
+    } catch (e) {}
     paintVersion();
     initWelcome();
 

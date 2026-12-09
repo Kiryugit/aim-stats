@@ -487,10 +487,14 @@ body.no-vertical .vertical { display: none; }
 body.no-letterbox .bottombar { display: none; }
 
 /* ------------------------------------------------------------ 主区 */
+/* 上下两条固定栏的真实高度由 JS 量出来写进 --bar-h-top / --bar-h-bot。
+   底栏在窄窗口或不同字号下会换行（SOURCE 一行、版本号一行），高度就超过 --bar-h 这个常量；
+   如果主区还按常量让位，页面最后一行就会被压在底栏下面（图例、URL 混在一起那种）。
+   变量没写时就退回 --bar-h，不影响首次绘制。 */
 .main {
-  position: fixed; top: var(--bar-h); bottom: var(--bar-h); left: 0; right: 0; z-index: var(--z-content);
+  position: fixed; top: var(--bar-h-top, var(--bar-h)); bottom: var(--bar-h-bot, var(--bar-h)); left: 0; right: 0; z-index: var(--z-content);
   overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
-  padding: calc(var(--sp-4) + 2px) clamp(18px, 3.2vw, 46px) var(--sp-4);
+  padding: calc(var(--sp-4) + 2px) clamp(18px, 3.2vw, 46px) calc(var(--sp-4) + 8px);
 }
 body.no-letterbox .main { bottom: 0; }
 
@@ -964,7 +968,7 @@ table.tbl tbody tr.prof-row:hover { background: rgba(var(--accent-rgb), .07); }
 .loading-bar.is-on > i { opacity: 1; }
 @keyframes slide { from { left: -34%; } to { left: 100%; } }
 
-.toast-wrap { position: fixed; right: 22px; bottom: calc(var(--bar-h) + 18px); z-index: var(--z-toast); display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+.toast-wrap { position: fixed; right: 22px; bottom: calc(var(--bar-h-bot, var(--bar-h)) + 18px); z-index: var(--z-toast); display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
 .toast { padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: rgba(5, 12, 18, .94); -webkit-backdrop-filter: var(--blur-hud); backdrop-filter: var(--blur-hud); font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .08em; color: var(--ink); box-shadow: 0 12px 40px rgba(0, 0, 0, .55); animation: toastIn .26s ease both; max-width: 420px; }
 .toast.is-err { border-color: rgba(255, 125, 158, .5); color: #ffd5e0; }
 .toast.is-ok { border-color: rgba(91, 242, 220, .5); }
@@ -3916,7 +3920,7 @@ body.is-desktop .topbar { padding-right: 152px; }
   .sidebar .tab .en { display: none; }
   .sidebar .tab.is-active::before { display: none; }
   .sidebar .tab-ind { top: 3px; left: 0; height: calc(100% - 6px); }
-  .main { top: calc(var(--bar-h) + 46px); left: 0; }
+  .main { top: calc(var(--bar-h-top, var(--bar-h)) + 46px); left: 0; }
   .frame { inset: calc(var(--bar-h) + 60px) 18px calc(var(--bar-h) + 14px); }
   .loading-bar { left: 0; top: calc(var(--bar-h) + 46px); }
   .bottombar { left: 0; }
@@ -3924,7 +3928,7 @@ body.is-desktop .topbar { padding-right: 152px; }
 }
 @media (max-width: 560px) {
   .sidebar { height: 42px; padding: 0 8px; }
-  .main { top: calc(var(--bar-h) + 42px); }
+  .main { top: calc(var(--bar-h-top, var(--bar-h)) + 42px); }
   .loading-bar { top: calc(var(--bar-h) + 42px); }
   .frame { inset: calc(var(--bar-h) + 56px) 12px calc(var(--bar-h) + 14px); }
 }
