@@ -3382,7 +3382,7 @@
             <div class="bars">
               ${actionKinds.map((k) => barRow(k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, k.pctOfLeader || 0, `${C.fmtNum(k.pctOfLeader, 1)}<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-low' : k.topPercent > 0.5 ? 'is-mid' : 'is-good')).join('')}
             </div>
-            <div class="hint" style="margin-top:var(--sp-1)">颜色：绿 = Top 0.5% 以内 · 琥珀 = 0.5–1.5% · 红 = 超过 1.5%</div>
+            <div class="hint" style="margin-top:var(--sp-1)">颜色：青 = Top 0.5% 以内 · 琥珀 = 0.5–1.5% · 红 = 超过 1.5%</div>
           </div>
         </div>
 

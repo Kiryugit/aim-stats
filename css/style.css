@@ -4189,3 +4189,17 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
   .screen.is-active { animation: none; }
 }
 .bm-rank .gem { color: var(--ink); }
+
+/* ==================== 第 5 轮 质感打磨：语义色荧光化 ==================== */
+/* 绿→荧光青、琥珀→荧光琥珀、红→荧光红；全站语义色唯一一次覆盖，其余引用走 var 自动跟随 */
+:root {
+  --pf-good: #2BF0D4;
+  --pf-good-ink: #8CFFEE;
+  --pf-good-rgb: 43, 240, 212;
+  --pf-mid: #FFC400;
+  --pf-mid-ink: #FFDD70;
+  --pf-mid-rgb: 255, 196, 0;
+  --pf-low: #FF3355;
+  --pf-low-ink: #FF8698;
+  --pf-low-rgb: 255, 51, 85;
+}
