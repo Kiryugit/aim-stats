@@ -201,7 +201,7 @@
     const canvas = document.createElement('canvas');
     canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext('2d');
-    const accent = ACCENTS[data.accent] || ACCENTS.ice;
+    const accent = ACCENTS.ice; /* 主色已锁定，不再跟随 cfg.accent */
     const p = data.player || {};
     const cards = data.cards || [];
     const axes = data.radarAxes || [];
@@ -280,7 +280,7 @@
     const canvas = document.createElement('canvas');
     canvas.width = PW; canvas.height = PH;
     const ctx = canvas.getContext('2d');
-    const accent = ACCENTS[data.accent] || ACCENTS.ice;
+    const accent = ACCENTS.ice; /* 主色已锁定，不再跟随 cfg.accent */
     const p = data.player || {};
     const cards = data.cards || [];
     const axes = data.radarAxes || [];

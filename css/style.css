@@ -151,9 +151,9 @@
   :root { --vh: 100dvh; }
 }
 
-body[data-accent="cyan"] { --accent: var(--cyan); --accent-2: var(--ice); --accent-soft: rgba(91, 242, 220, .13); --glow: rgba(91, 242, 220, .32); --line-2: rgba(91, 242, 220, .18); --line-strong: rgba(91, 242, 220, .34); }
-body[data-accent="pink"] { --accent: var(--pink); --accent-2: var(--ice); --accent-soft: rgba(250, 150, 200, .13); --glow: rgba(250, 150, 200, .30); --line-2: rgba(250, 150, 200, .18); --line-strong: rgba(250, 150, 200, .34); }
-body[data-accent="lime"] { --accent: var(--lime); --accent-2: var(--cyan); --accent-soft: rgba(216, 255, 90, .12); --glow: rgba(216, 255, 90, .28); --line-2: rgba(216, 255, 90, .18); --line-strong: rgba(216, 255, 90, .34); }
+/* 主色切换已下线（v1.17.26）：主题锁死单色霓虹蓝。
+   原先 body[data-accent="cyan|pink|lime"] 三条整站换色规则已删除，
+   旧 localStorage 里残留的 cfg.accent 不再有任何视觉效果。 */
 
 /* ------------------------------------------------------------ 密度开关
    紧凑是默认值：间距、单元格内边距、总评大数字都缩一档，一屏能放更多东西。

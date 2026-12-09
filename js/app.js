@@ -4683,11 +4683,6 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         if (e.key === 'Enter') { e.preventDefault(); doAdd(); }
       });
     });
-    $('dbg-accents').addEventListener('click', (e) => {
-      const b = e.target.closest('button[data-accent]');
-      if (!b) return;
-      state.cfg.accent = b.dataset.accent; saveCfg(); applyFx(); syncDebugPanel(); savedPing();
-    });
     $('dbg-sync').addEventListener('click', () => sync({ manual: true }));
     $('dbg-snapshot').addEventListener('click', () => recordNow());
     $('dbg-export').addEventListener('click', exportJson);
@@ -5196,7 +5191,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     }
     const note = $('dbg-api-note'); if (note) note.textContent = '当前：' + (state.api.note || '未连接');
     for (const k in state.cfg.fx) { const elx = $('fx-' + k); if (elx) elx.checked = state.cfg.fx[k] !== false; }
-    document.querySelectorAll('#dbg-accents button').forEach((b) => b.classList.toggle('is-on', b.dataset.accent === state.cfg.accent));
+    /* 主色切换已移除：主题锁死单色霓虹，cfg.accent 只作为旧存储兼容字段保留 */
     /* 有 ✕ 正处在「删除？」的待确认状态时别重画账号列表：
        下面两个 render 会重建 DOM，把 armed 状态冲掉，用户第二次点击就落空了 */
     const arming = document.querySelector('#dbg-accounts .del.is-armed');
