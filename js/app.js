@@ -4444,10 +4444,17 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
        分享层 / 写法说明这类弹层本身在面板外，里面的点击不算「点外部」。 */
     document.addEventListener('click', (e) => {
       if (!document.body.classList.contains('debug-open')) return;
+      /* 顶栏账号浮层的「添加账号」是在同一次 click 里把面板打开的，而且面板一开就会
+         重刷 #acct-menu，等冒泡到这里时 e.target 已经脱离文档，closest 找不到 #acct-switch。
+         所以那一支留一个一次性标记，吃掉紧跟其后的这一次 document 点击。 */
+      if (document.body.dataset.swOpened) { delete document.body.dataset.swOpened; return; }
       const box = $('debug');
       if (!box || box.contains(e.target)) return;
       const t = e.target;
-      if (t.closest && (t.closest('#btn-settings') || t.closest('.sheet'))) return;
+      /* #acct-switch 是顶栏账号浮层，也是设置面板的入口之一：
+         它的「添加账号」在同一个 click 里先把面板打开，如果这里不放过，
+         冒泡上来会立刻 closeSettings()，表现就是点了毫无反应。 */
+      if (t.closest && (t.closest('#btn-settings') || t.closest('.sheet') || t.closest('#acct-switch'))) return;
       closeSettings();
     });
 
@@ -4749,9 +4756,17 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
              —— 这串字平时是 10px，手选必然漏位。 */
           copyText(t.dataset.id).then((ok) => toast(ok ? '已复制 SteamID64' : '复制失败，手动选一下', ok ? '' : 'err'));
         } else if (t.dataset.act === 'open-acct-add') {
-          document.body.classList.add('debug-open');
+          /* 走 toggleSettings 而不是直接加类：账号组要重刷、aria-hidden 要一起同步。
+             它内部 60ms 后把焦点交给面板容器，所以输入框的聚焦往后挪到 140ms，
+             再 return —— 不能落到下面那条统一 blur 上，否则刚聚焦的输入框立刻被打掉。 */
+          if (!document.body.classList.contains('debug-open')) toggleSettings();
+          /* 面板一开就重刷浮层，等事件冒泡到 document 时按钮已经换新，
+             e.target 认不出祖先 —— 用标记把这一次「点面板外」兜掉。 */
+          document.body.dataset.swOpened = '1';
           const inp = $('dbg-new-id');
-          if (inp) { try { inp.focus(); } catch (err) {} }
+          if (inp) setTimeout(() => { try { inp.focus(); inp.select(); } catch (err) {} }, 140);
+          setSwOpen(false);
+          return;
         }
         setSwOpen(false);
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
