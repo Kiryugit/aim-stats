@@ -14,6 +14,7 @@
  * 零依赖，不需要 npm install。
  */
 import { readFileSync, existsSync, mkdirSync, copyFileSync, renameSync, unlinkSync, readdirSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, basename } from 'node:path';
 
@@ -39,6 +40,20 @@ mkdirSync(old, { recursive: true });
 const keepFixed = 'EVXL-Dashboard.exe';
 const keepVer = `EVXL-Dashboard-${version}.exe`;
 
+/* 正在跑的客户端会锁住 exe（copy/rename 都 EBUSY）。
+   用户已授权「打包时默认关掉」，所以这里先结束进程再动手 —— 只在 Windows 上做，
+   没在跑时 taskkill 返回非 0，静默忽略即可。 */
+function killRunning() {
+  if (process.platform !== 'win32') return;
+  for (const img of ['EVXL-Dashboard.exe', `EVXL-Dashboard-${version}.exe`]) {
+    try {
+      execFileSync('taskkill', ['/F', '/T', '/IM', img], { stdio: 'ignore' });
+      console.log(`  已结束正在运行的 ${img}`);
+    } catch (e) { /* 没在跑，正常 */ }
+  }
+}
+killRunning();
+
 /* 正在运行的 exe 会被系统锁住，复制/移动都会 EBUSY —— 先说清楚怎么解决，别抛一坨堆栈 */
 function guard(fn, what) {
   try { fn(); return true; }
@@ -62,7 +77,11 @@ for (const name of readdirSync(out)) {
   const from = join(out, name);
   if (!statSync(from).isFile()) continue;
   const to = join(old, name);
-  if (existsSync(to)) unlinkSync(to);          // 旧代理版本同名残留，直接覆盖
+  if (existsSync(to)) {
+    /* 旧版可能还开着，删不掉就跳过这一条，别让整轮归档中断 */
+    try { unlinkSync(to); }
+    catch (e) { console.warn(`  跳过 ${name}（OLD 里同名文件被占用）`); continue; }
+  }
   try {
     renameSync(from, to);
     moved.push(name);
