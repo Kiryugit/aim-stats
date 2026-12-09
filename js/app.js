@@ -3864,6 +3864,10 @@ const LB_URL = 'data/leaderboard.js';
   function lbRowHTML(r, topVal, me) {
     const isMe = me && String(r.id) === me;
     const pct = topVal && r.v != null ? (r.v / topVal) * 100 : 0;
+    /* 差榜首：直接由榜首分减本行分算出，不依赖任何新增抓取字段。
+       宽屏下它填在"名字与 Rating"之间的空白带里 —— 那里原来什么都没有，
+       是因为玩家列用了 1fr 把剩余宽度一个人吃干净了。 */
+    const gap = topVal && r.v != null ? Math.max(0, Math.round(topVal - r.v)) : null;
     return `
         <div class="lb-row${isMe ? ' is-me' : ''}" data-id="${esc(r.id)}" data-name="${esc(r.n || '')}" tabindex="0" role="button"
              title="${esc(r.n || '')} · ${esc(r.id)} —— 点一下加进账号列表">
@@ -3873,6 +3877,7 @@ const LB_URL = 'data/leaderboard.js';
             <i>${esc((r.c || '').toUpperCase())}${r.c ? ' · ' : ''}${esc(r.id)}</i>
           </span>
           <span class="lb-val"><b>${r.v == null ? '—' : C.fmtInt(Math.round(r.v))}</b><i class="lb-meter"><s style="width:${Math.max(2, Math.min(100, pct)).toFixed(1)}%"></s></i></span>
+          <span class="lb-gap">${gap == null ? '—' : gap === 0 ? '榜首' : '−' + C.fmtInt(gap)}</span>
           <span class="lb-sc">${r.s || 0}</span>
           <span class="lb-act"><button class="lb-copy" type="button" data-lb-copy="${esc(r.id)}" title="只复制 SteamID64，不加账号">复制 ID</button></span>
         </div>`;
@@ -3916,7 +3921,7 @@ const LB_URL = 'data/leaderboard.js';
           <span class="lb-count">${list.length === all.length ? all.length + ' 人' : list.length + ' / ' + all.length}</span>
         </div>
         <div class="lb-head">
-          <span>#</span><span>玩家</span><span>Rating</span><span>场景</span><span></span>
+          <span>#</span><span>玩家</span><span>Rating</span><span class="lb-gap">差榜首</span><span class="lb-sc">场景</span><span></span>
         </div>
         <div class="lb-list">${rows || '<div class="lb-empty">没有匹配的名字，换个关键词试试。</div>'}</div>
       </div>`;

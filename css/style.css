@@ -4637,9 +4637,13 @@ body.debug-open::before { opacity: 0; }
 .lb-count { font-family: var(--mono); font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
 .lb-pub { font-family: var(--mono); font-size: var(--fs-micro); color: var(--faint); }
 
+/* 列宽分配的铁律：1fr 只给"横向可比"的列，绝不给文字列。
+   原来玩家列是 minmax(0,1fr)，1360 容器里它一个人吃掉约 700px，
+   而名字最长 10 个字符 —— 于是名字和 Rating 之间挂着一大片空白。
+   现在 1fr 落在 Rating 上：条子变长是有用拉伸（长短可比），文字列变长是无用拉伸。 */
 .lb-head, .lb-row {
   display: grid; gap: 10px; align-items: center;
-  grid-template-columns: 46px minmax(0, 1fr) 220px 56px 84px;
+  grid-template-columns: 46px minmax(140px, 300px) minmax(200px, 1fr) 56px 84px;
 }
 .lb-head {
   padding: 0 10px 6px; font-size: var(--fs-micro); letter-spacing: .12em;
@@ -4681,6 +4685,11 @@ body.debug-open::before { opacity: 0; }
 .lb-meter s { display: block; height: 100%; background: var(--accent); opacity: .55; text-decoration: none; }
 
 .lb-sc { font-family: var(--mono); font-size: var(--fs-xs); color: var(--muted); text-align: right; }
+/* 差榜首：默认不占列，宽屏才出现 */
+.lb-gap {
+  display: none; font-family: var(--mono); font-size: var(--fs-xs);
+  color: var(--faint); text-align: right; white-space: nowrap;
+}
 .lb-act { display: flex; justify-content: flex-end; }
 .lb-copy {
   padding: 3px 8px; cursor: pointer;
@@ -4693,15 +4702,21 @@ body.debug-open::before { opacity: 0; }
 
 .lb-empty { padding: 40px 10px; text-align: center; font-size: var(--fs-sm); color: var(--muted); }
 
+/* ≥1180（桌面常态）：「差榜首」进列，玩家列封顶 260，剩余全给 Rating 条。
+   四档列宽都有上限，窗口再宽也不会重新拉出空隙 —— 宽度只落在进度条上。 */
+@media (min-width: 1180px) {
+  .lb-head, .lb-row { grid-template-columns: 48px minmax(180px, 260px) minmax(240px, 1fr) 96px 64px 84px; }
+  .lb-gap { display: block; }
+}
 @media (max-width: 900px) {
-  .lb-head, .lb-row { grid-template-columns: 34px minmax(0, 1fr) 120px 68px; }
-  .lb-head span:nth-child(4), .lb-row .lb-sc { display: none; }   /* 窄屏先砍场景数 */
-  .lb-copy { opacity: 1; }                                        /* 触摸没有 hover，按钮常显 */
+  .lb-head, .lb-row { grid-template-columns: 34px minmax(0, 1fr) 200px 68px; gap: 8px; }
+  .lb-sc { display: none; }                                        /* 窄屏先砍场景数 */
+  .lb-copy { opacity: 1; }                                         /* 触摸没有 hover，按钮常显 */
   .lb-list { max-height: calc(100vh - 250px); }
 }
 @media (max-width: 560px) {
   .lb-head, .lb-row { grid-template-columns: 30px minmax(0, 1fr) 72px; }
-  .lb-head span:last-child, .lb-row .lb-act { display: none; }
+  .lb-act { display: none; }
   .lb-who b { font-size: var(--fs-sm); }
 }
 @media (prefers-reduced-motion: reduce) { :root { --speed: 0; } }
