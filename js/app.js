@@ -5234,18 +5234,48 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     const main = $('main');
     if (!nav || !main) return;
     const secs = [...document.querySelectorAll('#scr-settings .set-grp')];
+    const paint = (id) => nav.querySelectorAll('[data-goto]').forEach((b) => b.classList.toggle('is-on', b.dataset.goto === id));
+
+    /* 点击后把高亮钉在被点的那一项上。两个原因：
+       1) 滚动是 smooth 的，途中 scroll 事件会把 is-on 抢到路过的那一组；
+       2) 内容不够一屏时（1366×888 就是），最后两组根本滚不到页首，
+          「触底认最后一项」会把刚点的「数据」直接改成「更多」—— 看起来就是点了没反应。
+       用户自己滚轮/翻页/触摸时才解除钉住，滚到哪亮到哪。 */
+    let pinId = '';
+    let pinTop = -1;
+    let pinAt = 0;
+    const unpin = () => { pinId = ''; };
+    main.addEventListener('wheel', unpin, { passive: true });
+    main.addEventListener('touchstart', unpin, { passive: true });
+    main.addEventListener('keydown', unpin);
+
     nav.addEventListener('click', (e) => {
       const b = e.target.closest('[data-goto]');
       if (!b) return;
       const sec = document.querySelector('#set-' + b.dataset.goto);
       if (!sec) return;
-      const top = sec.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop - 12;
+      const maxTop = Math.max(0, main.scrollHeight - main.clientHeight);
+      const raw = sec.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop - 12;
+      const top = Math.min(maxTop, Math.max(0, raw));
       const soft = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      try { main.scrollTo({ top: Math.max(0, top), behavior: soft ? 'smooth' : 'auto' }); }
-      catch (err) { main.scrollTop = Math.max(0, top); }
+      try { main.scrollTo({ top, behavior: soft ? 'smooth' : 'auto' }); }
+      catch (err) { main.scrollTop = top; }
+
+      pinId = b.dataset.goto; pinTop = top; pinAt = Date.now();
+      paint(pinId);
+
+      /* 目标分组闪一下竖线：只跳转不改任何视觉，读者不知道落在哪一块 */
+      sec.classList.remove('is-hit');
+      void sec.offsetWidth;
+      sec.classList.add('is-hit');
+      clearTimeout(sec._hitT);
+      sec._hitT = setTimeout(() => sec.classList.remove('is-hit'), 1700);
     });
+
     const mark = () => {
       if (state.tab !== 'settings') return;
+      if (Date.now() - pinAt < 520) return;                       // 平滑滚动还没走完
+      if (pinId && Math.abs(main.scrollTop - pinTop) <= 8) { paint(pinId); return; }
       const maxTop = main.scrollHeight - main.clientHeight;
       let cur;
       /* 内容不够高时最后两组顶不到页首，光比 top 会永远停在倒数第三项 —— 到底就认最后一项 */
@@ -5260,9 +5290,10 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         }
       }
       const id = cur ? cur.dataset.sec : '';
-      nav.querySelectorAll('[data-goto]').forEach((b) => b.classList.toggle('is-on', b.dataset.goto === id));
+      paint(id);
     };
     main.addEventListener('scroll', mark, { passive: true });
+    mark();
   }
 
   /* 设置现在是一整页，没有「关掉」这回事 —— 只有「回到进来之前那一页」。

@@ -4469,9 +4469,10 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
 }
 .set-nav-i:hover { color: var(--ink); background: rgba(255, 255, 255, .035); }
 .set-nav-i:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+.set-nav-i:active { background: rgba(255, 255, 255, .06); }
 .set-nav-i.is-on {
-  color: var(--accent); background: rgba(var(--accent-rgb), .04);
-  box-shadow: inset 1px 0 0 var(--accent);
+  color: var(--ink); background: linear-gradient(90deg, rgba(var(--accent-rgb), .11), rgba(var(--accent-rgb), .02) 72%, transparent);
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 .set-nav-i i {
   margin-left: auto; font: 500 var(--fs-micro)/1 var(--mono); font-style: normal; color: var(--faint);
@@ -4988,6 +4989,31 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
 }
 /* 「+ 目标」原来紧贴数值右缘，换成网格后数值列是 auto 宽，间距全靠 gap */
 .hero-card.is-lead .hero-valrow { gap: 16px; }
+
+/* ---- 设置页：点击导航后目标分组要有落点 -------------------------------
+   原来点左导航只改滚动位置，右侧没有任何变化，读者不知道停在哪一块；
+   内容不足一屏时（1366×888）后两组又滚不到页首，高亮还会被"触底认最后一项"抢走。
+   这里给目标组一条从中间长出来的 2px 竖线 + 标题提亮，1.7s 收回。 */
+.set-grp { position: relative; }
+.set-grp-t { transition: color .3s var(--ease); }
+.set-grp.is-hit::before {
+  content: ""; position: absolute; left: -18px; top: 12px; bottom: 12px; width: 2px; border-radius: 2px;
+  background: linear-gradient(180deg, transparent, var(--accent) 16%, var(--accent) 84%, transparent);
+  box-shadow: 0 0 12px rgba(var(--accent-rgb), .45);
+  pointer-events: none; animation: setHit 1.1s var(--ease) forwards;
+}
+.set-grp.is-hit .set-grp-t { color: var(--ink); }
+@keyframes setHit {
+  0%   { opacity: 0; transform: scaleY(.35); }
+  22%  { opacity: 1; transform: scaleY(1); }
+  68%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (max-width: 900px) {
+  /* 窄屏导航折到上方，竖线没有参照物，改成标题下一道横线 */
+  .set-grp.is-hit::before { left: 0; right: 0; top: auto; bottom: auto; margin-top: -8px; width: auto; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent) 12%, var(--accent) 88%, transparent); }
+}
 /* 阶梯已经把"走到哪一档"画出来了，再留一条百分比进度条就是两套刻度各说各话 */
 .hero-card.is-lead .progress { display: none; }
 /* 数值与名次并排：原来是上下堆叠，1190px 宽的第二列只用掉左侧 1/3，
