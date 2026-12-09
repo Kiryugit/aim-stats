@@ -50,8 +50,10 @@ const SKIP_VERSION = has('--skip-version');
 
 /* 值得重打 exe 的路径 —— 这些都会被打进 dist-tauri/ 或影响桌面端行为 */
 const SRC_RE = /^(index\.html|css\/|js\/|data\/|assets\/|src-tauri\/|server\.js|deploy\/|test\/)/;
-/* 属于「代码」的路径 —— 归到 release commit；tools/ 不触发 exe 重打但要跟代码一起提交 */
-const CODE_RE = /^(index\.html|css\/|js\/|data\/|assets\/|src-tauri\/|server\.js|deploy\/|test\/|tools\/)/;
+/* 属于「代码」的路径 —— 归到 release commit；tools/ 不触发 exe 重打但要跟代码一起提交。
+   .github/ 也算代码：workflow 不是文档，走 docs commit 会被当成"不升版不编译"那一路提交，
+   分类虽然不影响它能跑，但日志里写 docs 会误导。 */
+const CODE_RE = /^(index\.html|css\/|js\/|data\/|assets\/|src-tauri\/|server\.js|deploy\/|test\/|tools\/|\.github\/)/;
 /* 永远不进 commit 的东西（未跟踪的备份、取证脚本） */
 const SKIP_ADD_RE = /(\.backup\.md$|^site-revamp\/|^dist-|\.zip$)/;
 
