@@ -1,0 +1,109 @@
+name: refresh-leaderboard
+
+# 每小时把 evxl 的 Peak 榜前 N 名抓一遍，写成 data/leaderboard.json + data/leaderboard.js 并提交。
+#
+# 为什么要服务端抓：api.evxl.app 的 CORS 是 Origin 白名单（vary: Origin），
+# 只有 beta.evxl.app 能过，从 github.io / netlify / tauri://localhost 请求一律 403。
+# 官方榜单本身两天一更（meta.publication），每小时抓一次已经远超需要。
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      max:
+        description: '抓多少名（接口每页上限 100）'
+        required: false
+        default: '1000'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/refresh-leaderboard.yml'
+      - 'tools/leaderboard.mjs'
+
+concurrency:
+  group: refresh-leaderboard
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch leaderboard
+        run: |
+          MAX="${{ github.event.inputs.max }}"
+          [ -z "$MAX" ] && MAX=1000
+          ok=0
+          for i in 1 2 3; do
+            if node tools/leaderboard.mjs --max "$MAX"; then ok=1; break; fi
+            echo "::warning::第 $i 次抓取失败，20 秒后重试"
+            sleep 20
+          done
+          if [ "$ok" != "1" ]; then echo "::error::抓取连续 3 次失败"; exit 1; fi
+
+      - name: Sanity check
+        run: |
+          size=$(stat -c%s data/leaderboard.json)
+          echo "leaderboard.json = $size bytes"
+          # 1000 行大约 76 KB；掉到 20 KB 以下基本就是抓残了
+          if [ "$size" -lt 20000 ]; then echo "::error::排行榜体积异常（$size）"; exit 1; fi
+          node -e "
+            const d = JSON.parse(require('fs').readFileSync('data/leaderboard.json','utf8'));
+            if (!Array.isArray(d.rows) || d.rows.length < 300) throw new Error('行数太少: ' + (d.rows||[]).length);
+            const bad = d.rows.filter(r => !/^7656119\d{10}$/.test(r.id));
+            if (bad.length) throw new Error('有 ' + bad.length + ' 行 SteamID64 不合法');
+            console.log('行数 ' + d.rows.length + ' · pub ' + d.publication + ' · 全部 ID 合法');
+          "
+
+      - name: Commit if changed
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          LOG=/tmp/commit.log
+          : > $LOG
+
+          # leaderboard.mjs 在数据没变时不会刷新 fetchedAt，所以 diff 为空就是真的没变化
+          if git diff --quiet -- data/leaderboard.json data/leaderboard.js; then
+            echo "排行榜没有变化"
+            exit 0
+          fi
+
+          cp data/leaderboard.json /tmp/leaderboard.new.json
+          cp data/leaderboard.js /tmp/leaderboard.new.js
+          git config user.name "github-actions[bot]" >> $LOG 2>&1
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com" >> $LOG 2>&1
+          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" >> $LOG 2>&1
+
+          ok=0
+          for i in 1 2 3; do
+            git fetch origin main >> $LOG 2>&1
+            git checkout -B main origin/main >> $LOG 2>&1
+            cp /tmp/leaderboard.new.json data/leaderboard.json
+            cp /tmp/leaderboard.new.js data/leaderboard.js
+            git add data/leaderboard.json data/leaderboard.js >> $LOG 2>&1
+            git commit -m "chore: refresh leaderboard snapshot [skip ci]" >> $LOG 2>&1 || echo "无可提交内容" >> $LOG
+            if git push origin main >> $LOG 2>&1; then ok=1; break; fi
+            echo "第 $i 次推送失败，8 秒后重试" >> $LOG
+            sleep 8
+          done
+
+          cat $LOG
+          if [ "$ok" != "1" ]; then
+            MSG=$(tail -n 8 $LOG | tr '\n' '~' | tr -d '\r')
+            echo "::error title=push-failed::$MSG"
+            exit 1
+          fi
+          git log --oneline -1
