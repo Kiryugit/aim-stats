@@ -2264,7 +2264,8 @@ const LB_URL = 'data/leaderboard.js';
     const headRow = listMode === 'played'
       ? `<div class="tr-head"><span></span>${thSpan('train', 'name', '场景')}${thSpan('train', 'position', '名次')}${thSpan('train', 'score', '分数')}${thSpan('train', 'points', '积分')}${thSpan('train', 'gain', '提升空间')}</div>`
       : `<div class="tr-head is-unplayed"><span></span>${thSpan('train', 'name', '场景')}${thSpan('train', 'players', '人数')}${thSpan('train', 'first', '第一名分值')}${thSpan('train', 'est', '提升空间')}</div>`;
-    const gainLegend = `<span class="prof-legend" title="按当前分数水平分档：大 = 分数偏低，仍需重点训练（Top% &gt; 5%）· 中 = 及格线以上，仍有提分空间（1%–5%）· 小 = 分数充足，无需大量投入（≤1%）· 冲前十 = 分数已达标，名次仍在前十之外"><i class="sw is-big"></i>大<i class="sw is-mid"></i>中<i class="sw is-small"></i>小<i class="sw is-top10"></i>冲前十</span>`;
+    /* 第 25 轮：图例（大/中/小/冲前十）原本塞在 panel-tools 里，与排序控件抢位置，
+       换行后压在搜索框上。底部 hint 已完整解释四个档位，这里只留底部那一条。 */
 
     return `
       ${trainHead('训练 · 按技能领域', 'TRAINING')}
@@ -2327,16 +2328,15 @@ const LB_URL = 'data/leaderboard.js';
             <div class="panel-tools">
               <div class="seg">
                 <button data-act="train-list" data-list="unplayed" class="${listMode === 'unplayed' ? 'is-on' : ''}">未涉及 ${hitCount('unplayed')}</button>
-                <button data-act="train-list" data-list="played" class="${listMode === 'played' ? 'is-on' : ''}">已打 · 可冲 PB ${hitCount('played')}</button>
+                <button data-act="train-list" data-list="played" class="${listMode === 'played' ? 'is-on' : ''}">可冲 PB ${hitCount('played')}</button>
               </div>
               <select class="select" data-filter="train-sort" style="width:auto">
                 ${listMode === 'played'
-                  ? `<option value="gain"${sort === 'gain' ? ' selected' : ''}>按提升空间（最该练的在前）</option><option value="points"${sort === 'points' ? ' selected' : ''}>按积分</option><option value="position"${sort === 'position' ? ' selected' : ''}>按名次</option><option value="score"${sort === 'score' ? ' selected' : ''}>按分数</option><option value="name"${sort === 'name' ? ' selected' : ''}>按名称</option>`
+                  ? `<option value="gain"${sort === 'gain' ? ' selected' : ''}>按提升空间</option><option value="points"${sort === 'points' ? ' selected' : ''}>按积分</option><option value="position"${sort === 'position' ? ' selected' : ''}>按名次</option><option value="score"${sort === 'score' ? ' selected' : ''}>按分数</option><option value="name"${sort === 'name' ? ' selected' : ''}>按名称</option>`
                   : `<option value="est"${sort === 'est' ? ' selected' : ''}>按预估收益</option><option value="players"${sort === 'players' ? ' selected' : ''}>按人数</option><option value="first"${sort === 'first' ? ' selected' : ''}>按第一名分值</option><option value="name"${sort === 'name' ? ' selected' : ''}>按名称</option>`}
               </select>
               ${dirBtn('train')}
-              ${gainLegend}
-              <input class="input" id="train-q" data-filter="train-q" placeholder="搜索场景（跨领域）…" value="${esc(ui.q)}" style="width:150px">
+              <input class="input" id="train-q" data-filter="train-q" placeholder="搜索场景…" value="${esc(ui.q)}" style="width:132px">
             </div>
           </div>
           ${headRow}
