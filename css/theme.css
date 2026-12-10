@@ -3736,41 +3736,67 @@ body[data-theme="v2"] .side-foot .side-set { flex: 1 1 auto; min-width: 0; }
 }
 
 /* ==================================================================
-   52. 第 52 轮（D44）：侧栏悬停从"半格底"改成"笼罩"
+   52. 第 52 轮（D44 → 第 55 轮改版）：侧栏悬停走"文字发光"
    ------------------------------------------------------------------
-   原来 hover 只有 rgba(255,255,255,.035) 一层薄底 + 左下两个角标，
-   在纯黑侧栏上基本看不出来（用户圈的是"训练 / TRAINING"那一格）。
-   改法：底色换成有一道从左侧渗出的强调色径向辉光，再加内外两层
-   box-shadow —— 外圈让光漫出格子边缘（这是"笼罩"的关键，光不能
-   被自己的盒子切齐），内圈负责贴着文字的一层薄雾。
-   仍然只用 1px 级的角标，不描边框，不新增伪元素。
+   第 52 轮给的是"格子里的辉光 + 外圈 box-shadow"，实测两个问题：
+   ① 侧栏 overflow 裁掉了外圈，光漫不出去，"笼罩"只剩格子内部一块；
+   ② 径向渐变在格子四边收不干净，边缘还是能看出一道矩形。
+   既然矩形边缘消不掉，就不在盒子上做文章了 —— 让"字"发光：
+   图标 + 中文主标 + 英文副标各自带一层同色文字辉光，盒子完全透明。
+   好处是没有边、没有块，光只从字形轮廓渗出来，跟"哑光 + 仅 1px 描边"
+   的整体语言一致；坏处是行高感变弱，所以底下两个角标留着当行的边界。
    ================================================================== */
 body[data-theme="v2"] .sidebar .tabs .tab:hover:not(.is-active) {
   background-color: transparent !important;
   background-image:
-    radial-gradient(92% 130% at 0% 50%, rgba(var(--accent-rgb), .19), rgba(var(--accent-rgb), .05) 44%, transparent 74%),
     linear-gradient(rgba(244, 247, 250, .34), rgba(244, 247, 250, .34)),
     linear-gradient(rgba(244, 247, 250, .34), rgba(244, 247, 250, .34)) !important;
-  background-size: auto, 9px 1px, 1px 9px !important;
-  background-position: center, left bottom, left bottom !important;
+  background-size: 9px 1px, 1px 9px !important;
+  background-position: left bottom, left bottom !important;
   background-repeat: no-repeat !important;
-  box-shadow:
-    0 0 26px -2px rgba(var(--accent-rgb), .30),
-    inset 0 0 22px -13px rgba(var(--accent-rgb), .40) !important;
-  transition: background-color .18s ease, box-shadow .22s ease, color .18s ease !important;
+  box-shadow: none !important;
+  transition: none !important;
+}
+body[data-theme="v2"] .sidebar .tabs .tab:hover:not(.is-active) .cn {
+  color: rgba(244, 247, 250, .86) !important;
+  text-shadow:
+    0 0 8px rgba(var(--accent-rgb), .50),
+    0 0 20px rgba(var(--accent-rgb), .20) !important;
+}
+/* 副标不再整条转青：图标已经是青的，再把 TRAINING 也染青，一格里有三处
+   强调。这里只把明度抬一档、给一层很淡的同色雾，读起来是"被照亮"而不是"变色"。 */
+body[data-theme="v2"] .sidebar .tabs .tab:hover:not(.is-active) .en {
+  color: rgba(244, 247, 250, .52) !important;
+  opacity: 1 !important;
+  text-shadow: 0 0 9px rgba(var(--accent-rgb), .30) !important;
+}
+body[data-theme="v2"] .sidebar .tabs .tab:hover:not(.is-active) .tab-ico {
+  color: rgba(var(--accent-rgb), .92) !important;
+  filter: drop-shadow(0 0 5px rgba(var(--accent-rgb), .55));
+  transition: color .18s ease, filter .2s ease !important;
+}
+/* 文字过渡要跟着一起淡入，否则辉光是"跳"出来的 */
+body[data-theme="v2"] .sidebar .tabs .tab .cn,
+body[data-theme="v2"] .sidebar .tabs .tab .en {
+  transition: color .18s ease, text-shadow .2s ease, opacity .18s ease !important;
 }
 
-/* 选中项本来就有 5.5% 青底 + 四角 L，鼠标掠过时只补一层外辉光，
-   不改底色，免得"选中"和"悬停"看起来一样 */
+/* 选中项：底色和四角 L 已经说明"你在这里"，鼠标掠过只把字抬亮一档，
+   不再叠任何光 —— 一个区域只留一个发光锚。 */
 body[data-theme="v2"] .sidebar .tabs .tab.is-active:hover {
-  box-shadow: 0 0 20px -6px rgba(var(--accent-rgb), .45) !important;
+  box-shadow: none !important;
+}
+body[data-theme="v2"] .sidebar .tabs .tab.is-active:hover .cn {
+  color: #FFFFFF !important;
 }
 
-/* 设置页左导航同一个语言 */
+/* 设置页左导航同一个语言：字发光，格子透明 */
 body[data-theme="v2"] #set-nav .set-nav-i:hover:not(.is-on) {
-  background-color: rgba(var(--accent-rgb), .045) !important;
-  box-shadow:
-    0 0 18px -5px rgba(var(--accent-rgb), .30),
-    inset 0 0 16px -8px rgba(var(--accent-rgb), .60) !important;
-  transition: background-color .18s ease, box-shadow .22s ease !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  color: #F4F7FA !important;
+  text-shadow:
+    0 0 8px rgba(var(--accent-rgb), .50),
+    0 0 18px rgba(var(--accent-rgb), .20) !important;
+  transition: color .18s ease, text-shadow .2s ease !important;
 }
