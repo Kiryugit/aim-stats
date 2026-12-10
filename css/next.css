@@ -1644,3 +1644,15 @@ body[data-skin="next"] .set-sub { grid-column: 1 / -1; grid-row: 2; margin-top: 
 
 /* 第 27 轮：折叠头箭头 8px 太小，2x 下看着像个点 */
 body[data-skin="next"] .set-fold > summary::before { font-size: 10px !important; }
+/* 第 28 轮：900 宽三副卡保持三列（见上文 377 行，第 18 轮已论证放得下）——本不该再写规则，留此说明避免重复尝试 */
+/* 第 28 轮：新皮肤把所有 box-shadow 都拆了，键盘用户因此完全没有焦点指示。
+   补一条全局细描边焦点环，用 accent 的 72% 透明度，不发光、不位移。 */
+body[data-skin="next"] :focus-visible {
+  outline: 1px solid rgba(91, 242, 220, .72);
+  outline-offset: 2px;
+}
+body[data-skin="next"] .lb-row:focus-visible,
+body[data-skin="next"] .ar-row:focus-visible {
+  outline: 1px solid rgba(91, 242, 220, .72);
+  outline-offset: -1px;
+}
