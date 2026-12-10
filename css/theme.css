@@ -3712,3 +3712,25 @@ body[data-theme="v2"] .side-foot .side-set { flex: 1 1 auto; min-width: 0; }
 }
 .side-ext:active { background: rgba(77, 227, 255, .10); }
 .side-ext:focus-visible { outline: 1px solid rgba(77, 227, 255, .55); outline-offset: 2px; }
+
+/* ------------------------------------------------------------------
+   51. 给 Netlify 角标让位（D43）
+
+   Netlify 免费版会在右下角注入一个固定 iframe（`#nl-badge-frame`，实测 197×64，
+   z-index 2147483645，即最高层），它正好压在页脚右侧那组 SYNC / NEXT 上：
+   页脚 172..1920、右组 1770..1898，而角标从 1723 开始 —— 整组被吃掉。
+
+   角标去不掉（付费项），所以只能让位：页脚右侧留 208px 空白，右组右边界从 1898
+   退到 1712，与角标左边界 1723 之间留 11px 间隙。
+   桌面客户端是本地文件，没有这段注入，用 body.is-desktop 排除，别白留一条空白。
+   ------------------------------------------------------------------ */
+@media (min-width: 901px) {
+  body:not(.is-desktop) .bottombar { padding-right: 208px; }
+}
+/* 窄屏：页脚本来就只放得下 SYNC，NEXT 先收掉，免得和角标叠着互相截断。
+   padding 必须带 !important —— next.css 在 ≤900 给底栏写了 `padding: 8px 16px !important`，
+   普通声明会被它压掉（实测退回 16px）。 */
+@media (max-width: 900px) {
+  body:not(.is-desktop) .bottombar { padding-right: 208px !important; }
+  body:not(.is-desktop) #foot-next { display: none !important; }
+}
