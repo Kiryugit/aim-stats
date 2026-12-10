@@ -2800,69 +2800,48 @@ const LB_URL = 'data/leaderboard.js';
   const rgbCss = (a) => a.join(', ');
   const hexCss = (a) => '#' + a.map((v) => v.toString(16).padStart(2, '0')).join('');
 
-  /** 把色相写进根节点：所有 var(--…) 派生的地方自动跟着变，不用重渲染页面 */
-  function applyHue(h) {
-    const hue = Number.isFinite(+h) ? ((+h % 360) + 360) % 360 : HUE_DEFAULT;
+  /** 第 19 轮：全站定调「黑 + 灰 + 白 + 青」。
+      色调选择器已从设置页删除，这里把旧皮肤的派生变量一次性钉死在中性黑与电光青上。
+      不这么做的话，历史 localStorage 里的 hue 值会让 --bg / --panel 继续带蓝紫，
+      而 theme.css 的新底色是纯中性黑，两者一混就出现"外黑内蓝"的脏边。
+      参数保留只为兼容既有调用点，不再影响输出。 */
+  const NX_INK = {
+    bg: '#06070A', bg2: '#0A0B0F', panel: '#101318',
+    panel2: '#151A21', raise: '#1A2028', dot: '#0E1116',
+    muted: '#8B939E', onAccent: '#04070A',
+  };
+  function applyHue() {
     const root = document.documentElement.style;
-    const accent = hsl2rgb(hue, 93, 60);
-    const accent2 = hsl2rgb(hue - 10, 88, 53);
-    const bg = hsl2rgb(hue, 10, 5);
-    const bg2 = hsl2rgb(hue, 10, 6.6);
-    const panel = hsl2rgb(hue, 6, 8.4);
-    const panel2 = hsl2rgb(hue, 6, 11);
-    const raise = hsl2rgb(hue, 6, 12.4);
-    const solid = hsl2rgb(hue, 6, 8.4);
-    const dot = hsl2rgb(hue, 12, 9);
-    const muted = hsl2rgb(hue, 4, 60);
-    const onAccent = hsl2rgb(hue, 55, 7);
-    const switching = hsl2rgb(hue, 95, 74);
-    root.setProperty('--accent-rgb', rgbCss(accent));
-    root.setProperty('--ice', hexCss(accent));
-    root.setProperty('--accent-2', hexCss(accent2));
-    root.setProperty('--cyan', hexCss(accent2));
-    root.setProperty('--bg', hexCss(bg));
-    root.setProperty('--bg-rgb', rgbCss(bg));
-    root.setProperty('--bg-2', hexCss(bg2));
-    root.setProperty('--panel', hexCss(panel));
-    root.setProperty('--panel-2', hexCss(panel2));
-    root.setProperty('--raise', hexCss(raise));
-    root.setProperty('--panel-solid', hexCss(solid));
-    root.setProperty('--panel-solid-rgb', rgbCss(solid));
-    root.setProperty('--chart-dot', hexCss(dot));
-    root.setProperty('--muted', hexCss(muted));
-    root.setProperty('--on-accent', hexCss(onAccent));
-    root.setProperty('--act-switching', hexCss(switching));
-    root.setProperty('--hue', String(Math.round(hue)));
-    document.body.dataset.hue = String(Math.round(hue));
-    return hue;
+    root.setProperty('--accent-rgb', '77, 227, 255');
+    root.setProperty('--ice', '#4DE3FF');
+    root.setProperty('--accent-2', '#9FE9FF');
+    root.setProperty('--cyan', '#9FE9FF');
+    root.setProperty('--bg', NX_INK.bg);
+    root.setProperty('--bg-rgb', '6, 7, 10');
+    root.setProperty('--bg-2', NX_INK.bg2);
+    root.setProperty('--panel', NX_INK.panel);
+    root.setProperty('--panel-2', NX_INK.panel2);
+    root.setProperty('--raise', NX_INK.raise);
+    root.setProperty('--panel-solid', NX_INK.panel);
+    root.setProperty('--panel-solid-rgb', '16, 19, 24');
+    root.setProperty('--chart-dot', NX_INK.dot);
+    root.setProperty('--muted', NX_INK.muted);
+    root.setProperty('--on-accent', NX_INK.onAccent);
+    root.setProperty('--act-switching', 'rgba(226, 234, 242, .70)');
+    root.setProperty('--hue', '196');
+    document.body.dataset.hue = '196';
+    return 196;
   }
 
-  /** 滑块那一行：轨道是完整色相条，滑到哪主色就是哪 */
   /* 首帧就定色：脚本跑到这里立刻写进去，别等 applyFx/renderAll，
-     否则设成紫色的人每次刷新都要先看见一帧默认蓝。 */
-  applyHue(state.cfg.hue);
-
-  function paintHueRow() {
-    const cur = Math.round(applyHue(state.cfg.hue));
-    const rng = $('set-hue'), out = $('set-hue-v');
-    if (rng) rng.value = String(cur);
-    if (out) out.textContent = cur + '°';
-    document.querySelectorAll('#set-hue-picks [data-hue]').forEach((b) => {
-      b.classList.toggle('is-on', Math.abs(+b.dataset.hue - cur) < 2);
-    });
-  }
-
-  function setHue(v) {
-    state.cfg.hue = applyHue(v);
-    saveCfg();
-    paintHueRow();
-  }
+     否则刷新时会先闪一帧旧的蓝紫底色。 */
+  applyHue();
 
   function applyFx() {
     const fx = state.cfg.fx;
     document.body.dataset.accent = state.cfg.accent || 'ice';
     document.body.dataset.density = state.cfg.density === 'standard' ? 'standard' : 'compact';
-    applyHue(state.cfg.hue);
+    applyHue();
     const map = { grain: 'no-grain', sweep: 'no-sweep', orbs: 'no-orbs', grid: 'no-grid', scan: 'no-scan', frame: 'no-frame', vertical: 'no-vertical', letterbox: 'no-letterbox' };
     for (const k in map) document.body.classList.toggle(map[k], fx[k] === false);
   }
@@ -5269,22 +5248,6 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
 
           <section class="set-grp" id="set-look" data-sec="look">
             <h3 class="set-grp-t">外观与操作</h3>
-            <div class="set-row set-row-hue">
-              <span class="set-lb">色调</span>
-              <div class="hue-box">
-                <input type="range" id="set-hue" min="0" max="359" step="1" value="199"
-                       aria-label="全局色调" title="拖动调整全站主色相">
-                <b class="hue-v" id="set-hue-v">199°</b>
-                <div class="hue-picks" id="set-hue-picks" role="group" aria-label="色调预设">
-                  <button type="button" data-hue="199" style="--c:#38BDF8" title="霓虹蓝（默认）"></button>
-                  <button type="button" data-hue="172" style="--c:#2FD8C0" title="青"></button>
-                  <button type="button" data-hue="268" style="--c:#9B7DFF" title="紫"></button>
-                  <button type="button" data-hue="330" style="--c:#F472B6" title="粉"></button>
-                  <button type="button" data-hue="30" style="--c:#FB923C" title="橙"></button>
-                  <button type="button" data-hue="140" style="--c:#4ADE80" title="绿"></button>
-                </div>
-              </div>
-            </div>
             <div class="set-row">
               <span class="set-lb">密度</span>
               <div class="seg" id="dbg-seg" role="group" aria-label="密度">
@@ -5310,19 +5273,43 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
               </select>
             </div>
             <p class="set-note">场景名的右键菜单：复制场景名 / 复制链接 / 在 B 站搜索 / 在 KovaaK's 打开</p>
-            <details class="set-fold">
-              <summary>背景动效 <span class="set-fold-n">8 项</span></summary>
-              <div class="fx-grid">
-                <label><input type="checkbox" id="fx-grain"><span>胶片颗粒</span></label>
-                <label><input type="checkbox" id="fx-sweep"><span>掠光</span></label>
-                <label><input type="checkbox" id="fx-orbs"><span>光球</span></label>
-                <label><input type="checkbox" id="fx-grid"><span>网格漂移</span></label>
-                <label><input type="checkbox" id="fx-scan"><span>扫描线</span></label>
-                <label><input type="checkbox" id="fx-frame"><span>取景框</span></label>
-                <label><input type="checkbox" id="fx-vertical"><span>竖排标签</span></label>
-                <label><input type="checkbox" id="fx-letterbox"><span>状态栏</span></label>
-              </div>
-            </details>
+
+            <h4 class="set-sub-t">背景动效 <em id="set-fx-n">8 项</em></h4>
+            <p class="set-note">逐项开关。关掉可省电、也可让截图干净；全部关掉不影响任何数据。</p>
+            <div class="nx-sw-list">
+              <label class="nx-sw">
+                <span class="nx-sw-l">胶片颗粒<i>全屏细噪点，消除深色渐变里的色带</i></span>
+                <input type="checkbox" id="fx-grain">
+              </label>
+              <label class="nx-sw">
+                <span class="nx-sw-l">掠光<i>每 12 秒横扫一次的冷光带</i></span>
+                <input type="checkbox" id="fx-sweep">
+              </label>
+              <label class="nx-sw">
+                <span class="nx-sw-l">光球<i>背景三团缓慢漂移的环境光</i></span>
+                <input type="checkbox" id="fx-orbs">
+              </label>
+              <label class="nx-sw">
+                <span class="nx-sw-l">网格漂移<i>45° 菱形网格的缓慢位移</i></span>
+                <input type="checkbox" id="fx-grid">
+              </label>
+              <label class="nx-sw">
+                <span class="nx-sw-l">扫描线<i>水平细线，CRT 质感</i></span>
+                <input type="checkbox" id="fx-scan">
+              </label>
+              <label class="nx-sw">
+                <span class="nx-sw-l">取景框<i>屏幕四角的取景标记</i></span>
+                <input type="checkbox" id="fx-frame">
+              </label>
+              <label class="nx-sw">
+                <span class="nx-sw-l">竖排标签<i>版面边缘的竖排小字</i></span>
+                <input type="checkbox" id="fx-vertical">
+              </label>
+              <label class="nx-sw">
+                <span class="nx-sw-l">状态栏<i>底部常驻状态条</i></span>
+                <input type="checkbox" id="fx-letterbox">
+              </label>
+            </div>
           </section>
 
           <section class="set-grp" id="set-data" data-sec="data">
@@ -5374,74 +5361,61 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
 
   /* 左栏分组导航：点一下滚到对应分组，滚动时反过来高亮当前那一段。
      #main 才是滚动容器（不是 window），所以位置都按它算。 */
+  /* 设置页从"长滚动"改成"分页"。
+     原来五组内容串在一条滚动流里：左导航跟着内容一起滚走，点一项是平滑滚到某个位置，
+     滚动途中高亮还会被路过的分组抢走，内容不够一屏时最后两组根本顶不到页首 ——
+     这就是"上下滚动卡手"的来源。
+     现在点导航只换显示哪一组，页面本身不滚：左导航永远停在原地，
+     组内内容超出视口时滚轮才生效，而且滚的只是这一组。 */
   function bindSetNav() {
     const nav = $('set-nav');
     const main = $('main');
     if (!nav || !main) return;
     const secs = [...document.querySelectorAll('#scr-settings .set-grp')];
-    const paint = (id) => nav.querySelectorAll('[data-goto]').forEach((b) => b.classList.toggle('is-on', b.dataset.goto === id));
+    if (!secs.length) return;
 
-    /* 点击后把高亮钉在被点的那一项上。两个原因：
-       1) 滚动是 smooth 的，途中 scroll 事件会把 is-on 抢到路过的那一组；
-       2) 内容不够一屏时（1366×888 就是），最后两组根本滚不到页首，
-          「触底认最后一项」会把刚点的「数据」直接改成「更多」—— 看起来就是点了没反应。
-       用户自己滚轮/翻页/触摸时才解除钉住，滚到哪亮到哪。 */
-    let pinId = '';
-    let pinTop = -1;
-    let pinAt = 0;
-    const unpin = () => { pinId = ''; };
-    main.addEventListener('wheel', unpin, { passive: true });
-    main.addEventListener('touchstart', unpin, { passive: true });
-    main.addEventListener('keydown', unpin);
+    const show = (id, keepScroll) => {
+      let hit = null;
+      for (const s of secs) {
+        const on = s.dataset.sec === id;
+        s.classList.toggle('is-on', on);
+        if (on) hit = s;
+      }
+      if (!hit) return;
+      state.ui.setSec = id;
+      nav.querySelectorAll('[data-goto]').forEach((b) => {
+        const on = b.dataset.goto === id;
+        b.classList.toggle('is-on', on);
+        if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+      });
+      if (!keepScroll) { try { main.scrollTop = 0; } catch (e) { main.scrollTop = 0; } }
+      hit.classList.remove('is-hit');
+      void hit.offsetWidth;
+      hit.classList.add('is-hit');
+      clearTimeout(hit._hitT);
+      hit._hitT = setTimeout(() => hit.classList.remove('is-hit'), 1400);
+    };
 
     nav.addEventListener('click', (e) => {
       const b = e.target.closest('[data-goto]');
       if (!b) return;
-      const sec = document.querySelector('#set-' + b.dataset.goto);
-      if (!sec) return;
-      const maxTop = Math.max(0, main.scrollHeight - main.clientHeight);
-      /* 窄屏导航折成横排并吸顶，跳转时要额外让出它的高度，否则标题正好被压在条下面 */
-      const navBar = $('set-nav');
-      const navOff = window.innerWidth <= 900 && navBar ? navBar.offsetHeight + 10 : 12;
-      const raw = sec.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop - navOff;
-      const top = Math.min(maxTop, Math.max(0, raw));
-      const soft = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      try { main.scrollTo({ top, behavior: soft ? 'smooth' : 'auto' }); }
-      catch (err) { main.scrollTop = top; }
-
-      pinId = b.dataset.goto; pinTop = top; pinAt = Date.now();
-      paint(pinId);
-
-      /* 目标分组闪一下竖线：只跳转不改任何视觉，读者不知道落在哪一块 */
-      sec.classList.remove('is-hit');
-      void sec.offsetWidth;
-      sec.classList.add('is-hit');
-      clearTimeout(sec._hitT);
-      sec._hitT = setTimeout(() => sec.classList.remove('is-hit'), 1700);
+      show(b.dataset.goto);
     });
 
-    const mark = () => {
-      if (state.tab !== 'settings') return;
-      if (Date.now() - pinAt < 520) return;                       // 平滑滚动还没走完
-      if (pinId && Math.abs(main.scrollTop - pinTop) <= 8) { paint(pinId); return; }
-      const maxTop = main.scrollHeight - main.clientHeight;
-      let cur;
-      /* 内容不够高时最后两组顶不到页首，光比 top 会永远停在倒数第三项 —— 到底就认最后一项 */
-      if (maxTop > 0 && main.scrollTop >= maxTop - 4) {
-        cur = secs[secs.length - 1];
-      } else {
-        const y = main.scrollTop + 90;
-        cur = secs[0];
-        for (const s of secs) {
-          const top = s.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
-          if (top <= y) cur = s;
-        }
-      }
-      const id = cur ? cur.dataset.sec : '';
-      paint(id);
-    };
-    main.addEventListener('scroll', mark, { passive: true });
-    mark();
+    /* 键盘：焦点在导航里时 ↑↓ 直接换组，不用 Tab 绕一圈再回车 */
+    nav.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      const items = [...nav.querySelectorAll('[data-goto]')];
+      const i = items.indexOf(document.activeElement);
+      if (i < 0) return;
+      e.preventDefault();
+      const next = items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length];
+      next.focus();
+      show(next.dataset.goto);
+    });
+
+    /* 回到设置页时停在上次看的那一组，而不是永远弹回"账号" */
+    show(state.ui.setSec && secs.some((s) => s.dataset.sec === state.ui.setSec) ? state.ui.setSec : 'acct', true);
   }
 
   /* 设置现在是一整页，没有「关掉」这回事 —— 只有「回到进来之前那一页」。
@@ -6016,25 +5990,8 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       });
     }
 
-    /* 色调滑块：拖动时只写 CSS 变量（不存盘），松手才落盘，避免每像素一次 localStorage */
-    const hueRng = $('set-hue');
-    if (hueRng) {
-      hueRng.addEventListener('input', (e) => {
-        const v = applyHue(e.target.value);
-        const out = $('set-hue-v');
-        if (out) out.textContent = v + '°';
-        document.querySelectorAll('#set-hue-picks [data-hue]').forEach((b) => {
-          b.classList.toggle('is-on', Math.abs(+b.dataset.hue - v) < 2);
-        });
-      });
-      hueRng.addEventListener('change', (e) => {
-        setHue(e.target.value);
-        savedPing();
-      });
-    }
-    document.querySelectorAll('#set-hue-picks [data-hue]').forEach((b) => {
-      b.addEventListener('click', () => { setHue(b.dataset.hue); savedPing(); });
-    });
+    /* 色调滑块已于第 19 轮移除：整站定调 黑 / 灰 / 白 / 青，不再允许换色相。
+       历史配置里的 cfg.hue 保留字段但不再参与渲染（见 applyHue）。 */
 
     dbg.addEventListener('change', (e) => {
       const id = e.target.id;
@@ -6697,7 +6654,6 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
   }
 
   function syncDebugPanel() {
-    paintHueRow();
     const px = $('dbg-proxy'); if (px && document.activeElement !== px) px.value = state.cfg.proxyUrl || '';
     const gm = $('dbg-game'); if (gm) gm.value = state.cfg.game;
     const dn = $('dbg-density'); if (dn) dn.value = state.cfg.density === 'standard' ? 'standard' : 'compact';
