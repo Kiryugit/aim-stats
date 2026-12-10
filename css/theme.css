@@ -3675,3 +3675,40 @@ body[data-theme="v2"] #scr-overview .panel.identity {
 body[data-theme="v2"] #scr-history .panel.hist-flat {
   border-bottom: 0 !important;
 }
+
+/* ------------------------------------------------------------------
+   50. 侧栏底部：关注抖音，只留缩略图（D42）
+
+   侧栏宽 172px，底部一行已经是「设置」占满宽度。再叠一个"关注抖音"的文字 chip
+   会把这一行挤成两行，而社交外链在整块界面里优先级最低 —— 所以只给 28×28 的
+   缩略图按钮，靠 aria-label / title 保留可读名称，不放可见文字。
+
+   沿用既有语言：1px 描边、2px 方角、hover 才亮青（不常驻发光，避免多一个锚点）。
+   ------------------------------------------------------------------ */
+body[data-theme="v2"] .side-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+body[data-theme="v2"] .side-foot .side-set { flex: 1 1 auto; min-width: 0; }
+.side-ext {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, .10);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, .02);
+  color: rgba(226, 236, 246, .52);
+  text-decoration: none;
+  transition: color .15s ease, border-color .15s ease, background .15s ease;
+}
+.side-ext svg { width: 15px; height: 15px; display: block; }
+.side-ext:hover {
+  color: #4DE3FF;
+  border-color: rgba(77, 227, 255, .42);
+  background: rgba(77, 227, 255, .06);
+}
+.side-ext:active { background: rgba(77, 227, 255, .10); }
+.side-ext:focus-visible { outline: 1px solid rgba(77, 227, 255, .55); outline-offset: 2px; }
