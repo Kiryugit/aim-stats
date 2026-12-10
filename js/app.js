@@ -82,18 +82,21 @@ const LB_URL = 'data/leaderboard.js';
   const ACTION_CN = { clicking: '点击', tracking: '追踪', switching: '切换', movement: '移动' };
 
   /* 场景名辉光配色：每个技能一个颜色，图例里一一对应。
-     颜色按色相铺开，保证 10 个技能彼此区分得开。 */
+     第 33 轮（D22）：原来按色相铺开 10 个颜色（红/橙/黄/蓝/青/紫/粉…），
+     在 THEME v2 里同时出现 10 个色相 = 每一处都不再是信号。
+     雷达只有一条折线、图例也带文字，色相不承担识别任务 ——
+     改成「青 → 冰蓝 → 白 → 灰」的单色相明度阶梯，强弱仍能分。 */
   const SKILL_GLOW = {
-    static_clicking:     { c: '#ff6b6b', cn: '静态点击' },
-    dynamic_clicking:    { c: '#ff9f43', cn: '动态点击' },
-    reactive_tracking:   { c: '#feca57', cn: '反应追踪' },
-    precise_tracking:    { c: '#48dbfb', cn: '精准追踪' },
-    smooth_tracking:     { c: '#1dd1a1', cn: '平滑追踪' },
-    control_tracking:    { c: '#54a0ff', cn: '控制追踪' },
-    speed_switching:     { c: '#ff9ff3', cn: '速度切换' },
-    evasive_switching:   { c: '#f368e0', cn: '躲避切换' },
-    stability_switching: { c: '#a29bfe', cn: '稳定切换' },
-    movement:            { c: '#c8d6e5', cn: '移动' }
+    static_clicking:     { c: '#4DE3FF', cn: '静态点击' },
+    dynamic_clicking:    { c: '#7FEBFF', cn: '动态点击' },
+    reactive_tracking:   { c: '#A9F0FF', cn: '反应追踪' },
+    precise_tracking:    { c: '#D2F6FF', cn: '精准追踪' },
+    smooth_tracking:     { c: '#F4F7FA', cn: '平滑追踪' },
+    control_tracking:    { c: '#C4CDD6', cn: '控制追踪' },
+    speed_switching:     { c: '#9BA6B1', cn: '速度切换' },
+    evasive_switching:   { c: '#7A8590', cn: '躲避切换' },
+    stability_switching: { c: '#5C666F', cn: '稳定切换' },
+    movement:            { c: '#454E57', cn: '移动' }
   };
   const SKILL_GLOW_ORDER = ['static_clicking', 'dynamic_clicking', 'reactive_tracking', 'precise_tracking', 'smooth_tracking',
     'control_tracking', 'speed_switching', 'evasive_switching', 'stability_switching', 'movement'];
@@ -3212,7 +3215,9 @@ const LB_URL = 'data/leaderboard.js';
     playIntro(host);
   }
 
-  const SHARE_COLORS = ['#5bf2dc', '#9fdcff', '#d8ff5a', '#ffc15a', '#fa96c8', '#7e9aa8'];
+  /* 第 33 轮（D21/D22）：积分集中度原来是六色相堆叠（青绿/冰蓝/柠檬/琥珀/粉/灰蓝），
+     六条竖带并排像一列色卡。同档位是一个"从强到弱"的序数，用单色相明度阶梯即可。 */
+  const SHARE_COLORS = ['#4DE3FF', '#8FECFF', '#C6F4FF', '#8A949E', '#5E6872', '#3C444C'];
 
   /* ---------------------------------------------- 总评卡：目标 / 预测 / 趋势范围 / 明细 */
   const HERO_RANGES = ['7', '30', 'all'];

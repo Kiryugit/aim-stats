@@ -32,6 +32,8 @@ body[data-theme="v2"] {
   --nx-ink-900: #0A0B0F;
   --nx-ink-850: #101318;
   --nx-ink-800: #151A21;
+  /* 浮层专用实心层：弹层要盖住下方文字，必须不透明；比 ink-900 高一档 */
+  --nx-layer-2: #0C0F14;
 
   /* 唯一高亮 */
   --nx-hi: #4DE3FF;
@@ -374,9 +376,11 @@ body[data-theme="v2"] td {
 }
 
 /* ---------------------------------------------------------- 7. 详情弹层 */
+/* 第 31 轮 D1：底色曾是旧宇宙蓝 rgba(10,15,44,.96)，在纯黑底上整块发蓝。
+   改用中性层 --nx-layer-2（不透明），浮层需要实心才不穿透表格文字。 */
 body[data-theme="v2"] .acct-menu,
 body[data-theme="v2"] .sheet {
-  background: rgba(10, 15, 44, .96) !important;
+  background: var(--nx-layer-2) !important;
   border: 1px solid var(--nx-line-strong) !important;
   border-radius: 0 !important;
   box-shadow: 0 18px 48px -18px rgba(0, 0, 0, .8) !important;
@@ -2807,4 +2811,98 @@ body[data-theme="v2"] .sidebar .tabs .tab:hover:not(.is-active) {
    同时出现四角框、青图标、青英文，三重强调反而糊。副标退回说明层的明度。 */
 body[data-theme="v2"] .sidebar .tabs .tab.is-active .en {
   color: rgba(244, 247, 250, .42) !important;
+}
+
+/* ==================================================================
+   31. 第 31 轮（D1）：弹层底色的中性化
+   ------------------------------------------------------------------
+   第 7 节把 .acct-menu / .sheet 的 background 写成了字面量
+   rgba(10, 15, 44, .96) —— 那是皮肤 v1 的宇宙蓝，THEME v2 里唯一
+   残留的非中性大面积色块。在 #06070A 的底上，整块浮层会泛蓝，
+   跟旁边纯中性的面板完全是两种材料。
+   换 --nx-layer-2（#0C0F14，不透明）：浮层要盖住下方表格文字，
+   不能用半透明；比 ink-900 高一档，靠一条极淡的内高光分层。
+   20% 白边也降一档 —— 那是给深蓝底留的，在近黑上太硬。
+   ================================================================== */
+body[data-theme="v2"] .acct-menu,
+body[data-theme="v2"] .sheet {
+  border-color: rgba(255, 255, 255, .14) !important;
+  box-shadow: 0 24px 64px -26px #000, inset 0 1px 0 rgba(255, 255, 255, .05) !important;
+}
+
+/* ==================================================================
+   32. 第 32 轮（D2 + D15）：多数态不着色
+   ------------------------------------------------------------------
+   D2 结构页：probe-glow 量到 41 个青元素 —— 14 个 `较好` 文字、
+   14 条青填充条、10 道行首青带、2 个图例点、1 个青底 select。
+   31 行表里 14 行「较好」全亮青，颜色不再区分任何东西，
+   反而把真正需要被看见的 15 行「不足」压平了。
+   规则：默认态用明度说话（较好=最亮白，中等=中间，不足=红）。
+   D15 训练页未涉及：106 行每行一个 is-big 档，`尚未记录`+档位名
+   双双是 #FF8698，一列排下来是一面红墙 —— 而"还没打"是默认状态，
+   不是偏离。红只留给「短板」这类真异常。
+   ================================================================== */
+
+/* 32.1 结构页熟练度文字：较好 → 白 82%，中等 → 白 55%，不足留红 */
+body[data-theme="v2"] #scr-skills table.lab-tbl .prof.is-good { color: rgba(244, 247, 250, .82) !important; }
+body[data-theme="v2"] #scr-skills table.lab-tbl .prof.is-mid { color: rgba(244, 247, 250, .55) !important; }
+
+/* 32.2 行首色带：只有「不足」保留颜色，其余两档退成极淡白线 */
+body[data-theme="v2"] #scr-skills table.lab-tbl tbody tr.is-good td:first-child {
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, .20) !important;
+}
+body[data-theme="v2"] #scr-skills table.lab-tbl tbody tr.is-mid td:first-child {
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, .09) !important;
+}
+
+/* 32.3 强度条：长度已经表达强弱，填充退回中性白；不足仍可红 */
+body[data-theme="v2"] #scr-skills .mini-bar.is-good > i {
+  background: rgba(226, 234, 242, .30) !important;
+  opacity: 1 !important;
+}
+body[data-theme="v2"] #scr-skills .mini-bar.is-mid > i {
+  background: rgba(226, 234, 242, .18) !important;
+}
+
+/* 32.4 工具行的 select 原来带 4% 青底，是 hover/焦点态漏到常态 */
+body[data-theme="v2"] #scr-skills select.select {
+  background-color: rgba(255, 255, 255, .03) !important;
+}
+
+/* 32.5 图例小方块必须跟着文字走：文字已经不带青，图例还亮青就会读成
+       "青色 = 较好"，与表里的事实矛盾 */
+body[data-theme="v2"] #scr-skills .prof-legend .sw.is-good {
+  background: rgba(244, 247, 250, .82) !important;
+}
+body[data-theme="v2"] #scr-skills .prof-legend .sw.is-mid {
+  background: rgba(244, 247, 250, .55) !important;
+}
+
+/* 32.5 训练页未涉及：裸的是默认态，不该是告警色 */
+body[data-theme="v2"] #scr-train .tr-row.is-unplayed .gain b,
+body[data-theme="v2"] #scr-train .tr-row.is-unplayed .gain em {
+  color: rgba(226, 234, 242, .40) !important;
+  font-weight: 400 !important;
+}
+/* 未涉及的 gain 条宽度是占位值（w=0 被兜到 20%），画出来是骗人的 */
+body[data-theme="v2"] #scr-train .tr-row.is-unplayed .gain .gbar {
+  display: none !important;
+}
+
+/* ==================================================================
+   33. 第 33 轮（D16/D22 收尾）：图表与图例不再有第二个色相
+   ------------------------------------------------------------------
+   JS 侧的 SKILL_GLOW / SHARE_COLORS / share.js 的 ACTION_COLOR 都已改成
+   单色相明度阶梯；这里只补 CSS 侧还留着的两处彩色图例点与分类标签。
+   ================================================================== */
+
+/* 33.1 结构页分类标签：切换类是分类信息，不是好/坏，退回中性 */
+body[data-theme="v2"] .tag.is-switch {
+  color: rgba(226, 234, 242, .62) !important;
+  border-color: rgba(255, 255, 255, .13) !important;
+}
+
+/* 33.2 雷达/堆叠图例点：图例小方块继承 --glow 时可能仍是旧色，统一压成青系 */
+body[data-theme="v2"] .glow-inline .gi i {
+  box-shadow: 0 0 10px -2px currentColor;
 }
