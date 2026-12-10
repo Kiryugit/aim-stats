@@ -4927,20 +4927,42 @@ const LB_URL = 'data/leaderboard.js';
             <p class="hg-tip">趋势需随时间积累：站点每 6 小时自动记录一次，次日即可看到真实曲线。如需立即追加一个数据点，可点击右上角「立即记录快照」——但 evxl 每日仅发布一次新版本，同日重复记录数值不会变化。</p>
           </div>
         </details>` : ''}
-      ${delta ? `
+      ${delta ? (() => {
+        const rows = ['skill', 'versatility', 'career', 'consistency']
+          .map((k) => ({ k, d: delta.ratings[k] }))
+          .filter((r) => r.d);
+        /* 五项数值全平持时，五格「持平」是纯占位：压成一行，只保留有名次变动的那几项 */
+        const allFlat = rows.every((r) => r.d.dValue === 0) && delta.dScenarios === 0;
+        if (allFlat) {
+          const nmOf = { skill: 'Peak', versatility: 'Versatility', career: 'Experience', consistency: 'Avg Perf' };
+          const moved = rows.filter((r) => r.d.dRank !== 0)
+            .map((r) => {
+              const d = r.d;
+              return nmOf[r.k] + (d.dRank < 0 ? ' ▲' : ' ▼') + Math.abs(d.dRank);
+            });
+          return `
+        <div class="panel hist-flat" style="margin-bottom:var(--sp-3)">
+          <div class="hist-flat-row">
+            <span class="k">最近一次变化</span>
+            <span class="v">数值五项均无变化${moved.length ? '，' + esc(moved.join(' · ')) : ''}</span>
+            <span class="hint">${C.fmtDate(delta.since, true)} → ${C.fmtDate(delta.to, true)}</span>
+          </div>
+        </div>`;
+        }
+        return `
         <div class="panel" style="margin-bottom:var(--sp-3)">
           <div class="panel-head"><div class="panel-title">最近一次变化</div><div class="panel-tools"><span class="hint">${C.fmtDate(delta.since, true)} → ${C.fmtDate(delta.to, true)}</span></div></div>
           <div class="stat-row is-compact is-5">
-            ${['skill', 'versatility', 'career', 'consistency'].map((k) => {
-              const d = delta.ratings[k];
-              if (!d) return '';
-              const nm = { skill: 'Peak', versatility: 'Versatility', career: 'Experience', consistency: 'Avg Perf' }[k];
+            ${rows.map((r) => {
+              const d = r.d;
+              const nm = { skill: 'Peak', versatility: 'Versatility', career: 'Experience', consistency: 'Avg Perf' }[r.k];
               const flat = d.dValue === 0;
               return `<div class="stat"><span class="k">${nm}</span><span class="v${flat ? ' is-flat' : ''}">${flat ? '持平' : C.fmtSigned(d.dValue)}</span><span class="sub">名次 ${d.dRank === 0 ? '持平' : (d.dRank < 0 ? '▲ ' : '▼ ') + Math.abs(d.dRank)}</span></div>`;
             }).join('')}
             <div class="stat"><span class="k">场景数</span><span class="v${delta.dScenarios === 0 ? ' is-flat' : ''}">${delta.dScenarios === 0 ? '持平' : (delta.dScenarios >= 0 ? '+' : '') + delta.dScenarios}</span><span class="sub">新增 / 减少</span></div>
           </div>
-        </div>` : ''}
+        </div>`;
+      })() : ''}
 
       <div class="wb wb-history${hs.count <= 3 ? ' is-sparse' : ''}">
         <div class="wb-main wb-main-hist">

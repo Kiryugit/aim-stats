@@ -1592,3 +1592,28 @@ body[data-skin="next"] .am-cur {
   letter-spacing: .08em !important;
   padding: 3px 7px !important;
 }
+/* 第 25 轮：全平持「最近一次变化」压成一行摘要，不再占五格 */
+.hist-flat { padding: 0 !important; border-left: 2px solid rgba(255, 255, 255, .12) !important; }
+.hist-flat-row { display: flex; align-items: baseline; gap: 16px; padding: 13px 16px; }
+.hist-flat-row .k { font: 500 11px/1 var(--mono, ui-monospace); letter-spacing: .06em; color: var(--nx-label); }
+.hist-flat-row .v { font-size: 15px; font-weight: 500; color: var(--nx-text); }
+.hist-flat-row .hint { margin-left: auto; }
+/* 第 25 轮：总览底部两栏等高 —— 右栏只有 6 条，行高均分撑满，消掉右下大片空白 */
+body[data-skin="next"] .ov-bottom { align-items: stretch !important; }
+body[data-skin="next"] .ov-bottom > .panel:last-child {
+  display: flex !important; flex-direction: column;
+}
+body[data-skin="next"] .ov-bottom > .panel:last-child > .tbl,
+body[data-skin="next"] .ov-bottom > .panel:last-child > .tbl-wrap {
+  flex: 1 1 auto;
+}
+body[data-skin="next"] .ov-bottom > .panel:last-child table { height: 100%; }
+body[data-skin="next"] .ov-bottom > .panel:last-child tbody tr { height: auto; }
+body[data-skin="next"] .ov-bottom > .panel:last-child tbody tr > td { vertical-align: middle; }
+/* 第 25 轮：门槛表在窄屏下收字号与列距，避免「下一档门槛」与「还差」贴在一起 */
+@media (max-width: 1080px) {
+  body[data-skin="next"] .tbl-ladder th,
+  body[data-skin="next"] .tbl-ladder td { font-size: 11.5px; padding-left: 7px; padding-right: 7px; }
+  body[data-skin="next"] .tbl-ladder td:last-child,
+  body[data-skin="next"] .tbl-ladder th:last-child { padding-left: 14px; }
+}
