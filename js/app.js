@@ -3030,7 +3030,7 @@ const LB_URL = 'data/leaderboard.js';
             <button class="chip" data-act="goto-train-skills">去练这个领域</button>
           </div>
         </div>
-        <div class="radar-wrap">${areas.length ? CH.radar(trainAxes(areas), { width: 470, height: 206, radius: 70, interactive: true, showValues: true }) : '<div class="empty">暂无领域数据</div>'}</div>
+        <div class="radar-wrap">${areas.length ? CH.radar(trainAxes(areas), { width: 460, height: 306, radius: 110, interactive: true, showValues: true }) : '<div class="empty">暂无领域数据</div>'}</div>
       </div>`;
 
     /* 名次门槛：原来是四张小图的 log 阶梯，六档刻度 + 当前值挤在 268px 宽的格子里，
@@ -3569,7 +3569,7 @@ const LB_URL = 'data/leaderboard.js';
           <button class="delta-btn" data-act="hero-delta" data-card="${esc(c.id)}" title="点击查看变化明细">${badge}</button>
         </div>
         <div class="hero-valrow">
-          <div class="hero-value"><span class="num" data-count-to="${esc(String(c.value))}">${C.fmtNum(c.value)}</span>${c.lowerIsBetter ? '<small>Top% 均值</small>' : ''}</div>
+          <div class="hero-value"><span class="num" data-count-to="${esc(String(c.value))}">${heroFmt(c.value)}</span>${c.lowerIsBetter ? '<small>Top% 均值</small>' : ''}</div>
           ${goalChip}
         </div>
         <div class="hero-rank"><b>#${C.fmtInt(c.rank)}</b><span>/ ${C.fmtInt(c.population)} 人 · Top ${C.fmtPct(c.topPercent)}</span></div>
@@ -3652,6 +3652,14 @@ const LB_URL = 'data/leaderboard.js';
      只在第一次渲染总览时跑 —— 每 5 分钟自动同步重渲染时再滚一遍会很烦。
      prefers-reduced-motion 下整段跳过。 */
   let introDone = false;
+  /* hero 大数字不写千分位：Bahnschrift 的数字是等宽格，逗号本身很窄，
+     68px 下去掉数字后两侧各空半个字，`3,892` 看起来像 `3 , 892`。
+     四位以内一眼能读，按参考站的写法直接连排。 */
+  function heroFmt(v) {
+    if (v == null || !isFinite(v)) return '—';
+    return Math.abs(v) >= 1000 ? String(Math.round(v)) : C.fmtNum(v);
+  }
+
   function playIntro(root) {
     if (introDone || !root) return;
     introDone = true;
@@ -3662,14 +3670,14 @@ const LB_URL = 'data/leaderboard.js';
       const dur = 760, t0 = performance.now();
       const tick = (now) => {
         const k = Math.min(1, (now - t0) / dur);
-        el.textContent = C.fmtNum(to * (1 - Math.pow(1 - k, 3)));
+        el.textContent = heroFmt(to * (1 - Math.pow(1 - k, 3)));
         if (k < 1) requestAnimationFrame(tick);
-        else el.textContent = C.fmtNum(to);
+        else el.textContent = heroFmt(to);
       };
-      el.textContent = C.fmtNum(0);
+      el.textContent = heroFmt(0);
       requestAnimationFrame(tick);
       // 兜底：某些环境（后台标签、省电模式）不跑 rAF，别让数字永远停在 0
-      setTimeout(() => { el.textContent = C.fmtNum(to); }, dur + 120);
+      setTimeout(() => { el.textContent = heroFmt(to); }, dur + 120);
     });
     const arc = root.querySelector('.ring-arc');
     if (arc) {
@@ -3788,6 +3796,11 @@ const LB_URL = 'data/leaderboard.js';
 
     const best = radar ? radar.axes.reduce((m, a) => (!m || a.topPercent < m.topPercent ? a : m), null) : null;
     const worst = radar ? radar.axes.reduce((m, a) => (!m || a.topPercent > m.topPercent ? a : m), null) : null;
+    /* 条长与右侧数字必须同源：都取「占最强者」的百分比，否则读者会拿 24.0 去和 95.6% 的条对照 */
+    const sBestTop = Math.min(...skillKinds.map((x) => x.topPercent || 1), 1e9);
+    const aBestTop = Math.min(...actionKinds.map((x) => x.topPercent || 1), 1e9);
+    /* 条长统一按「相对最强领域的排名差距」：Top% 越小越满，跨 7 项与 3 个大类同一把尺 */
+    const rankPct = (top, best) => Math.max(4, Math.min(100, (best / Math.max(top || best, 1e-9)) * 100));
 
     return `
       <div class="section-head">
@@ -3807,13 +3820,13 @@ const LB_URL = 'data/leaderboard.js';
             </div>` : '<div class="empty is-slim">暂无</div>'}
           </div>
           <div class="panel">
-            <div class="panel-head"><div class="panel-title">7 个技能</div><div class="panel-tools"><span class="hint">条越长，占榜首越高</span></div></div>
+            <div class="panel-head"><div class="panel-title">7 个技能</div><div class="panel-tools"><span class="hint">条长 = 相对最强领域的排名位置</span></div></div>
             <div class="bars">
-              ${skillKinds.map((k) => barRow(k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, k.pctOfLeader || 0, `${C.fmtNum(k.pctOfLeader, 1)}<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-low' : k.topPercent > 0.5 ? 'is-mid' : 'is-good')).join('')}
+              ${skillKinds.map((k) => { const r = rankPct(k.topPercent, sBestTop); return barRow(k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, Math.max(1, Math.min(100, r)), `${r.toFixed(0)}%<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-low' : k.topPercent > 0.5 ? 'is-mid' : 'is-good'); }).join('')}
             </div>
             <div class="panel-head" style="margin-top:var(--sp-3)"><div class="panel-title">3 个大类</div></div>
             <div class="bars">
-              ${actionKinds.map((k) => barRow(k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, k.pctOfLeader || 0, `${C.fmtNum(k.pctOfLeader, 1)}<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-low' : k.topPercent > 0.5 ? 'is-mid' : 'is-good')).join('')}
+              ${actionKinds.map((k) => { const r = rankPct(k.topPercent, aBestTop); return barRow(k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, Math.max(1, Math.min(100, r)), `${r.toFixed(0)}%<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-low' : k.topPercent > 0.5 ? 'is-mid' : 'is-good'); }).join('')}
             </div>
             <div class="hint" style="margin-top:var(--sp-1)">颜色：青 = Top 0.5% 以内 · 琥珀 = 0.5–1.5% · 红 = 超过 1.5%</div>
           </div>
@@ -3950,9 +3963,9 @@ const LB_URL = 'data/leaderboard.js';
 
       <div class="stat-row is-compact is-6" style="margin-bottom:var(--sp-2)">
         <div class="stat"><span class="k">成绩条数</span><span class="v">${C.fmtInt(stats.count)}</span><span class="sub">评级需 ${C.fmtInt(p.minScenarios)} 场</span></div>
-        <div class="stat"><span class="k">经验总分</span><span class="v">${C.fmtNum(stats.totalCareer)}</span><span class="sub">= Experience</span></div>
-        <div class="stat"><span class="k">Peak 总分</span><span class="v">${C.fmtNum(stats.totalSkill)}</span><span class="sub">加权后</span></div>
-        <div class="stat"><span class="k">平均每条</span><span class="v">${C.fmtNum(stats.avgCareer)}</span><span class="sub">积分</span></div>
+        <div class="stat"><span class="k">经验总分</span><span class="v">${heroFmt(stats.totalCareer)}</span><span class="sub">= Experience</span></div>
+        <div class="stat"><span class="k">Peak 总分</span><span class="v">${heroFmt(stats.totalSkill)}</span><span class="sub">加权后</span></div>
+        <div class="stat"><span class="k">平均每条</span><span class="v">${heroFmt(stats.avgCareer)}</span><span class="sub">积分</span></div>
         <div class="stat" title="全部成绩名次的中位数：一半成绩比它好，一半比它差"><span class="k">中位名次</span><span class="v">#${C.fmtInt(stats.medianPosition)}</span><span class="sub">全部成绩</span></div>
         <div class="stat"><span class="k">最佳名次</span><span class="v">#${C.fmtInt(stats.best ? stats.best.position : null)}</span><span class="sub">${esc(stats.best ? stats.best.name : '')}</span></div>
       </div>
@@ -4556,9 +4569,15 @@ const LB_URL = 'data/leaderboard.js';
     lbLiveTimer = setTimeout(() => paintLive(root, q), 380);
   }
 
-  function lbRowHTML(r, topVal, me) {
+  function lbRowHTML(r, topVal, me, minVal) {
     const isMe = me && String(r.id) === me;
-    const pct = topVal && r.v != null ? (r.v / topVal) * 100 : 0;
+    /* 条长原本按「占榜首的百分比」，前 15 名的 83%–100% 挤在 17% 的区间里，
+       十五行读下来像等长。改成「在整张榜里的相对位置」：榜尾归零、榜首归满，
+       绝对差距旁边的「差榜首」列已经用数字说清楚了。 */
+    const span = topVal && minVal != null && topVal > minVal ? topVal - minVal : 0;
+    const pct = span && r.v != null
+      ? ((r.v - minVal) / span) * 100
+      : topVal && r.v != null ? (r.v / topVal) * 100 : 0;
     /* 差榜首：直接由榜首分减本行分算出，不依赖任何新增抓取字段。
        宽屏下它填在"名字与 Rating"之间的空白带里 —— 那里原来什么都没有，
        是因为玩家列用了 1fr 把剩余宽度一个人吃干净了。 */
@@ -4745,21 +4764,19 @@ const LB_URL = 'data/leaderboard.js';
     const list = q ? all.filter((r) => lbHit(r, q)) : all;
     const me = String(state.cfg.playerId || '');
     const topVal = all.length && all[0].v ? all[0].v : 0;
+    const minVal = all.length && all[all.length - 1].v ? all[all.length - 1].v : null;
 
-    const rows = list.map((r) => lbRowHTML(r, topVal, me)).join('');
+    const rows = list.map((r) => lbRowHTML(r, topVal, me, minVal)).join('');
 
     const pub = d.publication ? C.fmtBuild(d.publication) : '—';
     const at = d.fetchedAt ? C.fmtDate(d.fetchedAt) : '—';
 
     host.innerHTML = `
+      <div class="section-head">
+        <div class="section-title"><h2>排行榜</h2><span class="en">RANKINGS · ${esc(String(d.label || 'PEAK').toUpperCase())}</span></div>
+        <div class="section-note">前 ${all.length} 名 · 共 ${C.fmtInt(d.total || 0)} 人 · PUB ${pub} · 更新于 ${at}</div>
+      </div>
       <div class="panel lb-panel">
-        <div class="panel-head">
-          <div class="panel-title"><b>${esc(d.label || 'Peak')} 排行榜</b>
-            <span class="hint">前 ${all.length} 名 · 共 ${C.fmtInt(d.total || 0)} 人</span></div>
-          <div class="panel-tools">
-            <span class="lb-pub" title="官方榜单发布时间 / 本地更新时间">PUB ${pub} · 更新于 ${at}</span>
-          </div>
-        </div>
         <div class="lb-search">
           <input id="lb-q" type="text" placeholder="搜索玩家名 · 或粘贴 SteamID64 / 主页链接 / 好友代码…" spellcheck="false" autocomplete="off" value="${esc(state.ui.rank.q || '')}">
           <span class="lb-count">${list.length === all.length ? all.length + ' 人' : list.length + ' / ' + all.length}</span>
@@ -4801,7 +4818,7 @@ const LB_URL = 'data/leaderboard.js';
       const dR = last && prev && last.rank != null && prev.rank != null ? last.rank - prev.rank : null;
       const demo = s.length < 2;
       const chart = (pts, invert, label) =>
-        CH.lineChart(pts, { width: 620, height: 118, invert, label, demo });
+        CH.lineChart(pts, { width: 620, height: 96, invert, label, demo, noEnd: true });
       return `
         <div class="panel hist-card">
           <div class="panel-head">
@@ -4809,18 +4826,18 @@ const LB_URL = 'data/leaderboard.js';
             <div class="panel-tools">${demo ? '<span class="hc-demo">演示</span>' : ''}<span class="hint">${demo ? '1 个快照' : s.length + ' 个快照'}</span></div>
           </div>
           <div class="hc-row">
-            <div class="hc-val">${last && last.value != null ? C.fmtNum(last.value) : '—'}</div>
+            <div class="hc-val">${last && last.value != null ? heroFmt(last.value) : '—'}</div>
             <div class="hc-delta">
-              <span class="d ${dV == null ? 'is-none' : dV > 0 ? 'is-up' : dV < 0 ? 'is-down' : 'is-flat'}">${dV == null ? (last && last.rank != null ? '#' + C.fmtInt(last.rank) : '—') : C.fmtSigned(dV)}</span>
+              <span class="d ${dV == null ? 'is-none' : dV > 0 ? 'is-up' : dV < 0 ? 'is-down' : 'is-flat'}">${dV == null ? (last && last.rank != null ? '#' + C.fmtInt(last.rank) : '—') : dV === 0 ? '持平' : C.fmtSigned(dV)}</span>
               <small>${dR == null ? (last ? C.fmtDate(last.t, true) : '—') : dR === 0 ? '名次持平' : (dR < 0 ? '名次 ▲ ' : '名次 ▼ ') + Math.abs(dR)}</small>
             </div>
           </div>
           <div class="hc-chart">
-            <div class="hint">分数走势</div>
+            <div class="hc-fig"><div class="hint">分数走势</div><b class="hc-end"><span class="k">名次</span>${last && last.rank != null ? '#' + C.fmtInt(last.rank) : '—'}</b></div>
             ${chart(s.map((x) => ({ t: x.t, value: x.value })), k.invert, k.label + ' 分数')}
           </div>
           <div class="hc-chart">
-            <div class="hint">名次走势</div>
+            <div class="hc-fig"><div class="hint">名次走势</div><b class="hc-end"><span class="k">分数</span>${last && last.value != null ? heroFmt(last.value) : '—'}</b></div>
             ${chart(s.map((x) => ({ t: x.t, value: x.rank })), true, k.label + ' 名次')}
           </div>
           <div class="hc-what">${esc(k.what)}</div>
@@ -5474,10 +5491,11 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         const q = ((qEx && qEx.name) || state.ui.rank.q || '').trim().toLowerCase();
         const list = q ? all.filter((r) => lbHit(r, q)) : all;
         const topVal = all.length && all[0].v ? all[0].v : 0;
+        const minVal = all.length && all[all.length - 1].v ? all[all.length - 1].v : null;
         const me = String(state.cfg.playerId || '');
         const box = rankHost.querySelector('.lb-list');
         const cnt = rankHost.querySelector('.lb-count');
-        if (box) box.innerHTML = list.length ? list.map((r) => lbRowHTML(r, topVal, me)).join('') : lbEmptyHTML(state.ui.rank.q, all, d && d.total);
+        if (box) box.innerHTML = list.length ? list.map((r) => lbRowHTML(r, topVal, me, minVal)).join('') : lbEmptyHTML(state.ui.rank.q, all, d && d.total);
         if (cnt) cnt.textContent = list.length === all.length ? all.length + ' 人' : list.length + ' / ' + all.length;
         /* 榜内空手而归 → 顺手去全服搜一次（term 用名字，ID 走实时那条路） */
         if (!list.length) {

@@ -117,7 +117,7 @@
     });
     // 标签：领域名按动作类型着色，Top% 用灰色
     axes.forEach((a, i) => {
-      const [lx, ly] = pt(i, o.radius + 30);
+      const [lx, ly] = pt(i, o.radius + 22);
       const cos = Math.cos(ang(i));
       const anchor = Math.abs(cos) < 0.25 ? 'middle' : cos > 0 ? 'start' : 'end';
       const short = a.name.replace(/ (clicking|tracking|switching)$/i, '');
@@ -209,7 +209,7 @@
   let demoUid = 0;
 
   function lineChart(points, opts) {
-    const o = Object.assign({ width: 620, height: 170, invert: false, unit: '', label: '', demo: false, demoSteps: 5, demoStepDays: 3 }, opts || {});
+    const o = Object.assign({ width: 620, height: 170, invert: false, unit: '', label: '', demo: false, demoSteps: 5, demoStepDays: 3, noEnd: false }, opts || {});
     let pts = (points || []).filter((p) => p && p.value != null && isFinite(p.value));
     if (!pts.length) {
       return `<div class="empty">暂无数据</div>`;
@@ -235,7 +235,7 @@
         <text class="tick" x="${cx}" y="${cy + 24}" text-anchor="middle">只有 1 个快照（${C.fmtDate(p.t, true)}）· 下次数据更新后会出现曲线</text>
       </svg>`;
     }
-    const padL = 46, padR = 14, padT = 16, padB = 24;
+    const padL = 74, padR = 14, padT = 16, padB = 24;
     const w = o.width - padL - padR, h = o.height - padT - padB;
     const vals = pts.map((p) => p.value);
     let min = Math.min(...vals), max = Math.max(...vals);
@@ -262,8 +262,8 @@
        曲线才有"从地面长出来"的感觉，也不会把网格线闷住。 */
     const gid = `ag${uid}`;
     s += `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" style="stop-color:rgba(var(--accent-rgb),.38)"/>
-      <stop offset="0.55" style="stop-color:rgba(var(--accent-rgb),.14)"/>
+      <stop offset="0" style="stop-color:rgba(var(--accent-rgb),.20)"/>
+      <stop offset="0.6" style="stop-color:rgba(var(--accent-rgb),.06)"/>
       <stop offset="1" style="stop-color:rgba(var(--accent-rgb),0)"/>
     </linearGradient></defs>`;
     if (hasDemo) {
@@ -271,11 +271,11 @@
         <line x1="0" y1="0" x2="0" y2="6" style="stroke:rgba(var(--accent-rgb),.30)" stroke-width="1.6"/>
       </pattern></defs>`;
     }
-    for (let i = 0; i <= 3; i++) {
-      const v = min + ((max - min) * i) / 3;
+    for (let i = 0; i <= 2; i++) {
+      const v = min + ((max - min) * i) / 2;
       const y = ty(v);
       s += `<line class="grid-line" x1="${padL}" y1="${y.toFixed(1)}" x2="${o.width - padR}" y2="${y.toFixed(1)}"/>`;
-      s += `<text class="tick" x="${padL - 6}" y="${(y + 3).toFixed(1)}" text-anchor="end">${C.fmtNum(v)}</text>`;
+      s += `<text class="tick" x="${padL - 8}" y="${(y + 3).toFixed(1)}" text-anchor="end">${C.fmtNum(v)}</text>`;
     }
     if (hasDemo) {
       // 演示段：斜纹面积 + 虚线；真实段：正常面积 + 实线
@@ -309,10 +309,14 @@
     if (lastI >= 0 && coords.length > 1 && !(hasDemo && lastI === split)) {
       const c = coords[lastI];
       const lx = Math.min(c[0], o.width - padR);
-      const ly = Math.max(padT + 9, c[1] - 10);
-      const anchor = lx > o.width - 60 ? 'end' : 'middle';
+      const ly = Math.max(padT + 7, c[1] - 16);
+      const anchor = lx > o.width - 56 ? 'end' : 'middle';
       s += `<circle class="dot is-last" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="4.2"><title>最新 ${C.fmtNum(pts[lastI].value)}${o.unit}</title></circle>`;
-      s += `<text class="label-strong is-endval" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}">${C.fmtNum(pts[lastI].value)}${o.unit}</text>`;
+      /* noEnd：终点数值交给卡片标题行用 HTML 显示 —— SVG 内的文字在窄容器里会被
+         终点圆点和卡片边框挤住，html 那层完全可控 */
+      if (!o.noEnd) {
+        s += `<text class="label-strong is-endval" x="${(anchor === 'end' ? lx - 10 : lx).toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}">${C.fmtNum(pts[lastI].value)}${o.unit}</text>`;
+      }
     }
     if (hasDemo) {
       const c = coords[split];
@@ -345,7 +349,7 @@
     let s = `<svg class="chart cum-chart" viewBox="0 0 ${o.width} ${o.height}" role="img" aria-label="积分集中度曲线：横轴为按积分排序的成绩条数（对数），纵轴为累计占比">`;
     // 面积渐变：顶端 accent 26%，落地透明 —— 只用一条线时下面那半张图是纯空白
     s += `<defs><linearGradient id="cumFill" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" style="stop-color:rgba(var(--accent-rgb),.26)"/>
+      <stop offset="0" style="stop-color:rgba(var(--accent-rgb),.17)"/>
       <stop offset="1" style="stop-color:rgba(var(--accent-rgb),0)"/>
     </linearGradient></defs>`;
     // 纵轴刻度：0 不标，避免和横轴文字撞在一条线上
@@ -363,9 +367,11 @@
     s += `<path class="cum-ref" d="${refd}"/>`;
     /* 基准线不再配文字：它和曲线在中段几乎并行，标签放哪儿都像糊在线上，
        改由面板右上角一行 hint 解释。 */
-    // 真实曲线 + 面积
+    // 真实曲线 + 面积。面积右侧不在最后一点垂直落地 —— 那条竖边会在卡片里切出一个
+    // 直角三角，看着像漏画的斜纹；把落地线推到 viewBox 右侧之外，斜线收尾更自然。
     const line = cum.map((c, i) => `${i ? 'L' : 'M'}${f1(tx(i + 1))},${f1(ty(c.share))}`).join('');
-    s += `<path class="cum-area" d="${line}L${f1(padL + w)},${f1(base)}L${f1(padL)},${f1(base)}Z"/>`;
+    const lastY = ty(cum[n - 1].share);
+    s += `<path class="cum-area" d="${line}L${f1(o.width + 10)},${f1(lastY)}L${f1(o.width + 10)},${f1(base)}L${f1(padL)},${f1(base)}Z"/>`;
     s += `<path class="line" d="${line}"/>`;
     // 关键档位：一条淡竖虚线 + 曲线上一个发光点，数值留白给下面那四块
     for (const m of marks) {

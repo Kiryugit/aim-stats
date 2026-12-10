@@ -15,3 +15,6 @@ dist-portable/
 
 # 布局走查工具（含个人 fixture 与 node_modules）
 site-revamp/
+
+# 浏览器接管用的临时配置副本（含登录态，禁止入库）
+site-revamp/.chrome-*
