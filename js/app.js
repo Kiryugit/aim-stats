@@ -2854,14 +2854,16 @@ const LB_URL = 'data/leaderboard.js';
     if (state.error && state.cfg.playerId && state.api && (!state.api.base || state.api.mode === 'snapshot')) {
       const id = state.cfg.playerId;
       const url = 'https://beta.evxl.app/u/' + encodeURIComponent(id) + '/ratings';
+      /* 桌面壳里别甩「下载桌面版」：用户正在用的就是它 */
+      const desk = !!window.__EVXL_DESKTOP__;
       return `<div class="empty">
         这个账号不在内置快照里
-        <div class="empty-sub">网页版是只读静态站，快照里只烤了固定几个号（每 6 小时刷新一次）。两条路：</div>
+        <div class="empty-sub">网页版是只读静态站，快照里只烤了固定几个号（每 6 小时刷新一次）。${desk ? '' : '两条路：'}</div>
         <div class="empty-actions">
           <a class="chip is-primary" href="${url}" target="_blank" rel="noopener">在 evxl 上看他的评分 →</a>
-          <a class="chip" href="https://github.com/Kiryugit/aim-stats/releases/latest/download/EVXL-Dashboard.exe" target="_blank" rel="noopener">下载桌面版</a>
+          ${desk ? '' : `<a class="chip" href="https://github.com/Kiryugit/aim-stats/releases/latest/download/EVXL-Dashboard.exe" target="_blank" rel="noopener">下载桌面版</a>`}
         </div>
-        <div class="empty-sub">桌面版就一个 exe，下载双击即用、不用安装 —— 任意 SteamID64 都能实时查。</div>
+        <div class="empty-sub">${desk ? '换成 SteamID64 直接查，任意账号都能实时取数。' : '桌面版就一个 exe，下载双击即用、不用安装 —— 任意 SteamID64 都能实时查。'}</div>
       </div>`;
     }
     if (state.error) {

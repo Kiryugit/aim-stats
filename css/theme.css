@@ -3592,3 +3592,13 @@ body.is-desktop .drag-strip {
     pointer-events: none;
   }
 }
+
+/* ------------------------------------------------------------------
+   45. 桌面壳里摘掉「桌面版」下载入口
+
+   侧栏那枚 chip 上有 `display: flex !important`（21.2 把它做成整行可点），
+   `!important` 压过 style.css 里 `body.is-desktop #btn-download{display:none}`
+   的普通声明（重要性优先于特异性），于是客户端里一直挂着一个"下载客户端"。
+   窄屏那段（≤900）才写死了隐藏，桌面宽度反而漏掉 —— 这里按桌面壳补一刀。
+   ------------------------------------------------------------------ */
+body.is-desktop .side-acts #btn-download { display: none !important; }
