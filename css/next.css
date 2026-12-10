@@ -1677,3 +1677,15 @@ body[data-skin="next"] .toast { background: #101820 !important; }
 body[data-skin="next"] .bottombar { background: #0B0D0E !important; }
 /* 同色后底栏会和内容糊在一起，用一条 1px 上边线交代它是独立层 */
 body[data-skin="next"] .bottombar { border-top: 1px solid rgba(255, 255, 255, .06) !important; }
+/* 第 34 轮：结构页「分类标签」表 9 列，1280 以下开始压字。分两级退让：
+   <1280 先撤「场景」列（标签行上点开就能看到场景数，冗余度最高），
+   <1120 再撤「人数」和榜首占比的短条（89px 列宽里 30px 的条读不出比例）。 */
+@media (max-width: 1280px) {
+  body[data-skin="next"] .lab-tbl th:nth-child(8),
+  body[data-skin="next"] .lab-tbl td:nth-child(8) { display: none; }
+}
+@media (max-width: 1120px) {
+  body[data-skin="next"] .lab-tbl th:nth-child(6),
+  body[data-skin="next"] .lab-tbl td:nth-child(6) { display: none; }
+  body[data-skin="next"] .lab-tbl .mini-bar { display: none !important; }
+}
