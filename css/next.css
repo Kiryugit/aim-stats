@@ -1617,3 +1617,12 @@ body[data-skin="next"] .ov-bottom > .panel:last-child tbody tr > td { vertical-a
   body[data-skin="next"] .tbl-ladder td:last-child,
   body[data-skin="next"] .tbl-ladder th:last-child { padding-left: 14px; }
 }
+/* 第 26 轮：排行前 3 名次提亮加粗，让「榜首」在视觉上真的站住 */
+body[data-skin="next"] .lb-row:nth-child(1) .lb-pos,
+body[data-skin="next"] .lb-row:nth-child(2) .lb-pos,
+body[data-skin="next"] .lb-row:nth-child(3) .lb-pos {
+  color: #F4F9FF; font-weight: 700;
+}
+body[data-skin="next"] .lb-row:nth-child(1) .lb-pos { color: #FFD479; }
+/* 第 26 轮：RATING 数值与下方条拉开距离，避免读成下划线 */
+body[data-skin="next"] .lb-val { gap: 6px !important; }
