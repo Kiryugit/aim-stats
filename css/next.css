@@ -1689,3 +1689,11 @@ body[data-skin="next"] .bottombar { border-top: 1px solid rgba(255, 255, 255, .0
   body[data-skin="next"] .lab-tbl td:nth-child(6) { display: none; }
   body[data-skin="next"] .lab-tbl .mini-bar { display: none !important; }
 }
+/* 第 35 轮：趋势卡标题「峰值实力」带了一圈 1px 青框 + 2px 左粗边，成了标签块。
+   其余五页的 panel-title 都是纯文字（领域概览 / 实力雷达 / 名次分布…），这里只有它长框，反而突兀。
+   按 Halo 案例页的写法（COMMENDATIONS // ENEMIES 是纯文字），框整个去掉。 */
+body[data-skin="next"] #scr-history .hist-card .panel-title b {
+  border: 0 !important;
+  padding-left: 0 !important;
+  background: none !important;
+}
