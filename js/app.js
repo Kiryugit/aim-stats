@@ -1168,8 +1168,11 @@ const LB_URL = 'data/leaderboard.js';
   function skillTags(skills, actions) {
     const out = [];
     (skills || []).forEach((s) => {
-      const cls = s.startsWith('clicking') ? 'is-click' : s.includes('tracking') ? 'is-track' : s.includes('switching') ? 'is-switch' : s === 'movement' ? 'is-move' : '';
-      out.push(`<span class="tag ${cls}">${esc(SKILL_CN[s] || s)}</span>`);
+      /* 后端偶尔给全大写（SWITCHING / TRACKING），SKILL_CN 的键是小写，
+         不统一下大小写会既翻不出中文、也匹配不到彩色左边线 */
+      const k = String(s).toLowerCase();
+      const cls = k.startsWith('clicking') ? 'is-click' : k.includes('tracking') ? 'is-track' : k.includes('switching') ? 'is-switch' : k === 'movement' ? 'is-move' : '';
+      out.push(`<span class="tag ${cls}">${esc(SKILL_CN[k] || SKILL_CN[s] || s)}</span>`);
     });
     if (!out.length) (actions || []).forEach((a) => out.push(`<span class="tag ${ACTION_CLASS[a] || ''}">${esc(ACTION_CN[a] || a)}</span>`));
     return out.join('');

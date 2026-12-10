@@ -1547,3 +1547,48 @@ body[data-skin="next"] :is(i.pf-dot, .sw-ava) { border-radius: 50% !important; }
 body[data-skin="next"] .prof-legend i.sw { border-radius: 2px !important; }
 /* 雷达节点可点，但光标一直是箭头 */
 body[data-skin="next"] :is(#scr-overview, .screen) .radar svg :is(circle, text) { cursor: pointer; }
+
+/* 第二十四轮 · 两处收口
+   1) 结构页分类标签表最后一列「熟练度」贴到容器右缘，只剩 5px；
+   2) 后端给的全大写技能名（SWITCHING / TRACKING）在 skillTags 里统一转小写查表。 */
+body[data-skin="next"] :is(#scr-overview, .screen) .lab-tbl td:last-child,
+body[data-skin="next"] :is(#scr-overview, .screen) .lab-tbl th:last-child { padding-right: 10px !important; }
+
+/* 第二十四轮 · 账号切换浮层（此前从未进入新皮肤）
+   next.css 里一条 acct-menu / am-row 的规则都没有，浮层还是旧的毛玻璃 +
+   26px 外投影 + accent-soft 底块。它挂在侧栏 brand 上，不在 .screen 作用域，
+   所以只能用 body[data-skin] 直接限定。 */
+body[data-skin="next"] .acct-menu {
+  background: #070e15 !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  border: 1px solid rgba(255, 255, 255, .115) !important;
+  box-shadow: none !important;
+  padding: 6px !important;
+}
+body[data-skin="next"] .am-head {
+  border-bottom: 1px solid rgba(255, 255, 255, .06) !important;
+  color: rgba(196, 214, 232, .5) !important;
+  font-weight: 500 !important;
+  letter-spacing: .18em !important;
+}
+body[data-skin="next"] .am-head em { color: rgba(196, 214, 232, .42) !important; }
+body[data-skin="next"] .am-row {
+  border-radius: 0 !important;
+  color: rgba(226, 236, 246, .68) !important;
+}
+body[data-skin="next"] .am-row:hover { background: rgba(255, 255, 255, .045) !important; color: #EAF2FA !important; }
+body[data-skin="next"] .am-row.is-on {
+  background: rgba(255, 255, 255, .035) !important;
+  color: #EAF2FA !important;
+  box-shadow: inset 2px 0 0 rgba(var(--accent-rgb), .9) !important;
+}
+body[data-skin="next"] .am-row.is-on::before { background: transparent !important; }
+body[data-skin="next"] .am-row .ava { border-radius: 0 !important; }
+body[data-skin="next"] .am-row .ava.has-img { box-shadow: none !important; }
+body[data-skin="next"] .am-tx b { font-weight: 500 !important; }
+body[data-skin="next"] .am-cur {
+  border-radius: 2px !important;
+  font-weight: 500 !important;
+  letter-spacing: .08em !important;
+  padding: 3px 7px !important;
+}
