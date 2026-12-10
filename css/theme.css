@@ -1262,16 +1262,23 @@ body[data-theme="v2"] .legend i {
   height: 8px !important;
 }
 
-/* 11.10 页脚贴底：分页之后内容短的组（账号只有一张卡）会让页脚浮在页面中段，
-      "获取 SteamID / 算法说明 / 版本号"看着像账号卡的一部分。
-      把右列改成纵向 flex，页脚用 margin-top:auto 推到底部。 */
+/* 11.10 页脚贴底 —— 第 34 轮（D3）已改回跟随内容
+   ------------------------------------------------------------------
+   原做法：右列 min-height:100vh-260px + 页脚 margin-top:auto 推到底。
+   问题：账号组只有一张卡（内容止于 y≈220），页脚被钉到 y≈718，
+   中间 500px 纯黑，"页脚像账号卡一部分"变成了"整页像没加载完"。
+   现在：内容多高页就多高，页脚与最后一张卡只隔 30px 呼吸。 */
 body[data-theme="v2"] .set-cols {
   display: flex !important;
   flex-direction: column;
-  min-height: calc(100vh - 260px);
+  min-height: 0 !important;
 }
-body[data-theme="v2"] .set-grp.is-on { flex: 1 1 auto; }
-body[data-theme="v2"] .set-ft { margin-top: auto !important; }
+body[data-theme="v2"] .set-grp.is-on { flex: 0 0 auto; }
+body[data-theme="v2"] .set-ft {
+  margin-top: 30px !important;
+  padding-top: 14px !important;
+  border-top: 1px solid rgba(255, 255, 255, .07) !important;
+}
 
 /* ==========================================================================
    14. 去掉菱形网格（第 20 轮）
@@ -2814,6 +2821,33 @@ body[data-theme="v2"] .sidebar .tabs .tab.is-active .en {
 }
 
 /* ==================================================================
+   34. 第 34 轮（D8）：设置页选中项改用与侧栏相同的四角 L
+   ------------------------------------------------------------------
+   侧栏 tab 用四角 L 表示"当前页"（第 30 轮），设置页的左导航却还是
+   "左侧一道青竖条 + 向右渐隐的青色底" —— 同一个产品里两套"你在这里"。
+   这里复用四角 L 的 8 段渐变，底色只留 5%。 */
+body[data-theme="v2"] #set-nav .set-nav-i.is-on {
+  border-left-color: transparent !important;
+  background: rgba(77, 227, 255, .05) !important;
+  background-image:
+    linear-gradient(var(--nx-hi), var(--nx-hi)), linear-gradient(var(--nx-hi), var(--nx-hi)),
+    linear-gradient(var(--nx-hi), var(--nx-hi)), linear-gradient(var(--nx-hi), var(--nx-hi)),
+    linear-gradient(var(--nx-hi), var(--nx-hi)), linear-gradient(var(--nx-hi), var(--nx-hi)),
+    linear-gradient(var(--nx-hi), var(--nx-hi)), linear-gradient(var(--nx-hi), var(--nx-hi)) !important;
+  background-size:
+    8px 1px, 1px 8px,
+    8px 1px, 1px 8px,
+    8px 1px, 1px 8px,
+    8px 1px, 1px 8px !important;
+  background-position:
+    left top, left top,
+    right top, right top,
+    left bottom, left bottom,
+    right bottom, right bottom !important;
+  background-repeat: no-repeat !important;
+}
+
+/* ==================================================================
    31. 第 31 轮（D1）：弹层底色的中性化
    ------------------------------------------------------------------
    第 7 节把 .acct-menu / .sheet 的 background 写成了字面量
@@ -2905,4 +2939,130 @@ body[data-theme="v2"] .tag.is-switch {
 /* 33.2 雷达/堆叠图例点：图例小方块继承 --glow 时可能仍是旧色，统一压成青系 */
 body[data-theme="v2"] .glow-inline .gi i {
   box-shadow: 0 0 10px -2px currentColor;
+}
+
+/* ==================================================================
+   35. 第 35 轮（D4 + D10）：lead 卡里「+ 目标」不该漂到边上去
+   ------------------------------------------------------------------
+   .hero-valrow 是 flex + justify-content:space-between，容器一宽
+   （1200 的 1fr 列 / 1440 的 val 列）就把「3892」和「+ 目标」推向两端，
+   中间留一段谁都不属于的空地；≤1240 阶梯收起之后，这段空地占到半张卡。
+   目标按钮是数值的附属动作，不是行尾操作 —— 改成紧跟数值、只留 14px。
+   顺带把 valrow 的可用宽度收成 max-content，避免它把 val 列撑开。
+   ================================================================== */
+body[data-theme="v2"] .hero-card .hero-valrow {
+  justify-content: flex-start !important;
+  gap: 14px !important;
+}
+body[data-theme="v2"] .hero-card .hero-valrow .goal-chip {
+  align-self: flex-end;
+  margin-bottom: 8px;
+}
+/* ≤1240 没有阶梯，整张卡右半是空的 —— 但 1200 这一档其实是笔记本主战场，
+   不该把 26% 的宽度让给空气。折中：阶梯保留"轴 + 当前点"，刻度标签收起，
+   150px 就够用，右半从 0 信息变成"走到哪一档"。 */
+@media (min-width: 901px) and (max-width: 1240px) {
+  body[data-theme="v2"] .hero-card.is-lead {
+    grid-template-columns: 126px minmax(0, 1fr) minmax(150px, 17%) !important;
+  }
+  body[data-theme="v2"] .hero-card.is-lead .hero-side {
+    display: flex !important;
+    padding-left: 14px !important;
+  }
+  body[data-theme="v2"] .hero-card.is-lead .hero-side .hs-tick b {
+    display: none !important;
+  }
+  /* 刻度线本身也收掉：只剩轴 + 当前点，1px 的刻度在短轴上会读成孤立的竖线 */
+  body[data-theme="v2"] .hero-card.is-lead .hero-side .hs-tick {
+    display: none !important;
+  }
+  body[data-theme="v2"] .hero-card.is-lead .hero-side .hs-en {
+    display: none !important;
+  }
+  body[data-theme="v2"] .hero-card.is-lead .hero-side .hs-scale {
+    height: 26px !important;
+  }
+  body[data-theme="v2"] .hero-card.is-lead .hero-side .hs-note {
+    font-size: 9.5px !important;
+    letter-spacing: .04em !important;
+  }
+  /* 「全库 454,775 人」在这一档会顶到卡边被裁，只留结论句 */
+  body[data-theme="v2"] .hero-card.is-lead .hero-side .hs-note span {
+    display: none !important;
+  }
+}
+@media (max-width: 1240px) {
+  body[data-theme="v2"] .hero-card.is-lead .hero-main {
+    grid-template-columns: auto minmax(0, 1fr) !important;
+  }
+  body[data-theme="v2"] .hero-card.is-lead .hero-rank {
+    padding-bottom: 6px !important;
+  }
+}
+
+/* ==================================================================
+   36. 第 36 轮（D5 + D13 + D14）
+   ------------------------------------------------------------------
+   D5  gain 单元格里同时有三个青：条、Top 值、档位名，一行三个锚等于没有锚。
+       只让 Top 值保留青色（它是结论），条退成中性白，档位名退成说明层。
+   D13 760 下副卡的 #rank 行 white-space 正常，Top% 被挤到第二行单独成行；
+       卡尾「六领域 Top% 平均」在 8 个字符中间断行，出现"平 / 均"。
+   D14 1920 下训练清单名字与数值之间 ~1000px。根治要动列定义，
+       本轮先做两件低风险的事：名字列设上限（不让一行字拉到 1000px），
+       数值块前加一道极淡竖线，把行首与行尾在视觉上连起来。
+   ================================================================== */
+
+/* 36.1 gain：一行只留一个青 */
+body[data-theme="v2"] .gain .gbar > i {
+  background: rgba(226, 234, 242, .22) !important;
+  box-shadow: none !important;
+}
+body[data-theme="v2"] .gain em {
+  color: rgba(226, 234, 242, .38) !important;
+  font-weight: 400 !important;
+}
+/* 「大 / 中 / 小」是档位提示，不是变化量，别用红 */
+body[data-theme="v2"] .gain.is-big b {
+  color: rgba(244, 247, 250, .58) !important;
+}
+body[data-theme="v2"] .gain.is-big em {
+  color: rgba(226, 234, 242, .34) !important;
+}
+/* 中档原来偏琥珀，同样收中性 */
+body[data-theme="v2"] .gain.is-mid b,
+body[data-theme="v2"] .gain.is-mid em {
+  color: rgba(244, 247, 250, .58) !important;
+}
+
+/* 36.2 副卡窄档换行：白名单式 nowrap 会让第 3 张卡的
+       「#1,646 / 371,994 人 · Top 0.44%」直接冲出卡外，
+       所以名次行改成 balance（两行等长、不留孤字），只把卡尾的
+       「六领域 TOP% 平均」这类固定短语锁成不可断。 */
+@media (max-width: 900px) {
+  body[data-theme="v2"] .hero-card .hero-rank {
+    white-space: normal !important;
+    text-wrap: balance;
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+  }
+  body[data-theme="v2"] .hero-card .hero-foot .hf-l > span {
+    white-space: nowrap !important;
+  }
+  body[data-theme="v2"] .hero-card .hero-foot .hf-r {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  body[data-theme="v2"] .hero-card .hero-foot .hf-r .muted {
+    white-space: nowrap !important;
+  }
+}
+
+/* 36.3 宽档训练行：名字设上限 + 数值块前一道分隔线 */
+@media (min-width: 1500px) {
+  body[data-theme="v2"] #scr-train .tr-row > .nm {
+    max-width: 620px !important;
+  }
+  body[data-theme="v2"] #scr-train .tr-row > .c:nth-of-type(1) {
+    box-shadow: inset 1px 0 0 rgba(255, 255, 255, .06);
+  }
 }
