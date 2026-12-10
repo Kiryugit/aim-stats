@@ -2653,3 +2653,28 @@ body[data-theme="v2"] #scr-skills table.lab-tbl tbody td:nth-child(4) {
 body[data-theme="v2"] #scr-skills table.lab-tbl tbody tr:hover td:nth-child(4) {
   color: var(--nx-hi) !important;
 }
+
+/* ==================================================================
+   26. 第 26 轮：总览 lead 卡的纵向空洞
+   ------------------------------------------------------------------
+   .hero-main 是 grid "top top / val rank / note note"，但没定 align-content，
+   默认 stretch 把三行各自拉高 —— 结果 "PEAK 峰值实力" 贴在第一行底部（y≈117）、
+   "3892" 贴在第二行底部（y≈215），两个本该相邻的元素中间空出 98px。
+   卡高本来就由右列撑出来（.ov-main align-items:stretch），所以整组该居中而不是分食。
+   ================================================================== */
+body[data-theme="v2"] .hero-card.is-lead .hero-main {
+  align-content: center !important;
+  row-gap: 0 !important;
+}
+/* valrow 本身高 96（数字行盒 48 + 未用空间），数字字形被推到 33px 之后。
+   直接把这一行收上来，让「PEAK / 峰值实力」与 3892 之间只剩 10px 的呼吸。 */
+@media (min-width: 901px) {
+  body[data-theme="v2"] .hero-card.is-lead .hero-valrow {
+    margin-top: -26px !important;
+  }
+}
+
+/* 环、主数字、阶梯三块一起垂直居中，避免只有中间一列往上跳 */
+body[data-theme="v2"] .hero-card.is-lead .hero-ring {
+  align-self: center !important;
+}
