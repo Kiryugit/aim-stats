@@ -3734,3 +3734,104 @@ body[data-theme="v2"] .side-foot .side-set { flex: 1 1 auto; min-width: 0; }
   body:not(.is-desktop) .bottombar { padding-right: 208px !important; }
   body:not(.is-desktop) #foot-next { display: none !important; }
 }
+
+/* ==================================================================
+   52. 第 52 轮（D44）：侧栏悬停从"半格底"改成"笼罩"
+   ------------------------------------------------------------------
+   原来 hover 只有 rgba(255,255,255,.035) 一层薄底 + 左下两个角标，
+   在纯黑侧栏上基本看不出来（用户圈的是"训练 / TRAINING"那一格）。
+   改法：底色换成有一道从左侧渗出的强调色径向辉光，再加内外两层
+   box-shadow —— 外圈让光漫出格子边缘（这是"笼罩"的关键，光不能
+   被自己的盒子切齐），内圈负责贴着文字的一层薄雾。
+   仍然只用 1px 级的角标，不描边框，不新增伪元素。
+   ================================================================== */
+body[data-theme="v2"] .sidebar .tabs .tab:hover:not(.is-active) {
+  background-color: transparent !important;
+  background-image:
+    radial-gradient(92% 130% at 0% 50%, rgba(var(--accent-rgb), .19), rgba(var(--accent-rgb), .05) 44%, transparent 74%),
+    linear-gradient(rgba(244, 247, 250, .34), rgba(244, 247, 250, .34)),
+    linear-gradient(rgba(244, 247, 250, .34), rgba(244, 247, 250, .34)) !important;
+  background-size: auto, 9px 1px, 1px 9px !important;
+  background-position: center, left bottom, left bottom !important;
+  background-repeat: no-repeat !important;
+  box-shadow:
+    0 0 26px -2px rgba(var(--accent-rgb), .30),
+    inset 0 0 22px -13px rgba(var(--accent-rgb), .40) !important;
+  transition: background-color .18s ease, box-shadow .22s ease, color .18s ease !important;
+}
+
+/* 选中项本来就有 5.5% 青底 + 四角 L，鼠标掠过时只补一层外辉光，
+   不改底色，免得"选中"和"悬停"看起来一样 */
+body[data-theme="v2"] .sidebar .tabs .tab.is-active:hover {
+  box-shadow: 0 0 20px -6px rgba(var(--accent-rgb), .45) !important;
+}
+
+/* 设置页左导航同一个语言 */
+body[data-theme="v2"] #set-nav .set-nav-i:hover:not(.is-on) {
+  background-color: rgba(var(--accent-rgb), .045) !important;
+  box-shadow:
+    0 0 18px -5px rgba(var(--accent-rgb), .30),
+    inset 0 0 16px -8px rgba(var(--accent-rgb), .60) !important;
+  transition: background-color .18s ease, box-shadow .22s ease !important;
+}
+
+/* ==================================================================
+   53. 第 52 轮（D45）：玻璃半透明辉光三角光标
+   ------------------------------------------------------------------
+   三角 = 一层 clip-path 裁出的玻璃（背景渐变 + backdrop-filter 模糊
+   背后内容），叠一层不裁切的 SVG 只画 1px 边和尖端亮点。
+   边之所以不能跟玻璃一起裁：clip-path 会把描边切掉一半，边会变虚。
+   颜色全部走 --accent-rgb，跟着色调滑块变。
+   ================================================================== */
+html.has-cur3, html.has-cur3 body, html.has-cur3 * { cursor: none !important; }
+/* 输入框例外：看不见插入点就没法改字 */
+html.has-cur3 input, html.has-cur3 textarea, html.has-cur3 select,
+html.has-cur3 [contenteditable="true"] { cursor: auto !important; }
+
+#cur3 {
+  position: fixed; left: 0; top: 0;
+  width: 18px; height: 18px;
+  pointer-events: none;
+  z-index: 2147483600;
+  opacity: 0;
+  will-change: transform;
+  transform: translate3d(-200px, -200px, 0);
+  transition: opacity .16s ease;
+}
+#cur3.is-on { opacity: 1; }
+#cur3.is-text { opacity: 0; }
+
+#cur3 .cur-glass {
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg,
+    rgba(255, 255, 255, .26) 0%,
+    rgba(var(--accent-rgb), .13) 44%,
+    rgba(var(--accent-rgb), .035) 100%);
+  -webkit-clip-path: polygon(10% 10%, 10% 71.5%, 71.5% 10%);
+  clip-path: polygon(10% 10%, 10% 71.5%, 71.5% 10%);
+  -webkit-backdrop-filter: blur(2.5px) saturate(1.35);
+  backdrop-filter: blur(2.5px) saturate(1.35);
+  filter:
+    drop-shadow(0 0 5px rgba(var(--accent-rgb), .60))
+    drop-shadow(0 0 13px rgba(var(--accent-rgb), .30));
+  transition: filter .18s ease;
+}
+
+#cur3 .cur-line { position: absolute; inset: 0; overflow: visible; }
+#cur3 .cur-line path {
+  fill: none;
+  stroke: rgba(var(--accent-rgb), .78);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px rgba(var(--accent-rgb), .65));
+}
+#cur3 .cur-line circle {
+  fill: rgba(255, 255, 255, .92);
+  filter: drop-shadow(0 0 4px rgba(var(--accent-rgb), .9));
+}
+
+#cur3.is-hot .cur-glass {
+  filter:
+    drop-shadow(0 0 9px rgba(var(--accent-rgb), .78))
+    drop-shadow(0 0 20px rgba(var(--accent-rgb), .40));
+}
