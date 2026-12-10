@@ -1437,7 +1437,7 @@ body[data-skin="next"] .lb-head .lb-sc {
   display: inline !important;
   color: rgba(255, 255, 255, .38) !important;
 }
-body[data-skin="next"] .set-nav .set-nav-i {
+body[data-skin="next"] #set-nav .set-nav-i {
   border-radius: 0 !important;
   border: 0 !important;
   background: none !important;
@@ -1445,12 +1445,13 @@ body[data-skin="next"] .set-nav .set-nav-i {
   padding-left: 12px !important;
   color: rgba(226, 236, 246, .56) !important;
 }
-body[data-skin="next"] .set-nav .set-nav-i.is-on {
+body[data-skin="next"] #set-nav .set-nav-i.is-on {
   color: #EAF2FA !important;
   background: rgba(255, 255, 255, .03) !important;
+  border: 0 !important;
   box-shadow: inset 2px 0 0 rgba(var(--accent-rgb), .9) !important;
 }
-body[data-skin="next"] .set-nav .set-nav-i.is-on i { color: rgba(var(--accent-rgb), .8) !important; font-style: normal; }
+body[data-skin="next"] #set-nav .set-nav-i.is-on i { color: rgba(var(--accent-rgb), .8) !important; font-style: normal; }
 
 /* 第十九轮 · 门槛表面板与雷达等高
    之前 align-self:center 把整块浮在行中，标题比「领域雷达」低 68px。
