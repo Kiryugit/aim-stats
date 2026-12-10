@@ -1664,3 +1664,16 @@ body[data-skin="next"] .sidebar .tab:hover .tab-ico { color: rgba(196, 214, 232,
 
 /* 第 32 轮：名次光环还挂着旧版的 drop-shadow 发光，与「全站去发光」冲突，且 WebView2 下拖帧 */
 body[data-skin="next"] :is(#scr-overview, .screen) .ring-arc { filter: none !important; }
+/* 第 33 轮：底栏与 toast 还留着 12px 毛玻璃。底栏是常驻元素，WebView2 里每帧都要重算背景模糊 ——
+   这正是第十七轮决定「全站去毛玻璃」时最该先拆的一个。改成纯色叠加。 */
+body[data-skin="next"] .bottombar,
+body[data-skin="next"] .toast {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body[data-skin="next"] .bottombar { background: #070D14 !important; }
+body[data-skin="next"] .toast { background: #101820 !important; }
+/* 底栏原来的毛玻璃自带一层偏蓝的叠加色，去掉模糊后 #070D14 与页面底色 #0B0D0E 有色差，会看出分界 */
+body[data-skin="next"] .bottombar { background: #0B0D0E !important; }
+/* 同色后底栏会和内容糊在一起，用一条 1px 上边线交代它是独立层 */
+body[data-skin="next"] .bottombar { border-top: 1px solid rgba(255, 255, 255, .06) !important; }
