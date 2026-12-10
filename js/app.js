@@ -2991,7 +2991,6 @@ const LB_URL = 'data/leaderboard.js';
             <button type="button" class="sid-btn" data-copy="${esc(sid)}" data-profile="https://steamcommunity.com/profiles/${esc(sid)}" title="单击复制 SteamID64 · 长按打开 Steam 资料页">
               <span class="k">STEAMID</span><b>${esc(sid)}</b>
             </button>
-            <span>${p.rated ? '已评级' : '未达评级门槛'}</span>
           </div>
         </div>
         <div class="facts">

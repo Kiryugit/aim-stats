@@ -2678,3 +2678,59 @@ body[data-theme="v2"] .hero-card.is-lead .hero-main {
 body[data-theme="v2"] .hero-card.is-lead .hero-ring {
   align-self: center !important;
 }
+
+/* ==================================================================
+   27. 第 27 轮：身份条的基线
+   ------------------------------------------------------------------
+   .identity 是 grid "avatar | who | facts"，align-items: center。
+   who 高 43（名字 28 + 元信息 12），facts 高 27 —— 居中之后两组的基线
+   各自落在不同的水平线上：名字在 y=40、STEAMID 在 63，而右边四个标签在 48、
+   数值在 68。左右各说各话，扫读时要在两条线之间来回跳。
+   改成底部对齐后，名字大字的下沿、STEAMID 的下沿、四个数值的下沿是同一条线，
+   上方的标签自然成为一条统一的"说明行"。
+   ================================================================== */
+body[data-theme="v2"] .identity {
+  align-items: end !important;
+  padding-top: 10px !important;
+  padding-bottom: 11px !important;
+}
+
+/* 四个 fact 的标签行与 who 的元信息行同高，避免右侧整体下坠 */
+body[data-theme="v2"] .identity .fact { gap: 3px !important; }
+
+/* 名字与 STEAMID 之间的 3px 太小：名字 28px 的下伸部分会压到 ID 行上 */
+body[data-theme="v2"] .identity .who { gap: 2px !important; }
+
+/* ==================================================================
+   28. 第 28 轮：趋势页 8 张卡的重复标签
+   ------------------------------------------------------------------
+   每张卡两张图，每张图顶上都有一行「分数走势」「名次走势」（20px 行高）。
+   一屏 8 张卡 = 16 行完全相同的字样，每行只承担"这是第几张图"这一个信息，
+   却把每张卡推高 40px、整页从 1858 顶到 2000 以上。
+   做法：标签不删，改成浮在图表左上角 8.5px 的角标 —— 语义还在，行高归零。
+   ================================================================== */
+body[data-theme="v2"] #scr-history .hc-chart {
+  position: relative !important;
+}
+body[data-theme="v2"] #scr-history .hc-chart > .hc-fig {
+  position: absolute !important;
+  top: 1px !important;
+  right: 6px !important;
+  width: auto !important;
+  display: block !important;
+  text-align: right !important;
+  z-index: 1;
+  pointer-events: none;
+  margin: 0 !important;
+  line-height: 1 !important;
+}
+body[data-theme="v2"] #scr-history .hc-chart > .hc-fig .hint {
+  font-size: 8.5px !important;
+  letter-spacing: .16em !important;
+  color: rgba(244, 247, 250, .26) !important;
+}
+
+/* 两张图之间原本靠标签行分隔，标签浮起后要靠一点间距保持分区 */
+body[data-theme="v2"] #scr-history .hc-chart + .hc-chart {
+  margin-top: 6px !important;
+}
