@@ -3630,3 +3630,26 @@ body[data-theme="v2"] :is(#scr-overview, .screen) .play.is-lg span {
   line-height: 1 !important;
 }
 body[data-theme="v2"] :is(#scr-overview, .screen) .play.is-lg svg { width: 8px !important; height: 8px !important; }
+
+/* ------------------------------------------------------------------
+   47. 每屏自带的那块辉光矩形（D39）
+
+   next.css:23 给 `.screen` 铺了一层 `radial-gradient(120% 44% at 76% -8%)`。
+   `.screen` 不是满屏元素 —— 实测盒是 366..1726 × 16..981，于是这层辉光画成
+   一个矩形：顶边 y=16、右边 x=1726 两条硬边直接切在页面上，右侧 22px 又回到
+   纯底色，看起来就是"背景被割开一块"（用户圈的就是这个右上角的拐角）。
+
+   光本来就该来自整块底，而不是某一屏的盒子。这里把环境光收回到 body：
+   保留原来的居中顶光，另加一道偏右的弱光（就是原来 76% 那道，降到 .05 免得叠加过曝），
+   `.screen` 本身清零。body 铺满视口且 background-attachment:fixed，不会再有边。
+   ------------------------------------------------------------------ */
+body[data-theme="v2"] :is(#scr-overview, .screen) {
+  background: none !important;
+}
+body[data-theme="v2"] {
+  background:
+    radial-gradient(120% 44% at 76% -8%, rgba(77, 227, 255, .05), transparent 72%),
+    radial-gradient(74% 34% at 50% -8%, rgba(77, 227, 255, .075), transparent 72%),
+    linear-gradient(180deg, #0C0F14 0%, #08090D 46%, #050609 100%) !important;
+  background-attachment: fixed;
+}
