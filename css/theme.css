@@ -2373,3 +2373,238 @@ body[data-theme="v2"] .nx-sw input:checked::after {
 @media (max-width: 1023px) {
   body[data-theme="v2"] .nx-sw-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+
+/* ==================================================================
+   21. 第 23 轮：顶栏并入侧栏
+   ------------------------------------------------------------------
+   原来顶上那条 40px 横带放了三件事：品牌 / 账号切换、四个动作按钮、窗口三键。
+   但侧栏里已经有一个 logo，再加一条横带上的同名品牌，等于同一件事说两遍；
+   而侧栏底部的设置下面空着约 180px。现在把品牌与四个动作全部沉进侧栏，
+   横带整条撤掉，主区顶格。
+   只在 ≥901px 生效：更窄时侧栏本身会转成顶部横条，横带还得留着分界。
+   ================================================================== */
+@media (min-width: 901px) {
+  body[data-theme="v2"] .topbar { display: none !important; }
+  body[data-theme="v2"] .main { top: 0 !important; }
+  body[data-theme="v2"] .sidebar {
+    top: 0 !important;
+    padding: 10px 10px 8px !important;
+  }
+}
+
+/* 21.1 侧栏顶部：一枚准星 + 账号。账号名本身就是切换器，这里不另起一行标题 */
+body[data-theme="v2"] .side-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 8px 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+  min-width: 0;
+}
+body[data-theme="v2"] .side-brand .brand-mark {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  display: grid;
+  place-items: center;
+  color: var(--nx-hi);
+}
+body[data-theme="v2"] .side-brand .brand-mark svg { width: 100%; height: 100%; display: block; }
+body[data-theme="v2"] .side-brand .brand-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+body[data-theme="v2"] .side-brand .brand-name { display: flex; align-items: center; gap: 5px; min-width: 0; }
+body[data-theme="v2"] .side-brand .brand-name b {
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  letter-spacing: .04em !important;
+  color: var(--nx-text) !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body[data-theme="v2"] .side-brand .sw-ava {
+  width: 16px !important;
+  height: 16px !important;
+  flex: 0 0 16px !important;
+  border-radius: 0 !important;
+  font-size: 8px !important;
+}
+body[data-theme="v2"] .side-brand .brand-sub {
+  font-size: 8px !important;
+  letter-spacing: .1em !important;
+  color: rgba(244, 247, 250, .26) !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 账号浮层原来从顶栏往下弹，现在在侧栏里，靠右展开会顶到屏外 —— 改成向左 */
+@media (min-width: 901px) {
+  body[data-theme="v2"] .side-brand .acct-menu {
+    left: 0 !important;
+    top: calc(100% + 10px) !important;
+    width: 264px !important;
+  }
+  body[data-theme="v2"] .side-brand .acct-menu::after { display: none !important; }
+}
+
+/* 21.2 侧栏底部：实时状态 + 分享图 / 同步 / 桌面版，竖排成一组 */
+body[data-theme="v2"] .side-acts {
+  margin-top: auto;
+  padding: 10px 0 6px;
+  border-top: 1px solid rgba(255, 255, 255, .07);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+body[data-theme="v2"] .side-acts .status {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  padding: 0 9px 9px !important;
+  font-size: 9.5px !important;
+  letter-spacing: .06em !important;
+  color: rgba(244, 247, 250, .34) !important;
+  white-space: nowrap;
+  overflow: hidden;
+}
+body[data-theme="v2"] .side-acts .status i {
+  width: 5px !important;
+  height: 5px !important;
+  flex: 0 0 5px;
+  border-radius: 50% !important;
+  background: rgba(244, 247, 250, .30) !important;
+  box-shadow: none !important;
+}
+body[data-theme="v2"] .side-acts .status.is-ok i,
+body[data-theme="v2"] .side-acts .status.is-live i {
+  background: var(--nx-hi) !important;
+  box-shadow: 0 0 8px rgba(77, 227, 255, .7) !important;
+}
+body[data-theme="v2"] .side-acts .chip {
+  width: 100% !important;
+  height: auto !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start !important;
+  gap: 9px;
+  padding: 7px 9px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  font-family: var(--nx-font-num) !important;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  letter-spacing: .04em !important;
+  color: rgba(244, 247, 250, .58) !important;
+  text-align: left;
+  transition: background .15s ease, color .15s ease;
+}
+body[data-theme="v2"] .side-acts .chip::before,
+body[data-theme="v2"] .side-acts .chip::after { display: none !important; }
+body[data-theme="v2"] .side-acts .chip:hover {
+  background: rgba(255, 255, 255, .045) !important;
+  color: var(--nx-text) !important;
+}
+body[data-theme="v2"] .side-acts .chip .sa-ico {
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  display: grid;
+  place-items: center;
+  color: rgba(244, 247, 250, .30);
+}
+body[data-theme="v2"] .side-acts .chip .sa-ico svg { width: 12px; height: 12px; display: block; }
+body[data-theme="v2"] .side-acts .chip:hover .sa-ico { color: var(--nx-hi); }
+/* 同步是全站唯一高频动作，给一档青色；其余三项保持中性 */
+body[data-theme="v2"] .side-acts .chip.is-primary {
+  color: var(--nx-hi) !important;
+  font-weight: 500 !important;
+}
+body[data-theme="v2"] .side-acts .chip.is-primary .sa-ico { color: var(--nx-hi) !important; }
+body[data-theme="v2"] .side-acts .chip.is-primary:hover { background: rgba(77, 227, 255, .07) !important; }
+
+/* 21.3 设置仍在最底下，但不再独占 auto 上边距（空白现在由 side-acts 填） */
+body[data-theme="v2"] .sidebar .side-foot {
+  margin-top: 0 !important;
+  padding: 6px 0 2px !important;
+  border-top: 1px solid rgba(255, 255, 255, .07) !important;
+}
+body[data-theme="v2"] .sidebar .side-set {
+  width: 100%;
+  padding: 7px 9px !important;
+  border-radius: 0 !important;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  color: rgba(244, 247, 250, .58) !important;
+}
+body[data-theme="v2"] .sidebar .side-set:hover { background: rgba(255, 255, 255, .045) !important; color: var(--nx-text) !important; }
+body[data-theme="v2"] .sidebar .side-set .ss-ico { flex: 0 0 14px !important; width: 14px !important; }
+body[data-theme="v2"] .sidebar .side-set .ss-ico svg { width: 14px !important; height: 14px !important; }
+
+/* 21.4 窗口三键：顶栏撤掉后它们失去了宿主，改成右上角浮层（仅桌面壳可见） */
+body[data-theme="v2"] .win-ctrl {
+  position: fixed !important;
+  top: 8px !important;
+  right: 12px !important;
+  height: auto !important;
+  z-index: 70;
+}
+@media (max-width: 900px) {
+  body[data-theme="v2"] .win-ctrl { display: none !important; }
+}
+
+/* 21.6 窄屏：横带已经撤掉，侧栏横条自己顶到最上，动作区压成图标行 */
+@media (max-width: 900px) {
+  body[data-theme="v2"] .topbar { display: none !important; }
+  body[data-theme="v2"] .side-brand { display: none !important; }
+  body[data-theme="v2"] .sidebar {
+    top: 0 !important;
+    height: 46px !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    padding: 0 12px !important;
+  }
+  body[data-theme="v2"] .sidebar .tabs { flex: 1 1 auto !important; min-width: 0; }
+  /* 分享图 / 桌面版在手机上没有意义，只留同步；状态点保留但去掉文字 */
+  body[data-theme="v2"] .side-acts {
+    margin: 0 0 0 auto !important;
+    padding: 0 6px !important;
+    border: 0 !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 4px !important;
+  }
+  body[data-theme="v2"] .side-acts .status { padding: 0 !important; }
+  body[data-theme="v2"] .side-acts .status .txt { display: none !important; }
+  body[data-theme="v2"] .side-acts .chip {
+    width: auto !important;
+    padding: 4px 8px !important;
+    font-size: 10px !important;
+  }
+  body[data-theme="v2"] .side-acts .chip .sa-ico { display: none !important; }
+  body[data-theme="v2"] .side-acts #btn-share,
+  body[data-theme="v2"] .side-acts #btn-download { display: none !important; }
+  body[data-theme="v2"] .sidebar .side-foot {
+    margin: 0 0 0 4px !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  body[data-theme="v2"] .sidebar .side-set { width: auto !important; padding: 4px 8px !important; }
+  body[data-theme="v2"] .main { top: 46px !important; }
+  body[data-theme="v2"] .loading-bar { top: 46px !important; }
+  body[data-theme="v2"] .frame { inset: 60px 18px calc(var(--bar-h) + 14px) !important; }
+}
+@media (max-width: 560px) {
+  body[data-theme="v2"] .sidebar { height: 42px !important; padding: 0 8px !important; }
+  body[data-theme="v2"] .main { top: 42px !important; }
+  body[data-theme="v2"] .loading-bar { top: 42px !important; }
+  body[data-theme="v2"] .frame { inset: 56px 12px calc(var(--bar-h) + 14px) !important; }
+}
+
+/* 21.5 横带撤掉后，取景框与进度条上沿跟着提上来 */
+@media (min-width: 901px) {
+  body[data-theme="v2"] .frame { inset: 14px 18px calc(var(--bar-h) + 14px) calc(var(--side-w) + 18px) !important; }
+  body[data-theme="v2"] .loading-bar { top: 0 !important; }
+}

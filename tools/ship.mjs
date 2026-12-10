@@ -70,9 +70,11 @@ function git(args, opts = {}) {
   return execFileSync(GIT, [...IDENT, ...args], { cwd: ROOT, encoding: 'utf8', ...opts });
 }
 
-/** 当前工作区改动（含未跟踪），返回相对路径数组 */
+/** 当前工作区改动（含未跟踪），返回相对路径数组。
+ *  core.quotepath=false：默认会把中文名转成 \344\270\273 这种八进制串，
+ *  再喂回 `git add --` 会被当成非法路径（fatal: Invalid path '/344'）。 */
 function changedFiles() {
-  const raw = git(['status', '--porcelain']);
+  const raw = git(['-c', 'core.quotepath=false', 'status', '--porcelain']);
   if (!raw.trim()) return [];
   return raw
     .split('\n')

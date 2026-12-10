@@ -2733,10 +2733,10 @@ const LB_URL = 'data/leaderboard.js';
 
   function updateChrome() {
     const p = state.player;
-    // 副行只留「游戏 · 来源」，账号名和 SteamID 各归其位，不再一行塞三样
+    // 副行只留游戏名：顶栏撤掉后这块挪进 172px 宽的侧栏，长句只能截断，不如只留一个词
     $('brand-sub').textContent = p
-      ? `${(p.game || 'kovaaks').toUpperCase()} · EVXL RATINGS`
-      : 'EVXL RATINGS · KOVAAK\'S';
+      ? `${(p.game || 'kovaaks').toUpperCase()}`
+      : 'KOVAAK\'S';
     // 左上角品牌区跟随当前账号（切换账号后不再残留上一个人的名字）
     const bn = document.getElementById('brand-name');
     if (bn) bn.textContent = p && p.name ? p.name : 'EVXL';
