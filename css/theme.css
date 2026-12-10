@@ -2734,3 +2734,77 @@ body[data-theme="v2"] #scr-history .hc-chart > .hc-fig .hint {
 body[data-theme="v2"] #scr-history .hc-chart + .hc-chart {
   margin-top: 6px !important;
 }
+
+/* ==================================================================
+   29. 第 29 轮：排行榜行多出一个隐式网格行
+   ------------------------------------------------------------------
+   .lb-head / .lb-row 的 grid-template-columns 只有 5 列
+   （46px / 名字 / 数值 / 差距 / 场景），但行模板里有 6 个 span ——
+   第 6 个 .lb-act（复制 ID）落进隐式第二行，把每行撑到 51px 高，
+   而它在默认状态 opacity:0，看上去就是每行下面多了一截空气。
+   把 .lb-act 抽成绝对定位的悬浮按钮，行高回到 40 附近；
+   顺带把数值列从 minmax(200px,1fr) 收到 240px —— 原来那根评分条
+   吃掉半屏宽，13 行排下来是 13 根等长的横杠，比数字更抢眼。
+   ================================================================== */
+body[data-theme="v2"] #scr-rankings .lb-row,
+body[data-theme="v2"] #scr-rankings .lb-head {
+  position: relative;
+}
+body[data-theme="v2"] #scr-rankings .lb-row .lb-act {
+  position: absolute !important;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+/* 名字与国家·ID 两行原本贴在一起（13px 与 9px 只隔 11px），ID 的上沿压到了名字的下沿 */
+body[data-theme="v2"] #scr-rankings .lb-who {
+  gap: 3px !important;
+}
+body[data-theme="v2"] #scr-rankings .lb-row {
+  padding-bottom: 0 !important;
+  min-height: 0 !important;
+}
+
+/* ==================================================================
+   30. 第 30 轮：当前标签页的四角 L 形角标
+   ------------------------------------------------------------------
+   参考稿 7（CUSTOMIZATION）里最硬的一个符号：选中项四角各一小段 L。
+   全站只有"当前页"这一处用它 —— 侧栏 6 个 tab 里永远只有一个亮，
+   一个锚，符合"每区域只有一个发光锚"。
+   用 8 段线性渐变画 4 个角的横臂 + 竖臂，不用伪元素（伪元素已被
+   next.css 用来做别的，且 ::before/::after 只有两个，画不出四角）。
+   ================================================================== */
+body[data-theme="v2"] .sidebar .tabs .tab.is-active {
+  background-color: rgba(77, 227, 255, .055) !important;
+  background-image:
+    linear-gradient(var(--nx-hi), var(--nx-hi)), linear-gradient(var(--nx-hi), var(--nx-hi)),
+    linear-gradient(var(--nx-hi), var(--nx-hi)), linear-gradient(var(--nx-hi), var(--nx-hi)),
+    linear-gradient(var(--nx-hi), var(--nx-hi)), linear-gradient(var(--nx-hi), var(--nx-hi)),
+    linear-gradient(var(--nx-hi), var(--nx-hi)), linear-gradient(var(--nx-hi), var(--nx-hi)) !important;
+  background-size:
+    9px 1px, 1px 9px,
+    9px 1px, 1px 9px,
+    9px 1px, 1px 9px,
+    9px 1px, 1px 9px !important;
+  background-position:
+    left top, left top,
+    right top, right top,
+    left bottom, left bottom,
+    right bottom, right bottom !important;
+  background-repeat: no-repeat !important;
+}
+/* hover 只给底下两个角，弱一档，不跟选中抢 */
+body[data-theme="v2"] .sidebar .tabs .tab:hover:not(.is-active) {
+  background-image:
+    linear-gradient(rgba(244, 247, 250, .28), rgba(244, 247, 250, .28)),
+    linear-gradient(rgba(244, 247, 250, .28), rgba(244, 247, 250, .28)) !important;
+  background-size: 9px 1px, 1px 9px !important;
+  background-position: left bottom, left bottom !important;
+  background-repeat: no-repeat !important;
+}
+
+/* 四角 L 接手"选中"这件事之后，英文副标不必再是青色 —— 一个 tab 里
+   同时出现四角框、青图标、青英文，三重强调反而糊。副标退回说明层的明度。 */
+body[data-theme="v2"] .sidebar .tabs .tab.is-active .en {
+  color: rgba(244, 247, 250, .42) !important;
+}
