@@ -27,9 +27,21 @@ fn open_external(url: String) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+/* 最小化同样走原生：本窗口样式是 WS_POPUP、没有 WS_MINIMIZEBOX，
+   Tauri 的 minimize() 走系统命令通道时会被忽略 —— 命令返回 Ok，窗口却纹丝不动
+   （实测 IsIconic 一直 false，而原生 ShowWindow(SW_MINIMIZE) 立刻生效）。 */
 #[tauri::command]
 fn win_minimize(window: tauri::WebviewWindow) -> Result<(), String> {
-    window.minimize().map_err(|e| e.to_string())
+    #[cfg(windows)]
+    {
+        let h = window.hwnd().map_err(|e| e.to_string())?;
+        unsafe { win32::ShowWindow(h.0 as isize, win32::SW_MINIMIZE) };
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    {
+        window.minimize().map_err(|e| e.to_string())
+    }
 }
 
 #[tauri::command]
@@ -46,16 +58,125 @@ fn win_close(window: tauri::WebviewWindow) -> Result<(), String> {
     window.close().map_err(|e| e.to_string())
 }
 
-#[tauri::command]
-fn win_drag(window: tauri::WebviewWindow) -> Result<(), String> {
-    /* 最大化时 Windows 不允许直接拖（窗口没有可画的位置），系统标题栏的做法是
-       先还原、再接着拖。这里对齐同一手感，否则用户按在标题条上毫无反应。 */
-    if window.is_maximized().unwrap_or(false) {
-        let _ = window.unmaximize();
+/* 无边框窗口的原生拖动。
+   为什么不用 window.start_dragging()：它在 Windows 上走的是「向自己发
+   WM_NCLBUTTONDOWN + HTCAPTION」，这条路要求窗口本身带系统标题栏。本应用
+   decorations(false) 建出来的样式是 0x94000000（WS_POPUP | WS_VISIBLE），
+   消息发出去系统不进移动循环、立刻返回，于是命令返回 Ok 却什么也没发生
+   —— 实测按住拖拽带时 mousemove 照常到达页面、窗口坐标一动不动，同一路径的
+   unmaximize 却生效，说明命令确实执行了，只是拖动那一步无效。
+   所以自己跟指针：确认指针真的挪开 3px 之后（单击不算拖，免得和双击最大化打架），
+   每 8ms 读一次光标，按起始偏移把窗口摆过去，松开左键即停。
+   坐标全用物理像素（GetCursorPos / outer_position 同一套），缩放比例不影响。 */
+#[cfg(windows)]
+mod win32 {
+    #[repr(C)]
+    pub struct Point {
+        pub x: i32,
+        pub y: i32,
     }
-    window.start_dragging().map_err(|e| e.to_string())
+    #[link(name = "user32")]
+    extern "system" {
+        pub fn GetCursorPos(p: *mut Point) -> i32;
+        pub fn GetAsyncKeyState(vk: i32) -> i16;
+        pub fn ShowWindow(h: isize, cmd: i32) -> i32;
+    }
+    pub const VK_LBUTTON: i32 = 0x01;
+    pub const SW_MINIMIZE: i32 = 6;
 }
 
+#[cfg(windows)]
+fn cursor_pos() -> Option<(i32, i32)> {
+    let mut p = win32::Point { x: 0, y: 0 };
+    if unsafe { win32::GetCursorPos(&mut p) } == 0 {
+        None
+    } else {
+        Some((p.x, p.y))
+    }
+}
+
+#[cfg(windows)]
+fn drag_loop(window: tauri::WebviewWindow) {
+    use std::time::Duration;
+    let Some((cx, cy)) = cursor_pos() else { return };
+
+    // 先等指针挪开：单击标题条（比如双击的前一下）不应该把窗口扯走或触发还原
+    let mut moved = false;
+    for _ in 0..130 {
+        if unsafe { win32::GetAsyncKeyState(win32::VK_LBUTTON) } >= 0 {
+            return;
+        }
+        if let Some((qx, qy)) = cursor_pos() {
+            if (qx - cx).abs() + (qy - cy).abs() >= 3 {
+                moved = true;
+                break;
+            }
+        }
+        std::thread::sleep(Duration::from_millis(6));
+    }
+    if !moved {
+        return;
+    }
+
+    let mut origin = match window.outer_position() {
+        Ok(v) => v,
+        Err(_) => return,
+    };
+
+    /* 最大化时先还原，并让指针按原来的横向比例仍落在标题条上 ——
+       否则窗口会从左上角蹦出来，手感跟系统标题栏差太远 */
+    if window.is_maximized().unwrap_or(false) {
+        let before = window.outer_size().unwrap_or_default();
+        let _ = window.unmaximize();
+        std::thread::sleep(Duration::from_millis(100));
+        if let Ok(after) = window.outer_size() {
+            let fx = if before.width > 0 {
+                ((cx - origin.x) as f64 / before.width as f64).clamp(0.0, 1.0)
+            } else {
+                0.5
+            };
+            let nx = cx - (after.width as f64 * fx) as i32;
+            let ny = cy - 14;
+            let _ = window.set_position(tauri::PhysicalPosition::new(nx, ny));
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        origin = match window.outer_position() {
+            Ok(v) => v,
+            Err(_) => return,
+        };
+    }
+
+    loop {
+        // 高位置 1 表示按下；>=0 即已松开，收工
+        if unsafe { win32::GetAsyncKeyState(win32::VK_LBUTTON) } >= 0 {
+            break;
+        }
+        let Some((qx, qy)) = cursor_pos() else { break };
+        let nx = origin.x + (qx - cx);
+        let ny = origin.y + (qy - cy);
+        if window
+            .set_position(tauri::PhysicalPosition::new(nx, ny))
+            .is_err()
+        {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(8));
+    }
+}
+
+#[tauri::command]
+fn win_drag(window: tauri::WebviewWindow) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        let w = window.clone();
+        std::thread::spawn(move || drag_loop(w));
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    {
+        window.start_dragging().map_err(|e| e.to_string())
+    }
+}
 fn main() {
     let (listener, port) = match proxy::bind_any(PORT_FROM, PORT_TO) {
         Some(v) => v,
