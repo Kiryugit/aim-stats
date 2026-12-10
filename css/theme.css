@@ -2728,10 +2728,15 @@ body[data-theme="v2"] .identity .who { gap: 2px !important; }
    ================================================================== */
 body[data-theme="v2"] #scr-history .hc-chart {
   position: relative !important;
+  /* 给浮起的图注留一条 12px 的带：绝对定位以 padding box 为基准，top:0 落在带上、
+     SVG 在流内、自动下沉 12px。不这么做，图注就和纵轴顶刻度抢同一条横线
+     ——1440 是 1px 级相贴，390 直接压住「1,414」（实测截图）。
+     代价是每张图 +12px，比"删掉 20px 标签行的收益"小，但换来零碰撞。 */
+  padding-top: 12px !important;
 }
 body[data-theme="v2"] #scr-history .hc-chart > .hc-fig {
   position: absolute !important;
-  top: 1px !important;
+  top: 0 !important;
   /* 第 40 轮 A7：原来浮右上，正好压在折线末端和终点数值标签上（padR 只有 14px）。
      改浮左上 —— 那块是纵轴刻度留白，图本来就不画东西。 */
   left: 6px !important;
@@ -2746,7 +2751,8 @@ body[data-theme="v2"] #scr-history .hc-chart > .hc-fig {
 body[data-theme="v2"] #scr-history .hc-chart > .hc-fig .hint {
   font-size: 9px !important;
   letter-spacing: .16em !important;
-  color: rgba(244, 247, 250, .26) !important;
+  /* .26 实测 2.13:1 —— 图注挪到左上之后仍然读不出来，等于没挪。走 L3 令牌 */
+  color: var(--nx-text-faint) !important;
 }
 
 /* 两张图之间原本靠标签行分隔，标签浮起后要靠一点间距保持分区 */
