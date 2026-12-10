@@ -1626,3 +1626,21 @@ body[data-skin="next"] .lb-row:nth-child(3) .lb-pos {
 body[data-skin="next"] .lb-row:nth-child(1) .lb-pos { color: #FFD479; }
 /* 第 26 轮：RATING 数值与下方条拉开距离，避免读成下划线 */
 body[data-skin="next"] .lb-val { gap: 6px !important; }
+/* 第 27 轮：设置页标题统一成「中文大字 + 右侧 // 英文」，与其他页一致 */
+body[data-skin="next"] .set-hd-l {
+  display: grid !important;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  column-gap: 16px;
+}
+body[data-skin="next"] .set-hd-t { grid-column: 1; grid-row: 1; }
+body[data-skin="next"] .set-kicker {
+  grid-column: 2; grid-row: 1;
+  font-size: 10px !important; letter-spacing: .22em !important;
+  color: var(--nx-label) !important; font-weight: 400 !important;
+}
+body[data-skin="next"] .set-kicker::before { content: "// "; opacity: .75; }
+body[data-skin="next"] .set-sub { grid-column: 1 / -1; grid-row: 2; margin-top: 6px !important; }
+
+/* 第 27 轮：折叠头箭头 8px 太小，2x 下看着像个点 */
+body[data-skin="next"] .set-fold > summary::before { font-size: 10px !important; }
