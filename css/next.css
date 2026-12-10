@@ -372,11 +372,6 @@ body[data-skin="next"] :is(#scr-overview, .screen) .delta {
   body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-value { font-size: clamp(44px, 11vw, 64px); }
   body[data-skin="next"] :is(#scr-overview, .screen) .section-head { margin-top: 20px; }
   body[data-skin="next"] :is(#scr-overview, .screen) .hero-subs { gap: 14px; }
-  /* 三张副卡在 900 就掉成单列，每张拉满 868px、右下角挂一个"去练"，
-     一个数值占一行半屏 —— 900 宽其实还放得下三列 */
-  body[data-skin="next"] :is(#scr-overview, .screen) .hero-subs {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  }
   /* 单列时卡不再等高，底部说明别再被 margin-top:auto 推到卡底留出空洞 */
   body[data-skin="next"] :is(#scr-overview, .screen) .hero-card:not(.is-lead) .hero-foot { margin-top: 12px; }
   /* 窄屏放不下三列，档位尺让位，名字与分数各占一边 */
@@ -608,7 +603,7 @@ body[data-skin="next"] .side-cap {
 body[data-skin="next"] .sidebar .tabs { gap: 0 !important; }
 body[data-skin="next"] .sidebar .tab {
   border-radius: 0 !important;
-  padding: 9px 12px 9px 16px !important;
+  padding: var(--nx-tab-pad, 9px 12px 9px 16px) !important;
   background: none !important;
   transition: color .18s ease;
 }

@@ -608,7 +608,9 @@ body.no-letterbox .main { bottom: 0; }
   .hero-card .hero-label .en { font-size: var(--fs-micro); letter-spacing: .02em; }
   .hero-card .hero-label .cn { letter-spacing: .08em; }
 }
-@media (max-width: 760px) { .hero-subs.g-3 { grid-template-columns: minmax(0, 1fr); } }
+/* 三列压到 900 以下时每张只剩 113px，标题直接截断；改两列，640 再收单列 */
+@media (max-width: 900px) { .hero-subs.g-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .hero-subs.g-3 { grid-template-columns: minmax(0, 1fr); } }
 
 /* 名次光环：对数刻度表盘。弧长 = (2 - log10(Top%)) / 4 圈，
    四分之一圈一个数量级 —— 线性画法会让 Top 0.32% 只剩看不见的一道。 */
@@ -5124,3 +5126,31 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
 @media (max-width: 900px) {
   .hue-picks { order: 3; }
 }
+
+/* ============================================================ A1 390 窄屏顶栏（2026-12-11）
+   六档实测（390×844）：tabs 盒 226 而内容 330，趋势/排行整块落在动作区矩形下、
+   被当"被盖住点不到"；设置按钮 .ss-txt 高 26px 而单行 13px，确实折成两行。
+   两条修法都不新加 !important：
+   1) tab 内边距改由 --nx-tab-pad 供值（见 next.css 侧栏段），≤560 收到 9px 4px ——
+      窄屏早把图标藏了，16px 左内边距是纯空转；六格落到 201px，226 装得下。
+   2) ≤560 设置只留齿轮，藏掉文字，按钮宽度回落到 30，不再换行。 */
+@media (max-width: 560px) {
+  body[data-theme="v2"] { --nx-tab-pad: 9px 4px; }
+  body[data-theme="v2"] .side-foot .side-set { gap: 0; }
+  body[data-theme="v2"] .side-foot .side-set .ss-txt { display: none; }
+}
+@media (max-width: 400px) {
+  body[data-theme="v2"] { --nx-tab-pad: 9px 3px; }
+}
+
+/* ============================================================ A6 设置页页脚吸底（2026-12-11）
+   1440×900 实测：.set-page 只有 288 高，页脚停在 y=253、距视口底 606px，
+   读成"浮在中段"。容器链 #scr-settings(flex,818h) → .set-page → .set-wrap(grid) → .set-cols。
+   让页面吃满 #scr-settings，余量传给 wrap、列拉伸，.set-cols 用 space-between 把页脚压到底。
+   没用 margin-top:auto —— .set-ft 的 margin-top:30px、.set-grp 的 margin:0 都带 !important，auto 压不动。
+   不改 height:100vh、不动 .set-cols 网格。 */
+.set-page { min-height: 100%; }
+.set-wrap { flex: 1 1 auto; }
+.set-cols { align-self: stretch; justify-content: space-between; }
+/* ≤900 导航折到顶上时，wrap 变成两行；余量只给内容行，不然导航行吃掉一半、账号块被顶到屏幕中段 */
+@media (max-width: 900px) { .set-wrap { grid-template-rows: auto 1fr; } }
