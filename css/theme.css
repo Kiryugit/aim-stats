@@ -1289,3 +1289,468 @@ body[data-theme="v2"] {
     linear-gradient(180deg, #0C0F14 0%, #08090D 46%, #050609 100%) !important;
   background-attachment: fixed;
 }
+
+/* ==========================================================================
+   15. 登录页（未登录态）：从"一张圆角卡片"改成"一屏版面"
+   --------------------------------------------------------------------------
+   这是全站唯一没被前 37 轮碰过的地方：18px 圆角卡 + 8px 圆角三小卡 +
+   999px 胶囊按钮 + 系统雅黑加粗标题，跟 dashboard 完全是两个产品。
+   参考 Halo 的任务简报页：没有卡片，文字直接落在黑底上，靠字号差与一条
+   极细的横向基准线组织版面。
+   ========================================================================== */
+
+/* 15.1 遮罩层：跟主站同一套底（三段纵向渐变 + 顶部青辉光），不再叠模糊 */
+body[data-theme="v2"] .welcome {
+  background:
+    radial-gradient(74% 34% at 50% -8%, rgba(77, 227, 255, .075), transparent 72%),
+    linear-gradient(180deg, #0C0F14 0%, #08090D 46%, #050609 100%) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  place-items: center;
+  padding: 40px clamp(24px, 6vw, 80px) !important;
+}
+
+/* 15.2 去掉卡片：不留边框、不留底、不留阴影 */
+body[data-theme="v2"] .wl-card {
+  width: min(760px, 100%) !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+/* 15.3 顶部标识：青色小方点 + 宽字距英文，字号压到 9.5px */
+body[data-theme="v2"] .wl-kicker {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 22px !important;
+  font-size: 9.5px !important;
+  letter-spacing: .26em !important;
+  text-transform: uppercase !important;
+  color: var(--nx-text-faint) !important;
+  opacity: 1 !important;
+}
+body[data-theme="v2"] .wl-kicker::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  flex: 0 0 5px;
+  background: var(--nx-hi);
+  box-shadow: 0 0 12px rgba(77, 227, 255, .85);
+}
+
+/* 15.4 标题：中文细体巨号，英文作为副行退到 L3。
+      字重从 800 降到 300 —— 大字号本身就有重量，再加粗只会糊成一团。 */
+body[data-theme="v2"] .wl-title {
+  margin: 0 !important;
+  font-family: inherit !important;
+  font-weight: 300 !important;
+  font-size: clamp(40px, 5.2vw, 62px) !important;
+  line-height: 1.02 !important;
+  letter-spacing: .01em !important;
+  color: var(--nx-text) !important;
+}
+body[data-theme="v2"] .wl-title span {
+  display: flex !important;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px !important;
+  font-family: inherit !important;
+  font-weight: 600 !important;
+  font-size: 9.5px !important;
+  letter-spacing: .24em !important;
+  text-transform: uppercase !important;
+  color: var(--nx-text-faint) !important;
+}
+/* 英文副行前一道 32px 短横线，代替原来的一大段中文说明 */
+body[data-theme="v2"] .wl-title span::before {
+  content: "";
+  width: 32px;
+  height: 1px;
+  flex: 0 0 32px;
+  background: var(--nx-line-strong);
+}
+
+/* 15.5 说明段：13px L2，行高 1.8，限宽 52ch */
+body[data-theme="v2"] .wl-lead {
+  margin: 26px 0 28px !important;
+  font-size: 13px !important;
+  line-height: 1.8 !important;
+  letter-spacing: .01em !important;
+  color: var(--nx-text-dim) !important;
+  max-width: 52ch !important;
+}
+
+/* 15.6 输入行：方角 50px 高，focus 只加青边与一圈 8% 光晕，不做位移动画 */
+body[data-theme="v2"] .wl-form { gap: 10px !important; }
+body[data-theme="v2"] .wl-form input {
+  flex: 1 1 340px;
+  height: 50px;
+  padding: 0 16px !important;
+  border: 1px solid rgba(255, 255, 255, .14) !important;
+  border-radius: 0 !important;
+  background: rgba(255, 255, 255, .028) !important;
+  color: var(--nx-text) !important;
+  font-family: var(--nx-font-num) !important;
+  font-size: 13px !important;
+  letter-spacing: .02em !important;
+  box-shadow: none !important;
+}
+body[data-theme="v2"] .wl-form input::placeholder {
+  color: var(--nx-text-faint) !important;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  letter-spacing: .02em !important;
+}
+body[data-theme="v2"] .wl-form input:focus {
+  border-color: rgba(77, 227, 255, .60) !important;
+  box-shadow: 0 0 0 4px rgba(77, 227, 255, .07) !important;
+  outline: 0 !important;
+}
+
+/* 15.7 主按钮：描边 + 半透明填充，不用亮色实心块。
+      实心青块在纯黑上是一个"洞"，会把视线从标题上拽走。 */
+body[data-theme="v2"] .wl-form button {
+  flex: 0 0 auto;
+  height: 50px;
+  padding: 0 30px !important;
+  border: 1px solid rgba(77, 227, 255, .55) !important;
+  border-radius: 0 !important;
+  background: rgba(77, 227, 255, .10) !important;
+  color: var(--nx-hi) !important;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: .18em !important;
+  box-shadow: none !important;
+  transition: background .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+body[data-theme="v2"] .wl-form button:hover {
+  background: rgba(77, 227, 255, .18) !important;
+  border-color: rgba(77, 227, 255, .85) !important;
+  box-shadow: 0 0 24px -6px rgba(77, 227, 255, .55) !important;
+}
+body[data-theme="v2"] .wl-form button:disabled { opacity: .5 !important; }
+
+/* 15.8 提示行 */
+body[data-theme="v2"] .wl-hint {
+  margin: 14px 0 0 !important;
+  font-size: 10.5px !important;
+  line-height: 1.7 !important;
+  letter-spacing: .02em !important;
+  color: var(--nx-text-faint) !important;
+  min-height: 1.7em !important;
+}
+body[data-theme="v2"] .wl-hint.is-warn { color: var(--nx-bad) !important; }
+body[data-theme="v2"] .wl-hint.is-ok { color: var(--nx-hi) !important; }
+body[data-theme="v2"] .wl-fmt {
+  color: var(--nx-text-dim) !important;
+  text-decoration-color: rgba(255, 255, 255, .28) !important;
+  font-size: 10.5px !important;
+}
+
+/* 15.9 三步说明：从"三张带框小卡"改成"三段落在同一条横线上"。
+      卡片边框会把 760px 的版面切成三块，而这里其实是三个并列的短句。 */
+body[data-theme="v2"] .wl-steps {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 0 !important;
+  margin: 40px 0 0 !important;
+  padding: 0 !important;
+  border-top: 1px solid var(--nx-line) !important;
+}
+body[data-theme="v2"] .wl-steps li {
+  padding: 18px 22px 0 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+}
+body[data-theme="v2"] .wl-steps li + li {
+  padding-left: 22px !important;
+  border-left: 1px solid rgba(255, 255, 255, .06) !important;
+}
+body[data-theme="v2"] .wl-steps b {
+  display: block;
+  font-family: var(--nx-font-num) !important;
+  font-size: 11px !important;
+  font-weight: 300 !important;
+  letter-spacing: .16em !important;
+  color: rgba(77, 227, 255, .55) !important;
+  opacity: 1 !important;
+}
+body[data-theme="v2"] .wl-steps span {
+  display: block;
+  margin: 9px 0 6px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: .02em !important;
+  color: var(--nx-text) !important;
+}
+body[data-theme="v2"] .wl-steps i {
+  display: block;
+  font-style: normal;
+  font-size: 10.5px !important;
+  line-height: 1.65 !important;
+  color: var(--nx-text-faint) !important;
+}
+
+/* 15.10 底栏 */
+body[data-theme="v2"] .wl-foot {
+  margin-top: 34px !important;
+  padding-top: 16px !important;
+  border-top: 1px solid var(--nx-line) !important;
+  font-size: 10px !important;
+  letter-spacing: .06em !important;
+  color: var(--nx-text-faint) !important;
+}
+body[data-theme="v2"] .wl-owner {
+  padding: 8px 14px !important;
+  border: 1px solid rgba(255, 255, 255, .14) !important;
+  border-radius: 0 !important;
+  background: none !important;
+  color: var(--nx-text-dim) !important;
+  font-family: inherit !important;
+  font-size: 10.5px !important;
+  letter-spacing: .08em !important;
+  transition: color .15s ease, border-color .15s ease;
+}
+body[data-theme="v2"] .wl-owner:hover {
+  color: var(--nx-hi) !important;
+  border-color: rgba(77, 227, 255, .45) !important;
+  background: none !important;
+}
+
+@media (max-width: 720px) {
+  body[data-theme="v2"] .welcome { padding: 28px 20px !important; align-items: start; padding-top: 12vh !important; }
+  body[data-theme="v2"] .wl-steps { grid-template-columns: 1fr !important; }
+  body[data-theme="v2"] .wl-steps li + li {
+    padding-left: 0 !important;
+    border-left: 0 !important;
+    border-top: 1px solid rgba(255, 255, 255, .06) !important;
+    margin-top: 2px;
+  }
+  body[data-theme="v2"] .wl-form button { flex: 1 1 100%; }
+}
+
+/* 15.11 版面：单列 760 在 1440 里上下各空 190px，读作"悬着的一张纸"。
+        改成左主右辅的双栏 —— 左边是标题/文案/输入，右边竖排三步说明当伴读，
+        总宽拉到 1080，让版面把屏宽用起来。 */
+body[data-theme="v2"] .wl-card {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 316px !important;
+  column-gap: 64px !important;
+  align-items: start !important;
+  width: min(1080px, 100%) !important;
+}
+body[data-theme="v2"] .wl-kicker { grid-column: 1 !important; }
+body[data-theme="v2"] .wl-title  { grid-column: 1 !important; }
+body[data-theme="v2"] .wl-lead   { grid-column: 1 !important; }
+body[data-theme="v2"] .wl-form   { grid-column: 1 !important; }
+body[data-theme="v2"] .wl-hint   { grid-column: 1 !important; }
+body[data-theme="v2"] .wl-foot   { grid-column: 1 / -1 !important; }
+body[data-theme="v2"] .wl-steps {
+  grid-column: 2 !important;
+  grid-row: 1 / 6 !important;
+  align-self: center !important;
+}
+
+/* 15.12 副行：中文句子不适合 .24em 的大写间距，收回到正常正文节奏 */
+body[data-theme="v2"] .wl-title span {
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: .08em !important;
+  text-transform: none !important;
+  color: var(--nx-text-dim) !important;
+  margin-top: 18px !important;
+}
+body[data-theme="v2"] .wl-title span::before {
+  width: 20px !important;
+  flex: 0 0 20px !important;
+  background: rgba(77, 227, 255, .45) !important;
+}
+
+/* 15.13 三步改竖排：03 在 02 之下，用 1px 细分隔线断开。
+        原先是三列平铺 + 一条贯通 760px 的顶部线，两条线叠起来像表格头。 */
+body[data-theme="v2"] .wl-steps {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-top: 0 !important;
+  list-style: none;
+}
+body[data-theme="v2"] .wl-steps li {
+  padding: 0 0 18px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+}
+body[data-theme="v2"] .wl-steps li + li {
+  padding: 18px 0 18px !important;
+  margin: 0 !important;
+  border-left: 0 !important;
+  border-top: 1px solid rgba(255, 255, 255, .065) !important;
+}
+body[data-theme="v2"] .wl-steps li:last-child { padding-bottom: 0 !important; }
+/* 序号与名称排同一行：01 在前面当锚点，名称紧跟，说明另起一行 */
+body[data-theme="v2"] .wl-steps b {
+  display: inline-block !important;
+  width: 26px;
+  margin-right: 4px;
+  vertical-align: 1px;
+  font-size: 10px !important;
+  letter-spacing: .1em !important;
+  color: rgba(77, 227, 255, .50) !important;
+}
+body[data-theme="v2"] .wl-steps span {
+  display: inline !important;
+  margin: 0 !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: var(--nx-text) !important;
+}
+body[data-theme="v2"] .wl-steps i {
+  display: block !important;
+  margin-top: 7px;
+  padding-left: 30px;
+  font-size: 10.5px !important;
+  line-height: 1.7 !important;
+  color: var(--nx-text-faint) !important;
+}
+
+/* 15.14 底部基线只收到左栏宽度，不让它横穿整屏 */
+body[data-theme="v2"] .wl-foot {
+  margin-top: 44px !important;
+  padding-top: 16px !important;
+  border-top: 1px solid var(--nx-line) !important;
+}
+
+/* 15.15 窄屏退回单列：右栏内容降到输入框之后 */
+@media (max-width: 1080px) {
+  body[data-theme="v2"] .wl-card {
+    grid-template-columns: minmax(0, 1fr) !important;
+    column-gap: 0 !important;
+    width: min(760px, 100%) !important;
+  }
+  body[data-theme="v2"] .wl-steps {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+    margin: 34px 0 0 !important;
+    padding-top: 22px !important;
+    border-top: 1px solid var(--nx-line) !important;
+  }
+  body[data-theme="v2"] .wl-foot { grid-column: 1 !important; margin-top: 26px !important; }
+}
+
+/* 15.16 垂直重心：内容只有 400px 高，居中会在 900 高的屏上留上下各 250px。
+        改成自上而下 16vh 起排，读作"简报页从上方压下来"，下方留白当呼吸。 */
+body[data-theme="v2"] .welcome {
+  place-items: start center !important;
+  padding-top: clamp(72px, 16vh, 190px) !important;
+}
+
+/* 15.17 右栏补一个顶标，跟左栏 kicker 遥相呼应，否则三步是凭空开始的 */
+body[data-theme="v2"] .wl-steps::before {
+  content: "HOW IT WORKS";
+  display: block;
+  margin: 0 0 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, .065);
+  font-family: var(--nx-font-num);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: .26em;
+  color: var(--nx-text-faint);
+}
+
+/* 15.18 三级文字整体提一档：36% 白在 10.5px 上已经读不出字，
+        说明文字统一升到 46%，脚注升到 40%。 */
+body[data-theme="v2"] .wl-steps i { color: rgba(244, 247, 250, .46) !important; }
+body[data-theme="v2"] .wl-hint { color: rgba(244, 247, 250, .46) !important; }
+body[data-theme="v2"] .wl-foot { color: rgba(244, 247, 250, .42) !important; }
+body[data-theme="v2"] .wl-title span { color: rgba(244, 247, 250, .58) !important; }
+body[data-theme="v2"] .wl-steps b { color: rgba(77, 227, 255, .62) !important; }
+body[data-theme="v2"] .wl-fmt { color: rgba(244, 247, 250, .58) !important; }
+
+/* 15.19 标题拉到 88px：1080 宽的版面里 62px 只占 260px，撑不起主视觉。
+        参考图 4 的"5 SKINS"就是靠字号的绝对体量当画面主角。 */
+body[data-theme="v2"] .wl-title {
+  font-size: clamp(52px, 6.4vw, 88px) !important;
+  line-height: .98 !important;
+  letter-spacing: .02em !important;
+}
+body[data-theme="v2"] .wl-lead {
+  font-size: 13.5px !important;
+  line-height: 1.85 !important;
+  margin: 30px 0 30px !important;
+}
+body[data-theme="v2"] .wl-form input,
+body[data-theme="v2"] .wl-form button { height: 54px !important; }
+
+/* 15.20 右栏顶标改成小方点 + 文字，去掉那条横线（左栏 kicker 没有线，不对称） */
+body[data-theme="v2"] .wl-steps::before {
+  content: "";
+  display: none !important;
+}
+body[data-theme="v2"] .wl-steps > li:first-child::before {
+  content: "HOW IT WORKS";
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 16px;
+  font-family: var(--nx-font-num);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: .26em;
+  color: rgba(244, 247, 250, .40);
+}
+body[data-theme="v2"] .wl-steps > li:first-child::before {
+  background: none;
+}
+/* 小方点用另一条伪元素画不出（一个元素只有一个 ::before），改用 box-shadow 首字符法太脏，
+   直接靠 letter-spacing 与缩进对齐即可，右侧用一条 4px 短竖杠当前缀。 */
+body[data-theme="v2"] .wl-steps { position: relative; }
+body[data-theme="v2"] .wl-steps > li:first-child { position: relative; }
+body[data-theme="v2"] .wl-steps > li:first-child::after {
+  content: "";
+  position: absolute;
+  left: -18px;
+  top: 21px;
+  width: 5px;
+  height: 5px;
+  background: var(--nx-hi);
+  box-shadow: 0 0 10px rgba(77, 227, 255, .8);
+  display: none;
+}
+
+/* 15.21 版面基准线：卡片左侧 34px 外一道 1px 渐隐竖线，
+        从顶部青 35% 渐隐到 40% 处透明。给整块一个"从这条线起排"的参照。 */
+body[data-theme="v2"] .wl-card { position: relative !important; }
+body[data-theme="v2"] .wl-card::before {
+  content: "";
+  position: absolute;
+  left: -34px;
+  top: 4px;
+  width: 1px;
+  height: 72%;
+  background: linear-gradient(180deg, rgba(77, 227, 255, .42), rgba(255, 255, 255, .07) 44%, transparent 92%);
+  pointer-events: none;
+}
+@media (max-width: 1180px) {
+  body[data-theme="v2"] .wl-card::before { display: none; }
+}
+
+/* 15.22 撤掉那条基准竖线：它落在 x=148，从 150 拉到 375，
+        跟内容没有任何咬合（左栏文字从 180 起），读作一条孤立的划线。
+        版面对齐靠字号与留白已经成立，不需要额外的辅助线。 */
+body[data-theme="v2"] .wl-card::before { display: none !important; }
+
+/* 15.23 说明段收窄到 46ch：52ch 下"——"会悬在行末，断行位置难看 */
+body[data-theme="v2"] .wl-lead { max-width: 46ch !important; }
+
+/* 15.24 窄屏：46ch 会把"个人资料链接"折成"链 / 接"，放开到满宽 */
+@media (max-width: 1080px) {
+  body[data-theme="v2"] .wl-lead { max-width: none !important; }
+  body[data-theme="v2"] .wl-steps > li:first-child::before { margin-bottom: 14px; }
+}
