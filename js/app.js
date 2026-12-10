@@ -59,9 +59,6 @@ const LB_URL = 'data/leaderboard.js';
          menu  —— 只要右键，点一下不再复制、按住也不再跳 B 站
        存的是使用习惯，不是排版，所以挂在 cfg 里跟账号一起走 */
     press: 'both',
-    /* 自绘光标：颜色独立于主题色（主题青是界面语言，光标是"我的手"，
-       混在一起反而分不清哪块是状态、哪块是指针）。默认荧光粉。 */
-    cursor: { on: true, color: '#FF3D9E' },
     fx: { grain: true, sweep: true, orbs: true, grid: true, scan: true, frame: true, vertical: true, letterbox: true }
   };
 
@@ -190,10 +187,7 @@ const LB_URL = 'data/leaderboard.js';
       const raw = localStorage.getItem(CFG_KEY);
       if (!raw) return JSON.parse(JSON.stringify(DEFAULT_CFG));
       const o = JSON.parse(raw);
-      return Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_CFG)), o, {
-        cursor: Object.assign({}, DEFAULT_CFG.cursor, o.cursor || {}),
-        fx: Object.assign({}, DEFAULT_CFG.fx, o.fx || {})
-      });
+      return Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_CFG)), o, { fx: Object.assign({}, DEFAULT_CFG.fx, o.fx || {}) });
     } catch (e) { return JSON.parse(JSON.stringify(DEFAULT_CFG)); }
   }
   function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(state.cfg)); } catch (e) {} }
@@ -2853,31 +2847,6 @@ const LB_URL = 'data/leaderboard.js';
     applyHue();
     const map = { grain: 'no-grain', sweep: 'no-sweep', orbs: 'no-orbs', grid: 'no-grid', scan: 'no-scan', frame: 'no-frame', vertical: 'no-vertical', letterbox: 'no-letterbox' };
     for (const k in map) document.body.classList.toggle(map[k], fx[k] === false);
-    applyCursor();
-  }
-
-  /* 光标颜色只写一个 CSS 变量 + 一个 data 开关，绘制端（js/cursor.js）
-     完全不碰业务逻辑，读变量就行 —— 换色不需要重建元素。 */
-  function applyCursor() {
-    const c = state.cfg.cursor || DEFAULT_CFG.cursor;
-    const root = document.documentElement;
-    const hex = c.color || DEFAULT_CFG.cursor.color;
-    root.style.setProperty('--cur-color', hex);
-    /* 辉光要用带 alpha 的 rgb，单独算一份，省得绘制层每次自己拆 hex */
-    const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
-    if (m) root.style.setProperty('--cur-rgb', [1, 2, 3].map((i) => parseInt(m[i], 16)).join(', '));
-    root.dataset.cur = c.on === false ? 'off' : 'on';
-  }
-
-  /* 颜色入口统一收在这里：调色盘点选和取色器都走同一条路，
-     免得两处各写一套 saveCfg。非法值直接丢弃，不写进配置。 */
-  function setCursorColor(hex) {
-    if (!/^#[0-9a-fA-F]{6}$/.test(String(hex || ''))) return;
-    state.cfg.cursor.color = hex.toUpperCase();
-    saveCfg();
-    applyCursor();
-    syncDebugPanel();
-    savedPing();
   }
 
   function emptyState(msg) {
@@ -5340,29 +5309,6 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
             </div>
             <p class="set-note">场景名的右键菜单：复制场景名 / 复制链接 / 在 B 站搜索 / 在 KovaaK's 打开</p>
 
-            <h4 class="set-sub-t">光标 <em>自绘</em></h4>
-            <p class="set-note">跟着指针实时绘制，颜色独立于主题色。关掉即回到系统箭头。</p>
-            <div class="set-row">
-              <span class="set-lb">颜色</span>
-              <div class="cur-sw" id="dbg-cur-colors" role="group" aria-label="光标颜色">
-                <button type="button" class="cur-dot" data-cur="#FF3D9E" title="荧光粉" aria-label="荧光粉"><i style="background:#FF3D9E"></i></button>
-                <button type="button" class="cur-dot" data-cur="#8B5CF6" title="玻璃紫" aria-label="玻璃紫"><i style="background:#8B5CF6"></i></button>
-                <button type="button" class="cur-dot" data-cur="#4DE3FF" title="冰青" aria-label="冰青"><i style="background:#4DE3FF"></i></button>
-                <button type="button" class="cur-dot" data-cur="#5AC8FF" title="天蓝" aria-label="天蓝"><i style="background:#5AC8FF"></i></button>
-                <button type="button" class="cur-dot" data-cur="#A78BFA" title="幽灵紫" aria-label="幽灵紫"><i style="background:#A78BFA"></i></button>
-                <button type="button" class="cur-dot" data-cur="#5BE49B" title="薄荷" aria-label="薄荷"><i style="background:#5BE49B"></i></button>
-                <button type="button" class="cur-dot" data-cur="#FFB020" title="琥珀" aria-label="琥珀"><i style="background:#FFB020"></i></button>
-                <button type="button" class="cur-dot" data-cur="#F4F7FA" title="白" aria-label="白"><i style="background:#F4F7FA"></i></button>
-                <label class="cur-dot cur-dot-x" title="自定义颜色">
-                  <input type="color" id="dbg-cur-color" value="#FF3D9E" aria-label="自定义光标颜色">
-                </label>
-              </div>
-            </div>
-            <label class="nx-sw">
-              <span class="nx-sw-l">自绘光标<i>关掉回到系统箭头</i></span>
-              <input type="checkbox" id="dbg-cur-on">
-            </label>
-
             <h4 class="set-sub-t">背景动效 <em id="set-fx-n">8 项</em></h4>
             <p class="set-note">逐项开关。关掉可省电、也可让截图干净；全部关掉不影响任何数据。</p>
             <div class="nx-sw-list">
@@ -6112,14 +6058,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         state.cfg.fx[k] = e.target.checked;
         saveCfg(); applyFx(); savedPing();
       }
-      if (id === 'dbg-cur-on') {
-        state.cfg.cursor.on = e.target.checked;
-        saveCfg(); applyCursor(); savedPing();
-        toast(state.cfg.cursor.on ? '自绘光标已开启' : '已回到系统箭头', '');
-      }
-      if (id === 'dbg-cur-color') {
-        setCursorColor(e.target.value);
-      }
+
     });
     var armDelTimer = 0;
     dbg.addEventListener('click', (e) => {
@@ -6287,13 +6226,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       sel.value = b.dataset.press;
       sel.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    // 光标色卡
-    const curSw = $('dbg-cur-colors');
-    if (curSw) curSw.addEventListener('click', (e) => {
-      const b = e.target.closest('button[data-cur]');
-      if (!b) return;
-      setCursorColor(b.dataset.cur);
-    });
+
 
     /* 设置页里的键盘：Esc 回上一页。
        原来还有一层「Tab 锁在面板内」—— 那是 dialog 才需要的东西，
@@ -6773,13 +6706,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     if (prSeg) prSeg.querySelectorAll('button[data-press]').forEach((b) => b.classList.toggle('is-on', b.dataset.press === prCur));
     const note = $('dbg-api-note'); if (note) note.textContent = '当前：' + (state.api.note || '未连接');
     for (const k in state.cfg.fx) { const elx = $('fx-' + k); if (elx) elx.checked = state.cfg.fx[k] !== false; }
-    // 光标：开关 + 色卡选中态 + 取色器值，三处必须同一份 cfg
-    const curCfg = state.cfg.cursor || DEFAULT_CFG.cursor;
-    const curOn = $('dbg-cur-on'); if (curOn) curOn.checked = curCfg.on !== false;
-    const curPick = $('dbg-cur-color'); if (curPick) curPick.value = curCfg.color || DEFAULT_CFG.cursor.color;
-    document.querySelectorAll('#dbg-cur-colors .cur-dot').forEach((b) => {
-      b.classList.toggle('is-on', (b.dataset.cur || '').toUpperCase() === String(curCfg.color).toUpperCase());
-    });
+
     /* 主色切换已移除：主题锁死单色霓虹，cfg.accent 只作为旧存储兼容字段保留 */
     /* 有 ✕ 正处在「删除？」的待确认状态时别重画账号列表：
        下面两个 render 会重建 DOM，把 armed 状态冲掉，用户第二次点击就落空了 */
