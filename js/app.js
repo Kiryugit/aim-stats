@@ -3204,7 +3204,7 @@ const LB_URL = 'data/leaderboard.js';
         <div style="margin-top:var(--sp-2)">
           <div class="hint" style="margin-bottom:6px">最强 3 个细分（Top%）</div>
           <div class="bars">
-            ${labels.slice(0, 3).map((l) => barRow(l.name, `${l.parent ? SKILL_CN[l.parent] || l.parent : ''} · #${C.fmtInt(l.rank)}`, Math.max(2, 100 - Math.min(100, l.topPercent * 4)), `Top ${C.fmtPct(l.topPercent)}`, '')).join('')}
+            ${labels.slice(0, 3).map((l) => { const r = Math.max(6, Math.min(100, ((labels[0].topPercent || 1) / Math.max(l.topPercent, 1e-9)) * 100)); return barRow(l.name, `${l.parent ? SKILL_CN[l.parent] || l.parent : ''} · #${C.fmtInt(l.rank)}`, r, `Top ${C.fmtPct(l.topPercent)}`, ''); }).join('')}
           </div>
         </div>
       </div>`;
