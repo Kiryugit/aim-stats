@@ -1754,3 +1754,45 @@ body[data-theme="v2"] .wl-lead { max-width: 46ch !important; }
   body[data-theme="v2"] .wl-lead { max-width: none !important; }
   body[data-theme="v2"] .wl-steps > li:first-child::before { margin-bottom: 14px; }
 }
+
+/* 15.25 说明段断行：46ch 恰好卡在"链接"中间，浏览器把"接"甩到下一行。
+        取消字宽限制，交给容器宽度，并用 text-wrap: pretty 让末行不孤字。 */
+body[data-theme="v2"] .wl-lead {
+  max-width: none !important;
+  text-wrap: pretty;
+}
+@media (min-width: 1081px) {
+  body[data-theme="v2"] .wl-lead { max-width: 40em !important; }
+}
+
+/* 15.26 中文在任意字间都能断行，text-wrap 管不到。要断在句读上只能控宽：
+        524px 让第一行收在"个人资料链接 ——"，第二行从"自动转换为 ID"起。 */
+body[data-theme="v2"] .wl-lead { max-width: 524px !important; }
+@media (max-width: 1080px) {
+  body[data-theme="v2"] .wl-lead { max-width: none !important; }
+}
+/* 15.27 三步说明统一 11px / 48%：10.5px 在纯黑上笔画会糊，且字数多时显得更暗 */
+body[data-theme="v2"] .wl-steps i {
+  font-size: 11px !important;
+  color: rgba(244, 247, 250, .48) !important;
+  line-height: 1.65 !important;
+}
+
+/* 15.28 说明段改成两条显式行：中文任意字间都能断行，靠 max-width 猜断点
+        会在 1280/1440 之间漂移（一会儿断在"无需注/册"），显式分行最稳。 */
+body[data-theme="v2"] .wl-lead { max-width: none !important; }
+body[data-theme="v2"] .wl-lead span {
+  display: block;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  body[data-theme="v2"] .wl-lead span { white-space: normal; }
+}
+
+/* 15.29 垂直位置定稿：16vh 起排会在下方留 320px，一屏只有半屏有东西。
+        改回纵向居中并给底部多留 12vh，让重心略高于几何中线。 */
+body[data-theme="v2"] .welcome {
+  place-items: center !important;
+  padding: 40px clamp(24px, 6vw, 80px) !important;
+  padding-bottom: 12vh !important;
+}
