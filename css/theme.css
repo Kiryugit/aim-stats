@@ -1796,3 +1796,249 @@ body[data-theme="v2"] .welcome {
   padding: 40px clamp(24px, 6vw, 80px) !important;
   padding-bottom: 12vh !important;
 }
+
+/* ==========================================================================
+   16. 细分标签表（结构页 31 行 × 9 列）
+   --------------------------------------------------------------------------
+   探针扫出来最严重的一处：一行里"场景名 / 分数 / Top% / 名次 / 人数 / 场景数"
+   全是 12px · 400 · L1 白，亮度跨度 20 —— 读作一串数字，分不清哪个是哪个。
+   按第五原则重排：每行只留一个最亮元素（分数），其余按四档退让。
+   ========================================================================== */
+
+/* 16.1 先去掉整行的彩色渐变底（style.css 1651-1653 铺的 good/mid/low 三色） */
+body[data-theme="v2"] .screen .lab-tbl tbody tr.is-good,
+body[data-theme="v2"] .screen .lab-tbl tbody tr.is-mid,
+body[data-theme="v2"] .screen .lab-tbl tbody tr.is-low {
+  background: none !important;
+}
+
+/* 16.2 第 1 列 场景名：12px / 500 / L1 —— 行的定位锚，但不抢分数 */
+body[data-theme="v2"] .screen .lab-tbl td:nth-child(1) {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: var(--nx-text) !important;
+  letter-spacing: .01em !important;
+}
+
+/* 16.3 第 3 列 分数：13.5px / 300 tabular —— 全表唯一的大字细体 */
+body[data-theme="v2"] .screen .lab-tbl td:nth-child(3) {
+  font-size: 13.5px !important;
+  font-weight: 300 !important;
+  color: var(--nx-text) !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0 !important;
+}
+
+/* 16.4 第 4 列 Top%：青 —— 这是"超过多少人"，行内唯一的高亮 */
+body[data-theme="v2"] .screen .lab-tbl td:nth-child(4) {
+  font-size: 11.5px !important;
+  font-weight: 400 !important;
+  color: var(--nx-hi) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 16.5 第 5 列 名次：L3 46% */
+body[data-theme="v2"] .screen .lab-tbl td:nth-child(5) {
+  font-size: 11.5px !important;
+  color: rgba(244, 247, 250, .46) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 16.6 第 6 列 人数：L3 30% —— 只是分母，最弱 */
+body[data-theme="v2"] .screen .lab-tbl td:nth-child(6) {
+  font-size: 11px !important;
+  color: rgba(244, 247, 250, .30) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 16.7 第 7 列 榜首占比：L2 58%，跟前面的 mini-bar 同一档 */
+body[data-theme="v2"] .screen .lab-tbl td:nth-child(7) {
+  font-size: 11px !important;
+  color: rgba(244, 247, 250, .58) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 16.8 第 8 列 场景数：L3 46% */
+body[data-theme="v2"] .screen .lab-tbl td:nth-child(8) {
+  font-size: 11.5px !important;
+  color: rgba(244, 247, 250, .46) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 16.9 第 9 列 熟练度：保留青/白/红三档，字号压到 11px 回到标签体量 */
+body[data-theme="v2"] .screen .lab-tbl td:nth-child(9) .prof {
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  letter-spacing: .04em !important;
+}
+
+/* 16.10 左色带从 2px 收到 1px：31 行叠在一起，2px 会读成一道粗彩条 */
+body[data-theme="v2"] .screen .lab-tbl tbody tr.is-good td:first-child { box-shadow: inset 1px 0 0 rgba(77, 227, 255, .55) !important; }
+body[data-theme="v2"] .screen .lab-tbl tbody tr.is-mid  td:first-child { box-shadow: inset 1px 0 0 rgba(255, 255, 255, .28) !important; }
+body[data-theme="v2"] .screen .lab-tbl tbody tr.is-low  td:first-child { box-shadow: inset 1px 0 0 rgba(255, 92, 122, .55) !important; }
+
+/* 16.11 行线统一 1px 白 5.5%，hover 走白 2.8% 而不是青 8% */
+body[data-theme="v2"] .screen .lab-tbl tbody td {
+  border-bottom: 1px solid rgba(255, 255, 255, .055) !important;
+}
+body[data-theme="v2"] .screen .lab-tbl tbody tr:hover {
+  background: rgba(255, 255, 255, .028) !important;
+}
+
+/* ==========================================================================
+   17. 成绩明细表（239 行 × 9 列）
+   --------------------------------------------------------------------------
+   探针判定 239 个容器全塌：名次 / 人数 / Top% / 积分 / 权重 / Peak 分 / 分数
+   七个数字全是 12px · 400 · L1，从左到右读作一串白字。
+   数据表不需要每列都抢眼，只有"积分"是排序键，让它当唯一的行锚。
+   用 .heat-row > td 限定，避开点开后插进来的 .res-lb-row（colspan 9 那个 td）。
+   ========================================================================== */
+
+/* 17.1 场景名：12px / 500 / L1 */
+body[data-theme="v2"] .screen .heat-row > td:nth-child(2) {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: var(--nx-text) !important;
+  letter-spacing: .01em !important;
+}
+
+/* 17.2 名次：11.5px / L3 46%，跟细分标签表同一档 */
+body[data-theme="v2"] .screen .heat-row > td:nth-child(3) {
+  font-size: 11.5px !important;
+  color: rgba(244, 247, 250, .46) !important;
+  font-variant-numeric: tabular-nums;
+}
+body[data-theme="v2"] .screen .heat-row > td:nth-child(3) .pos-badge {
+  color: inherit !important;
+  background: none !important;
+  padding: 0 !important;
+  font-size: inherit !important;
+  font-weight: 400 !important;
+}
+
+/* 17.3 人数：分母，最弱 30% */
+body[data-theme="v2"] .screen .heat-row > td:nth-child(4) {
+  font-size: 11px !important;
+  color: rgba(244, 247, 250, .30) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 17.4 Top%：青，行内唯一高亮 */
+body[data-theme="v2"] .screen .heat-row > td:nth-child(5) {
+  font-size: 11.5px !important;
+  color: var(--nx-hi) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 17.5 积分：13.5px / 300 —— 当前排序键，全行最大最细的数字 */
+body[data-theme="v2"] .screen .heat-row > td:nth-child(6) {
+  font-size: 13.5px !important;
+  font-weight: 300 !important;
+  color: var(--nx-text) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 17.6 权重：纯技术参数，压到 10.5px / 34% */
+body[data-theme="v2"] .screen .heat-row > td:nth-child(7) {
+  font-size: 10.5px !important;
+  color: rgba(244, 247, 250, .34) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 17.7 Peak 分：派生值，比积分弱一档 */
+body[data-theme="v2"] .screen .heat-row > td:nth-child(8) {
+  font-size: 11.5px !important;
+  color: rgba(244, 247, 250, .58) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 17.8 分数：累计得分，比 Peak 强比积分弱 */
+body[data-theme="v2"] .screen .heat-row > td:nth-child(9) {
+  font-size: 12px !important;
+  color: rgba(244, 247, 250, .72) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 17.9 左色带从 2px 收到 1px */
+body[data-theme="v2"] .screen .heat-row.is-good td:first-child { box-shadow: inset 1px 0 0 rgba(77, 227, 255, .55) !important; }
+body[data-theme="v2"] .screen .heat-row.is-mid  td:first-child { box-shadow: inset 1px 0 0 rgba(255, 255, 255, .28) !important; }
+body[data-theme="v2"] .screen .heat-row.is-low  td:first-child { box-shadow: inset 1px 0 0 rgba(255, 92, 122, .55) !important; }
+
+/* ==========================================================================
+   18. 场景矩阵表（趋势页）
+   --------------------------------------------------------------------------
+   "最近 / 个人最好 / 变化" 三列全是 12px · L1 白：−52.4% 这个下降读不出来，
+   1,030（个人最好）和 490（最近）看着同等重要。
+   最近=当前值当锚，个人最好=参照值退到 L3，变化=语义色。
+   ========================================================================== */
+
+/* 18.1 场景名 */
+body[data-theme="v2"] .screen .mx-panel .mx-nm {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: var(--nx-text) !important;
+  letter-spacing: .01em !important;
+}
+
+/* 18.2 最近：12.5px / 300，行内唯一的"当前值" */
+body[data-theme="v2"] .screen .mx-panel td.num {
+  font-size: 12.5px !important;
+  font-weight: 300 !important;
+  color: var(--nx-text) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 18.3 个人最好：参照值，退到 L3 42% */
+body[data-theme="v2"] .screen .mx-panel td.num.muted {
+  font-size: 11.5px !important;
+  font-weight: 400 !important;
+  color: rgba(244, 247, 250, .42) !important;
+}
+
+/* 18.4 变化：下降红 / 上升青。原先是纯白，−52.4% 和 +12% 一个样 */
+body[data-theme="v2"] .screen .mx-panel td.num.down { color: var(--nx-bad) !important; }
+body[data-theme="v2"] .screen .mx-panel td.num.up   { color: var(--nx-hi) !important; }
+
+/* 18.5 走势列的迷你折线保持青，但把描边压细一档 */
+body[data-theme="v2"] .screen .mx-panel .mx-sp svg { opacity: .9; }
+
+/* ==========================================================================
+   19. 快照记录表（趋势页右下）
+   --------------------------------------------------------------------------
+   一行七格全是 12px · L1：时间、场景数、四项总评、目标一个分量都没有。
+   时间/场景数/目标是上下文，退到 L3；四项总评是这表的内容，留 12px / 300。
+   ========================================================================== */
+
+body[data-theme="v2"] #scr-history .wb-side tbody td:nth-child(1) {
+  font-size: 10.5px !important;
+  color: rgba(244, 247, 250, .40) !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em !important;
+}
+body[data-theme="v2"] #scr-history .wb-side tbody td:nth-child(2) {
+  font-size: 11px !important;
+  color: rgba(244, 247, 250, .46) !important;
+  font-variant-numeric: tabular-nums;
+}
+body[data-theme="v2"] #scr-history .wb-side tbody td:nth-child(3),
+body[data-theme="v2"] #scr-history .wb-side tbody td:nth-child(4),
+body[data-theme="v2"] #scr-history .wb-side tbody td:nth-child(5),
+body[data-theme="v2"] #scr-history .wb-side tbody td:nth-child(6) {
+  font-size: 12px !important;
+  font-weight: 300 !important;
+  color: var(--nx-text) !important;
+  font-variant-numeric: tabular-nums;
+}
+body[data-theme="v2"] #scr-history .wb-side tbody td:nth-child(7) {
+  font-size: 11px !important;
+  color: rgba(244, 247, 250, .46) !important;
+}
+
+/* 19.5 修正：.mx-nm 是 td，被 next.css 的 `tbody tr td:first-child`(0,4,2) 压成 400，
+        补 tbody + td 升到 (0,4,3) 才拿回 500。 */
+body[data-theme="v2"] .screen .mx-panel tbody td.mx-nm {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: var(--nx-text) !important;
+  letter-spacing: .01em !important;
+}
