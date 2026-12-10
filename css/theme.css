@@ -3305,3 +3305,27 @@ body[data-theme="v2"] input[type="number"]::-webkit-inner-spin-button {
   appearance: none;
   margin: 0;
 }
+
+/* ==================================================================
+   40. 第 40 轮（D12）：窄档「—」占位改成发丝线
+   ------------------------------------------------------------------
+   成绩表 239 行里有 142 行的权重列是空的，画成「—」就是屏上一片
+   一百多个破折号 —— 读者会把它当成"缺数据/加载失败"，而实际含义是
+   "这个场景没有权重"（低人数场景不参与加权）。
+   改成 8px 的发丝横线：表格里"空"的通用写法，占位仍在、不抢读。
+   文案留在 title 里，要查的时候悬停能读到。
+   ================================================================== */
+
+body[data-theme="v2"] .na {
+  display: inline-block;
+  width: 10px;
+  height: 1px;
+  margin-bottom: 3px;
+  vertical-align: middle;
+  font-size: 0 !important;
+  line-height: 0;
+  color: transparent !important;
+  background: rgba(255, 255, 255, .17);
+  overflow: hidden;
+  cursor: help;
+}

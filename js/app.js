@@ -4035,9 +4035,9 @@ const LB_URL = 'data/leaderboard.js';
                   <td class="n">${C.fmtInt(r.players)}</td>
                   <td class="n">${C.fmtPct(r.topPercent)}</td>
                   <td class="n">${C.fmtNum(r.careerPoints)}</td>
-                  <td class="n">${r.skillWeight ? r.skillWeight.toFixed(3) : '—'}</td>
+                  <td class="n">${r.skillWeight ? r.skillWeight.toFixed(3) : '<span class="na" title="该场景暂无权重">—</span>'}</td>
                   <td class="n">${C.fmtNum(r.skillPoints)}</td>
-                  ${hasScore ? `<td class="n">${r.score == null ? '—' : C.fmtNum(r.score)}</td>` : ''}
+                  ${hasScore ? `<td class="n">${r.score == null ? '<span class="na" title="尚未记录成绩">—</span>' : C.fmtNum(r.score)}</td>` : ''}
                 </tr>
                 ${opened ? `<tr class="res-lb-row"><td colspan="${hasScore ? 9 : 8}">${rlbShell(String(r.leaderboardId || ''), r.name, r.position || 0)}</td></tr>` : ''}`;
               }).join('') || `<tr><td colspan="${hasScore ? 9 : 8}" class="muted">无符合条件的成绩 · 清空搜索或筛选后重试</td></tr>`}
