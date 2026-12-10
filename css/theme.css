@@ -3602,3 +3602,31 @@ body.is-desktop .drag-strip {
    窄屏那段（≤900）才写死了隐藏，桌面宽度反而漏掉 —— 这里按桌面壳补一刀。
    ------------------------------------------------------------------ */
 body.is-desktop .side-acts #btn-download { display: none !important; }
+
+/* ------------------------------------------------------------------
+   46. `带文字的播放按钮`被压成 18×18（D38）
+
+   next.css:467 给所有 `.play` 定了 `width/height:18px !important` —— 那是给
+   表格行里那颗纯图标准备的尺寸，结果 `.play.is-lg`（图标 + 文案的胶囊）也被
+   一起压扁：按钮盒子 26×18，里面的 <span> 溢出去、在 59px 宽里折成四行，
+   正好盖在下方的 EASIER/MEDIUM/HARD/EXPERT 上（用户截图里那团糊字）。
+   实测：btn 26×18、span 59×54 且 y 比按钮还高 18px。
+
+   这里把 is-lg 这一支还原成胶囊：宽度跟内容走、文案不折行。
+   选择器要压过 `:is(...)+!important`，靠多一个类（.is-lg）提 b 位。
+   ------------------------------------------------------------------ */
+body[data-theme="v2"] :is(#scr-overview, .screen) .play.is-lg {
+  width: auto !important;
+  height: 24px !important;
+  padding: 0 10px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  border-radius: 2px !important;
+  flex: 0 0 auto !important;
+}
+body[data-theme="v2"] :is(#scr-overview, .screen) .play.is-lg span {
+  white-space: nowrap !important;
+  line-height: 1 !important;
+}
+body[data-theme="v2"] :is(#scr-overview, .screen) .play.is-lg svg { width: 8px !important; height: 8px !important; }
