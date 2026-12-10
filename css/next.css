@@ -1648,12 +1648,12 @@ body[data-skin="next"] .set-fold > summary::before { font-size: 10px !important;
 /* 第 28 轮：新皮肤把所有 box-shadow 都拆了，键盘用户因此完全没有焦点指示。
    补一条全局细描边焦点环，用 accent 的 72% 透明度，不发光、不位移。 */
 body[data-skin="next"] :focus-visible {
-  outline: 1px solid rgba(91, 242, 220, .72);
+  outline: 1px solid rgba(var(--accent-rgb), .72);
   outline-offset: 2px;
 }
 body[data-skin="next"] .lb-row:focus-visible,
 body[data-skin="next"] .ar-row:focus-visible {
-  outline: 1px solid rgba(91, 242, 220, .72);
+  outline: 1px solid rgba(var(--accent-rgb), .72);
   outline-offset: -1px;
 }
 /* 第 30 轮：侧栏 hover 只变中文颜色，英文标签纹丝不动，鼠标扫过去像没反应。
@@ -1661,3 +1661,4 @@ body[data-skin="next"] .ar-row:focus-visible {
 body[data-skin="next"] .sidebar .tab:hover .cn { color: rgba(234, 242, 250, .92) !important; }
 body[data-skin="next"] .sidebar .tab:hover .en { color: rgba(196, 214, 232, .58) !important; }
 body[data-skin="next"] .sidebar .tab:hover .tab-ico { color: rgba(196, 214, 232, .72) !important; }
+
