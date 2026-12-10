@@ -3924,6 +3924,28 @@ const LB_URL = 'data/leaderboard.js';
     mountResLb(host);
   }
 
+  /* 第 37 轮（D19）：成绩页空态原来是"整张表头 + 一行 12px 灰字 + 约 500px 黑地"，
+     而排行榜的搜索无果态是"边框容器 + 图标 + 标题 + 说明 + 双按钮"——
+     同样是"查不到"，两页差了一个档次。这里复用排行榜那套 .lb-empty 版式。 */
+  function resEmptyHtml(rows, ui) {
+    const bits = [];
+    if (ui.q) bits.push(`场景名含「${esc(ui.q)}」`);
+    if (ui.skill !== 'all') bits.push(`技能 = ${esc(SKILL_CN[ui.skill] || ui.skill)}`);
+    if (ui.action !== 'all') bits.push(`类型 = ${esc(ACTION_CN[ui.action] || ui.action)}`);
+    return `
+      <div class="lb-empty lb-empty-q is-res">
+        <svg class="lbe-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 6h16M4 11h11M4 16h7"></path><circle cx="18" cy="16.5" r="3.2"></circle><path d="m20.4 18.9 1.8 1.8"></path>
+        </svg>
+        <div class="lbe-title">没有符合条件的成绩</div>
+        <div class="lbe-desc">${bits.length ? `当前筛选：<b>${bits.join(' · ')}</b>。` : ''}这个账号共 <b>${C.fmtInt(rows.length)}</b> 条成绩，清空筛选后全部回来。</div>
+        <div class="lbe-acts">
+          <button class="lbe-btn is-primary" type="button" data-act="res-clear">清空搜索与筛选</button>
+          <button class="lbe-btn" type="button" data-act="goto" data-tab="train">去训练页挑场景</button>
+        </div>
+      </div>`;
+  }
+
   function resultsHtml(p) {
     const ui = state.ui.results;
     const rows = state.results.rows;
@@ -3966,7 +3988,7 @@ const LB_URL = 'data/leaderboard.js';
         <div class="stat"><span class="k">最佳名次</span><span class="v">#${C.fmtInt(stats.best ? stats.best.position : null)}</span><span class="sub">${esc(stats.best ? stats.best.name : '')}</span></div>
       </div>
 
-      <div class="panel is-fill-panel">
+      <div class="panel${list.length ? ' is-fill-panel' : ''}">
         <div class="panel-head">
           <div class="panel-title">成绩明细 · ${list.length} 条</div>
           <div class="filters">
@@ -3989,7 +4011,7 @@ const LB_URL = 'data/leaderboard.js';
               : ''}
           </div>
         </div>
-        ${phone ? resCardsHtml(list, hasScore) : `<div class="table-wrap is-fill" data-scroll="res-table">
+        ${!list.length ? resEmptyHtml(rows, ui) : phone ? resCardsHtml(list, hasScore) : `<div class="table-wrap is-fill" data-scroll="res-table">
           <table class="tbl">
             <thead><tr>
               <th scope="col" style="width:46px"></th>
