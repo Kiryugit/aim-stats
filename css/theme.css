@@ -3653,3 +3653,25 @@ body[data-theme="v2"] {
     linear-gradient(180deg, #0C0F14 0%, #08090D 46%, #050609 100%) !important;
   background-attachment: fixed;
 }
+
+/* ------------------------------------------------------------------
+   48. 身份条底线与 lead 卡顶线撞成一道双线（D40）
+
+   总览页顶部：`.panel.identity`（头像 + STEAMID + 四个事实）用 `border-bottom`
+   收口（next.css:50-55，注释写的是"反过来，用底线收口"），紧接着 10px 下面是
+   `.hero-card.is-lead` 的 `border-top`（青色 rgba(77,227,255,.46)，是这块的唯一发光锚）。
+   两条 1px 横线相距 **10px**、宽度都是 1360，看起来就是"这里为什么有两条线"。
+
+   同一处边界不需要两次声明。留青的那条（标识数据块的起点），去掉身份条的白底线：
+   身份条本来就是压在最上面的一条抬头，它下面是留白，不是分割。
+   ------------------------------------------------------------------ */
+body[data-theme="v2"] #scr-overview .panel.identity {
+  border-bottom: 0 !important;
+}
+
+/* 同一个毛病在趋势页也有一处：`.hist-flat` 收尾用下边线（theme.css:2264 那段，
+   .07 白），下面 14px 就是四张 hist-card 各自的顶线（.11 白）。四张卡已经各自
+   声明了自己的起点，这条满宽的下边线就是多余的第二道横线。 */
+body[data-theme="v2"] #scr-history .panel.hist-flat {
+  border-bottom: 0 !important;
+}
