@@ -235,7 +235,10 @@
         <text class="tick" x="${cx}" y="${cy + 24}" text-anchor="middle">只有 1 个快照（${C.fmtDate(p.t, true)}）· 下次数据更新后会出现曲线</text>
       </svg>`;
     }
-    const padL = 74, padR = 14, padT = 16, padB = 24;
+    /* 右侧 44px：终点数值标签 + 末端圆点原来贴着 viewBox 边（padR 14），
+       标签被挤出画面右缘、和浮在右上的图注叠在一起。留出 44px 后标签有地方站，
+       图注改浮左上（见 theme.css「hc-fig 左上角标」），两处不再抢同一块位置。 */
+    const padL = 74, padR = 44, padT = 16, padB = 24;
     const w = o.width - padL - padR, h = o.height - padT - padB;
     const vals = pts.map((p) => p.value);
     let min = Math.min(...vals), max = Math.max(...vals);
@@ -276,6 +279,13 @@
       const y = ty(v);
       s += `<line class="grid-line" x1="${padL}" y1="${y.toFixed(1)}" x2="${o.width - padR}" y2="${y.toFixed(1)}"/>`;
       s += `<text class="tick" x="${padL - 8}" y="${(y + 3).toFixed(1)}" text-anchor="end">${C.fmtNum(v)}</text>`;
+    }
+    /* 名次轴方向提示：名次数字越小越好，但轴上只有数字，不标方向就得靠猜。
+       写在绘图区左上角内侧；往下让 16px 是为了躲开浮在左上角、高 12px 的图注
+       （窄屏整张图按 viewBox 等比缩到 0.5，两个元素的实际像素间距只剩 4px 左右，别再往下压）。
+       用 invert 判断而不是看单位字符串 —— 目标差距那几张图同样是「越小越好」。 */
+    if (o.invert) {
+      s += `<text class="tick is-axis-dir" x="${padL + 4}" y="${padT + 16}" text-anchor="start">↑ 更好</text>`;
     }
     if (hasDemo) {
       // 演示段：斜纹面积 + 虚线；真实段：正常面积 + 实线

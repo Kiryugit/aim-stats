@@ -3818,11 +3818,11 @@ const LB_URL = 'data/leaderboard.js';
             </div>` : '<div class="empty is-slim">暂无</div>'}
           </div>
           <div class="panel">
-            <div class="panel-head"><div class="panel-title">7 个技能</div><div class="panel-tools"><span class="hint">条长 = 相对最强领域的排名位置</span></div></div>
+            <div class="panel-head"><div class="panel-title">${skillKinds.length} 个技能</div><div class="panel-tools"><span class="hint">条长 = 相对最强领域的排名位置</span></div></div>
             <div class="bars">
               ${skillKinds.map((k) => { const r = rankPct(k.topPercent, sBestTop); return barRow(k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, Math.max(1, Math.min(100, r)), `${r.toFixed(0)}%<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-low' : k.topPercent > 0.5 ? 'is-mid' : 'is-good'); }).join('')}
             </div>
-            <div class="panel-head" style="margin-top:var(--sp-3)"><div class="panel-title">3 个大类</div></div>
+            <div class="panel-head" style="margin-top:var(--sp-3)"><div class="panel-title">${actionKinds.length} 个大类</div></div>
             <div class="bars">
               ${actionKinds.map((k) => { const r = rankPct(k.topPercent, aBestTop); return barRow(k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, Math.max(1, Math.min(100, r)), `${r.toFixed(0)}%<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-low' : k.topPercent > 0.5 ? 'is-mid' : 'is-good'); }).join('')}
             </div>
@@ -3992,7 +3992,7 @@ const LB_URL = 'data/leaderboard.js';
 
       <div class="panel${list.length ? ' is-fill-panel' : ''}">
         <div class="panel-head">
-          <div class="panel-title">成绩明细 · ${list.length} 条</div>
+          <div class="panel-title">按场景 · ${list.length} 条</div>
           <div class="filters">
             <input class="input" type="search" id="res-q" placeholder="搜索场景名…" value="${esc(ui.q)}" data-filter="results-q">
             <select class="select" data-filter="results-skill">

@@ -15,8 +15,9 @@
    信息分层三档（本轮新增，直接回应"糊在一起"）：
      L1 主值  --nx-text      #E8F0FF   亮度 100%
      L2 次值  --nx-text-dim  rgba(...,.62)  亮度 62%
-     L3 说明  --nx-text-faint rgba(...,.40) 亮度 40%
+     L3 说明  --nx-text-faint rgba(...,.52) 亮度 52%（第 40 轮 A3：.36 实测 2.86:1，低于 4.5:1 抬到 .52）
    同一个信息组内，只允许一个元素达到 L1 并在必要时发光，其余逐档退让。
+   注意：装饰线 / 分隔线不要复用这个变量 —— 它们该保持低对比，别跟着一起提亮。
    ========================================================================== */
 
 /* ---------------------------------------------------------------- 0. 令牌 */
@@ -59,7 +60,7 @@ body[data-theme="v2"] {
   --nx-line-strong: rgba(255, 255, 255, .20);
   --nx-text: #F4F7FA;
   --nx-text-dim: rgba(226, 234, 242, .58);
-  --nx-text-faint: rgba(226, 234, 242, .36);
+  --nx-text-faint: rgba(226, 234, 242, .52);
 
   /* 组件因子 */
   --nx-glow-num: 0 0 44px rgba(77, 227, 255, .26);
@@ -2731,10 +2732,12 @@ body[data-theme="v2"] #scr-history .hc-chart {
 body[data-theme="v2"] #scr-history .hc-chart > .hc-fig {
   position: absolute !important;
   top: 1px !important;
-  right: 6px !important;
+  /* 第 40 轮 A7：原来浮右上，正好压在折线末端和终点数值标签上（padR 只有 14px）。
+     改浮左上 —— 那块是纵轴刻度留白，图本来就不画东西。 */
+  left: 6px !important;
   width: auto !important;
   display: block !important;
-  text-align: right !important;
+  text-align: left !important;
   z-index: 1;
   pointer-events: none;
   margin: 0 !important;
