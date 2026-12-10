@@ -3572,23 +3572,30 @@ const LB_URL = 'data/leaderboard.js';
         return Math.max(0, Math.min(100, (Math.log10(r) - lo) / (hi - lo) * 100));
       };
       const nowPct = pctOf(c.rank);
+      /* 第 22 轮：刻度原先用 left:% + translateX(-50%)，0% 和 100% 两端各出界一半，
+         中间两档在 250px 宽的栏里挤成一片。改成「两端锚死 + 左右各内缩 IN 像素」，
+         四档各自占一段独立区间，任何宽度下都不重叠。 */
+      const IN = 26;
+      const at = (p) => `calc(${IN}px + ${(p / 100).toFixed(4)} * (100% - ${IN * 2}px))`;
       const ticks = [100, 1000, 10000, 100000].map((r) => {
         const p = pctOf(r);
-        return p == null ? '' : `<span class="hs-tick" style="left:${p.toFixed(2)}%"><b>#${C.fmtInt(r)}</b></span>`;
+        if (p == null) return '';
+        const edge = p <= 0.5 ? 0 : (p >= 99.5 ? 100 : null);
+        return `<span class="hs-tick"${edge === null ? '' : ` data-edge="${edge}"`} style="left:${at(p)}"><b>#${C.fmtInt(r)}</b></span>`;
       }).join('');
       /* 阶梯只讲"档位"，距下一个门槛差多少由左侧 progress-note 讲，避免同一句话出现两次 */
       const sideNote = c.rank > 0
-        ? `当前 Top ${C.fmtPct(c.topPercent)} · 全库 ${C.fmtInt(c.population)} 人`
-        : '尚无排名';
+        ? `<b>当前 Top ${C.fmtPct(c.topPercent)}</b><span>全库 ${C.fmtInt(c.population)} 人</span>`
+        : '<span>尚无排名</span>';
       const leadSide = c.rank > 0 ? `
         <div class="hero-side">
           <div class="hs-top"><span class="hs-k">名次阶梯</span><span class="hs-en">RANK LADDER</span></div>
           <div class="hs-scale">
             <i class="hs-line"></i>
             ${ticks}
-            ${nowPct == null ? '' : `<span class="hs-now" style="left:${nowPct.toFixed(2)}%"><i></i><b>#${C.fmtInt(c.rank)}</b></span>`}
+            ${nowPct == null ? '' : `<span class="hs-now" style="left:${at(nowPct)}"><i></i><b>#${C.fmtInt(c.rank)}</b></span>`}
           </div>
-          <div class="hs-note">${esc(sideNote)}</div>
+          <div class="hs-note">${sideNote}</div>
         </div>` : '';
       return `<div class="panel hero-card is-lead${focus ? ' is-' + focus : ''}">
         ${rankRing(c.topPercent, c.rank)}
@@ -3943,7 +3950,7 @@ const LB_URL = 'data/leaderboard.js';
     return `
       <div class="section-head">
         <div class="section-title"><h2>成绩明细</h2><span class="en">RESULTS · ${rows.length}</span></div>
-        <div class="section-note">${state.scenarios ? '已载入场景积分表' : '场景积分表加载中…'} · ${scoreNote}</div>
+        <div class="section-note" title="${esc(state.scenarios ? '已载入场景积分表' : '场景积分表加载中')} · ${esc(scoreNote)}"><b>${C.fmtInt(rows.length)} 个场景</b><span>· ${esc(scoreNote)}</span></div>
       </div>
 
       <div class="stat-row is-compact is-6" style="margin-bottom:var(--sp-2)">
@@ -4759,7 +4766,7 @@ const LB_URL = 'data/leaderboard.js';
     host.innerHTML = `
       <div class="section-head">
         <div class="section-title"><h2>排行榜</h2><span class="en">RANKINGS · ${esc(String(d.label || 'PEAK').toUpperCase())}</span></div>
-        <div class="section-note">前 ${all.length} 名 · 共 ${C.fmtInt(d.total || 0)} 人 · PUB ${pub} · 更新于 ${at}</div>
+        <div class="section-note" title="数据版本 ${esc(pub)} · 抓取时间 ${esc(at)}">前 ${C.fmtInt(all.length)} 名 · 共 ${C.fmtInt(d.total || 0)} 人 · 更新于 ${esc(at)}</div>
       </div>
       <div class="panel lb-panel">
         <div class="lb-search">
@@ -4818,11 +4825,11 @@ const LB_URL = 'data/leaderboard.js';
             </div>
           </div>
           <div class="hc-chart">
-            <div class="hc-fig"><div class="hint">分数走势</div><b class="hc-end"><span class="k">名次</span>${last && last.rank != null ? '#' + C.fmtInt(last.rank) : '—'}</b></div>
+            <div class="hc-fig"><div class="hint">分数走势</div></div>
             ${chart(s.map((x) => ({ t: x.t, value: x.value })), k.invert, k.label + ' 分数')}
           </div>
           <div class="hc-chart">
-            <div class="hc-fig"><div class="hint">名次走势</div><b class="hc-end"><span class="k">分数</span>${last && last.value != null ? heroFmt(last.value) : '—'}</b></div>
+            <div class="hc-fig"><div class="hint">名次走势</div></div>
             ${chart(s.map((x) => ({ t: x.t, value: x.rank })), true, k.label + ' 名次')}
           </div>
           <div class="hc-what">${esc(k.what)}</div>

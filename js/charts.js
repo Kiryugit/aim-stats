@@ -337,7 +337,9 @@
   function cumulativeChart(cum, opts) {
     const o = Object.assign({ width: 620, height: 168 }, opts || {});
     if (!cum || cum.length < 2) return '<div class="empty">暂无数据</div>';
-    const padL = 40, padR = 18, padT = 16, padB = 26;
+    /* 第 22 轮：padR 18 → 34。原来曲线最右点离 viewBox 只有 18px，
+       前 100 条那档关键线一旦贴着右边，就会读成"线跑出框外"。 */
+    const padL = 40, padR = 34, padT = 16, padB = 26;
     const w = o.width - padL - padR, h = o.height - padT - padB;
     const n = cum.length;
     const denom = Math.log10(Math.max(n, 2));
@@ -370,17 +372,25 @@
     // 真实曲线 + 面积。面积右侧不在最后一点垂直落地 —— 那条竖边会在卡片里切出一个
     // 直角三角，看着像漏画的斜纹；把落地线推到 viewBox 右侧之外，斜线收尾更自然。
     const line = cum.map((c, i) => `${i ? 'L' : 'M'}${f1(tx(i + 1))},${f1(ty(c.share))}`).join('');
+    /* 第 22 轮：面积收尾不再推到 viewBox 之外。
+       原来落在 w+10 处，SVG 一裁就变成贴着右边的一道竖直色带，
+       看起来像曲线溢出图框。改成从最后一点垂直落回基线。 */
+    const edgeX = o.width - padR;
     const lastY = ty(cum[n - 1].share);
-    s += `<path class="cum-area" d="${line}L${f1(o.width + 10)},${f1(lastY)}L${f1(o.width + 10)},${f1(base)}L${f1(padL)},${f1(base)}Z"/>`;
+    s += `<path class="cum-area" d="${line}L${f1(edgeX)},${f1(lastY)}L${f1(edgeX)},${f1(base)}L${f1(padL)},${f1(base)}Z"/>`;
     s += `<path class="line" d="${line}"/>`;
     // 关键档位：一条淡竖虚线 + 曲线上一个发光点，数值留白给下面那四块
+    // 第 22 轮：最右一档若压到右边界，竖线与曲线末端会叠成一根粗线，
+    // 标记位置 clamp 到 plot 内，横轴文字随之翻到内侧对齐。
+    const plotR = o.width - padR;
     for (const m of marks) {
       const c = cum[m - 1];
-      const px = tx(m), py = ty(c.share);
+      const px = Math.min(tx(m), plotR), py = ty(c.share);
       const big = m === 10 || m === 100;
       s += `<line class="${big ? 'cum-mark is-strong' : 'cum-mark'}" x1="${f1(px)}" y1="${f1(py)}" x2="${f1(px)}" y2="${f1(base)}"/>`;
       s += `<circle class="cum-dot${big ? ' is-strong' : ''}" cx="${f1(px)}" cy="${f1(py)}" r="${big ? 4 : 3}"><title>前 ${m} 条成绩占 ${c.share.toFixed(1)}%</title></circle>`;
-      s += `<text class="tick" x="${f1(px)}" y="${o.height - 8}" text-anchor="middle">前${m}</text>`;
+      const flip = px > plotR - 20;
+      s += `<text class="tick" x="${f1(flip ? px + 5 : px)}" y="${o.height - 8}" text-anchor="${flip ? 'end' : 'middle'}">前${m}</text>`;
     }
     s += '</svg>';
     return s;
