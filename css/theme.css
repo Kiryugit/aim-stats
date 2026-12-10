@@ -3406,3 +3406,107 @@ body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-note {
 body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-dir {
   padding: 0 !important;
 }
+
+/* ==================================================================
+   42. 第 42 轮：名次阶梯的纵向节奏（D30）
+   ------------------------------------------------------------------
+   实测 1440：卡片高 215，.hero-side 只有 151（顶部 16 / 底部 48），
+   而栏内三块内容（标题 11 + 尺子 52 + 方向 13 = 76）被
+   justify-content:center 挤在 102px 里 —— 上面 27px、下面 22px，
+   再往下到卡片底还有 48px 空着。
+   表现就是用户圈的两个位置：标题贴着卡片上沿、方向说明下面空一截，
+   中间四行挤在 80px 内（刻度标签离轴 2px）。
+   改法不是加 padding，而是让这一栏真正撑满卡片高度，再用
+   space-between 把三段分开 —— 挤的地方松开，空的地方用掉。
+   ================================================================== */
+
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side {
+  align-self: stretch !important;
+  height: 100% !important;
+  justify-content: space-between !important;
+  padding: 18px 0 20px 14px !important;
+  gap: 0 !important;
+}
+
+/* 标题 → 尺子：8px → 14px */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-scale {
+  margin-top: 12px !important;
+}
+
+/* 刻度标签离轴 2px → 5px，数字不再压在轴上 */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-tick b {
+  top: 9px !important;
+}
+
+/* 尺子 → 方向说明：18px → 14px（space-between 已给足，这里只兜底） */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-note {
+  margin-top: 14px !important;
+}
+
+/* 42.6 回退 stretch：改成"整栏在卡片里垂直居中"，并给尺子加高到 62px。
+        上一条把标题顶到离卡沿 34px、方向说明下面空 68px，反而更偏；
+        居中最稳。尺子加高是为了把「数字—点—刻度字」三层拉开。 */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side {
+  align-self: center !important;
+  height: auto !important;
+  justify-content: center !important;
+  gap: 14px !important;
+  padding: 0 0 0 14px !important;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-scale {
+  height: 62px !important;
+  margin-top: 0 !important;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-note {
+  margin-top: 0 !important;
+}
+
+/* 42.7 把尺子的四层位置钉死，不再叠历史偏移：
+        轴在 scale 内 y=26；刻度线的 5px 从轴起算；标签文字在轴下 12px；
+        游标点压在轴上，数字浮在轴上方 10px。 */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-line {
+  top: 26px !important;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-tick {
+  top: 26px !important;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-tick b {
+  top: 12px !important;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-now {
+  top: 26px !important;
+  bottom: auto !important;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-now b {
+  bottom: 10px !important;
+}
+
+/* 42.8 ≤1240 恢复紧凑版：这一档本来只留「轴 + 当前点」，尺子 26px 高、
+        刻度线隐藏。42.6/42.7 的值必须在这一档还原，否则会出现 62px 空尺。 */
+@media (max-width: 1240px) {
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side {
+    gap: 8px !important;
+    padding: 0 0 0 12px !important;
+  }
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-scale {
+    height: 26px !important;
+  }
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-line,
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-tick,
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-now {
+    top: 8px !important;
+  }
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-now b {
+    bottom: 8px !important;
+  }
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-note {
+    margin-top: 0 !important;
+  }
+}
+
+/* 42.9 ≤1240 补：游标数字在紧凑档会顶到「名次阶梯」标题上，给尺子留出上方空间 */
+@media (max-width: 1240px) {
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-scale {
+    margin-top: 16px !important;
+  }
+}
