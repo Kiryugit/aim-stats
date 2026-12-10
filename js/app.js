@@ -3587,10 +3587,10 @@ const LB_URL = 'data/leaderboard.js';
         const edge = p <= 0.5 ? 0 : (p >= 99.5 ? 100 : null);
         return `<span class="hs-tick"${edge === null ? '' : ` data-edge="${edge}"`} style="left:${at(p)}"><b>#${C.fmtInt(r)}</b></span>`;
       }).join('');
-      /* 阶梯只讲"档位"，距下一个门槛差多少由左侧 progress-note 讲，避免同一句话出现两次 */
-      const sideNote = c.rank > 0
-        ? `<b>当前 Top ${C.fmtPct(c.topPercent)}</b><span>全库 ${C.fmtInt(c.population)} 人</span>`
-        : '<span>尚无排名</span>';
+      /* 阶梯只讲"档位"。第 41 轮：右下角原来那行「当前 Top x% · 全库 N 人」三处信息里
+         有两处是主数字行已经说过的（Top%、人数），只留方向语义 —— 轴左端是更强的名次，
+         不写出来读者要自己猜。 */
+      const sideNote = '<span class="hs-dir"><i class="hs-l">← 更强</i><i class="hs-r">更弱 →</i></span>';
       const leadSide = c.rank > 0 ? `
         <div class="hero-side">
           <div class="hs-top"><span class="hs-k">名次阶梯</span><span class="hs-en">RANK LADDER</span></div>

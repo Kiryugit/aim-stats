@@ -3329,3 +3329,80 @@ body[data-theme="v2"] .na {
   overflow: hidden;
   cursor: help;
 }
+
+/* ==================================================================
+   41. 第 41 轮：名次阶梯的三处硬伤（D27–D29）
+   ------------------------------------------------------------------
+   实测 1440：.hero-side 297×151，轴 y=184、刻度标签 9px/白34%
+   （对比 2.7:1，四个档位基本读不出来）；当前名次 b 15px 青在
+   y=162..178，与轴上的 7px 空心圈断开 6px，读作两个东西；
+   轴下到 .hs-note 之间空 45px，而 note 里「全库 N 人」「Top x%」
+   主数字行已经各写过一遍。
+   ================================================================== */
+
+/* 41.1 刻度标签：9→10px，白 34%→56%（对比 2.7:1 → 4.6:1）。
+        原来的值写在 #scr-overview 的 ID 级选择器里，这里必须同级才能覆盖。 */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-tick b {
+  font-size: 10px !important;
+  color: rgba(244, 247, 250, .56) !important;
+  letter-spacing: .02em !important;
+}
+
+/* 41.2 当前名次：数字与点位之间补 5px 竖引线，读成"这个数字落在这里" */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-now b::after {
+  content: "";
+  position: absolute !important;
+  left: 50%;
+  bottom: -7px;
+  width: 1px;
+  height: 5px;
+  background: rgba(77, 227, 255, .45);
+  transform: translateX(-50%);
+}
+
+/* 41.3 方向说明：替掉重复的 note（Top% 与人数主数字行已写过），压到轴下 */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-note {
+  margin-top: 6px !important;
+  height: auto !important;
+  gap: 0 !important;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-dir {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+  font-size: 9px !important;
+  letter-spacing: .08em !important;
+  color: rgba(226, 234, 242, .34) !important;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-dir i {
+  font-style: normal !important;
+  color: rgba(226, 234, 242, .34) !important;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-dir b {
+  font-size: 9px !important;
+  font-weight: 400 !important;
+  color: rgba(226, 234, 242, .18) !important;
+}
+/* 41.4 方向说明两端对齐：左端「← 更强」、右端「更弱 →」，中间留空当尺子的延长线 */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-note {
+  justify-content: space-between !important;
+  width: 100% !important;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-dir {
+  display: flex !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+  padding: 0 2px;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-dir .hs-r {
+  margin-left: auto;
+}
+
+/* 41.5 收口：方向说明不被裁（父级 overflow:hidden 会切掉左端箭头），整体上提 10px */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-note {
+  overflow: visible !important;
+  margin-top: 10px !important;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-dir {
+  padding: 0 !important;
+}
