@@ -33,7 +33,7 @@
     career: '增加高分场景',
     consistency: '低分场景提分慢'
   };
-  const ACTION_CN = { clicking: '点击', tracking: '追踪', switching: '切换', movement: '移动' };
+  const ACTION_CN = { clicking: '点击', tracking: '追踪', switching: '转火', movement: '移动' };
 
   /* ------------------------------------------------------------------ utils */
   const num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
@@ -895,7 +895,7 @@
       },
       {
         title: '场景分类',
-        body: '每个场景均标注「动作」（点击 / 追踪 / 切换 / 移动）与「技能」标签（静态点击、动态点击、反应追踪、精准追踪、速度切换、躲避切换等），其下还有 34 个细分 label（如 1 wall、Pasu、Micro、Air、Ground）。分类体系版本：' + (cls.taxonomy || '—') + '。',
+        body: '每个场景均标注「动作」（点击 / 追踪 / 转火 / 移动）与「技能」标签（静态点击、动态点击、反应追踪、精准追踪、速度转火、精确转火等），其下还有 34 个细分 label（如 1 wall、Pasu、Micro、Air、Ground）。分类体系版本：' + (cls.taxonomy || '—') + '。',
         facts: [['技能体系', cls.skills || '—'], ['带瞄准技能的成绩占比', cls.resultsWithAimSkill != null ? cls.resultsWithAimSkill + '%' : '—'], ['无技能标签的场景', cls.scenariosWithoutSkill != null ? String(cls.scenariosWithoutSkill) : '—']]
       },
       {

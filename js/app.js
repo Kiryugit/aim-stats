@@ -72,14 +72,14 @@ const LB_URL = 'data/leaderboard.js';
 
   const SKILL_CN = {
     static_clicking: '静态点击', dynamic_clicking: '动态点击', reactive_tracking: '反应追踪',
-    precise_tracking: '精准追踪', speed_switching: '速度切换', evasive_switching: '躲避切换',
-    movement: '移动', control_tracking: '控制追踪', smooth_tracking: '平滑追踪', stability_switching: '稳定切换',
+    precise_tracking: '精准追踪', speed_switching: '速度转火', evasive_switching: '精确转火',
+    movement: '移动', control_tracking: '控制追踪', smooth_tracking: '平滑追踪', stability_switching: '稳定转火',
     /* 泛类：部分标签只挂在大类下（switching / tracking），没有细分技能，
        以前查不到就走 fallback，表格里露出 SWITCHING / TRACKING 全大写英文。 */
-    clicking: '点击', tracking: '追踪', switching: '切换'
+    clicking: '点击', tracking: '追踪', switching: '转火'
   };
   const ACTION_CLASS = { clicking: 'is-click', tracking: 'is-track', switching: 'is-switch', movement: 'is-move' };
-  const ACTION_CN = { clicking: '点击', tracking: '追踪', switching: '切换', movement: '移动' };
+  const ACTION_CN = { clicking: '点击', tracking: '追踪', switching: '转火', movement: '移动' };
 
   /* 场景名辉光配色：每个技能一个颜色，图例里一一对应。
      第 33 轮（D22）：原来按色相铺开 10 个颜色（红/橙/黄/蓝/青/紫/粉…），
@@ -93,9 +93,9 @@ const LB_URL = 'data/leaderboard.js';
     precise_tracking:    { c: '#D2F6FF', cn: '精准追踪' },
     smooth_tracking:     { c: '#F4F7FA', cn: '平滑追踪' },
     control_tracking:    { c: '#C4CDD6', cn: '控制追踪' },
-    speed_switching:     { c: '#9BA6B1', cn: '速度切换' },
-    evasive_switching:   { c: '#7A8590', cn: '躲避切换' },
-    stability_switching: { c: '#5C666F', cn: '稳定切换' },
+    speed_switching:     { c: '#9BA6B1', cn: '速度转火' },
+    evasive_switching:   { c: '#7A8590', cn: '精确转火' },
+    stability_switching: { c: '#5C666F', cn: '稳定转火' },
     movement:            { c: '#454E57', cn: '移动' }
   };
   const SKILL_GLOW_ORDER = ['static_clicking', 'dynamic_clicking', 'reactive_tracking', 'precise_tracking', 'smooth_tracking',
@@ -2210,7 +2210,7 @@ const LB_URL = 'data/leaderboard.js';
       </button>`).join('');
 
     /** 颜色图例：新雷达按动作类型着色，需要说明四种颜色各代表什么 */
-    const legend = [['clicking', '点击'], ['tracking', '追踪'], ['switching', '切换'], ['movement', '移动']]
+    const legend = [['clicking', '点击'], ['tracking', '追踪'], ['switching', '转火'], ['movement', '移动']]
       .map(([k, label]) => `<span class="lg is-${k}"><i></i>${label}</span>`).join('');
     const labelChips = labels.length ? `
       <div class="lab-chips">
@@ -2317,7 +2317,7 @@ const LB_URL = 'data/leaderboard.js';
         <div class="wb-side">
           <div class="panel">
             <div class="panel-head">
-              <div class="panel-title">${esc(area.cn)} · ${esc(area.name)}</div>
+              <div class="panel-title">${esc(area.en || area.name)} · ${esc(area.cn)}</div>
             </div>
             ${statRow}
             <div class="hint" style="margin:12px 0 8px">细分标签</div>

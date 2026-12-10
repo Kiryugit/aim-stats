@@ -242,7 +242,7 @@
     if (axes.length) drawRadar(ctx, axes, 880, 330, 150, accent);
 
     // 图例
-    const legend = [['clicking', '点击'], ['tracking', '追踪'], ['switching', '切换'], ['movement', '移动']];
+    const legend = [['clicking', '点击'], ['tracking', '追踪'], ['switching', '转火'], ['movement', '移动']];
     let lx = 48;
     const ly = 470;
     ctx.font = `600 12px ${MONO}`;
