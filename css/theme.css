@@ -3544,3 +3544,51 @@ body[data-theme="v2"] #scr-train .ar-row.is-on {
 body[data-theme="v2"] #scr-train .ar-row.is-on .ix {
   color: rgba(226, 234, 242, .52) !important;
 }
+
+/* ==================================================================
+   44. 第 44 轮：桌面壳的标题条（窗口拖动丢失 + 三键悬空）
+
+   v2 第 21 轮把顶栏整条撤掉，换成左侧竖排导航；但 bindWindowChrome 仍然
+   把 mousedown 绑在 .topbar 上 —— 那条横带是 display:none、0×0 的元素，
+   命中不了任何一点，于是整个窗口没有任何可拖区域（实测 elementFromPoint
+   在顶部每一点都落在 .sidebar / .main 上）。
+   三键也跟着失去宿主，被推到 top:8/right:12 悬在内容右上角，
+   看着像三枚漂着的图标而不是窗口按钮。
+
+   这里补回一条真实存在的标题条：只在桌面壳生效，占内容上方 28px 的空带，
+   透明、无描边，中间可拖，右端是 46×28 的三键。
+   ================================================================== */
+.drag-strip { display: none; }
+
+body.is-desktop { --chrome-h: 28px; }
+
+body.is-desktop .drag-strip {
+  display: block;
+  position: fixed; top: 0; left: var(--side-w); right: 0; height: var(--chrome-h);
+  /* 必须高过登录页那层(#welcome z-index:90)：遮在下面的话，未登录时整窗既拖不动、
+     三个键也被盖住 —— 无边框窗口在最该能关掉的那一屏反而关不掉。 */
+  z-index: 95;
+  cursor: default;
+}
+
+@media (min-width: 901px) {
+  body.is-desktop[data-theme="v2"] .main {
+    top: var(--chrome-h) !important;
+  }
+  /* 三键回到窗口右上角，贴着顶边，与标题条同高 */
+  body.is-desktop[data-theme="v2"] .win-ctrl {
+    top: 0 !important;
+    right: 0 !important;
+    height: var(--chrome-h) !important;
+    z-index: 96 !important;
+  }
+  body.is-desktop[data-theme="v2"] .win-btn {
+    width: 46px;
+  }
+  /* 三键背后不再透明穿透：悬停前也给一层极淡的底，读作一条控制区而不是漂浮图标 */
+  body.is-desktop[data-theme="v2"] .win-ctrl::before {
+    content: ""; position: absolute; inset: 0 -0px 0 auto; width: 138px;
+    background: linear-gradient(90deg, transparent, rgba(4, 7, 10, .55));
+    pointer-events: none;
+  }
+}

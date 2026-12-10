@@ -48,6 +48,11 @@ fn win_close(window: tauri::WebviewWindow) -> Result<(), String> {
 
 #[tauri::command]
 fn win_drag(window: tauri::WebviewWindow) -> Result<(), String> {
+    /* 最大化时 Windows 不允许直接拖（窗口没有可画的位置），系统标题栏的做法是
+       先还原、再接着拖。这里对齐同一手感，否则用户按在标题条上毫无反应。 */
+    if window.is_maximized().unwrap_or(false) {
+        let _ = window.unmaximize();
+    }
     window.start_dragging().map_err(|e| e.to_string())
 }
 

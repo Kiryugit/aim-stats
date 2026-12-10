@@ -6896,16 +6896,19 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         call(act === 'min' ? 'win_minimize' : act === 'max' ? 'win_toggle_max' : 'win_close');
       });
     }
-    const bar = document.querySelector('.topbar');
+    /* 拖拽面：优先 #drag-strip。v2 把 .topbar 整条撤掉后它是 display:none、0×0，
+       绑在上面等于没绑 —— 窗口因此完全没有可拖区域。退路保留 .topbar，
+       给还没换成 v2 的旧结构用。 */
+    const bar = $('drag-strip') || document.querySelector('.topbar');
     if (!bar) return;
-    /* 顶栏空白处按住 = 拖窗口；落在按钮/链接/输入框上不接管 */
+    /* 拖拽面空白处按住 = 拖窗口；落在按钮/链接/输入框上不接管 */
     const actionable = (t) => !!(t && t.closest && t.closest('button, a, input, select, textarea, .win-ctrl'));
     bar.addEventListener('mousedown', (e) => {
       if (e.button !== 0 || actionable(e.target)) return;
       e.preventDefault();
       call('win_drag');
     });
-    /* 双击顶栏空白 = 最大化 / 还原，和系统标题栏的手感对齐 */
+    /* 双击标题条 = 最大化 / 还原，和系统标题栏的手感对齐 */
     bar.addEventListener('dblclick', (e) => {
       if (actionable(e.target)) return;
       call('win_toggle_max');
