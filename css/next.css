@@ -13,7 +13,7 @@
 body[data-skin="next"] :is(#scr-overview, .screen) {
   --nx-line: rgba(255, 255, 255, .115);
   --nx-line-soft: rgba(255, 255, 255, .055);
-  --nx-label: rgba(196, 214, 232, .46);
+  --nx-label: rgba(196, 214, 232, .58);
   --nx-dim: rgba(226, 236, 246, .64);
   --nx-glow: rgba(var(--accent-rgb), .5);
   background: radial-gradient(120% 44% at 76% -8%, rgba(var(--accent-rgb), .075), transparent 72%);
@@ -192,7 +192,7 @@ body[data-skin="next"] :is(#scr-overview, .screen) .ring-r { letter-spacing: .2e
 
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-side { border-left-color: var(--nx-line); }
 body[data-skin="next"] :is(#scr-overview, .screen) .hs-k { font-size: 9px; letter-spacing: .2em; color: var(--nx-label); font-weight: 500; }
-body[data-skin="next"] :is(#scr-overview, .screen) .hs-en { font-size: 9px; color: rgba(196, 214, 232, .26); }
+body[data-skin="next"] :is(#scr-overview, .screen) .hs-en { font-size: 9px; color: rgba(196, 214, 232, .4); }
 body[data-skin="next"] :is(#scr-overview, .screen) .hs-tick b,
 body[data-skin="next"] :is(#scr-overview, .screen) .hs-note { font-size: 9px; letter-spacing: .06em; color: var(--nx-label); }
 body[data-skin="next"] :is(#scr-overview, .screen) .hs-now b { font-size: 10px; color: var(--ink); font-weight: 400; }
@@ -223,7 +223,7 @@ body[data-skin="next"] :is(#scr-overview, .screen) .panel-title {
   font-size: 10px; font-weight: 600; letter-spacing: .2em; color: var(--nx-dim);
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .panel-title .pt-en {
-  font-size: 9px; letter-spacing: .24em; color: rgba(196, 214, 232, .26); font-weight: 400;
+  font-size: 9px; letter-spacing: .24em; color: rgba(196, 214, 232, .4); font-weight: 400;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .panel-title .pt-en::before {
   content: "// "; opacity: .8;
@@ -399,16 +399,17 @@ body[data-skin="next"] :is(#scr-overview, .screen) .delta {
     position: static !important; margin-left: auto !important; align-self: flex-start !important;
   }
   body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-foot { grid-column: 1 / -1; }
-  /* 身份条的四项在窄屏被排成 2×2 带框方格，像一张表单。改两列平铺，只留竖线 */
+  /* 身份条的四项在窄屏被排成 2×2 带框方格，像一张表单。改四列平铺，只留竖线 ——
+     2×2 时右半屏整块是空的，四项挤在左半。 */
   body[data-skin="next"] :is(#scr-overview, .screen) .identity .facts {
-    display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
     border: 0 !important; background: none !important; gap: 0 !important;
   }
   body[data-skin="next"] :is(#scr-overview, .screen) .identity .fact {
     border: 0 !important; border-left: 1px solid var(--nx-line-soft) !important;
     padding: 8px 12px !important; background: none !important; border-radius: 0 !important;
   }
-  body[data-skin="next"] :is(#scr-overview, .screen) .identity .fact:nth-child(odd) { border-left: 0 !important; padding-left: 0 !important; }
+  body[data-skin="next"] :is(#scr-overview, .screen) .identity .fact:first-child { border-left: 0 !important; padding-left: 0 !important; }
   /* 雷达在窄屏按 460 宽画，容器只有 760 → 面板被顶到 400 高，图悬在正中 */
   body[data-skin="next"] :is(#scr-overview, .screen) .radar-wrap svg {
     max-width: 460px; display: block; margin: 0 auto;
@@ -560,7 +561,7 @@ body[data-skin="next"] :is(#scr-overview, .screen) .hero-side .hs-tick { top: 22
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-side .hs-tick::before { height: 4px !important; background: rgba(255, 255, 255, .18) !important; }
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-side .hs-tick b {
   margin-top: 8px !important; font-size: 8.5px !important; font-weight: 400 !important;
-  letter-spacing: .08em !important; color: rgba(196, 214, 232, .4) !important;
+  letter-spacing: .08em !important; color: rgba(196, 214, 232, .58) !important;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-side .hs-now { top: 22px !important; }
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-side .hs-now i {
@@ -598,7 +599,7 @@ body[data-skin="next"] .sidebar {
 }
 body[data-skin="next"] .side-cap {
   font-size: 9px !important; letter-spacing: .24em !important; font-weight: 500 !important;
-  color: rgba(196, 214, 232, .34) !important; padding: 0 0 10px 16px !important;
+  color: rgba(196, 214, 232, .5) !important; padding: 0 0 10px 16px !important;
 }
 body[data-skin="next"] .sidebar .tabs { gap: 0 !important; }
 body[data-skin="next"] .sidebar .tab {
@@ -609,14 +610,14 @@ body[data-skin="next"] .sidebar .tab {
 }
 body[data-skin="next"] .sidebar .tab .cn {
   font-size: 12.5px !important; font-weight: 400 !important; letter-spacing: .04em;
-  color: rgba(226, 236, 246, .58);
+  color: rgba(226, 236, 246, .66);
   transition: color .18s ease;
 }
 body[data-skin="next"] .sidebar .tab .en {
   font-size: 8.5px !important; letter-spacing: .2em !important;
-  color: rgba(196, 214, 232, .26) !important;
+  color: rgba(196, 214, 232, .4) !important;
 }
-body[data-skin="next"] .sidebar .tab .tab-ico { color: rgba(196, 214, 232, .34) !important; }
+body[data-skin="next"] .sidebar .tab .tab-ico { color: rgba(196, 214, 232, .5) !important; }
 body[data-skin="next"] .sidebar .tab:hover .cn { color: rgba(226, 236, 246, .85); }
 body[data-skin="next"] .sidebar .tab:hover .tab-ico { color: rgba(196, 214, 232, .62) !important; }
 
@@ -639,10 +640,10 @@ body[data-skin="next"] .side-foot {
 body[data-skin="next"] .side-set {
   border-radius: 0 !important; padding: 7px 0 !important;
   font-size: 12px !important; font-weight: 400 !important;
-  color: rgba(196, 214, 232, .5) !important; background: none !important;
+  color: rgba(196, 214, 232, .58) !important; background: none !important;
 }
 body[data-skin="next"] .side-set:hover { color: #EAF2FA !important; background: none !important; }
-body[data-skin="next"] .side-set .ss-ico { color: rgba(196, 214, 232, .38) !important; }
+body[data-skin="next"] .side-set .ss-ico { color: rgba(196, 214, 232, .5) !important; }
 
 /* 顶栏：渐变底 + 毛玻璃 → 纯色一夜色，底边一条线 */
 body[data-skin="next"] .topbar {
@@ -779,7 +780,7 @@ body[data-skin="next"] :is(#scr-overview, .screen) .hero-card:not(.is-lead) .her
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-card .hero-delta {
   font-size: 9px !important; letter-spacing: .1em !important;
   border: 0 !important; background: none !important; padding: 0 !important;
-  color: rgba(196, 214, 232, .44) !important;
+  color: rgba(196, 214, 232, .58) !important;
 }
 
 /* ============================================================================
@@ -799,7 +800,7 @@ body[data-skin="next"] .screen .tag {
   font-size: 9.5px !important; font-weight: 400 !important; letter-spacing: .08em !important;
   line-height: 1.35; opacity: .92;
 }
-body[data-skin="next"] .screen .tag.is-ghost { border-left-color: rgba(196, 214, 232, .3) !important; color: rgba(196, 214, 232, .5) !important; }
+body[data-skin="next"] .screen .tag.is-ghost { border-left-color: rgba(196, 214, 232, .3) !important; color: rgba(196, 214, 232, .58) !important; }
 body[data-skin="next"] .screen .tag.is-flat,
 body[data-skin="next"] .screen .tag.is-up,
 body[data-skin="next"] .screen .tag.is-down { border-left-width: 2px !important; }
@@ -833,7 +834,7 @@ body[data-skin="next"] .screen .tbl td:first-child {
 }
 body[data-skin="next"] .screen .tbl th {
   font-size: 9px !important; letter-spacing: .18em !important; font-weight: 400 !important;
-  color: rgba(196, 214, 232, .42) !important;
+  color: rgba(196, 214, 232, .58) !important;
   border-bottom: 1px solid rgba(255, 255, 255, .1) !important;
   background: none !important;
 }
@@ -914,7 +915,7 @@ body[data-skin="next"] .screen .tv {
   border: 0 !important; border-radius: 0 !important;
   outline: 0 !important; -webkit-tap-highlight-color: transparent;
   padding: 9px 16px 9px 0 !important; margin-right: 26px;
-  color: rgba(226, 236, 246, .44) !important;
+  color: rgba(226, 236, 246, .58) !important;
   transition: color .18s ease;
 }
 body[data-skin="next"] .screen .tv:focus,
@@ -1033,17 +1034,17 @@ body[data-skin="next"] #scr-history .hc-end {
 body[data-skin="next"] #scr-history .hc-end .k {
   font-family: var(--font);
   font-size: 9px; font-weight: 500; letter-spacing: .14em;
-  color: rgba(196, 214, 232, .38);
+  color: rgba(196, 214, 232, .5);
   margin-right: 6px;
 }
 body[data-skin="next"] #scr-history .hc-chart .hint {
-  font-size: 9px !important; letter-spacing: .16em !important; color: rgba(196, 214, 232, .4) !important;
+  font-size: 9px !important; letter-spacing: .16em !important; color: rgba(196, 214, 232, .58) !important;
   margin-bottom: 2px;
 }
 body[data-skin="next"] #scr-history .hc-chart .chart { max-height: 96px; }
 body[data-skin="next"] #scr-history .hc-what {
   margin-top: 6px; font-size: 9.5px !important; line-height: 1.5;
-  color: rgba(196, 214, 232, .34) !important; letter-spacing: .02em;
+  color: rgba(196, 214, 232, .5) !important; letter-spacing: .02em;
 }
 body[data-skin="next"] #scr-history .hc-delta .d { font-size: 12px !important; }
 body[data-skin="next"] #scr-history .hc-delta small { font-size: 9.5px !important; letter-spacing: .06em; }
@@ -1091,7 +1092,7 @@ body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell .v {
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell .v small { font-size: 10px; opacity: .55; margin-left: 3px; }
 body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell .sub {
-  font-size: 9.5px !important; color: rgba(196, 214, 232, .42) !important;
+  font-size: 9.5px !important; color: rgba(196, 214, 232, .58) !important;
   font-family: var(--mono); font-variant-numeric: tabular-nums;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right;
 }
@@ -1142,19 +1143,19 @@ body[data-skin="next"] :is(#scr-overview, .screen) .hero-side .hs-top {
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-side .hs-k {
   font-size: 9px !important; font-weight: 400 !important; letter-spacing: .2em !important;
-  color: rgba(196, 214, 232, .46) !important;
+  color: rgba(196, 214, 232, .58) !important;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-side .hs-en {
-  font-size: 8.5px !important; letter-spacing: .2em !important; color: rgba(196, 214, 232, .24) !important;
+  font-size: 8.5px !important; letter-spacing: .2em !important; color: rgba(196, 214, 232, .4) !important;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-side .hs-note {
   margin-top: auto !important;
-  font-size: 9.5px !important; letter-spacing: .06em !important; color: rgba(196, 214, 232, .38) !important;
+  font-size: 9.5px !important; letter-spacing: .06em !important; color: rgba(196, 214, 232, .5) !important;
 }
 /* 副卡的涨跌徽标：红绿两色与整体单色冲突，且没说跟什么时候比。压成中性小字 */
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-subs .delta-btn .delta,
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-subs .delta {
-  color: rgba(196, 214, 232, .42) !important;
+  color: rgba(196, 214, 232, .58) !important;
   background: none !important; border: 0 !important;
   font-size: 9px !important; letter-spacing: .08em !important;
 }
@@ -1399,7 +1400,7 @@ body[data-skin="next"] .screen .lb-row { padding-bottom: 9px !important; }
 body[data-skin="next"] .screen .lb-val { gap: 7px !important; }
 body[data-skin="next"] #scr-results .res-table td:last-child,
 body[data-skin="next"] #scr-results .res-table th:last-child { padding-right: 10px !important; }
-body[data-skin="next"] .sidebar .tab .tab-ico { color: rgba(196, 214, 232, .44) !important; }
+body[data-skin="next"] .sidebar .tab .tab-ico { color: rgba(196, 214, 232, .58) !important; }
 
 /* 第十七轮 k · 900 宽结构页条穿透数值
    窄屏下 .bars .bar-row 的第三列（数值）被压到 20px，
@@ -1435,7 +1436,7 @@ body[data-skin="next"] .sidebar .tab .tab-ico { color: rgba(196, 214, 232, .44) 
    2) 设置页左导航选中项是 1px 方框，和侧栏「左竖线」两套语言。 */
 body[data-skin="next"] .lb-head .lb-sc {
   display: inline !important;
-  color: rgba(255, 255, 255, .38) !important;
+  color: rgba(255, 255, 255, .5) !important;
 }
 body[data-skin="next"] #set-nav .set-nav-i {
   border-radius: 0 !important;
@@ -1443,7 +1444,7 @@ body[data-skin="next"] #set-nav .set-nav-i {
   background: none !important;
   box-shadow: none !important;
   padding-left: 12px !important;
-  color: rgba(226, 236, 246, .56) !important;
+  color: rgba(226, 236, 246, .66) !important;
 }
 body[data-skin="next"] #set-nav .set-nav-i.is-on {
   color: #EAF2FA !important;
@@ -1482,3 +1483,51 @@ body[data-skin="next"] ::selection {
   background: rgba(var(--accent-rgb), .26);
   color: #EAF2FA;
 }
+
+/* 第二十二轮 · 小字层级校准
+   probe-contrast 量出 100+ 处文本低于 WCAG（9px 标签 cr 只有 3.5，.en 副标 1.84）。
+   信息不该靠「灰到看不见」来分层——统一把中性小字抬到 .56-.58，
+   装饰性英文副标（.en / .pt-en）留在 .4，仍明显弱于正文。 */
+body[data-skin="next"] :is(#scr-overview, .screen) :is(.k, .hint, .section-note, .sub, .cn, .hc-what, .ss-txt, .ring-k, .ring-r) {
+  color: rgba(196, 214, 232, .58) !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) :is(th, th.n) {
+  color: rgba(196, 214, 232, .56) !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) small {
+  color: rgba(196, 214, 232, .6) !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) button.chip {
+  color: rgba(196, 214, 232, .58) !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) button.chip:hover {
+  color: rgba(234, 242, 250, .92) !important;
+}
+
+/* 第二十二轮 · 窄屏条形改两行
+   第十八轮为了不让 100% 压住 Top 0.13%，在 ≤1180 直接把条删了，
+   结果名字在左、数字贴在 800px 之外的右缘，中间一片空。
+   改成「名字 + 数字」一行、「条」独占下一行，信息与视觉连接都保住。 */
+@media (max-width: 1180px) {
+  body[data-skin="next"] :is(#scr-overview, .screen) .bars .bar-row {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    grid-template-areas: "name val" "track track" !important;
+    row-gap: 7px !important;
+    align-items: baseline !important;
+    padding: 9px 0 !important;
+    border-top: 1px solid rgba(255, 255, 255, .045);
+  }
+  body[data-skin="next"] :is(#scr-overview, .screen) .bars .bar-name { grid-area: name; min-width: 0; }
+  body[data-skin="next"] :is(#scr-overview, .screen) .bars .bar-val { grid-area: val; text-align: right; white-space: nowrap; }
+  body[data-skin="next"] :is(#scr-overview, .screen) .bars .bar-track { grid-area: track; display: block !important; }
+  body[data-skin="next"] :is(#scr-overview, .screen) .bars .bar-val small { display: block; }
+}
+
+/* 第二十二轮 · 排行页名次列右对齐
+   1-9 与 10-14 左对齐，个位/十位在同一条竖线上跳来跳去。 */
+body[data-skin="next"] :is(#scr-overview, .screen) :is(.lb-row, .lb-head) > :first-child {
+  text-align: right !important;
+  padding-right: 6px !important;
+}
+/* RATING 条与行分隔线原来只隔 3px，两条横线并排像双下划线 */
+body[data-skin="next"] :is(#scr-overview, .screen) .lb-row { padding-bottom: 9px !important; }

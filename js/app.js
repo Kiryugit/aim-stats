@@ -73,7 +73,10 @@ const LB_URL = 'data/leaderboard.js';
   const SKILL_CN = {
     static_clicking: '静态点击', dynamic_clicking: '动态点击', reactive_tracking: '反应追踪',
     precise_tracking: '精准追踪', speed_switching: '速度切换', evasive_switching: '躲避切换',
-    movement: '移动', control_tracking: '控制追踪', smooth_tracking: '平滑追踪', stability_switching: '稳定切换'
+    movement: '移动', control_tracking: '控制追踪', smooth_tracking: '平滑追踪', stability_switching: '稳定切换',
+    /* 泛类：部分标签只挂在大类下（switching / tracking），没有细分技能，
+       以前查不到就走 fallback，表格里露出 SWITCHING / TRACKING 全大写英文。 */
+    clicking: '点击', tracking: '追踪', switching: '切换'
   };
   const ACTION_CLASS = { clicking: 'is-click', tracking: 'is-track', switching: 'is-switch', movement: 'is-move' };
   const ACTION_CN = { clicking: '点击', tracking: '追踪', switching: '切换', movement: '移动' };
