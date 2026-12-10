@@ -1545,8 +1545,8 @@ body[data-skin="next"] :is(#scr-overview, .screen) button:not(.avatar) { border-
 /* 圆点类保持圆：状态点、头像点。图例色块 i.sw 是 18×8 的矩形，不能圆 */
 body[data-skin="next"] :is(i.pf-dot, .sw-ava) { border-radius: 50% !important; }
 body[data-skin="next"] .prof-legend i.sw { border-radius: 2px !important; }
-/* 雷达节点可点，但光标一直是箭头 */
-body[data-skin="next"] :is(#scr-overview, .screen) .radar svg :is(circle, text) { cursor: pointer; }
+/* 雷达节点可点，但光标一直是箭头。容器是 .radar-wrap 不是 .radar —— 第二十三轮写错过一次 */
+body[data-skin="next"] :is(#scr-overview, .screen) .radar-wrap svg :is(circle, text) { cursor: pointer; }
 
 /* 第二十四轮 · 两处收口
    1) 结构页分类标签表最后一列「熟练度」贴到容器右缘，只剩 5px；
