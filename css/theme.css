@@ -1,0 +1,483 @@
+/* ============================================================================
+   EVXL THEME v2 · 深空 HUD
+   ----------------------------------------------------------------------------
+   加载顺序：style.css → next.css → theme.css（本文件最后加载，负责覆盖）
+   作用域：body[data-theme="v2"]
+   回滚：删掉 body 上的 data-theme 与本文件的 <link> 即可完全复原。
+
+   五条原则（对应《主题重建评估与底层逻辑规划.md》3.1）：
+     1) 底色必须有宇宙感 —— 深蓝黑，色相 225–235°
+     2) 发光只给三个对象 —— 巨号数值 / 当前选中项 / 进度弧
+     3) 容器靠"明暗"分区，不靠"边框"—— 用户明确讨厌硬边框与卡片底
+     4) 大小对比拉到 4 倍以上
+     5) 装饰只用四种 —— 角标 / 斜切 / 菱形网格 / `//` 前缀
+
+   信息分层三档（本轮新增，直接回应"糊在一起"）：
+     L1 主值  --nx-text      #E8F0FF   亮度 100%
+     L2 次值  --nx-text-dim  rgba(...,.62)  亮度 62%
+     L3 说明  --nx-text-faint rgba(...,.40) 亮度 40%
+   同一个信息组内，只允许一个元素达到 L1 并在必要时发光，其余逐档退让。
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- 0. 令牌 */
+body[data-theme="v2"] {
+  /* L1 · 底色 */
+  --nx-ink-950: #05070F;
+  --nx-ink-900: #070A1A;
+  --nx-ink-850: #0A0F2C;
+  --nx-ink-800: #0C1230;
+
+  /* L1 · 发光家族 */
+  --nx-cyan-400: #38D9FF;
+  --nx-cyan-300: #6BE7FF;
+  --nx-violet-400: #8B6BFF;
+  --nx-violet-300: #B49BFF;
+  --nx-magenta-400: #FF4D9D;
+  --nx-gold-400: #F0B429;
+
+  /* L1 · 语义 */
+  --nx-good: #3DFFA8;
+  --nx-bad: #FF4D6A;
+  --nx-warn: #FFB020;
+
+  /* L2 · 语义映射 */
+  --nx-surface: rgba(120, 160, 255, .035);
+  --nx-surface-2: rgba(120, 160, 255, .06);
+  --nx-line: rgba(140, 175, 255, .14);
+  --nx-line-strong: rgba(140, 175, 255, .28);
+  --nx-text: #E8F0FF;
+  --nx-text-dim: rgba(200, 215, 240, .62);
+  --nx-text-faint: rgba(200, 215, 240, .40);
+
+  /* L3 · 组件因子 */
+  --nx-glow-num: 0 0 40px rgba(56, 217, 255, .30);
+  --nx-glow-rank: 0 0 24px rgba(56, 217, 255, .18);
+  --nx-glow-on: inset 0 0 0 1px var(--accent), 0 0 22px -6px var(--accent);
+  --nx-corner: 8px;
+
+  /* 字体族：数字走 Bahnschrift（Windows 内置可变字体，tabular 原生支持） */
+  --nx-font-num: Bahnschrift, "Segoe UI Variable Display", "DIN Alternate", sans-serif;
+
+  /* 保留旧皮肤的 accent 体系（五档色调切换仍由 JS 写入 --accent / --accent-rgb） */
+  --nx-accent: var(--accent, #38D9FF);
+}
+
+/* ------------------------------------------------------- 1. 底色与背景层 */
+/* 深蓝黑竖向渐变 + 顶部青辉光 + 右下紫辉光。三段叠加，避免纯平色。 */
+html:has(body[data-theme="v2"]) {
+  background: var(--nx-ink-950);
+}
+body[data-theme="v2"] {
+  background:
+    radial-gradient(72% 38% at 50% -8%, rgba(56, 217, 255, .11), transparent 68%),
+    radial-gradient(54% 30% at 92% 104%, rgba(139, 107, 255, .075), transparent 70%),
+    linear-gradient(180deg, var(--nx-ink-900) 0%, var(--nx-ink-950) 100%) !important;
+  background-attachment: fixed;
+  color: var(--nx-text);
+}
+
+/* 菱形网格：把原来正交的 bg-grid 旋转 45°，透明度压到 5%
+   参考图里 12 张有 4 张能明确看到这层 45° 网格 */
+body[data-theme="v2"] .bg-grid {
+  background-image:
+    repeating-linear-gradient(45deg, rgba(140, 175, 255, .05) 0 1px, transparent 1px 30px),
+    repeating-linear-gradient(-45deg, rgba(140, 175, 255, .05) 0 1px, transparent 1px 30px) !important;
+  background-size: auto !important;
+  opacity: 1 !important;
+  mask-image: radial-gradient(120% 80% at 50% 20%, #000 30%, transparent 100%);
+  -webkit-mask-image: radial-gradient(120% 80% at 50% 20%, #000 30%, transparent 100%);
+}
+
+/* 三个光球重新配色：青 / 紫 / 品红，对应参考图的三色家族 */
+body[data-theme="v2"] .orb.o1 { background: radial-gradient(circle, rgba(56, 217, 255, .16), transparent 70%) !important; }
+body[data-theme="v2"] .orb.o2 { background: radial-gradient(circle, rgba(139, 107, 255, .14), transparent 70%) !important; }
+body[data-theme="v2"] .orb.o3 { background: radial-gradient(circle, rgba(255, 77, 157, .08), transparent 70%) !important; }
+
+/* 扫描线压到极淡，只留一丝"活着的"感觉 */
+body[data-theme="v2"] .bg-scan { opacity: .25 !important; }
+
+/* 侧栏与顶栏：从"纯文字浮在黑上"改成"带一层极淡的面"，
+   让主体内容区与导航区在明暗上有第一层区分（否则整屏一个亮度） */
+body[data-theme="v2"] .sidebar {
+  background: linear-gradient(180deg, rgba(120, 160, 255, .05), rgba(120, 160, 255, .012)) !important;
+  border-right: 1px solid var(--nx-line) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body[data-theme="v2"] .topbar {
+  background: linear-gradient(180deg, rgba(7, 10, 26, .92), rgba(7, 10, 26, .55)) !important;
+  border-bottom: 1px solid var(--nx-line) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* ------------------------------------------------- 2. 面板：靠明暗分区 */
+/* 不加闭合边框（用户讨厌硬边框）。面板本体保持透明，只留顶线 ——
+   面板是整行宽的，一层 3.5% 的面会横贯整屏变成"色带"，反而比不铺更糊。
+   明暗区分改由「组内三档文字」承担，面只留给真正需要凸起的两块（下方 lead 卡与副卡）。 */
+body[data-theme="v2"] .panel,
+body[data-theme="v2"] .ov-col {
+  background: none !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-top: 1px solid var(--nx-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* 只有这两类拿到"面"：lead 卡、三张副卡。
+   面板是整行宽的，一层 3.5% 的面会横贯整屏变成"色带"，反而比不铺更糊。
+   雷达块一度也想给面，但结构分析是左右两栏，只给左栏会让整行半边蓝半边黑，
+   不对称比不铺更刺眼 —— 撤掉。 */
+body[data-theme="v2"] .hero-card {
+  background: var(--nx-surface) !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-top: 1px solid var(--nx-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 14px 16px 12px !important;
+}
+
+/* lead 卡再抬一档明度，与三张副卡形成"主角 / 配角"的第一层区分 */
+body[data-theme="v2"] .hero-card.is-lead {
+  background: var(--nx-surface-2) !important;
+  border-top-color: var(--nx-line-strong) !important;
+}
+
+/* 顶线左端的冷光段只属于"一级区块"。结构分析里左右两栏各是一个子面板，
+   不给排除的话一屏会排出一串光段，像虚线一样碎。
+   这是全页唯一重复出现的装饰，所以更要克制：一屏最多 5 段。 */
+body[data-theme="v2"] .panel::after {
+  width: 64px !important;
+  height: 1px !important;
+  top: -1px !important;
+  background: linear-gradient(90deg, rgba(var(--accent-rgb, 56, 217, 255), .9), rgba(var(--accent-rgb, 56, 217, 255), 0)) !important;
+}
+body[data-theme="v2"] .panel .panel::after { display: none !important; }
+
+/* 角标：只给 lead 卡与结构分析这两块，一屏不超过 2 处 */
+body[data-theme="v2"] .hero-card.is-lead,
+body[data-theme="v2"] #scr-overview .panel:has(.radar-wrap) {
+  position: relative;
+}
+body[data-theme="v2"] .hero-card.is-lead::before,
+body[data-theme="v2"] #scr-overview .panel:has(.radar-wrap)::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: 0;
+  width: var(--nx-corner);
+  height: var(--nx-corner);
+  border-right: 1px solid rgba(var(--accent-rgb, 56, 217, 255), .55);
+  border-bottom: 1px solid rgba(var(--accent-rgb, 56, 217, 255), .55);
+  border-bottom-right-radius: 0;
+  pointer-events: none;
+}
+
+/* ------------------------------------- 3. 面板标题：中文 L1 / 英文 L3 */
+/* 对应用户圈出的「训练清单 TRAINING LIST」——两者原来同明度同字号，
+   现在中文升到 13px L1，英文压到 9.5px L3 并拉宽字距，一眼分主次。 */
+body[data-theme="v2"] .panel-title {
+  color: var(--nx-text) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: .01em !important;
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 9px !important;
+}
+body[data-theme="v2"] .panel-title .pt-en,
+body[data-theme="v2"] .panel-title .en {
+  color: var(--nx-text-faint) !important;
+  font-size: 9.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: .18em !important;
+  text-transform: uppercase !important;
+}
+/* 原来 `//` 是灰的，现在让它带一点主色，作为"层级符号"的唯一色彩锚 */
+body[data-theme="v2"] .panel-title .pt-en::before {
+  content: "// ";
+  color: rgba(var(--accent-rgb, 56, 217, 255), .55);
+}
+
+/* ------------------------- 4. 四项总评卡：三档明度 + 单点发光 */
+/* 用户圈的 `AVERAGE PERFORMANCE / 平均表现`：英文 12px 白、中文 11px 灰，
+   两个都"像标题"。改成英文 9.5px L3、中文 11px L2、间距 5px。 */
+body[data-theme="v2"] .hero-label {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+}
+body[data-theme="v2"] .hero-label .en {
+  color: var(--nx-text-faint) !important;
+  font-size: 9.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: .18em !important;
+  line-height: 1 !important;
+}
+body[data-theme="v2"] .hero-label .cn {
+  color: var(--nx-text-dim) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  letter-spacing: .02em !important;
+  line-height: 1 !important;
+}
+
+/* 主数字：全站唯一允许"大字 + 发光"的地方。字重从 600 降到 200。 */
+body[data-theme="v2"] .hero-value .num {
+  font-family: var(--nx-font-num) !important;
+  font-weight: 200 !important;
+  font-size: clamp(44px, 3.6vw, 58px) !important;
+  line-height: .92 !important;
+  letter-spacing: .01em !important;
+  color: var(--nx-text) !important;
+  font-variant-numeric: tabular-nums !important;
+  text-shadow: var(--nx-glow-num) !important;
+}
+body[data-theme="v2"] .hero-value small {
+  color: var(--nx-text-faint) !important;
+  font-size: 9.5px !important;
+  letter-spacing: .14em !important;
+  text-transform: uppercase !important;
+}
+
+/* `#1,646 / 372,153 人 · Top 0.44%`：三组数字原来挤在 11px 同一行，
+   现在名次升到 20px L1（带弱发光），人口与百分比退到 10.5px L2，中间加 8px 空隙 + 1px 竖线。 */
+body[data-theme="v2"] .hero-rank {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 9px !important;
+  margin-top: 10px !important;
+}
+body[data-theme="v2"] .hero-rank b {
+  font-family: var(--nx-font-num) !important;
+  color: var(--nx-text) !important;
+  font-size: 20px !important;
+  font-weight: 300 !important;
+  letter-spacing: .01em !important;
+  font-variant-numeric: tabular-nums !important;
+  text-shadow: var(--nx-glow-rank) !important;
+}
+body[data-theme="v2"] .hero-rank span {
+  position: relative !important;
+  color: var(--nx-text-dim) !important;
+  font-size: 10.5px !important;
+  letter-spacing: .04em !important;
+  padding-left: 10px !important;
+}
+body[data-theme="v2"] .hero-rank span::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1px;
+  height: 11px;
+  background: var(--nx-line-strong);
+}
+
+/* `距 #1,000 还差 0.3 分`：原来是紧跟排名行的 10px 灰字，
+   现在与上方拉开 12px，降到 L3，并在前面加一个 3px 主色小方块作为行首符号。 */
+body[data-theme="v2"] .progress-note {
+  margin-top: 12px !important;
+  color: var(--nx-text-faint) !important;
+  font-size: 10.5px !important;
+  letter-spacing: .03em !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+body[data-theme="v2"] .progress-note > span:first-child::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin-right: 7px;
+  vertical-align: middle;
+  background: rgba(var(--accent-rgb, 56, 217, 255), .85);
+}
+
+/* 进度轨道：从"几乎看不见的线"变成有明度差的槽，填充段带发光 */
+body[data-theme="v2"] .hero-card .progress {
+  height: 2px !important;
+  background: rgba(140, 175, 255, .10) !important;
+  margin-top: 10px !important;
+  overflow: hidden;
+}
+body[data-theme="v2"] .hero-card .progress > i {
+  background: linear-gradient(90deg, rgba(var(--accent-rgb, 56, 217, 255), .55), var(--accent)) !important;
+  box-shadow: 0 0 8px rgba(var(--accent-rgb, 56, 217, 255), .45) !important;
+}
+
+/* 卡片底部的说明行（"六领域 Top% 平均 / Top% 越低越强"）降到 L3 */
+body[data-theme="v2"] .hero-foot {
+  margin-top: 12px !important;
+  border-top: 1px solid rgba(140, 175, 255, .08) !important;
+  padding-top: 9px !important;
+}
+body[data-theme="v2"] .hero-foot .muted,
+body[data-theme="v2"] .hero-foot .hf-l {
+  color: var(--nx-text-faint) !important;
+  font-size: 9.5px !important;
+  letter-spacing: .12em !important;
+  text-transform: uppercase !important;
+}
+
+/* ---------------------------------------------- 5. 身份条：四列分层 */
+body[data-theme="v2"] .identity {
+  background: linear-gradient(180deg, rgba(120, 160, 255, .045), transparent) !important;
+  border-bottom: 1px solid var(--nx-line) !important;
+}
+body[data-theme="v2"] .identity .k,
+body[data-theme="v2"] .id-k {
+  color: var(--nx-text-faint) !important;
+  font-size: 9.5px !important;
+  letter-spacing: .16em !important;
+  text-transform: uppercase !important;
+}
+body[data-theme="v2"] .identity .v,
+body[data-theme="v2"] .id-v {
+  color: var(--nx-text) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* ------------------------------------------- 6. 字号与字重全局收紧 */
+/* 全站字重上限压到 600：新皮肤靠字号与明度分层，不靠加粗 */
+body[data-theme="v2"] .panel-title,
+body[data-theme="v2"] h1, body[data-theme="v2"] h2, body[data-theme="v2"] h3 {
+  font-weight: 600 !important;
+}
+/* 数字统一 tabular，避免每行宽度跳动 */
+body[data-theme="v2"] .num,
+body[data-theme="v2"] .v,
+body[data-theme="v2"] .lb-val b,
+body[data-theme="v2"] td {
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* ---------------------------------------------------------- 7. 详情弹层 */
+body[data-theme="v2"] .acct-menu,
+body[data-theme="v2"] .sheet {
+  background: rgba(10, 15, 44, .96) !important;
+  border: 1px solid var(--nx-line-strong) !important;
+  border-radius: 0 !important;
+  box-shadow: 0 18px 48px -18px rgba(0, 0, 0, .8) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* ------------------------------------------------------------ 8. 底栏 */
+body[data-theme="v2"] .bottombar {
+  background: var(--nx-ink-950) !important;
+  border-top: 1px solid var(--nx-line) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body[data-theme="v2"] .bottombar .en,
+body[data-theme="v2"] .bottombar * {
+  color: var(--nx-text-faint);
+}
+body[data-theme="v2"] .bottombar b { color: var(--nx-text-dim); }
+
+/* ------------------------------------------ 8.5 名次分布：档位色标 */
+/* 第 18 轮把 `.sw` 从色块改成 3×10 竖线、六档同一个青色的不同透明度。
+   结果落在深底上就是一条条"表格竖线"，全同色时完全读不出档位差别。
+   保留竖线形态（它确实是档位标记），但按"从好到差"给整条色阶换色相：
+   青 → 青绿 → 紫 → 琥珀 → 橙红 → 红。颜色本身就是信息。
+
+   选择器必须带 `#scr-overview .band-list`：next.css 那边是
+   `body[data-skin] :is(#scr-overview,.screen) .band-row:nth-child(n) .sw`，
+   带一个 ID，单纯 `body[data-theme] .band-row…` 特异性输给它。 */
+body[data-theme="v2"] #scr-overview .band-list .band-row .sw {
+  width: 3px !important;
+  height: 11px !important;
+  border-radius: 0 !important;
+  transform: none !important;
+  flex: 0 0 3px !important;
+}
+body[data-theme="v2"] #scr-overview .band-list .band-row:nth-child(1) .sw,
+body[data-theme="v2"] #scr-overview .band-list .band-row:nth-child(1) .bar > i { background: #38D9FF !important; }
+body[data-theme="v2"] #scr-overview .band-list .band-row:nth-child(2) .sw,
+body[data-theme="v2"] #scr-overview .band-list .band-row:nth-child(2) .bar > i { background: #3DFFA8 !important; }
+body[data-theme="v2"] #scr-overview .band-list .band-row:nth-child(3) .sw,
+body[data-theme="v2"] #scr-overview .band-list .band-row:nth-child(3) .bar > i { background: #8B6BFF !important; }
+body[data-theme="v2"] #scr-overview .band-list .band-row:nth-child(4) .sw,
+body[data-theme="v2"] #scr-overview .band-list .band-row:nth-child(4) .bar > i { background: #FFB020 !important; }
+body[data-theme="v2"] #scr-overview .band-list .band-row:nth-child(5) .sw,
+body[data-theme="v2"] #scr-overview .band-list .band-row:nth-child(5) .bar > i { background: #FF7A4D !important; }
+body[data-theme="v2"] #scr-overview .band-list .band-row:nth-child(6) .sw,
+body[data-theme="v2"] #scr-overview .band-list .band-row:nth-child(6) .bar > i { background: #FF4D6A !important; }
+
+/* 轨道：原来是一条 500px 长的 7% 白底，填充只有 2.5% 宽，
+   于是每行都是「一小段亮 + 一大段空轨」，正是"大片空洞"的来源。
+   去掉轨道，只留填充段 —— 条长本身就是信息，空的部分不该被画出来。 */
+body[data-theme="v2"] #scr-overview .band-list .band-row .bar {
+  background: none !important;
+  max-width: 260px;
+}
+body[data-theme="v2"] #scr-overview .band-list .band-row .bar > i {
+  opacity: .9;
+  min-width: 3px;
+}
+body[data-theme="v2"] #scr-overview .band-list .band-row b {
+  color: var(--nx-text) !important;
+  font-size: 12px !important;
+  font-variant-numeric: tabular-nums !important;
+}
+body[data-theme="v2"] #scr-overview .band-list .band-row .pc {
+  color: var(--nx-text-faint) !important;
+  font-size: 10px !important;
+  font-variant-numeric: tabular-nums !important;
+}
+body[data-theme="v2"] #scr-overview .band-list .band-row em {
+  color: var(--nx-text-dim) !important;
+}
+
+/* ------------------------------------- 8.6 名次门槛表：三行压成两层 */
+/* 每行原来是「指标 / 一句提示 / Top%」三行文字叠在 34px 里，全同一个灰度，
+   读起来是一团。提示行（"越高 P5 即可涨分"）属于冗余解释，直接撤掉；
+   剩下的「值 + Top%」用 12px L1 / 9px L3 拉开两档，层级立刻出来。 */
+body[data-theme="v2"] .tbl-ladder td.name small { display: none !important; }
+body[data-theme="v2"] .tbl-ladder td.name b {
+  color: var(--nx-text) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+}
+body[data-theme="v2"] .tbl-ladder td.n {
+  color: var(--nx-text) !important;
+  font-size: 12px !important;
+  font-variant-numeric: tabular-nums !important;
+}
+body[data-theme="v2"] .tbl-ladder td.n small {
+  display: block !important;
+  color: var(--nx-text-faint) !important;
+  font-size: 9px !important;
+  letter-spacing: .08em !important;
+  margin-top: 2px !important;
+}
+body[data-theme="v2"] .tbl-ladder td.n.is-strong {
+  color: rgba(var(--accent-rgb, 56, 217, 255), .95) !important;
+  font-size: 12px !important;
+}
+body[data-theme="v2"] .tbl-ladder tbody tr { border-top: 1px solid rgba(140, 175, 255, .07) !important; }
+body[data-theme="v2"] .tbl-ladder thead th {
+  color: var(--nx-text-faint) !important;
+  font-size: 9px !important;
+  letter-spacing: .16em !important;
+  text-transform: uppercase !important;
+  border-bottom: 1px solid var(--nx-line) !important;
+}
+
+/* --------------------------------------------------------- 9. 动效降级 */
+@media (prefers-reduced-motion: reduce) {
+  body[data-theme="v2"] * {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+}
