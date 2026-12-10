@@ -16,6 +16,10 @@ body[data-skin="next"] :is(#scr-overview, .screen) {
   --nx-label: rgba(196, 214, 232, .58);
   --nx-dim: rgba(226, 236, 246, .64);
   --nx-glow: rgba(var(--accent-rgb), .5);
+  /* 旧皮肤的 4px 圆角还挂在 --radius 上，probe-tokens 数出 1026 处 4px ——
+     覆盖层只改了看得见的那几个类，绝大多数 var(--radius) 仍是圆角。
+     新皮肤要方角，直接把变量归零，一处解决。 */
+  --radius: 0px;
   background: radial-gradient(120% 44% at 76% -8%, rgba(var(--accent-rgb), .075), transparent 72%);
 }
 
@@ -1531,3 +1535,15 @@ body[data-skin="next"] :is(#scr-overview, .screen) :is(.lb-row, .lb-head) > :fir
 }
 /* RATING 条与行分隔线原来只隔 3px，两条横线并排像双下划线 */
 body[data-skin="next"] :is(#scr-overview, .screen) .lb-row { padding-bottom: 9px !important; }
+
+/* 第二十三轮 · 圆角收口
+   probe-tokens 显示 --radius 归零后还剩三处旧值：移动端 nav.tabs 8px、
+   toast 4px、某个按钮 999px 胶囊。统一到 2px，与全站方角一致。 */
+body[data-skin="next"] nav.tabs { border-radius: 2px !important; }
+body[data-skin="next"] .toast { border-radius: 2px !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) button:not(.avatar) { border-radius: 2px !important; }
+/* 圆点类保持圆：状态点、头像点。图例色块 i.sw 是 18×8 的矩形，不能圆 */
+body[data-skin="next"] :is(i.pf-dot, .sw-ava) { border-radius: 50% !important; }
+body[data-skin="next"] .prof-legend i.sw { border-radius: 2px !important; }
+/* 雷达节点可点，但光标一直是箭头 */
+body[data-skin="next"] :is(#scr-overview, .screen) .radar svg :is(circle, text) { cursor: pointer; }
