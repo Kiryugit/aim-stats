@@ -3510,3 +3510,37 @@ body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-now b {
     margin-top: 16px !important;
   }
 }
+
+/* ==================================================================
+   43. 第 43 轮：客户端两处叠层（D32/D33）
+   ------------------------------------------------------------------
+   D32 成绩表表头叠行：`thead th` 是 position:sticky（z-index 5），
+       但背景是 rgba(0,0,0,0) —— 表体一滚动，第一行的数字就从表头
+       文字底下透上来，两排数字叠成"2.29 / 0.94% / PEAK 分"这种乱码。
+       实测 1920：th 背景 transparent、th 高 24、首行 29，滚动 10px 即糊。
+       → 给表头刷不透明底色（和浮层同一个 --nx-layer-2）+ 一条分隔线。
+
+   D33 领域排行选中行：is-on 同时挂了 inset 2px 青阴影（左色条）
+       和一条 1px 透明边框，色条画在边框外沿、与行底色差半像素，
+       在窄档看就是"一条断开的竖线飘在行左边"；同时序号、数值、
+       色条三处都着青，一行里三个发光锚。
+       → 色条改走 border-left（占位确定、不再飘），青色只留色条和数值。
+   ================================================================== */
+
+/* 43.1 表头不透明：任何粘性表头都必须实心，否则行会从字底下穿过去 */
+body[data-theme="v2"] .screen .tbl th,
+body[data-theme="v2"] .screen .tbl thead th,
+body[data-theme="v2"] .screen .table-wrap table thead th {
+  background: var(--nx-layer-2) !important;
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .07) !important;
+}
+
+/* 43.2 领域行选中态：色条回到行内，序号退中性 */
+body[data-theme="v2"] #scr-train .ar-row.is-on {
+  box-shadow: none !important;
+  border-left: 2px solid var(--nx-hi) !important;
+  padding-left: 10px !important;
+}
+body[data-theme="v2"] #scr-train .ar-row.is-on .ix {
+  color: rgba(226, 234, 242, .52) !important;
+}
