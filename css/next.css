@@ -1662,3 +1662,5 @@ body[data-skin="next"] .sidebar .tab:hover .cn { color: rgba(234, 242, 250, .92)
 body[data-skin="next"] .sidebar .tab:hover .en { color: rgba(196, 214, 232, .58) !important; }
 body[data-skin="next"] .sidebar .tab:hover .tab-ico { color: rgba(196, 214, 232, .72) !important; }
 
+/* 第 32 轮：名次光环还挂着旧版的 drop-shadow 发光，与「全站去发光」冲突，且 WebView2 下拖帧 */
+body[data-skin="next"] :is(#scr-overview, .screen) .ring-arc { filter: none !important; }
