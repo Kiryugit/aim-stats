@@ -6725,7 +6725,9 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     const kv = (id, v) => { const el = $(id); if (el) el.textContent = v; };
     if (p) {
       const at = (state.meta && state.meta.collectedAt) || p.collectedAt;
-      kv('kv-at', at ? C.fmtDate(at, true).slice(5) : '—');
+      /* 原来 slice(5) 砍掉年份，缩成「12.05 00:33」，与底栏、趋势页的「2026.12.10 16:39」不同源。
+         跨年时一串月日根本分不清是哪一年，设置页这一列有足够宽度，保留年份。 */
+      kv('kv-at', at ? C.fmtDate(at, true) : '—');
       kv('kv-data', state.stale ? '本地缓存' : '最新');
       kv('kv-rows', (state.results ? state.results.rows.length : 0) + ' 条');
       kv('kv-scen', (state.scenarios ? state.scenarios.length : 0) + ' 个');
