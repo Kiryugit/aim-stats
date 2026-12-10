@@ -1267,7 +1267,12 @@ body[data-theme="v2"] .legend i {
    原做法：右列 min-height:100vh-260px + 页脚 margin-top:auto 推到底。
    问题：账号组只有一张卡（内容止于 y≈220），页脚被钉到 y≈718，
    中间 500px 纯黑，"页脚像账号卡一部分"变成了"整页像没加载完"。
-   现在：内容多高页就多高，页脚与最后一张卡只隔 30px 呼吸。 */
+   现在：内容多高页就多高，页脚与最后一张卡只隔 30px 呼吸。
+   第 40 轮 A6 推翻了这条（style.css 末尾「A6 设置页页脚吸底」）：
+   巡检反复报同一件事 ——「账号组只有一张卡时页脚停在 y≈253，读成页面没加载完」，
+   而 D3 当初反对的那版是 min-height:100vh 硬撑，现在是让容器链自然吃满 + .set-cols
+   space-between 把页脚压到内容列底部，页脚位置不再随内容高度变化。
+   D3 真正在意的「中间大片纯黑」没有消失，若下轮仍被报，改的是账号组内容密度，不是页脚位置。 */
 body[data-theme="v2"] .set-cols {
   display: flex !important;
   flex-direction: column;

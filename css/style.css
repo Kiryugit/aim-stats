@@ -608,9 +608,12 @@ body.no-letterbox .main { bottom: 0; }
   .hero-card .hero-label .en { font-size: var(--fs-micro); letter-spacing: .02em; }
   .hero-card .hero-label .cn { letter-spacing: .08em; }
 }
-/* 三列压到 900 以下时每张只剩 113px，标题直接截断；改两列，640 再收单列 */
+/* 三列压到 900 以下时每张只剩 113px，标题直接截断；改两列，640 再收单列。
+   三张卡分两列 = 2+1，第三张独占第二行左半、右侧留 363px 空位 ——
+   让末项跨满两列，把那个空位吃掉（≤640 单列时 1/-1 等价于满宽，无副作用）。 */
 @media (max-width: 900px) { .hero-subs.g-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .hero-subs.g-3 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .hero-subs.g-3 > :last-child { grid-column: 1 / -1; } }
 
 /* 名次光环：对数刻度表盘。弧长 = (2 - log10(Top%)) / 4 圈，
    四分之一圈一个数量级 —— 线性画法会让 Top 0.32% 只剩看不见的一道。 */
@@ -5133,6 +5136,9 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
    两条修法都不新加 !important：
    1) tab 内边距改由 --nx-tab-pad 供值（见 next.css 侧栏段），≤560 收到 9px 4px ——
       窄屏早把图标藏了，16px 左内边距是纯空转；六格落到 201px，226 装得下。
+      注：消费方规则挂 body[data-skin="next"]（next.css），供值挂 body[data-theme="v2"]。
+      当前 index.html 两个属性都写死在 <body> 上，所以一定同时成立；
+      但只切 skin 不回滚 theme 的组合下变量会走兜底值、窄屏修复静默失效 —— 改动 theme 开关时连它一起看。
    2) ≤560 设置只留齿轮，藏掉文字，按钮宽度回落到 30，不再换行。 */
 @media (max-width: 560px) {
   body[data-theme="v2"] { --nx-tab-pad: 9px 4px; }
