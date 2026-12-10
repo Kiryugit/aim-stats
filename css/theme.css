@@ -2608,3 +2608,48 @@ body[data-theme="v2"] .win-ctrl {
   body[data-theme="v2"] .frame { inset: 14px 18px calc(var(--bar-h) + 14px) calc(var(--side-w) + 18px) !important; }
   body[data-theme="v2"] .loading-bar { top: 0 !important; }
 }
+
+
+/* ==================================================================
+   22. 第 24 轮：发光锚收敛
+   ------------------------------------------------------------------
+   probe-glow.mjs 量六页青色元素（text / bg / border / glow / fill / stroke）：
+     overview 39 · skills 72 · results 273 · train 33 · history 93 · rankings —
+   results 的 273 全部来自 239 行表格 —— 每行的 Top% 是青的、每行左侧还有
+   一道青色熟练度带，239 行叠起来整页都在喊，"每区域只有一个发光锚"直接失效。
+   层级不靠颜色也能读：明度本身足够分三档，青色收回到"唯一结论值"上。
+   ================================================================== */
+
+/* 22.1 成绩表 Top%：青 → 白 70%。它仍是这一行的结论，只是不再单独发光 */
+body[data-theme="v2"] #scr-results table.tbl tbody td:nth-child(5) {
+  color: rgba(244, 247, 250, .70) !important;
+  text-shadow: none !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 22.2 成绩表行首色带：239 行各一道就是一面青墙。默认收到极淡，
+       只在 hover 那一行重新点亮 —— 色带从"每行都有的装饰"变成"指哪亮哪" */
+body[data-theme="v2"] #scr-results .heat-row td:first-child {
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, .07) !important;
+}
+body[data-theme="v2"] #scr-results .heat-row:hover td:first-child,
+body[data-theme="v2"] #scr-results .heat-row.is-open td:first-child {
+  box-shadow: inset 2px 0 0 var(--nx-hi) !important;
+}
+
+/* 22.3 场景名不该发光：一行 12px 的字后面跟一圈辉光，扫读时会先看到光斑 */
+body[data-theme="v2"] #scr-results .heat-row .name,
+body[data-theme="v2"] #scr-results .heat-row .nm .n,
+body[data-theme="v2"] #scr-skills .lab-tbl .name {
+  text-shadow: none !important;
+  filter: none !important;
+}
+
+/* 22.4 结构页细分标签表：31 行 × 1 个青 Top% 还是偏多，同 22.1 一起下沉 */
+body[data-theme="v2"] #scr-skills table.lab-tbl tbody td:nth-child(4) {
+  color: rgba(244, 247, 250, .70) !important;
+  text-shadow: none !important;
+}
+body[data-theme="v2"] #scr-skills table.lab-tbl tbody tr:hover td:nth-child(4) {
+  color: var(--nx-hi) !important;
+}
