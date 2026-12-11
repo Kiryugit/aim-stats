@@ -21,8 +21,15 @@ fn open_external(url: String) -> Result<(), String> {
     if !ok {
         return Err(format!("不支持的协议: {u}"));
     }
-    std::process::Command::new("cmd")
-        .args(["/C", "start", "", u])
+    let mut command = std::process::Command::new("cmd");
+    command.args(["/C", "start", "", u]);
+    // GUI 进程 spawn console 程序会附带一个新控制台窗口，这里必须静默
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x0800_0000);
+    }
+    command
         .spawn()
         .map(|_| ())
         .map_err(|e| e.to_string())

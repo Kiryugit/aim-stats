@@ -129,6 +129,14 @@ fn now_ms() -> u64 {
 /* ── 目录定位 ───────────────────────────────────────────────────────── */
 
 fn locate() -> Option<PathBuf> {
+    /* 只定位一次：前端每 4 秒轮询一次 /local/stats，若每次都去读注册表，
+       就会每轮拉起一个 reg.exe（GUI 进程还会给它单开控制台窗口，桌面一直闪黑框）。
+       装完游戏重启应用即可重新探测，代价比每 4 秒闪一次窗口小得多。 */
+    static DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
+    DIR.get_or_init(locate_uncached).clone()
+}
+
+fn locate_uncached() -> Option<PathBuf> {
     let mut cands: Vec<PathBuf> = Vec::new();
 
     // 1) 环境变量：排障和自定义安装位置先走这条
@@ -217,10 +225,18 @@ fn vdf_path(line: &str) -> Option<String> {
 /// HKCU\Software\Valve\Steam 的 SteamPath。reg.exe 输出在当前代码页，
 /// 路径基本是 ASCII，越界字符用 lossy 兜住即可。
 fn reg_steam_path() -> Option<String> {
-    let out = std::process::Command::new("reg")
-        .args(["query", r"HKCU\Software\Valve\Steam", "/v", "SteamPath"])
-        .output()
-        .ok()?;
+    let mut cmd = std::process::Command::new("reg");
+    cmd.args(["query", r"HKCU\Software\Valve\Steam", "/v", "SteamPath"]);
+    /* 没有控制台的 GUI 进程拉起 reg.exe，系统会给子进程新建一个控制台窗口。
+       即使这里只在启动时跑一次（locate 已缓存），也必须打上 CREATE_NO_WINDOW，
+       否则开机那一下会在用户桌面闪一个黑框。 */
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    let out = cmd.output().ok()?;
     let text = String::from_utf8_lossy(&out.stdout);
     for line in text.lines() {
         if let Some(i) = line.find("REG_SZ") {
