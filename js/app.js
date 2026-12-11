@@ -1725,10 +1725,26 @@ const LB_URL = 'data/leaderboard.js';
   const LOCAL_KEY = 'evxl.local.off';
 
   function localAvailable() {
+    /* 桌面端：页面在 tauri.localhost 上，浏览器读不到硬盘，
+       但 initialization_script 已把 /local/* 转到 Rust 主进程（那边直接读盘） */
+    if (typeof window !== 'undefined' && window.__EVXL_DESKTOP__) {
+      try { if (localStorage.getItem(LOCAL_KEY) === '1') return false; } catch (e) {}
+      return true;
+    }
     if (location.protocol === 'file:') return false;
     if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return false;
     try { if (localStorage.getItem(LOCAL_KEY) === '1') return false; } catch (e) {}
     return true;
+  }
+
+  /* 每 4 秒轻量比对一次：练完一局回桌面，界面自己跳数，不用手动同步 */
+  const LOCAL_POLL_MS = 4000;
+  function startLocalWatch() {
+    if (state.localTimer) return;
+    state.localTimer = setInterval(() => {
+      if (document.hidden) return;
+      loadLocalScores().catch(() => {});
+    }, LOCAL_POLL_MS);
   }
 
   async function loadLocalScores() {
@@ -1743,7 +1759,16 @@ const LB_URL = 'data/leaderboard.js';
         return;
       }
     } catch (e) { return; }
-    if (!Array.isArray(j.scenes) || !j.scenes.length) return;
+    if (!Array.isArray(j.scenes)) return;
+    if (!j.scenes.length) {
+      state.local = {
+        ok: true, dir: j.dir, total: j.total, scanned: j.scanned,
+        scenes: 0, hit: 0, changed: 0, newest: j.newest, at: new Date().toISOString()
+      };
+      paintLocalSettings();
+      startLocalWatch();
+      return;
+    }
     if (!state.scenarios || !state.scenarios.length) { try { await ensureScenarios(); } catch (e) {} }
 
     const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -1777,6 +1802,7 @@ const LB_URL = 'data/leaderboard.js';
     };
     paintLocalSettings();
     if (changed > 0) { try { renderResults(); renderTrain(); } catch (e) {} }
+    startLocalWatch();
   }
 
   /* 设置页「数据」分组里的本地成绩信息。设置页没渲染时元素不存在，直接跳过。 */
@@ -5535,7 +5561,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
             <p class="set-line"><span>最近一局</span><b id="kv-local-at">—</b></p>
             <p class="set-note" id="kv-local-dir" style="word-break:break-all">—</p>
             <label class="nx-sw">
-              <span class="nx-sw-l">读取本地成绩<i>只读 Kovaak 的 stats 文件夹，不改动游戏文件；仅在本机服务下可用</i></span>
+              <span class="nx-sw-l">读取本地成绩<i>只读 Kovaak 的 stats 文件夹，不改动游戏文件；练完一局约 4 秒内自动跳数</i></span>
               <input type="checkbox" id="local-on" checked>
             </label>
             <p class="set-note">分数取「本地最高分」与「在线分数」的较大值；名次与百分位仍来自在线，不随本地更新。</p>

@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod proxy;
+mod stats;
 
 /// 性能自检模块只在 perf-monitor feature 下存在，release 包里连符号都不编进去。
 #[cfg(feature = "perf-monitor")]
@@ -198,7 +199,7 @@ fn main() {
       const raw = typeof input === 'string' ? input : (input && input.url) || '';
       const abs = new URL(raw, location.href);
       const sameOrigin = abs.origin === location.origin || location.origin === 'null';
-      if (sameOrigin && (abs.pathname.indexOf('/api') === 0 || abs.pathname.indexOf('/kvk') === 0)) {{
+      if (sameOrigin && (abs.pathname.indexOf('/api') === 0 || abs.pathname.indexOf('/kvk') === 0 || abs.pathname.indexOf('/local/') === 0)) {{
         return orig(BASE + abs.pathname + abs.search, init);
       }}
     }} catch (e) {{}}

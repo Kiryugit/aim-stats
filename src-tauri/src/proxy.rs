@@ -82,6 +82,15 @@ fn handle(request: tiny_http::Request) {
     }
 
     let path = request.url().to_string();
+
+    // 本地成绩：主进程直接读 FPSAimTrainer\stats，不经过网络。
+    // 桌面端页面 origin 是 tauri.localhost，浏览器读不到硬盘，只能由这里代劳。
+    if path.starts_with("/local/stats") {
+        let (code, body) = crate::stats::payload();
+        reply(request, code, body.into_bytes(), "application/json");
+        return;
+    }
+
     if !path.starts_with("/api") && !path.starts_with("/kvk") {
         reply(request, 404, b"not found".to_vec(), "text/plain");
         return;

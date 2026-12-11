@@ -53,7 +53,7 @@ const SRC_RE = /^(index\.html|css\/|js\/|data\/|assets\/|src-tauri\/|server\.js|
 /* 属于「代码」的路径 —— 归到 release commit；tools/ 不触发 exe 重打但要跟代码一起提交。
    .github/ 也算代码：workflow 不是文档，走 docs commit 会被当成"不升版不编译"那一路提交，
    分类虽然不影响它能跑，但日志里写 docs 会误导。 */
-const CODE_RE = /^(index\.html|css\/|js\/|data\/|assets\/|src-tauri\/|server\.js|deploy\/|test\/|tools\/|\.github\/)/;
+const CODE_RE = /^(index\.html|css\/|js\/|data\/|assets\/|src-tauri\/|server\.js|deploy\/|test\/|tools\/|lib\/|\.github\/)/;
 /* 永远不进 commit 的东西（未跟踪的备份、取证脚本） */
 const SKIP_ADD_RE = /(\.backup\.md$|^site-revamp\/|^dist-|\.zip$)/;
 
