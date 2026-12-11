@@ -74,7 +74,7 @@
        大命中圈补 tabindex + role=button，svg 自身在可交互时也从 img 降级成 group，
        否则读屏会把整张图当成一张图片、里面的按钮全被吞掉。 */
     const hitA11y = (a) => (o.interactive
-      ? ` tabindex="0" role="button" aria-label="切至训练页查看 ${esc(a.name)}（Top ${C.fmtPct(a.topPercent)}）"`
+      ? ` tabindex="0" role="button" aria-label="切至训练页查看 ${esc(a.cn || a.name)}（Top ${C.fmtPct(a.topPercent)}）"`
       : '');
     // 搜索命中：顶点 / 标签改用绿色，和左侧领域排行的绿色高亮保持一致
     const HIT_COLOR = cssVar('--pf-good', '#5fe3a1');
@@ -90,7 +90,7 @@
     };
 
     // 读屏要说得出「哪个领域多强」，只报「领域雷达图」等于什么都没说
-    const radarLabel = axes.map((a) => `${a.name.replace(/ (clicking|tracking|switching)$/i, '')} ${a.played ? 'Top ' + C.fmtPct(a.topPercent) : '未涉及'}`).join('，');
+    const radarLabel = axes.map((a) => `${a.cn || a.name.replace(/ (clicking|tracking|switching)$/i, '')} ${a.played ? 'Top ' + C.fmtPct(a.topPercent) : '未涉及'}`).join('，');
     let s = `<svg class="chart${o.interactive ? ' is-interactive' : ''}" viewBox="0 0 ${o.width} ${o.height}" role="${o.interactive ? 'group' : 'img'}" aria-label="${esc('领域雷达图，共 ' + axes.length + ' 个领域：' + radarLabel)}">`;
     s += `<title>领域实力雷达</title>`;
     // 环：4 圈多边形
@@ -112,7 +112,7 @@
       const sel = o.selected && o.selected === a.id ? ' is-selected' : '';
       const ht = isHit(a) ? ' is-hit' : '';
       const col = colorOf(a);
-      s += `<circle class="dot${sel}${ht}" cx="${f1(x)}" cy="${f1(y)}" r="${sel ? 6 : 4.5}" style="stroke:${col}"${hit(a)}><title>${esc(a.name)} · Top ${C.fmtPct(a.topPercent)}</title></circle>`;
+      s += `<circle class="dot${sel}${ht}" cx="${f1(x)}" cy="${f1(y)}" r="${sel ? 6 : 4.5}" style="stroke:${col}"${hit(a)}><title>${esc(a.cn || a.name)} · Top ${C.fmtPct(a.topPercent)}</title></circle>`;
       if (o.interactive) s += `<circle class="hit" cx="${f1(x)}" cy="${f1(y)}" r="15"${hit(a)}${hitA11y(a)}></circle>`;
     });
     // 标签：领域名按动作类型着色，Top% 用灰色
@@ -120,17 +120,21 @@
       const [lx, ly] = pt(i, o.radius + 22);
       const cos = Math.cos(ang(i));
       const anchor = Math.abs(cos) < 0.25 ? 'middle' : cos > 0 ? 'start' : 'end';
-      const short = a.name.replace(/ (clicking|tracking|switching)$/i, '');
+      /* 中文全名（静态点击 / 速度转火）比英文短名宽一倍：宽度按字符实际占位估，
+         否则右侧标签只钳到一半，末尾会被 viewBox 裁掉。ASCII 6.6px、全角 12.2px 对应
+         --fs-sm(12.5) 的等宽数字与汉字。 */
+      const short = a.cn || a.name.replace(/ (clicking|tracking|switching)$/i, '');
+      const textW = (str) => [...str].reduce((n, ch) => n + (/[\x00-\xff]/.test(ch) ? 6.6 : 12.2), 0);
       const sel = o.selected && o.selected === a.id ? ' is-selected' : '';
       const ht = isHit(a) ? ' is-hit' : '';
       const col = colorOf(a);
       const valTxt = a.played ? `Top ${C.fmtPct(a.topPercent)}` : '未涉及';
       /* 窄屏防裁切：把标签 x 钳回 viewBox 内，右标签不越右缘、左标签不越左缘 */
-      const lw = Math.max(short.length, o.showValues ? valTxt.length : 0) * 6.6 + 8;
+      const lw = Math.max(textW(short), o.showValues ? textW(valTxt) : 0) + 8;
       const lx2 = anchor === 'start' ? Math.min(lx, o.width - lw) : anchor === 'end' ? Math.max(lx, lw) : lx;
       /* 标签本身只有 9~13px 高，点起来很容易点空：垫一块透明矩形把可点范围撑到 26px */
       if (o.interactive) {
-        const w = Math.max(short.length, o.showValues ? valTxt.length : 0) * 6.6 + 10;
+        const w = Math.max(textW(short), o.showValues ? textW(valTxt) : 0) + 10;
         const hx = anchor === 'start' ? lx2 - 5 : anchor === 'end' ? lx2 - w + 5 : lx2 - w / 2;
         s += `<rect class="hit" x="${f1(hx)}" y="${f1(ly - 22)}" width="${f1(w)}" height="40"${hit(a)}></rect>`;
       }

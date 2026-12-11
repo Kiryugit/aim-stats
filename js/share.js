@@ -137,7 +137,7 @@
       let [lx, ly] = pt(i, R + 34 * s);
       const cos = Math.cos(ang(i));
       ctx.textAlign = Math.abs(cos) < 0.25 ? 'center' : cos > 0 ? 'left' : 'right';
-      const short = String(a.name || '').replace(/ (clicking|tracking|switching)$/i, '');
+      const short = a.cn || String(a.name || '').replace(/ (clicking|tracking|switching)$/i, '');
       const sub = a.played ? 'Top ' + fPct(a.topPercent) : '未涉及';
       // 量出文字宽度，把标签夹在画布内（左右各留 12px），防止贴边被裁
       ctx.font = `700 ${17 * s}px ${FONT}`;

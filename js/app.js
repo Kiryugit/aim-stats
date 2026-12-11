@@ -2027,7 +2027,7 @@ const LB_URL = 'data/leaderboard.js';
     });
     const max = Math.max(...raw.map((a) => a.strength), 1e-4);
     return raw.map((a) => ({
-      id: a.id, name: a.name, action: a.action, played: a.played,
+      id: a.id, name: a.name, cn: a.cn, action: a.action, played: a.played,
       topPercent: a.topPercent, rank: a.rank, population: a.population,
       score: a.played ? a.strength / max : 0
     }));
@@ -2053,7 +2053,7 @@ const LB_URL = 'data/leaderboard.js';
   /** 跨领域搜索时在行首标出这个场景属于哪个领域（当前领域不标，避免噪音） */
   function areaTag(area) {
     if (!area) return '';
-    return `<span class="tag is-area" title="属于 ${esc(area.cn || area.name)}">${esc(area.short || area.cn || area.name)}</span>`;
+    return `<span class="tag is-area" title="属于 ${esc(area.cn || area.name)}">${esc(area.cn || area.short || area.name)}</span>`;
   }
 
   /**
@@ -2219,7 +2219,7 @@ const LB_URL = 'data/leaderboard.js';
 
     const chips = areas.map((a) => `
       <button class="kind-chip${a.id === kindId ? ' is-on' : ''} is-${a.action || 'none'}" data-act="train-kind" data-kind="${esc(a.id)}" title="${esc(a.name)} · Top ${C.fmtPct(a.topPercent)}">
-        <i></i>${esc(a.short)}<span>${a.played ? 'Top ' + C.fmtPct(a.topPercent) : '未打'}</span>
+        <i></i>${esc(a.cn || a.short)}<span>${a.played ? 'Top ' + C.fmtPct(a.topPercent) : '未打'}</span>
       </button>`).join('');
 
     /** 颜色图例：新雷达按动作类型着色，需要说明四种颜色各代表什么 */
@@ -2317,7 +2317,7 @@ const LB_URL = 'data/leaderboard.js';
                     return `
                 <button class="ar-row${a.id === kindId ? ' is-on' : ''}${hit ? ' is-hit' : ''}" data-act="train-kind" data-kind="${esc(a.id)}" title="${esc(a.name)}${hit ? ' · 搜索命中 ' + hit + ' 个' : ''}">
                   <span class="ix">${i + 1}</span>
-                  <span class="nm">${esc(a.short)}${hit ? `<em class="hitn">${hit}</em>` : ''}</span>
+                  <span class="nm">${esc(a.cn || a.short)}${hit ? `<em class="hitn">${hit}</em>` : ''}</span>
                   <span class="bar"><i style="width:${(a.played ? Math.max(4, w * 100) : 0).toFixed(1)}%;background:${barCol}"></i></span>
                   <span class="v">${a.played ? 'Top ' + C.fmtPct(a.topPercent) : '未打'}</span>
                 </button>`;
@@ -3002,9 +3002,9 @@ const LB_URL = 'data/leaderboard.js';
     const wArea = S.weakestArea(areas);
     const tabBadge = $('tab-badge');
     if (tabBadge) {
-      tabBadge.textContent = wArea && wArea.short ? wArea.short : '';
-      tabBadge.title = wArea && wArea.short
-        ? `最弱领域：${wArea.short}${wArea.topPercent != null ? '（Top ' + C.fmtPct(wArea.topPercent) + '）' : ''}`
+      tabBadge.textContent = wArea && (wArea.cn || wArea.short) ? (wArea.cn || wArea.short) : '';
+      tabBadge.title = wArea && (wArea.cn || wArea.short)
+        ? `最弱领域：${wArea.cn || wArea.short}${wArea.topPercent != null ? '（Top ' + C.fmtPct(wArea.topPercent) + '）' : ''}`
         : '';
     }
     const bands = C.bandsData(p);
@@ -3877,7 +3877,7 @@ const LB_URL = 'data/leaderboard.js';
       const pf = S.proficiency(a.topPercent, a.played);
       return `
       <tr class="prof-row is-${pf.id}" data-act="train-kind" data-kind="${esc(a.id)}" tabindex="0" style="cursor:pointer" title="单击此行 → 查看该领域的训练建议">
-        <td class="name">${esc(a.name)}</td>
+        <td class="name">${esc(SKILL_CN[a.id] || a.name)}</td>
         <td>${skillTags([a.id])}</td>
         <td class="n">${a.played ? C.fmtPct(a.topPercent) : '未涉及'}</td>
         <td class="n">${a.rank ? '#' + C.fmtInt(a.rank) : '—'}</td>
@@ -3914,19 +3914,19 @@ const LB_URL = 'data/leaderboard.js';
             <div class="panel-head"><div class="panel-title">领域概览</div></div>
             ${radar ? `
             <div class="stat-row is-compact is-spec">
-              <div class="stat"><span class="k">最强领域</span><span class="v">${esc(best ? best.name : '—')}</span><span class="sub">Top ${C.fmtPct(best && best.topPercent)}</span></div>
-              <div class="stat"><span class="k">最弱领域</span><span class="v">${esc(worst ? worst.name : '—')}</span><span class="sub">Top ${C.fmtPct(worst && worst.topPercent)}</span></div>
+              <div class="stat"><span class="k">最强领域</span><span class="v">${esc(best ? (SKILL_CN[best.id] || best.name) : '—')}</span><span class="sub">Top ${C.fmtPct(best && best.topPercent)}</span></div>
+              <div class="stat"><span class="k">最弱领域</span><span class="v">${esc(worst ? (SKILL_CN[worst.id] || worst.name) : '—')}</span><span class="sub">Top ${C.fmtPct(worst && worst.topPercent)}</span></div>
               <div class="stat"><span class="k">全面性</span><span class="v">${C.fmtNum(radar.value)}</span><span class="sub">至少 ${C.fmtInt(radar.minAreas)} 领域</span></div>
             </div>` : '<div class="empty is-slim">暂无</div>'}
           </div>
           <div class="panel">
             <div class="panel-head"><div class="panel-title">${skillKinds.length} 个技能</div><div class="panel-tools"><span class="hint">条长 = 相对最强领域的排名位置</span></div></div>
             <div class="bars">
-              ${skillKinds.map((k) => { const r = rankPct(k.topPercent, sBestTop); return barRow(k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, Math.max(1, Math.min(100, r)), `${r.toFixed(0)}%<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-low' : k.topPercent > 0.5 ? 'is-mid' : 'is-good'); }).join('')}
+              ${skillKinds.map((k) => { const r = rankPct(k.topPercent, sBestTop); return barRow(SKILL_CN[k.id] || k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, Math.max(1, Math.min(100, r)), `${r.toFixed(0)}%<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-low' : k.topPercent > 0.5 ? 'is-mid' : 'is-good'); }).join('')}
             </div>
             <div class="panel-head" style="margin-top:var(--sp-3)"><div class="panel-title">${actionKinds.length} 个大类</div></div>
             <div class="bars">
-              ${actionKinds.map((k) => { const r = rankPct(k.topPercent, aBestTop); return barRow(k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, Math.max(1, Math.min(100, r)), `${r.toFixed(0)}%<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-low' : k.topPercent > 0.5 ? 'is-mid' : 'is-good'); }).join('')}
+              ${actionKinds.map((k) => { const r = rankPct(k.topPercent, aBestTop); return barRow(SKILL_CN[k.id] || k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, Math.max(1, Math.min(100, r)), `${r.toFixed(0)}%<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-low' : k.topPercent > 0.5 ? 'is-mid' : 'is-good'); }).join('')}
             </div>
             <div class="hint" style="margin-top:var(--sp-1)">颜色：青 = Top 0.5% 以内 · 琥珀 = 0.5–1.5% · 红 = 超过 1.5%</div>
           </div>
@@ -6395,7 +6395,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     const areas = S.areas(p);
     const best = S.strongestArea(areas), worst = S.weakestArea(areas);
     const summary = best && worst
-      ? `最强 ${best.short}（Top ${C.fmtPct(best.topPercent)}）· 最弱 ${worst.short}（Top ${C.fmtPct(worst.topPercent)}）· ${C.fmtInt(p.scenarios)} 个场景`
+      ? `最强 ${best.cn || best.short}（Top ${C.fmtPct(best.topPercent)}）· 最弱 ${worst.cn || worst.short}（Top ${C.fmtPct(worst.topPercent)}）· ${C.fmtInt(p.scenarios)} 个场景`
       : '';
     return {
       player: p,
