@@ -18,3 +18,6 @@ site-revamp/
 
 # 浏览器接管用的临时配置副本（含登录态，禁止入库）
 site-revamp/.chrome-*
+
+# 智能体工作区（本地记忆，不入公开仓库）
+.workbuddy/
