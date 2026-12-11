@@ -1753,11 +1753,16 @@ const LB_URL = 'data/leaderboard.js';
       } catch (e) { lastErr = e; }
     }
     // 最后兜底：快照里烤好的定义表（file:// 且本地服务没开时也能用）
+    // 注意 normalizeDefs 吃的是 { benchmarks: [...] } 这种带键对象，不是裸数组。
+    // 这里早先直接传 snap.benchDefs（数组），raw.benchmarks 恒为 undefined，
+    // 归一化结果永远是 []，于是 benchmark 视图一点就崩（defs[0] 为 undefined）。
     const snap = await loadSnapshot();
     if (snap && Array.isArray(snap.benchDefs) && snap.benchDefs.length) {
-      state.benchDefs = B.normalizeDefs(snap.benchDefs);
-      state.benchError = null;
-      return state.benchDefs;
+      state.benchDefs = B.normalizeDefs({ benchmarks: snap.benchDefs });
+      if (state.benchDefs.length) {
+        state.benchError = null;
+        return state.benchDefs;
+      }
     }
     state.benchError = '读取 benchmark 定义失败：' + (lastErr && lastErr.message ? lastErr.message : lastErr)
       + (location.protocol === 'file:' ? '（file:// 下浏览器禁止读取本地 JSON，请用 启动.bat 打开）' : '');
@@ -1820,8 +1825,16 @@ const LB_URL = 'data/leaderboard.js';
 
   async function loadBench(force) {
     const ui = state.ui.bench;
-    const defs = await ensureBenchDefs();
-    if (!defs) { renderTrain(); return; }
+    // ensureBenchDefs 内部全程自吞异常，理论上不抛；但这条 await 一旦 reject，
+    // 视图状态已经改成 bench 而 DOM 没重绘，用户看到的就是"点了毫无反应"。
+    // 所以在这里兜住，宁可显示一句错误，也不能静默卡死。
+    let defs = null;
+    try { defs = await ensureBenchDefs(); } catch (e) {
+      state.benchError = '读取 benchmark 定义失败：' + (e && e.message ? e.message : e);
+    }
+    // 空数组也要拦：`!defs` 放行 [] 时，下面 defs[0] 会是 undefined，
+    // 渲染时读 .difficulties 直接抛错，视图页签点了就毫无反应。
+    if (!defs || !defs.length) { renderTrain(); return; }
     const bench = B.findBenchmark(defs, ui.name) || defs[0];
     if (!bench) { renderTrain(); return; }
     const diff = B.findDifficulty(bench, ui.diff);
@@ -2359,9 +2372,13 @@ const LB_URL = 'data/leaderboard.js';
     const defs = state.benchDefs;
     const tree = state.benchTree;
 
-    if (!defs) {
+    // 空数组同样走兜底页：`!defs` 只挡 null，挡不住 []，
+    // 而 [] 时 defs[0] 是 undefined，下面读 bench.difficulties 会整块崩掉。
+    if (!defs || !defs.length) {
       host.innerHTML = `${trainHead('训练 · Benchmark 档位', 'TRAINING')}
-        <div class="panel">${state.benchError ? `<div class="empty">${esc(state.benchError)}</div>` : '<div class="empty">正在载入 153 个 benchmark 的分类定义…</div>'}</div>`;
+        <div class="panel">${state.benchError
+          ? `<div class="empty">${esc(state.benchError)}</div>`
+          : '<div class="empty">没有取到 benchmark 定义表。请用「启动.bat」以本地服务打开，或在设置里配置代理。</div>'}</div>`;
       return;
     }
 
