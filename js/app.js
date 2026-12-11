@@ -2403,17 +2403,48 @@ const LB_URL = 'data/leaderboard.js';
         </button>`;
     }).join('');
 
+    const cnt = { weak: 0, flat: 0, pb: 0 };
+    for (const it of plan.items) if (cnt[it.tag] != null) cnt[it.tag]++;
+    /* 最弱领域 + 它的人区位次：右栏用一句话交代「为什么先练这个」 */
+    const wk = plan.weakKinds[0];
+    const wa = wk ? areas.find((a) => a.id === wk.id) : null;
+    const wkCn = wa ? (wa.cn || wa.name) : (wk ? cnOf(wk.id) : '');
+    const wkTop = wa && wa.played && wa.topPercent != null ? C.fmtPct(wa.topPercent) : '';
+
     return `
       <div class="panel daily-plan">
-        <div class="panel-head">
-          <div class="panel-title">今日训练清单 · ${plan.items.length} 个</div>
-          <div class="panel-tools"><span class="hint">练完 ${doneN}/${plan.items.length}</span></div>
+        <div class="dp-wrap">
+          <div class="dp-main">
+            <div class="panel-head">
+              <div class="panel-title">今日训练清单 · ${plan.items.length} 个</div>
+              <div class="panel-tools"><span class="hint">练完 ${doneN}/${plan.items.length}</span></div>
+            </div>
+            <div class="dp-list">${rows}</div>
+          </div>
+          <aside class="dp-side">
+            <div class="dp-side-h">今天怎么练</div>
+            <p class="dp-side-lead">先补最弱的领域，再处理久没变化的平台期，最后收掉只差一点就能破 PB 的项目。</p>
+            <dl class="dp-kv">
+              <div class="dp-kv-row">
+                <dt>最弱领域</dt>
+                <dd><b class="is-weak">${esc(wkCn || '—')}</b>${wkTop ? `<i>Top ${esc(wkTop)}</i>` : ''}</dd>
+              </div>
+              <div class="dp-kv-row">
+                <dt>清单构成</dt>
+                <dd class="dp-mix">
+                  <span class="is-weak">短板 ${cnt.weak}</span>
+                  <span class="is-flat">平台期 ${cnt.flat}</span>
+                  <span class="is-pb">破 PB ${cnt.pb}</span>
+                </dd>
+              </div>
+              <div class="dp-kv-row">
+                <dt>目标分</dt>
+                <dd>破个人最好后 +3%</dd>
+              </div>
+            </dl>
+            <p class="dp-side-foot">勾选只存在这台机器，清单每天自动换。</p>
+          </aside>
         </div>
-        <div class="dp-list">${rows}</div>
-        <details class="dp-guide">
-          <summary><span class="g-line">挑法：<b>短板优先</b> · 平台期 · 差一点破 PB</span><span class="g-more">展开</span></summary>
-          <div class="g-body">当前最弱的是 ${esc(weakCn || '两个')}。其次是<b>平台期</b>（近期未发生变化的场景），再次是<b>距个人最好成绩仅差一点</b>的项目。分数右侧的数字为目标值：先破 PB，突破后再 +3%（网页快照版无法读取实际分数，仅给出场景与目标分）。清单每日自动更新，勾选状态仅保存于本机。</div>
-        </details>
       </div>`;
   }
 
@@ -3560,8 +3591,8 @@ const LB_URL = 'data/leaderboard.js';
         ${stats ? `
           <div class="stat-row is-compact is-5" style="margin-top:var(--sp-1)">
             <div class="stat"><span class="k">前 5 条</span><span class="v">${C.fmtNum(stats.shareTop5, 1)}<small>%</small></span></div>
-            <div class="stat"><span class="k">前 10 条</span><span class="v">${C.fmtNum(stats.shareTop10, 1)}<small>%</small></span></div>
-            <div class="stat"><span class="k">前 30 条</span><span class="v">${C.fmtNum(stats.shareTop30, 1)}<small>%</small></span></div>
+            <div class="stat"><span class="k">前10条</span><span class="v">${C.fmtNum(stats.shareTop10, 1)}<small>%</small></span></div>
+            <div class="stat"><span class="k">前30条</span><span class="v">${C.fmtNum(stats.shareTop30, 1)}<small>%</small></span></div>
             <div class="stat" title="全部成绩名次的中位数：一半成绩比它好，一半比它差"><span class="k">中位名次</span><span class="v">#${C.fmtInt(stats.medianPosition)}</span></div>
             <div class="stat"><span class="k">基尼系数</span><span class="v">${C.fmtNum(stats.gini, 2)}</span></div>
           </div>` : ''}
@@ -4951,7 +4982,7 @@ const LB_URL = 'data/leaderboard.js';
         ? CH.sparkline(r.series.map((v, i) => ({ t: tr.days[i], value: v })), { width: 96, height: 26 })
         : '<span class="muted">—</span>';
       return `<tr>
-        <td class="mx-nm">${esc(r.name)}</td>
+        <td class="mx-nm" title="${esc(r.name)}">${esc(r.name)}</td>
         ${baseline ? '' : `<td class="mx-sp">${spark}</td>`}
         <td class="num">${C.fmtNum(r.last)}</td>
         ${baseline ? '' : `<td class="num muted">${C.fmtNum(r.best)}</td>`}

@@ -1675,3 +1675,19 @@ body[data-skin="next"] #scr-history .hist-card .panel-title b {
   padding-left: 0 !important;
   background: none !important;
 }
+
+/* ============================================================
+   v1.21.47 · 手机上的身份条四格：360 宽每格只有 76px，
+   「已打场景 239 / 评级需 111 场」被 ellipsis 切成「239 / 评…」。
+   480 以下回到 2×2，每格 152，数字和单位都放得下。 */
+@media (max-width: 480px) {
+  body[data-skin="next"] :is(#scr-overview, .screen) .identity .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  body[data-skin="next"] :is(#scr-overview, .screen) .identity .fact {
+    padding: 6px 10px !important;
+  }
+  body[data-skin="next"] :is(#scr-overview, .screen) .identity .fact:nth-child(3) {
+    border-left: 0 !important;
+  }
+}

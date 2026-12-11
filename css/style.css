@@ -2401,8 +2401,13 @@ tr.prof-row:focus-visible { outline-offset: -2px; }
   .stat-row.is-compact .stat .k { letter-spacing: .06em; }
 }
 
-/* 更窄的竖屏：品牌只留图标、分享图退到设置面板里，把宽度全让给五个导航 */
-@media (max-width: 560px) {
+/* 561–1280：紧凑统计行是五格平分，格宽 120–180，字距 .12em 会把「前10条」这类
+   三四个字的标签挤到省略号。这里只压字距，不改字号。 */
+@media (min-width: 561px) and (max-width: 1280px) {
+  .stat-row.is-compact .stat .k { letter-spacing: .05em; }
+}
+
+/* 更窄的竖屏：品牌只留图标、分享图退到设置面板里，把宽度全让给五个导航 */@media (max-width: 560px) {
   .brand-text { display: none; }
   #btn-share { display: none; }
   .top-actions { gap: 4px; }
@@ -2414,17 +2419,57 @@ tr.prof-row:focus-visible { outline-offset: -2px; }
    训练页技能视图顶部的一行清单。做成整行 button 而不是 checkbox ——
    点哪儿都能勾，触屏也不用瞄那个小方块。 */
 .daily-plan { margin-bottom: var(--sp-3); }
-.dp-list { display: flex; flex-direction: column; gap: 2px; }
-/* 宽屏：清单是「竖着读完 5 条」的东西，不该横向铺开。
-   早先试过两列 / 三列，代价是每列被拉到 600+，名字贴左、分数贴右，
-   中间一条空廊，读一条要横扫半屏，勾选时视线来回跳。
-   所以宽屏保持单列，只把整块（标题行 + 列表 + 挑法）封在 720 内：
-   名字列给最短 240，分数与标签紧跟其后，行尾剩的空白由 1fr 兜住。 */
-@media (min-width: 1200px) {
-  .dp-list { max-width: 720px; }
-  .daily-plan > .panel-head,
-  .daily-plan > .dp-guide { max-width: 720px; }
+
+/* 两栏：左清单，右「今天怎么练」。
+   宽屏时清单不再横向铺两列（列一宽，名字贴左、分数贴右，中间一条空廊，
+   读一条要横扫半屏），而是固定 720 的单列，把卡片右半边的空白交给右栏放说明。
+   窄下去时右栏落到清单下方，只留三格指标；手机再窄就整块收起。 */
+.dp-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.dp-main { min-width: 0; }
+.dp-side { min-width: 0; }
+@media (min-width: 1240px) {
+  .dp-wrap { grid-template-columns: minmax(0, 720px) minmax(240px, 1fr); gap: 28px; align-items: start; }
+  .dp-side { border-left: 1px solid var(--line); padding-left: 26px; }
 }
+/* 1240 以下不分栏，但清单仍然只占 720 —— 卡片宽 1000 时右边留 280 可以接受，
+   总比让名字和分数被拉到两端、中间空出一大段强。摘要条同宽，左边缘对齐。 */
+@media (max-width: 1239px) {
+  .dp-main, .dp-side { max-width: 720px; }
+}
+.dp-side-h {
+  font-size: var(--fs-xs); font-weight: 700; letter-spacing: .1em;
+  color: var(--ice); margin-bottom: 8px;
+}
+.dp-side-lead {
+  margin: 0 0 12px; font-size: var(--fs-sm); line-height: 1.7; color: var(--muted);
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+.dp-kv { margin: 0; display: grid; gap: 8px; }
+.dp-kv-row { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; align-items: baseline; }
+.dp-kv dt { font-size: var(--fs-micro); letter-spacing: .08em; color: var(--faint); }
+.dp-kv dd { margin: 0; font-size: var(--fs-sm); color: var(--ink); min-width: 0; }
+.dp-kv dd b { font-weight: 700; }
+.dp-kv dd i { font-style: normal; font-family: var(--mono); font-size: var(--fs-micro); color: var(--muted); margin-left: 8px; }
+.dp-mix { display: grid; gap: 2px; font-family: var(--mono); font-size: var(--fs-micro); }
+.dp-mix .is-weak { color: var(--amber); }
+.dp-mix .is-flat { color: #c8a8ff; }
+.dp-mix .is-pb { color: var(--up); }
+.dp-kv .is-weak { color: var(--amber); }
+.dp-side-foot { margin: 12px 0 0; font-size: var(--fs-nano); color: var(--faint); letter-spacing: .02em; }
+
+/* 中等宽度：右栏变成清单下方的一条摘要，不分栏、不占大块高度 */
+@media (max-width: 1239px) {
+  .dp-side { border-top: 1px solid var(--line); padding-top: 12px; }
+  .dp-side-h, .dp-side-lead, .dp-side-foot { display: none; }
+  .dp-kv { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 18px; }
+  .dp-kv-row { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+}
+/* 手机：清单已经很高，摘要直接收起，别把雷达挤到第二屏 */
+@media (max-width: 767px) {
+  .dp-side { display: none; }
+}
+
+.dp-list { display: flex; flex-direction: column; gap: 2px; }
 .dp-row {
   display: grid;
   /* 名字列固定 310：五行的分数、目标、标签因此全部对齐成一列，
@@ -3347,6 +3392,23 @@ select.select option:checked {
 .band-row b { text-align: right; color: var(--ink); font-weight: 700; }
 .band-row .pc { text-align: right; color: var(--muted); }
 
+/* 窄屏（手机单列，卡片内宽 ~131）：五列固定总量 195px 超出容器，
+   em 被压到 10px 只剩省略号。改两行：上排「色块 + 档位 + 条数」，下排「进度条 + 占比」。 */
+@media (max-width: 620px) {
+  .band-row {
+    grid-template-columns: 9px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "sw em b"
+      "sw bar pc";
+    row-gap: 3px; column-gap: 8px;
+  }
+  .band-row .sw { grid-area: sw; align-self: center; }
+  .band-row em { grid-area: em; }
+  .band-row .bar { grid-area: bar; }
+  .band-row b { grid-area: b; }
+  .band-row .pc { grid-area: pc; }
+}
+
 /* ------------------------------------------------- 评审批次 A（P0）
    1) 零值变化不再渲染成英雄级大数字「0」：降字号 + 灰显「持平」。 */
 .stat .v.is-flat { font-size: var(--fs-md); font-weight: 600; color: var(--muted); letter-spacing: 0; }
@@ -3707,7 +3769,11 @@ body.debug-open::before {
   .train-head { flex-direction: column; align-items: stretch; gap: 10px; }
   /* 竖排时 flex-basis 会作用到高度上，必须复位，否则标题块被撑成 320px */
   .train-head > .section-head { flex: 0 0 auto; }
-  .train-head > .train-views { margin: 0 auto; }
+  /* 页签左对齐：原来 margin:0 auto 居中，858 宽下面板里左右各空 200+，
+     看着像被甩在中间的一段浮萍，和左边标题对不上。 */
+  .train-head > .train-views { margin: 0; }
+  /* 竖排时说明文字独占一行，58% 封顶会把一句 40 字的注释放成 3 行密字 */
+  .train-head .section-note { max-width: 100% !important; line-height: 1.6; }
 }
 
 /* 清单在 ≥1200 已定为单列（见上方 daily-plan 段），这里不再铺三列：
@@ -5196,4 +5262,14 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
     padding: 7px 10px 8px 0;
   }
   #scr-train .daily-plan .dp-tag { text-align: left; padding-left: 0; }
+}
+/* ============================================================
+   v1.21.47 · 手机触控目标补到 30px
+   22px 高的「同步」和 20px 的删除键在手指上偏小，误触率明显；
+   桌面保持紧凑（鼠标精度足够），只在窄屏放大。
+*/
+@media (max-width: 900px) {
+  #btn-refresh.chip { min-height: 30px; padding: 0 13px; }
+  .acct .del { width: 26px; height: 26px; opacity: .55; }
+  .acct .del:active { opacity: 1; }
 }
