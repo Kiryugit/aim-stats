@@ -5273,3 +5273,31 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
   .acct .del { width: 26px; height: 26px; opacity: .55; }
   .acct .del:active { opacity: 1; }
 }
+
+/* ============================================================
+   v1.21.48 · 本地成绩归属（★ 标本人）
+   本机 stats 目录只属于一个号。多账号时必须在列表里点亮 ★，
+   否则不读盘；看别人的号时自动停读并退回本地覆盖。
+*/
+.acct { grid-template-columns: 26px minmax(0, 1fr) auto auto auto; }
+.acct .own {
+  width: 22px; height: 22px; padding: 0; border: 0; border-radius: var(--radius); background: none;
+  color: var(--dim); opacity: .42; cursor: pointer; font-size: 13px; line-height: 1;
+  transition: opacity var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-fast) ease;
+}
+.acct:hover .own { opacity: .8; }
+.acct .own:hover { opacity: 1; transform: scale(1.08); }
+.acct .own.is-on { opacity: 1; color: #FFC95E; }
+.acct.is-owner { box-shadow: inset 2px 0 0 rgba(255, 201, 94, .55); }
+.am-own {
+  font-style: normal; font-family: var(--mono); font-size: 9px; letter-spacing: .08em;
+  padding: 1px 4px; border-radius: 3px; color: #FFC95E;
+  background: rgba(255, 201, 94, .1); border: 1px solid rgba(255, 201, 94, .22);
+}
+/* 「本地」来源小标：只标在分数格上，不抢场景名 */
+.src.is-local {
+  display: inline-block; margin-left: 6px; padding: 1px 4px; border-radius: 3px;
+  font: 400 9px/1.4 var(--mono); font-style: normal; letter-spacing: .04em; vertical-align: 1px;
+  color: rgba(120, 200, 255, .95); background: rgba(110, 170, 255, .12);
+  border: 1px solid rgba(110, 170, 255, .22);
+}

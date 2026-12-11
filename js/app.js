@@ -178,7 +178,11 @@ const LB_URL = 'data/leaderboard.js';
     benchTree: null,
     benchLoading: false,
     benchError: null,
-    benchCache: {}
+    benchCache: {},
+    /* 本地 stats 只对齐「本人」那个号：localOwner 存 SteamID64。
+       localOverlay 记录被本地分数盖掉的原值，切号/关开关时按它原路退回。 */
+    localOwner: loadLocalOwner(),
+    localOverlay: null
   };
 
   /* ------------------------------------------------------------------ 工具 */
@@ -1660,6 +1664,9 @@ const LB_URL = 'data/leaderboard.js';
     await loadHistory();
     await sync({ manual: true, quiet: true });
     if (state.tab === 'train') loadBench(true);
+    /* 切号收尾：本地 stats 只跟本人走。切到别人的号 → 停轮询 + 退回本地覆盖；
+       切回本人 → 立刻读一次，不用等下一个 4 秒。(放在最后，避免和上面的重画抢状态) */
+    resetLocalForAccount();
     syncDebugPanel();
   }
 
@@ -1726,6 +1733,82 @@ const LB_URL = 'data/leaderboard.js';
   const LOCAL_KEY = 'evxl.local.off';
   /* 用户亲手确认过的 stats 路径。没有这个键就说明还没确认过 —— 不自动读。 */
   const LOCAL_DIR_KEY = 'evxl.local.dir';
+  /* 本地 stats 归属哪个号。Kovaak 的 stats 文件夹是「这台机器」的，
+     但账号列表可以有好几个号（自己的、朋友的、小号），不标清楚就会把本机成绩
+     套到别人头上 —— 分数偏高、训练清单全错。所以必须显式认领。 */
+  const LOCAL_OWNER_KEY = 'evxl.local.owner';
+
+  function loadLocalOwner() {
+    try { return String(localStorage.getItem(LOCAL_OWNER_KEY) || ''); } catch (e) { return ''; }
+  }
+  function saveLocalOwner(id) {
+    try { if (id) localStorage.setItem(LOCAL_OWNER_KEY, String(id)); else localStorage.removeItem(LOCAL_OWNER_KEY); } catch (e) {}
+  }
+  /** 谁是本人：显式标记 > 只有一个账号时就是它 > 未认领（多账号且没标） */
+  function localOwnerId() {
+    const saved = loadLocalOwner();
+    if (saved) return saved;
+    const list = state.accounts || [];
+    return list.length === 1 ? String(list[0].playerId) : '';
+  }
+  function isOwnerAccount() {
+    const o = localOwnerId();
+    return !!o && String(state.cfg.playerId) === o;
+  }
+  /** 账号显示名（面板、提示里统一用这个，别再裸奔一串 17 位数字） */
+  function acctName(id) {
+    const hit = (state.accounts || []).find((a) => String(a.playerId) === String(id));
+    return (hit && hit.name) || (String(id) === String(state.cfg.playerId) && state.player && state.player.name) || String(id || '');
+  }
+  function setLocalOwner(id) {
+    const pid = String(id || '');
+    saveLocalOwner(pid);
+    state.localOwner = pid;
+    toast('本地成绩已归属：' + acctName(pid) + '（只对齐这个号）', 'ok');
+    renderAccountsPanel();
+    renderAccountMenu();
+    paintLocalSettings();
+    paintLocalPick();
+    resetLocalForAccount();
+  }
+  /** 切号后的收尾：该读的读、该停的停，并且把上一次的本地覆盖原样退回 */
+  function resetLocalForAccount() {
+    if (isOwnerAccount()) {
+      if (localAvailable() && localConfirmed()) loadLocalScores(false);
+    } else {
+      stopLocalWatch();
+      clearLocalOverlay();
+    }
+    paintLocalSettings();
+    paintLocalPick();
+  }
+  function stopLocalWatch() {
+    if (state.localTimer) { clearInterval(state.localTimer); state.localTimer = null; }
+  }
+  /** 撤回本地分数覆盖，回到远端原始值。每次重新套用本地数据前都会先撤一次，
+      保证"本地值"永远是相对远端原始值算出来的，不会一轮轮自己叠自己。 */
+  function clearLocalOverlay(silent) {
+    const ov = state.localOverlay;
+    if (!ov) return;
+    state.localOverlay = null;
+    if (ov.ids) {
+      if (!state.scoreById) state.scoreById = new Map();
+      for (const [id, v] of ov.ids) {
+        if (v.had) state.scoreById.set(id, v.score);
+        else state.scoreById.delete(id);
+      }
+    }
+    if (ov.rows && state.results && Array.isArray(state.results.rows)) {
+      for (const [id, v] of ov.rows) {
+        const r = state.results.rows.find((x) => String(x.leaderboardId) === String(id));
+        if (!r) continue;
+        r.score = v.score;
+        if (v.localAt == null) delete r.localAt;
+        else r.localAt = v.localAt;
+      }
+    }
+    try { if (!silent) { renderResults(); renderTrain(); } } catch (e) {}
+  }
 
   /* 本地成绩有两套后端：
      desktop —— Rust 主进程读盘，经本地反代 /local/* 给页面；
@@ -1747,6 +1830,7 @@ const LB_URL = 'data/leaderboard.js';
   const LOCAL_POLL_MS = 4000;
   function startLocalWatch() {
     if (state.localTimer) return;
+    if (!isOwnerAccount()) return;
     /* 网页端每次刷新要重新列目录 + 读 800 个文件（实测约 0.5 秒，机械盘会更慢），
        间隔放宽到 10 秒；仍然只在标签页可见时跑。 */
     const ms = localBackend() === 'web' ? 10000 : LOCAL_POLL_MS;
@@ -2018,7 +2102,17 @@ const LB_URL = 'data/leaderboard.js';
   }
 
   async function loadLocalScores(showProgress) {
-    if (!localAvailable() || !localConfirmed()) return;
+    if (!localAvailable()) return;
+    /* 隔离门放在最前面：不管这次读盘会不会真发生，只要当前不是本人，
+       就必须停掉轮询并把上一次的本地覆盖退回去。放在路径确认之后会漏 ——
+       没确认过路径时提前 return，overlay 就永远留在别人的号上。 */
+    if (!isOwnerAccount()) {
+      stopLocalWatch();
+      clearLocalOverlay();
+      paintLocalSettings();
+      return;
+    }
+    if (!localConfirmed()) return;
     const web = localBackend() === 'web';
     if (showProgress) startLocalProgress();
     try {
@@ -2045,6 +2139,8 @@ const LB_URL = 'data/leaderboard.js';
     }
     if (!Array.isArray(j.scenes)) return;
     if (!j.scenes.length) {
+      /* 目录里一局都没有（刚清过 stats）：把上一轮盖上去的本地分也退掉 */
+      clearLocalOverlay();
       state.local = {
         ok: true, dir: j.dir, total: j.total, scanned: j.scanned,
         scenes: 0, hit: 0, changed: 0, newest: j.newest, at: new Date().toISOString()
@@ -2056,6 +2152,10 @@ const LB_URL = 'data/leaderboard.js';
     }
     if (!state.scenarios || !state.scenarios.length) { try { await ensureScenarios(); } catch (e) {} }
 
+    /* 从干净基线开始算：上一轮的本地覆盖先退回远端原值，
+       否则每 4 秒轮询一次，本地分会被当成"远端分"反复叠加，overlay 也越记越错。 */
+    clearLocalOverlay(true);
+
     const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
     const idByName = new Map();
     for (const s of state.scenarios || []) idByName.set(norm(s.name), s.leaderboardId);
@@ -2063,12 +2163,15 @@ const LB_URL = 'data/leaderboard.js';
 
     let hit = 0, changed = 0;
     const touched = new Map();
+    /* 记下被本地分数盖掉的原值（远端分数），切号/重读时按这张表退回 */
+    const overlay = { ids: new Map(), rows: new Map() };
     for (const it of j.scenes) {
       const id = idByName.get(norm(it.name));
       if (!id) continue;
       hit++;
       const cur = state.scoreById.get(id);
       if (it.best != null && (cur == null || it.best > cur)) {
+        overlay.ids.set(id, { had: cur != null, score: cur });
         state.scoreById.set(id, it.best);
         touched.set(id, it);
         changed++;
@@ -2077,18 +2180,52 @@ const LB_URL = 'data/leaderboard.js';
     if (state.results) {
       for (const r of state.results.rows) {
         const v = state.scoreById.get(r.leaderboardId);
-        if (v != null && (r.score == null || v > r.score)) r.score = v;
+        if (v != null && (r.score == null || v > r.score)) {
+          overlay.rows.set(r.leaderboardId, { score: r.score, localAt: r.localAt });
+          r.score = v;
+        }
         if (touched.has(r.leaderboardId)) r.localAt = touched.get(r.leaderboardId).lastAt;
       }
     }
+    state.localOverlay = overlay;
+    /* 同一天的快照也把本地分并进去：趋势页的场景曲线于是能当晚就看到今天这一局，
+       不用等 evxl 明天发版。名次/评分仍来自在线，本地只贡献"每个场景的分数"。 */
+    const dayMerged = mergeLocalIntoToday(j);
     state.local = {
       ok: true, dir: j.dir, total: j.total, scanned: j.scanned,
-      scenes: j.scenes.length, hit, changed, newest: j.newest, at: new Date().toISOString()
+      scenes: j.scenes.length, hit, changed, dayMerged, newest: j.newest, at: new Date().toISOString()
     };
     paintLocalSettings();
     paintLocalPick();
-    if (changed > 0) { try { renderResults(); renderTrain(); } catch (e) {} }
+    if (changed > 0 || dayMerged > 0) {
+      try { renderResults(); renderTrain(); } catch (e) {}
+      if (dayMerged > 0 && state.tab === 'hist') { try { renderHistory(); } catch (e) {} }
+    }
     startLocalWatch();
+  }
+
+  /** 把本地场景分数并进「今天」那条历史快照（只并 perScenario，不碰评分与名次）。
+      没有今天的条目就跳过 —— 硬造一条 ratings 全空的记录会把趋势线打断。 */
+  function mergeLocalIntoToday(j) {
+    if (!j || !Array.isArray(j.scenes) || !j.scenes.length) return 0;
+    if (!state.history || !state.history.length) return 0;
+    const last = state.history[state.history.length - 1];
+    const today = C.dayKey(new Date());
+    if ((last.day || C.dayKey(new Date(last.t))) !== today) return 0;
+    const ps = Object.assign({}, last.perScenario || {});
+    let n = 0;
+    for (const it of j.scenes) {
+      if (it.best == null || !it.name) continue;
+      const v = Math.round(it.best * 100) / 100;
+      if (ps[it.name] == null || v > ps[it.name]) { ps[it.name] = v; n++; }
+    }
+    if (!n) return 0;
+    last.perScenario = ps;
+    last.localAt = j.newest || new Date().toISOString();
+    const i = (state.historyAll || []).indexOf(last);
+    if (i >= 0) state.historyAll[i] = last;
+    persistHistory();
+    return n;
   }
 
   /* 设置页「数据」分组里的本地成绩信息。设置页没渲染时元素不存在，直接跳过。 */
@@ -2120,11 +2257,46 @@ const LB_URL = 'data/leaderboard.js';
         ? '只读你在浏览器里选中的 stats 文件夹，不上传任何文件；练完一局约 10 秒内自动跳数'
         : '只读 Kovaak 的 stats 文件夹，不改动游戏文件；练完一局约 4 秒内自动跳数';
     }
+    /* 归属：本机 stats 属于哪个号。没认领时明确说「未指定」，不假装已对齐。 */
+    const own = $('kv-local-owner');
+    if (own) {
+      const oid = localOwnerId();
+      if (oid) {
+        own.textContent = acctName(oid);
+        own.title = 'SteamID64 ' + oid;
+      } else {
+        own.textContent = '未指定（多账号需在下方标记）';
+        own.title = '';
+      }
+    }
+    /* 隔离提示：正在看别人的号时，把"为什么没在跳数"说清楚，别让人以为坏了 */
+    const iso = $('kv-local-iso');
+    if (iso) {
+      const blocked = localAvailable() && !isOwnerAccount();
+      iso.hidden = !blocked;
+      if (blocked) {
+        const cur = acctName(state.cfg.playerId);
+        const owner = localOwnerId();
+        iso.textContent = owner
+          ? '当前查看的是「' + cur + '」，本地成绩只对齐「' + acctName(owner) + '」。为避免把本机成绩算到别人头上，读盘已自动暂停；切回本人即恢复。'
+          : '当前有 ' + (state.accounts || []).length + ' 个账号，还没指定哪一个是「我」。在下方账号列表点 ★ 标记本人后，才会读取本地 stats。';
+      }
+    }
   }
 
   function scheduleNext() {
     state.nextSyncAt = Date.now() + SYNC_INTERVAL_MIN * 60000;
     updateFoot();
+  }
+
+  /* 探针钩子：只在本地起服务时挂出来，线上（GitHub Pages / Netlify）不挂。
+     本地成绩的归属与隔离要靠点十几个账号才能看出来，自动化得有入口。 */
+  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+    window.__EVXL_TEST__ = {
+      state, applyLocalPayload, clearLocalOverlay, isOwnerAccount, setLocalOwner,
+      localOwnerId, mergeLocalIntoToday, renderResults, renderTrain, renderHistory,
+      loadLocalScores, paintLocalSettings
+    };
   }
 
   /* ------------------------------------------------------------- Benchmark 分类 */
@@ -4607,7 +4779,7 @@ const LB_URL = 'data/leaderboard.js';
                   <td class="n">${C.fmtNum(r.careerPoints)}</td>
                   <td class="n">${r.skillWeight ? r.skillWeight.toFixed(3) : '<span class="na" title="该场景暂无权重">—</span>'}</td>
                   <td class="n">${C.fmtNum(r.skillPoints)}</td>
-                  ${hasScore ? `<td class="n">${r.score == null ? '<span class="na" title="尚未记录成绩">—</span>' : C.fmtNum(r.score)}</td>` : ''}
+                  ${hasScore ? `<td class="n">${r.score == null ? '<span class="na" title="尚未记录成绩">—</span>' : C.fmtNum(r.score) + (r.localAt ? `<i class="src is-local" title="本地 stats · ${esc(String(r.localAt).replace('T', ' ').slice(0, 16))}">本地</i>` : '')}</td>` : ''}
                 </tr>
                 ${opened ? `<tr class="res-lb-row"><td colspan="${hasScore ? 9 : 8}">${rlbShell(String(r.leaderboardId || ''), r.name, r.position || 0)}</td></tr>` : ''}`;
               }).join('') || `<tr><td colspan="${hasScore ? 9 : 8}" class="muted">无符合条件的成绩 · 清空搜索或筛选后重试</td></tr>`}
@@ -4630,7 +4802,7 @@ const LB_URL = 'data/leaderboard.js';
       return `<div class="res-card is-${pf.id}">
         ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
         ${glowName(r.name, r, 'rc-name', r.lastPlace ? '<span class="tag is-ghost">末位</span>' : '', 'span')}
-        <span class="rc-score"><b>${main}</b><em>${isScore ? '分数' : 'Peak'}</em></span>
+        <span class="rc-score"><b>${main}</b><em>${isScore ? (r.localAt ? '分数 · 本地' : '分数') : 'Peak'}</em></span>
         <span class="rc-meta"><span class="pos-badge ${r.position <= 3 ? 'is-podium' : ''}">#${C.fmtInt(r.position)}</span><em>Top ${C.fmtPct(r.topPercent)}</em><em>积分 ${C.fmtNum(r.careerPoints)}</em>${hasScore && isScore ? `<em>Peak ${C.fmtNum(r.skillPoints)}</em>` : ''}</span>
       </div>`;
     }).join('')}</div>`;
@@ -5918,6 +6090,8 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
           <section class="set-grp" id="set-data" data-sec="data">
             <h3 class="set-grp-t">数据</h3>
             <h4 class="set-sub-t">本地成绩 <em id="kv-local-n">待确认</em></h4>
+            <p class="set-line"><span>成绩归属</span><b id="kv-local-owner">—</b></p>
+            <p class="set-note is-warn" id="kv-local-iso" hidden>—</p>
             <p class="set-line"><span>最近一局</span><b id="kv-local-at">—</b></p>
             <p class="set-note" id="kv-local-dir" style="word-break:break-all">正在检测 stats 文件夹…</p>
             <div class="set-tools is-pair" id="local-pick-acts">
@@ -5933,7 +6107,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
               <span class="nx-sw-l">读取本地成绩<i id="local-note-auto">只读 Kovaak 的 stats 文件夹，不改动游戏文件；练完一局约 4 秒内自动跳数</i></span>
               <input type="checkbox" id="local-on" checked>
             </label>
-            <p class="set-note">分数取「本地最高分」与「在线分数」的较大值；名次与百分位仍来自在线，不随本地更新。</p>
+            <p class="set-note">分数取「本地最高分」与「在线分数」的较大值：本地刷新了 PB 立刻生效，在线分更高时不会被压下去。名次与百分位仍来自在线，本地算不出来。本机 stats 只对齐你在账号列表里标了 ★ 的那个号，看别人的号时自动停读。</p>
             <p class="set-line"><span>上次同步</span><b id="kv-at">—</b><i id="kv-data">—</i></p>
             <p class="set-note" id="dbg-api-note">—</p>
             <p class="set-note is-warn" id="dbg-note" hidden></p>
@@ -6658,6 +6832,12 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       const t = e.target.closest('[data-act]');
       if (!t) return;
       const act = t.dataset.act;
+      if (act === 'acct-owner') {
+        /* 标本人：只换归属，不切号。多账号时这是唯一允许读盘的依据。 */
+        if (String(t.dataset.id) === String(localOwnerId())) return;
+        setLocalOwner(t.dataset.id);
+        return;
+      }
       if (act === 'acct-use') {
         if (t.dataset.id === state.cfg.playerId) return;
         switchAccount(t.dataset.id);
@@ -6815,7 +6995,15 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       const on = ev.target.checked;
       try { localStorage.setItem(LOCAL_KEY, on ? '0' : '1'); } catch (e) {}
       if (on) { loadLocalScores(true); toast('已重新读取本地成绩', 'ok'); }
-      else { toast('本地成绩读取已关闭 · 刷新后完全生效', 'ok'); }
+      else {
+        /* 关掉就当场退干净：停轮询、把本地分数退回在线值。
+           原来写"刷新后完全生效"，结果关了半天页面还在跳本地分，等于没关。 */
+        stopLocalWatch();
+        clearLocalOverlay();
+        state.local = { ok: false, reason: '已手动关闭本地读取' };
+        paintLocalSettings();
+        toast('本地成绩读取已关闭 · 分数已退回在线值', 'ok');
+      }
     });
     $('dbg-snapshot').addEventListener('click', () => recordNow());
     $('dbg-export').addEventListener('click', exportJson);
@@ -7277,11 +7465,13 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     const rows = list.map((a) => {
       const id = String(a.playerId);
       const on = id === cur;
+      const isOwn = id === String(localOwnerId());
       const snapAcc = snapAccs.find((x) => String(x.playerId) === id);
       const nm = a.name || (on && state.player ? state.player.name : '') || (snapAcc && snapAcc.name) || '未命名';
       return `<button class="am-row${on ? ' is-on' : ''}" type="button" role="menuitem" data-act="acct-use" data-id="${esc(id)}"${on ? ' aria-current="true"' : ''}>
         <span class="ava" data-ava="${esc(id)}" data-vanity="${esc(a.vanity || '')}"><span>${esc(acctInitials(nm, id))}</span><img alt="" hidden></span>
         <span class="am-tx"><b>${esc(nm)}</b><i data-act="acct-copy" data-id="${esc(id)}" title="点击复制 SteamID64">${esc(id)}</i></span>
+        ${isOwn ? '<em class="am-own" title="本机 stats 归属这个号">本人</em>' : ''}
         ${on ? '<em class="am-cur">当前</em>' : '<span class="am-go" aria-hidden="true">切换</span>'}
       </button>`;
     }).join('');
@@ -7329,12 +7519,20 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       const ok = canLive || inSnap;
       const id = String(a.playerId);
       const tail = ok ? '' : ' title="快照中暂无此账号，切换后为空"';
-      return `<div class="acct${on ? ' is-on' : ''}${ok ? '' : ' is-dim'}${state.accounts.length === 1 ? ' is-solo' : ''}" data-act="acct-use" data-id="${esc(id)}" role="button" tabindex="${on ? -1 : 0}"${on ? '' : ' title="点一下切到这个账号"'}${tail}>
+      /* ★ = 本机 stats 归属这个号。只有一个账号时自动算本人，不额外占一列。
+         多账号必须显式标，否则不读盘 —— 宁愿不跳数，也别把本机成绩算到别人头上。 */
+      const isOwn = String(id) === String(localOwnerId());
+      const multi = state.accounts.length > 1;
+      const ownBtn = multi
+        ? `<button class="own${isOwn ? ' is-on' : ''}" data-act="acct-owner" data-id="${esc(id)}" title="${isOwn ? '这就是我 · 本地成绩对齐这个号' : '标记为我的账号（本地成绩只对齐这个号）'}" aria-label="把 ${esc(nm)} 标记为我的账号">★</button>`
+        : '';
+      return `<div class="acct${on ? ' is-on' : ''}${isOwn && multi ? ' is-owner' : ''}${ok ? '' : ' is-dim'}${state.accounts.length === 1 ? ' is-solo' : ''}" data-act="acct-use" data-id="${esc(id)}" role="button" tabindex="${on ? -1 : 0}"${on ? '' : ' title="点一下切到这个账号"'}${tail}>
         <span class="ava" data-ava="${esc(id)}" data-vanity="${esc(a.vanity || '')}"><span>${esc(acctInitials(nm, id))}</span><img alt="" hidden></span>
         <div class="info">
           <b>${esc(nm)}</b>
           <span class="sid" data-act="acct-copy" data-id="${esc(id)}" title="点击复制 SteamID64">${esc(id)}</span>
         </div>
+        ${ownBtn}
         ${on ? '<span class="st">当前</span>' : '<span class="st is-switch">切换</span>'}
         <button class="del" data-act="acct-del" data-id="${esc(id)}" title="从列表移除" aria-label="移除 ${esc(nm)}">✕</button>
       </div>`;
