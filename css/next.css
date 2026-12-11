@@ -607,6 +607,23 @@ body[data-skin="next"] .sidebar .tab {
   background: none !important;
   transition: color .18s ease;
 }
+/* 侧栏「总览」徽章：导航只回答"我在哪"，徽章回答"这一页要解决什么"（最弱领域）。
+   172px 侧栏里 18 + 中文 + 徽章 三项并排，1280 以下中文列会被压到 40px 以内，
+   所以只在 ≥1280 开第三列 —— 窄屏（含 561-900 折成顶栏）保持原两列。
+   内容由 app.js 的 renderOverview 写入，无数据时是空串，:not(:empty) 负责不占位。 */
+body[data-skin="next"] .sidebar .tab .tab-badge {
+  grid-column: 3; grid-row: 1 / span 2;
+  align-self: center;
+  display: none;
+  max-width: 56px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 9px !important; font-weight: 400 !important; letter-spacing: .04em !important;
+  color: var(--nx-text-faint, rgba(226, 234, 242, .52)) !important;
+}
+@media (min-width: 1280px) {
+  body[data-skin="next"] .sidebar .tab { grid-template-columns: 18px minmax(0, 1fr) auto; }
+  body[data-skin="next"] .sidebar .tab .tab-badge:not(:empty) { display: block; }
+}
 body[data-skin="next"] .sidebar .tab .cn {
   font-size: 12.5px !important; font-weight: 400 !important; letter-spacing: .04em;
   color: rgba(226, 236, 246, .66);

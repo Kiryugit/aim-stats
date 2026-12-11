@@ -2979,6 +2979,17 @@ const LB_URL = 'data/leaderboard.js';
     const subs = cards.filter((c) => c !== lead);
     const focusOf = (c) => (c === weakest ? 'weak' : c === strongest ? 'strong' : '');
     const areas = S.areas(p);
+    /* 侧栏「总览」徽章：显示最弱领域。导航六格只回答"你在哪一页"，
+       徽章补一句"这一页要解决什么"—— 总览页的答案就是短板在哪。
+       无数据时写空串，CSS 的 :not(:empty) 让它不占位。 */
+    const wArea = S.weakestArea(areas);
+    const tabBadge = $('tab-badge');
+    if (tabBadge) {
+      tabBadge.textContent = wArea && wArea.short ? wArea.short : '';
+      tabBadge.title = wArea && wArea.short
+        ? `最弱领域：${wArea.short}${wArea.topPercent != null ? '（Top ' + C.fmtPct(wArea.topPercent) + '）' : ''}`
+        : '';
+    }
     const bands = C.bandsData(p);
     const stats = state.results ? C.resultsStats(state.results) : null;
     const hist = C.historySeries(state.history);
@@ -3205,7 +3216,7 @@ const LB_URL = 'data/leaderboard.js';
       </div>
       ${recipePanelHtml()}
       <div class="section-head">
-        <div class="section-title"><h2>结构分析</h2><span class="en">STRUCTURE</span></div>
+        <div class="section-title"><h2>能力分析</h2><span class="en">SKILLS</span></div>
         ${delta ? `<div class="section-note" title="本地快照时间：每次同步在这里存一条历史，用来算趋势和涨跌">本地快照 ${C.fmtDate(delta.since, true)}</div>` : ''}
       </div>
       <div class="ov-main">
@@ -3802,7 +3813,7 @@ const LB_URL = 'data/leaderboard.js';
 
     return `
       <div class="section-head">
-        <div class="section-title"><h2>结构 · 技能构成</h2><span class="en">STRUCTURE · ${labels.length}</span></div>
+        <div class="section-title"><h2>能力 · 技能构成</h2><span class="en">SKILLS · ${labels.length}</span></div>
         <div class="section-note">全面性 = 6 个瞄准领域 Top% 的平均 · 至少 ${C.fmtInt(p.ratings.versatility ? p.ratings.versatility.minAreas : 4)} 个领域 · 点表格行直达训练</div>
       </div>
 
@@ -4925,7 +4936,7 @@ const LB_URL = 'data/leaderboard.js';
 
     host.innerHTML = `
       <div class="section-head">
-        <div class="section-title"><h2>历史趋势</h2><span class="en">HISTORY · ${hs.count}</span></div>
+        <div class="section-title"><h2>历史趋势</h2><span class="en">TRENDS · ${hs.count}</span></div>
         <div class="section-note">每次同步自动记一个快照（数值变了或超过 6 小时）· ${state.api.mode === 'proxy' ? '存在本地 data/history.json' : '存在浏览器本地（localStorage）'}</div>
       </div>
 
