@@ -799,7 +799,9 @@ body[data-skin="next"] .screen .tag {
   font-size: 9.5px !important; font-weight: 400 !important; letter-spacing: .08em !important;
   line-height: 1.35; opacity: .92;
 }
-body[data-skin="next"] .screen .tag.is-ghost { border-left-color: rgba(196, 214, 232, .3) !important; color: rgba(196, 214, 232, .58) !important; }
+/* 「基线 / 未排名」这类幽灵标签：原 .58 挂在偏蓝的 --nx-label 基准上，
+   实测 4.33:1，差一点点。换 L2（更白的基准，同 .58）后 5.1:1。 */
+body[data-skin="next"] .screen .tag.is-ghost { border-left-color: rgba(196, 214, 232, .3) !important; color: var(--nx-text-dim, rgba(226, 234, 242, .58)) !important; }
 body[data-skin="next"] .screen .tag.is-flat,
 body[data-skin="next"] .screen .tag.is-up,
 body[data-skin="next"] .screen .tag.is-down { border-left-width: 2px !important; }
@@ -1053,7 +1055,10 @@ body[data-skin="next"] #scr-history .hc-delta small { font-size: 9.5px !importan
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-foot {
   margin-top: 2px !important; padding-top: 6px !important;
   border-top: 1px solid rgba(255, 255, 255, .05);
-  opacity: .5;
+  /* 原 opacity: .5 把 --nx-label(.58) 折成有效 .29 —— 实测 2.01:1，等于不可读，
+     而且连带把「去练」按钮一起打折。压暗要靠色阶，不要用 opacity。
+     这里直接给 L3；兜底值防止 data-theme 未切到 v2 时变量为空。 */
+  color: var(--nx-text-faint, rgba(226, 234, 242, .52));
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-foot .hf-l span,
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-foot .muted {
@@ -1117,7 +1122,9 @@ body[data-skin="next"] :is(#scr-overview, .screen) .bar-track > i {
   background: rgba(var(--accent-rgb), .66) !important;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .bar-name .t { font-size: 12px !important; font-weight: 400 !important; }
-body[data-skin="next"] :is(#scr-overview, .screen) .bar-name .s { font-size: 9.5px !important; letter-spacing: .04em !important; opacity: .6; }
+/* 「3,344 分 · #594」原来靠 opacity: .6 压暗，实测 2.95:1。
+   opacity 会连整行一起折，改成色阶 —— 副行该弱，但不该读不出。 */
+body[data-skin="next"] :is(#scr-overview, .screen) .bar-name .s { font-size: 9.5px !important; letter-spacing: .04em !important; color: var(--nx-text-faint, rgba(226, 234, 242, .52)) !important; }
 
 /* ---- lead 卡重排 ----------------------------------------------------------
    「最强项 ▼1 名」与「名次阶梯」原本并排在同一水平线上，读成一句话；
@@ -1294,7 +1301,7 @@ body[data-skin="next"] .screen .bar-row {
   gap: 12px !important;
 }
 body[data-skin="next"] .screen .bar-row .bar-name .t { font-size: 12px !important; }
-body[data-skin="next"] .screen .bar-row .bar-name .s { font-size: 9.5px !important; }
+body[data-skin="next"] .screen .bar-row .bar-name .s { font-size: 9.5px !important; color: var(--nx-text-faint, rgba(226, 234, 242, .52)) !important; }
 
 /* `短板` 与 `躲避切换` 两个 tag 之间只有 0 间距，读成一个词「短板躲避切换」 */
 body[data-skin="next"] .screen .tag + .tag { margin-left: 7px !important; }
@@ -1632,7 +1639,10 @@ body[data-skin="next"] .set-hd-t { grid-column: 1; grid-row: 1; }
 body[data-skin="next"] .set-kicker {
   grid-column: 2; grid-row: 1;
   font-size: 10px !important; letter-spacing: .22em !important;
-  color: var(--nx-label) !important; font-weight: 400 !important;
+  /* --nx-label 是偏蓝的 (196,214,232) 基准，10px 下实测 3.52:1；换 L3 的 (226,234,242) 基准。
+     style.css 的 .set-kicker 还带 opacity: .8，一并收回 —— 两处叠加会把 L3 再折到 3.4:1。 */
+  color: var(--nx-text-faint, rgba(226, 234, 242, .52)) !important; font-weight: 400 !important;
+  opacity: 1 !important;
 }
 body[data-skin="next"] .set-kicker::before { content: "// "; opacity: .75; }
 body[data-skin="next"] .set-sub { grid-column: 1 / -1; grid-row: 2; margin-top: 6px !important; }
