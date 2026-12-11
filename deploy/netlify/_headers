@@ -1,0 +1,12 @@
+# 只给「头像这条链」开跨域：GitHub Pages 那份站点没有服务端，
+# 要借 Netlify 镜像的 /api/steam 与 /avimg 才能取到 Steam 资料与图片。
+# 数据接口（/api/*）不开跨域 —— 那些走快照就够，不需要把整个 API 暴露给任意 Origin。
+
+/api/steam/*
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET, HEAD, OPTIONS
+  Cache-Control: public, max-age=3600
+
+/avimg/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=86400

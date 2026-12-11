@@ -1,9 +1,20 @@
 # Netlify 站点根目录的转发规则：把 /api/* 变成服务端代理，浏览器看到的是同源请求，
 # 于是没有 CORS 问题，也不依赖被墙的 *.workers.dev。
 # 用法：把这个文件和站点一起拖进 Netlify Drop（或放进 publish 目录），线上就会自动生效。
+#
+# 顺序有意义：具体路径必须排在 /api/* 那条通配之前，否则会被通配先吃掉。
 
 # Steam 自定义链接 → 原样转发 Steam 的 XML 资料页（前端自己解析出 steamID64）
 /api/steam/id/*  https://steamcommunity.com/id/:splat/?xml=1  200
+
+# Steam 17 位 ID → 同一份 XML。没有它，17 位 ID 账号永远拿不到头像地址
+# （profiles 路径在国内直连必被 RST，只能靠这一跳）
+/api/steam/profiles/*  https://steamcommunity.com/profiles/:splat/?xml=1  200
+
+# 头像图片本体：前端只带文件名，由 Netlify 服务端去 Steam CDN 取字节后转回来。
+# 浏览器全程只连本站域名，所以用户开不开加速器都一样。
+# 目标固定用 fastly 子域（avatars.steamstatic.com 在国内是 TLS 阻断，换域名没用，必须换出口）。
+/avimg/*  https://avatars.fastly.steamstatic.com/:splat  200
 
 # evxl 评分数据
 /api/*  https://api.evxl.app/:splat  200

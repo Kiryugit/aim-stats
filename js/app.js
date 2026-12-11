@@ -421,25 +421,26 @@ const LB_URL = 'data/leaderboard.js';
   let pendingVanity = '';
 
   function loadPickAvatar(box) {
-    if (!avatarUsable()) return;
     const id = box.getAttribute('data-ava');
     const vanity = box.getAttribute('data-vanity') || '';
     if (!vanity && !/^\d{17}$/.test(String(id || ''))) return;
-    const base = avatarBase();
-    if (!base) return;
-    const img = document.createElement('img');
-    img.alt = '';
-    img.style.display = 'none';
-    img.addEventListener('load', () => {
-      /* 拿不到 Steam 时后端回 1×1 占位图，这里按失败处理，保留字母缩写 */
-      if (img.naturalWidth <= 1) { img.remove(); return; }
-      img.style.display = 'block';
-      const ini = box.querySelector('span');
-      if (ini) ini.style.opacity = '0';
-    }, { once: true });
-    img.addEventListener('error', () => img.remove(), { once: true });
-    img.src = base + '/avatar/' + encodeURIComponent(vanity || id);
-    box.appendChild(img);
+    /* 两端统一走 avatarFor：桌面端直接给本地反代地址，网页端先解析再取图 */
+    avatarFor(id, vanity).then((src) => {
+      if (!src) return;
+      const img = document.createElement('img');
+      img.alt = '';
+      img.style.display = 'none';
+      img.onload = () => {
+        /* 拿不到 Steam 时后端回 1×1 占位图，这里按失败处理，保留字母缩写 */
+        if (img.naturalWidth <= 1) { img.remove(); return; }
+        img.style.display = 'block';
+        const ini = box.querySelector('span');
+        if (ini) ini.style.opacity = '0';
+      };
+      img.onerror = () => img.remove();
+      img.src = src;
+      box.appendChild(img);
+    });
   }
 
   function pickCandidate(raw, cands) {
@@ -6749,9 +6750,18 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
      网页端的 <img> 又压不住浏览器那条红色资源错误，于是每打开一次首页
      就往控制台扔两条 Error，而头像本来就只是装饰（失败即退化成字母缩写）。
      所以只在桌面端本地反代可用时才请求；哪天 Worker 恢复了，把这里放开即可。 */
-  function avatarUsable() {
+  /* 网页镜像：Netlify 那份站点带 /api、/avimg 转发。
+     GitHub Pages 是纯静态、没有服务端，只能跨域借这一份 —— 所以镜像只服务头像，
+     不参与数据查询（数据继续走快照，免得把整站逻辑押在跨域上）。 */
+  const AVATAR_MIRROR = 'https://evxl-ratings.netlify.app';
+
+  /* 头像通道：null = 不适用（桌面端走本地反代）；'' = 本站同源；其余 = 镜像绝对地址 */
+  function avatarChannel() {
+    const b = state.api && state.api.base;
+    if (typeof b === 'string' && b.replace(/\/+$/, '') === '/api') return '';
     const d = window.__EVXL_DESKTOP__;
-    return !!(d && d.direct && d.port);
+    if (d && d.direct) return null;
+    return AVATAR_MIRROR;
   }
 
   function avatarBase() {
@@ -6761,10 +6771,10 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     return String(b).replace(/\/+$/, '');
   }
 
-  /* 真头像只能靠自定义链接取：17 位 ID 反查不到 vanity，本地服务对 profiles 路径也没通路。
-     有 vanity 走 vanity，没有再退回 17 位 ID（后端会尽力，通常还是拿不到，保留字母）。 */
+  /* 桌面端一步到位：本地反代自己去 Steam 抓 XML，再把图整条转回来。
+     网页端不走这里（返回空串），由下面的两步解析接手。 */
   function avatarSrc(id, vanity) {
-    if (!avatarUsable()) return '';
+    if (avatarChannel() !== null) return '';
     const base = avatarBase();
     if (!base) return '';
     const v = String(vanity || '').trim();
@@ -6773,6 +6783,68 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     }
     if (!/^\d{17}$/.test(String(id || ''))) return '';
     return base + '/avatar/' + id;
+  }
+
+  /* ------------------------------------------------------ 网页端两步取图
+     第 1 步：/api/steam/... 取 Steam 的 XML（服务端转发，浏览器全程不碰被墙域）
+     第 2 步：从 XML 里抠出头像文件名，按 /avimg/<文件名> 把图片字节取回来
+     两步都由服务端出境、以本站或镜像的域名回来，所以用户开不开加速器，结果一样。
+     同一账号只探一次：in-flight 的 Promise 直接复用，失败也记住，避免反复打接口。 */
+  const avatarProbe = new Map();
+  /* 镜像可达性只探一次：探针本身就是一次真实的资料页请求，顺手当健康检查 */
+  let avatarMirrorOk = null;
+
+  function probeAvatarMirror() {
+    if (avatarMirrorOk !== null) return Promise.resolve(avatarMirrorOk);
+    return fetch(AVATAR_MIRROR + '/api/steam/id/gabe/?xml=1', { credentials: 'omit' })
+      .then((r) => { avatarMirrorOk = r.ok; return avatarMirrorOk; })
+      .catch(() => { avatarMirrorOk = false; return false; });
+  }
+
+  function avatarXmlPath(id, vanity) {
+    const v = String(vanity || '').trim();
+    if (v && /^[A-Za-z0-9_.-]{1,64}$/.test(v)) return '/api/steam/id/' + encodeURIComponent(v) + '/?xml=1';
+    if (/^\d{17}$/.test(String(id || ''))) return '/api/steam/profiles/' + id + '/?xml=1';
+    return '';
+  }
+
+  /* 只认 Medium，取不到退 Full。XML 值是 CDATA，正则抠出来即可，
+     不用 DOMParser —— 省一次解析，也避开 responseType 的浏览器差异。
+     先截到 <groups> 之前：群组也带一整套 avatar 标签，主人段隐私受限时会把别人的图顶上。 */
+  function avatarImgFromXml(xml, base) {
+    const raw = String(xml || '');
+    const cut = raw.search(/<groups>|<friendsList>/i);
+    const head = cut > 0 ? raw.slice(0, cut) : raw;
+    const m = /<avatar(?:Medium|Full)\b[^>]*><!\[CDATA\[(https?:\/\/[^\]]+)\]\]>/i.exec(head);
+    if (!m) return '';
+    let path = '';
+    try { path = new URL(m[1].trim()).pathname || ''; } catch (_) { return ''; }
+    if (!path || path === '/') return '';
+    return base + '/avimg' + path;
+  }
+
+  function avatarWeb(id, vanity, base) {
+    const key = base + '|' + id + '|' + vanity;
+    if (avatarProbe.has(key)) return avatarProbe.get(key);
+    const xmlPath = avatarXmlPath(id, vanity);
+    if (!xmlPath) return Promise.resolve('');
+    const p = fetch(base + xmlPath, { credentials: 'omit' })
+      .then((r) => (r.ok ? r.text() : ''))
+      .then((t) => avatarImgFromXml(t, base))
+      .then((u) => u || '')
+      .catch(() => '');
+    avatarProbe.set(key, p);
+    return p;
+  }
+
+  /* 两端统一出口：永远返回 Promise<图片地址>，拿不到就是空串 */
+  function avatarFor(id, vanity) {
+    const direct = avatarSrc(id, vanity);
+    if (direct) return Promise.resolve(direct);
+    const ch = avatarChannel();
+    if (ch === null) return Promise.resolve('');
+    if (ch === '') return avatarWeb(id, vanity, '');
+    return probeAvatarMirror().then((ok) => (ok ? avatarWeb(id, vanity, ch) : ''));
   }
 
   /* 头像块必须自己兜住样式：宽度、定位、裁切全写成内联，
@@ -6804,6 +6876,30 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     if (ini) ini.style.opacity = on ? '0' : '1';
   }
 
+  /* 把一张头像真正挂上去：load 成功才显形；1×1 占位图也算失败（后端拿不到时回的就是它）。
+     用 onload/onerror 赋值而不是 addEventListener，重设 src 时自动顶掉旧回调，不会叠监听。 */
+  function applyAvaSrc(box, img, key, src) {
+    img.dataset.done = key;
+    img.onload = () => {
+      if (img.naturalWidth <= 1) { failAva(box, img, key); return; }
+      img.style.display = 'block';
+      box.classList.add('has-img');
+      setAvaIni(box, true);
+      avatarCache.set(key, src);
+    };
+    img.onerror = () => failAva(box, img, key);
+    img.src = src;
+  }
+
+  function failAva(box, img, key) {
+    avatarFailed.add(key);
+    img.onload = null;
+    img.onerror = null;
+    img.remove();
+    box.classList.remove('has-img');
+    setAvaIni(box, false);
+  }
+
   function hydrateAvatars() {
     document.querySelectorAll('[data-ava]').forEach((box) => {
       const id = box.getAttribute('data-ava');
@@ -6823,30 +6919,17 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       }
       styleAvaImg(img);
       if (img.dataset.done === key) return;
-      const src = avatarCache.get(key) || avatarSrc(id, vanity);
-      if (!src) return;
-      img.dataset.done = key;
-      img.addEventListener('load', () => {
-        /* 本地服务拿不到 Steam 时回 200 + 1×1 透明占位：按失败处理，保留字母缩写 */
-        if (img.naturalWidth <= 1) {
-          avatarFailed.add(key);
-          img.remove();
-          box.classList.remove('has-img');
-          setAvaIni(box, false);
-          return;
-        }
-        img.style.display = 'block';
-        box.classList.add('has-img');
-        setAvaIni(box, true);
-        avatarCache.set(key, src);
-      }, { once: true });
-      img.addEventListener('error', () => {
-        avatarFailed.add(key);
-        img.remove();
-        box.classList.remove('has-img');
-        setAvaIni(box, false);
-      }, { once: true });
-      img.src = src;
+      const cached = avatarCache.get(key);
+      if (cached) { applyAvaSrc(box, img, key, cached); return; }
+      /* 网页端要多走一次 fetch 才拿到地址，同一账号别让重渲染打出并发请求 */
+      if (img.dataset.pending === key) return;
+      img.dataset.pending = key;
+      avatarFor(id, vanity).then((src) => {
+        if (img.dataset.pending === key) img.dataset.pending = '';
+        if (!src) { avatarFailed.add(key); return; }
+        if (img.dataset.done === key) return;
+        applyAvaSrc(box, img, key, src);
+      });
     });
   }
 

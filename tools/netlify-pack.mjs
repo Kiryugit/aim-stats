@@ -22,6 +22,9 @@ for (const item of ['index.html', 'css', 'js', 'data']) {
 }
 
 fs.copyFileSync(path.join(ROOT, 'deploy', 'netlify', '_redirects'), path.join(OUT, '_redirects'));
+/* _headers 只在镜像上生效：给 /api/steam 与 /avimg 开跨域，
+   让 GitHub Pages 那份纯静态站也能借镜像取头像。 */
+fs.copyFileSync(path.join(ROOT, 'deploy', 'netlify', '_headers'), path.join(OUT, '_headers'));
 
 // 调试用的性能面板不进公网包：它要配合 Tauri 后端的 perf-monitor feature 才有意义
 fs.rmSync(path.join(OUT, 'js', 'perf-monitor.js'), { force: true });

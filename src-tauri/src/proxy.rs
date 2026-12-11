@@ -224,16 +224,45 @@ fn steam_xml(url: &str) -> Option<String> {
         }
     }
     // 2) 兜底：走 Netlify 的服务端转发取同一份 XML（本机能直连 Netlify，Netlify 能上 Steam）
-    let vanity = url
-        .strip_prefix("https://steamcommunity.com/id/")?
-        .split('/')
-        .next()?
-        .split('?')
-        .next()?;
-    if vanity.is_empty() {
+    //    自定义链接和 17 位 ID 两条路径都要兜：只兜 /id/ 的话，用 ID 存的账号永远拿不到头像。
+    if let Some(rest) = url.strip_prefix("https://steamcommunity.com/id/") {
+        let vanity = rest.split('/').next()?.split('?').next()?;
+        if !vanity.is_empty() {
+            return http_text(&format!("{NETLIFY}/api/steam/id/{vanity}/?xml=1"), 20);
+        }
+    }
+    if let Some(rest) = url.strip_prefix("https://steamcommunity.com/profiles/") {
+        let id = rest.split('/').next()?.split('?').next()?;
+        if is_id64(id) {
+            return http_text(&format!("{NETLIFY}/api/steam/profiles/{id}/?xml=1"), 20);
+        }
+    }
+    None
+}
+
+/// 取一张图：直连和各路兜底共用，只认 image/*（防 404 的 HTML 页被当成图片缓存下来）
+fn fetch_image(url: &str) -> Option<(Vec<u8>, String)> {
+    let resp = ureq::get(url)
+        .set("User-Agent", UA)
+        .timeout(std::time::Duration::from_secs(12))
+        .call()
+        .ok()?;
+    let ctype = resp
+        .header("content-type")
+        .unwrap_or("image/jpeg")
+        .to_string();
+    if !ctype.starts_with("image/") {
         return None;
     }
-    http_text(&format!("{NETLIFY}/api/steam/id/{vanity}/?xml=1"), 20)
+    let mut body = Vec::new();
+    resp.into_reader()
+        .take(4 * 1024 * 1024)
+        .read_to_end(&mut body)
+        .ok()?;
+    if body.is_empty() {
+        return None;
+    }
+    Some((body, ctype))
 }
 
 fn http_text(url: &str, secs: u64) -> Option<String> {
@@ -310,23 +339,28 @@ fn fetch_avatar(key: &str) -> Option<(u16, Vec<u8>, String)> {
         }
         steam_xml(&format!("https://steamcommunity.com/id/{key}/?xml=1"))?
     };
-    let url = cdata(&xml, "avatarMedium").or_else(|| cdata(&xml, "avatarFull"))?;
+    let url = cdata(owner_of(&xml), "avatarMedium")
+        .or_else(|| cdata(owner_of(&xml), "avatarFull"))?;
     let url = normalize_avatar(&url);
-    let resp = ureq::get(&url)
-        .set("User-Agent", UA)
-        .timeout(std::time::Duration::from_secs(12))
-        .call()
-        .ok()?;
-    let ctype = resp
-        .header("content-type")
-        .unwrap_or("image/jpeg")
-        .to_string();
-    let mut body = Vec::new();
-    resp.into_reader().take(4 * 1024 * 1024).read_to_end(&mut body).ok()?;
-    if body.is_empty() {
-        return None;
+    // 先直连 Steam CDN；直连失败（没开加速器、fastly 被断）就把同一张图交给 Netlify 取。
+    // 关键点：不是把 Steam 的地址交给浏览器，而是让服务端把字节转回来 —— 用户端只需要能连本站。
+    let got = fetch_image(&url).or_else(|| {
+        let path = url.split("://").nth(1)?.split_once('/')?.1.to_string();
+        if path.is_empty() {
+            return None;
+        }
+        fetch_image(&format!("{NETLIFY}/avimg/{path}"))
+    })?;
+    Some((200, got.0, got.1))
+}
+
+/// 截到 </groups> 之前：群组段也带一整套 avatar 标签，
+/// 主人段隐私受限（avatar 为空）时不截断就会把某个群组的图当成头像。
+fn owner_of(xml: &str) -> &str {
+    match xml.find("<groups>") {
+        Some(i) => &xml[..i],
+        None => xml,
     }
-    Some((200, body, ctype))
 }
 
 fn cdata(xml: &str, tag: &str) -> Option<String> {
