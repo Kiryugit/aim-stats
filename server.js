@@ -14,6 +14,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { exec } = require('child_process');
+const localStats = require('./lib/local-stats.js');
 
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
@@ -225,6 +226,14 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') { cors(res); res.writeHead(204); res.end(); return; }
 
   if (url.pathname === '/__evxl_ping') { sendJson(res, 200, { ok: true, mode: 'proxy', upstream: UPSTREAM }); return; }
+
+  /* 本地 Kovaak 成绩：读 <Steam 库>\...\FPSAimTrainer\stats\*.csv
+     只读最近 N 局，纯 GET，不写任何文件。 */
+  if (url.pathname === '/local/stats') {
+    const j = localStats.scan({ limit: url.searchParams.get('limit') });
+    sendJson(res, j.ok ? 200 : 404, j);
+    return;
+  }
 
   if (url.pathname === '/history') {
     if (req.method === 'GET') { sendJson(res, 200, { history: readHistory() }); return; }

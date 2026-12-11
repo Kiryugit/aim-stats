@@ -905,8 +905,8 @@
       },
       {
         title: '迭代评分模型',
-        body: `玩家和场景都有"强度分"，像 Elo 一样互相迭代 ${m.rounds || 24} 轮直到收敛（最后一轮变化量 ${meta && meta.convergence ? meta.convergence.lastChange.toExponential(2) : '—'}）。玩家系数 ${m.playerC}、场景系数 ${m.scenarioC}、评分系数 ${m.ratingC}；并列成绩共享名次、最后一名不得分、每轮减去末位影响，最后统一缩放。`,
-        facts: [['迭代轮数', String(m.rounds || 24)], ['并列共享', m.tiesShare ? '是' : '否'], ['末位得分', m.lastPlaceEarns ? '有' : '无'], ['收敛残差', meta && meta.convergence ? meta.convergence.lastChange.toExponential(2) : '—']]
+        body: `玩家和场景都有"强度分"，像 Elo 一样互相迭代 ${m.rounds || 24} 轮直到收敛（最后一轮变化量 ${meta && meta.convergence && typeof meta.convergence.lastChange === 'number' ? meta.convergence.lastChange.toExponential(2) : '—'}）。玩家系数 ${m.playerC}、场景系数 ${m.scenarioC}、评分系数 ${m.ratingC}；并列成绩共享名次、最后一名不得分、每轮减去末位影响，最后统一缩放。`,
+        facts: [['迭代轮数', String(m.rounds || 24)], ['并列共享', m.tiesShare ? '是' : '否'], ['末位得分', m.lastPlaceEarns ? '有' : '无'], ['收敛残差', meta && meta.convergence && typeof meta.convergence.lastChange === 'number' ? meta.convergence.lastChange.toExponential(2) : '—']]
       },
       {
         title: 'Experience（经验总量）',

@@ -1576,7 +1576,7 @@ const LB_URL = 'data/leaderboard.js';
 
       // 后台补齐：场景表（提升计划要用）+ 实际分数
       ensureScenarios();
-      ensureScores().then(attachScenarioScores, () => {});
+      ensureScores().then(() => { attachScenarioScores(); loadLocalScores(); }, () => { loadLocalScores(); });
     } catch (e) {
       state.error = e;
       try { console.warn('[sync] ' + ((e && e.stack) || e)); } catch (e0) {}
@@ -1714,6 +1714,84 @@ const LB_URL = 'data/leaderboard.js';
       if (ok > 0) { renderResults(); renderTrain(); }
     }).finally(() => { state.scoresPending = null; });
     return state.scoresPending;
+  }
+
+  /* --------------------------------------------------------- 本地成绩（Kovaak stats） */
+  /* 本地服务可以直读 <Steam 库>\...\FPSAimTrainer\stats\*.csv，每局一个文件。
+     只做一件事：把本地最高分覆盖进 scoreById / results.rows（只升不降），
+     名次、百分位仍然保留在线值 —— 那两列本地算不出来。 */
+  const LOCAL_KEY = 'evxl.local.off';
+
+  function localAvailable() {
+    if (location.protocol === 'file:') return false;
+    if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return false;
+    try { if (localStorage.getItem(LOCAL_KEY) === '1') return false; } catch (e) {}
+    return true;
+  }
+
+  async function loadLocalScores() {
+    if (!localAvailable()) return;
+    let j;
+    try {
+      const res = await fetch('/local/stats', { cache: 'no-store' });
+      j = await res.json().catch(() => null);
+      if (!res.ok || !j || !j.ok) {
+        state.local = { ok: false, reason: (j && (j.hint || j.error)) || ('HTTP ' + res.status) };
+        paintLocalSettings();
+        return;
+      }
+    } catch (e) { return; }
+    if (!Array.isArray(j.scenes) || !j.scenes.length) return;
+    if (!state.scenarios || !state.scenarios.length) { try { await ensureScenarios(); } catch (e) {} }
+
+    const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const idByName = new Map();
+    for (const s of state.scenarios || []) idByName.set(norm(s.name), s.leaderboardId);
+    if (!state.scoreById) state.scoreById = new Map();
+
+    let hit = 0, changed = 0;
+    const touched = new Map();
+    for (const it of j.scenes) {
+      const id = idByName.get(norm(it.name));
+      if (!id) continue;
+      hit++;
+      const cur = state.scoreById.get(id);
+      if (it.best != null && (cur == null || it.best > cur)) {
+        state.scoreById.set(id, it.best);
+        touched.set(id, it);
+        changed++;
+      }
+    }
+    if (state.results) {
+      for (const r of state.results.rows) {
+        const v = state.scoreById.get(r.leaderboardId);
+        if (v != null && (r.score == null || v > r.score)) r.score = v;
+        if (touched.has(r.leaderboardId)) r.localAt = touched.get(r.leaderboardId).lastAt;
+      }
+    }
+    state.local = {
+      ok: true, dir: j.dir, total: j.total, scanned: j.scanned,
+      scenes: j.scenes.length, hit, changed, newest: j.newest, at: new Date().toISOString()
+    };
+    paintLocalSettings();
+    if (changed > 0) { try { renderResults(); renderTrain(); } catch (e) {} }
+  }
+
+  /* 设置页「数据」分组里的本地成绩信息。设置页没渲染时元素不存在，直接跳过。 */
+  function paintLocalSettings() {
+    const n = $('kv-local-n');
+    if (!n) return;
+    const L = state.local;
+    n.textContent = L && L.ok ? (L.scenes + ' 个场景 · 命中 ' + L.hit) : '未检测到';
+    const dir = $('kv-local-dir');
+    if (dir) {
+      dir.textContent = L && L.ok ? L.dir : (L && L.reason ? L.reason : '没有找到 Kovaak 的 stats 目录');
+      dir.title = dir.textContent;
+    }
+    const at = $('kv-local-at');
+    if (at) at.textContent = L && L.ok && L.newest ? String(L.newest).replace('T', ' ').slice(0, 16) : '—';
+    const on = $('local-on');
+    if (on) { try { on.checked = localStorage.getItem(LOCAL_KEY) !== '1'; } catch (e) {} }
   }
 
   function scheduleNext() {
@@ -5451,6 +5529,14 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
 
           <section class="set-grp" id="set-data" data-sec="data">
             <h3 class="set-grp-t">数据</h3>
+            <h4 class="set-sub-t">本地成绩 <em id="kv-local-n">检测中</em></h4>
+            <p class="set-line"><span>最近一局</span><b id="kv-local-at">—</b></p>
+            <p class="set-note" id="kv-local-dir" style="word-break:break-all">—</p>
+            <label class="nx-sw">
+              <span class="nx-sw-l">读取本地成绩<i>只读 Kovaak 的 stats 文件夹，不改动游戏文件；仅在本机服务下可用</i></span>
+              <input type="checkbox" id="local-on" checked>
+            </label>
+            <p class="set-note">分数取「本地最高分」与「在线分数」的较大值；名次与百分位仍来自在线，不随本地更新。</p>
             <p class="set-line"><span>上次同步</span><b id="kv-at">—</b><i id="kv-data">—</i></p>
             <p class="set-note" id="dbg-api-note">—</p>
             <p class="set-note is-warn" id="dbg-note" hidden></p>
@@ -6283,7 +6369,15 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         e.stopPropagation(); e.preventDefault(); closeAcctAdd();
       }
     }, true);
+    /* 设置页刚插进 DOM，把上一轮已扫到的本地状态补画上去（同步可能比它更早完成） */
+    paintLocalSettings();
     $('dbg-sync').addEventListener('click', () => sync({ manual: true }));
+    $('local-on').addEventListener('change', (ev) => {
+      const on = ev.target.checked;
+      try { localStorage.setItem(LOCAL_KEY, on ? '0' : '1'); } catch (e) {}
+      if (on) { loadLocalScores(); toast('已重新读取本地成绩', 'ok'); }
+      else { toast('本地成绩读取已关闭 · 刷新后完全生效', 'ok'); }
+    });
     $('dbg-snapshot').addEventListener('click', () => recordNow());
     $('dbg-export').addEventListener('click', exportJson);
     $('dbg-export-csv').addEventListener('click', exportCsv);
