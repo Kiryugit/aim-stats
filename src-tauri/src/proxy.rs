@@ -88,6 +88,30 @@ fn handle(request: tiny_http::Request) {
 
     // 本地成绩：主进程直接读 FPSAimTrainer\stats，不经过网络。
     // 桌面端页面 origin 是 tauri.localhost，浏览器读不到硬盘，只能由这里代劳。
+    if path.starts_with("/local/progress") {
+        let body = crate::stats::progress_json();
+        reply(request, 200, body.into_bytes(), "application/json");
+        return;
+    }
+    // 快速探测：只列目录不解析，设置页「先确认再读取」用它
+    if let Some(q) = path.strip_prefix("/local/probe") {
+        let dir = query_param(q, "dir");
+        let (code, body) = crate::stats::probe(dir.as_deref());
+        reply(request, code, body.into_bytes(), "application/json");
+        return;
+    }
+    // 保存用户确认的目录（写配置 + 让定位/解析缓存失效）
+    if let Some(q) = path.strip_prefix("/local/dir") {
+        let (code, body) = match query_param(q, "path") {
+            Some(d) => match crate::stats::save_dir(&d) {
+                Ok(_) => crate::stats::probe(Some(&d)),
+                Err(e) => (400, format!(r#"{{"ok":false,"hint":{}}}"#, json_str(&e))),
+            },
+            None => (400, r#"{"ok":false,"hint":"缺少 path 参数"}"#.to_string()),
+        };
+        reply(request, code, body.into_bytes(), "application/json");
+        return;
+    }
     if path.starts_with("/local/stats") {
         let (code, body) = crate::stats::payload();
         reply(request, code, body.into_bytes(), "application/json");
@@ -199,6 +223,39 @@ fn handle(request: tiny_http::Request) {
 }
 
 const UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) EVXL-Desktop/2.0";
+
+/// 取查询参数（`?dir=...`），顺手做 percent-decode —— Windows 路径里常有空格和中文
+fn query_param(q: &str, key: &str) -> Option<String> {
+    let q = q.strip_prefix('?')?;
+    for kv in q.split('&') {
+        let mut it = kv.splitn(2, '=');
+        if it.next()? != key {
+            continue;
+        }
+        let v = it.next().unwrap_or("");
+        return Some(percent_decode(&v.replace('+', " ")));
+    }
+    None
+}
+
+/// 最小 JSON 字符串转义，只用来拼错误提示
+fn json_str(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 2);
+    out.push('"');
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
 
 fn percent_decode(s: &str) -> String {
     let bytes = s.as_bytes();

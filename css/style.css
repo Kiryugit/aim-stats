@@ -5169,3 +5169,13 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
 .set-cols { align-self: stretch; justify-content: space-between; }
 /* ≤900 导航折到顶上时，wrap 变成两行；余量只给内容行，不然导航行吃掉一半、账号块被顶到屏幕中段 */
 @media (max-width: 900px) { .set-wrap { grid-template-rows: auto 1fr; } }
+
+/* ── 本地成绩：读取进度 ────────────────────────────────────────────────
+   一条细线，只在自己那块区域里走。不弹窗、不抢焦点、不出现遮罩，
+   用户此刻在干别的也不受任何影响。 */
+.local-prog{display:flex;align-items:center;gap:10px;margin:10px 0 6px}
+.local-prog-bar{position:relative;flex:1 1 auto;height:3px;border-radius:2px;background:rgba(255,255,255,.07);overflow:hidden}
+.local-prog-bar i{position:absolute;top:0;bottom:0;left:0;width:0;border-radius:2px;background:linear-gradient(90deg,rgba(110,170,255,.5),rgba(150,215,255,.95));box-shadow:0 0 8px rgba(120,190,255,.4);transition:width .18s ease}
+.local-prog em{flex:0 0 auto;font-style:normal;font-size:11px;line-height:1;opacity:.55;white-space:nowrap}
+/* hidden 必须压过 display:flex，否则没读取时也会挂一条「正在读取…」 */
+.local-prog[hidden]{display:none}

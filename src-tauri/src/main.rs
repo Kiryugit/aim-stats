@@ -8,6 +8,7 @@ mod stats;
 mod monitor;
 
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_dialog::DialogExt;
 
 const PORT_FROM: u16 = 18321;
 const PORT_TO: u16 = 18340;
@@ -64,6 +65,28 @@ fn win_toggle_max(window: tauri::WebviewWindow) -> Result<(), String> {
 #[tauri::command]
 fn win_close(window: tauri::WebviewWindow) -> Result<(), String> {
     window.close().map_err(|e| e.to_string())
+}
+
+/* 让用户自己指 stats 文件夹。
+   只在 Rust 侧调系统对话框，不给 JS 开 dialog 权限 —— 前端永远只能拿到字符串路径。
+   spawn_blocking：对话框是阻塞的模态循环，放 IPC 线程上会把整个窗口的调用一起卡住。 */
+#[tauri::command]
+async fn pick_stats_dir(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let (tx, rx) = std::sync::mpsc::channel();
+        app.dialog()
+            .file()
+            .set_title("选择 Kovaak 的 stats 文件夹")
+            .pick_folder(move |p| {
+                let _ = tx.send(p);
+            });
+        rx.recv()
+            .ok()
+            .flatten()
+            .and_then(|p| p.as_path().map(|x| x.display().to_string()))
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 /* 无边框窗口的原生拖动。
@@ -265,7 +288,8 @@ fn main() {
                 let _ = w.set_focus();
             }
         }))
-        .plugin(tauri_plugin_window_state::Builder::default().build());
+        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(tauri_plugin_dialog::init());
 
     // 两条 handler 二选一，不是运行时判空：没开 feature 时前端根本不存在这几个命令，
     // 也就没有任何性能采集代码进入二进制。
@@ -278,6 +302,7 @@ fn main() {
             win_toggle_max,
             win_close,
             win_drag,
+            pick_stats_dir,
             monitor::perf_ready,
             monitor::perf_start,
             monitor::perf_stop
@@ -288,7 +313,8 @@ fn main() {
         win_minimize,
         win_toggle_max,
         win_close,
-        win_drag
+        win_drag,
+        pick_stats_dir
     ]);
 
     builder

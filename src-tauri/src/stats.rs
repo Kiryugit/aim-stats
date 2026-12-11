@@ -36,6 +36,152 @@ struct Scene {
 /// 缓存：(签名, 生成时刻, 响应体)
 static CACHE: OnceLock<Mutex<Option<(String, Instant, String)>>> = OnceLock::new();
 
+/// 目录缓存：None = 还没定位过；Some(None) = 定位过但没找到。
+/// 不能用 OnceLock —— 用户手动换目录后要能重算。
+static DIR_CACHE: Mutex<Option<Option<PathBuf>>> = Mutex::new(None);
+
+/// 读取进度。payload 在 HTTP 线程里跑，前端另开一个请求轮询这里。
+#[derive(Clone)]
+struct Progress {
+    phase: &'static str,
+    done: usize,
+    total: usize,
+    dir: String,
+}
+
+static PROGRESS: Mutex<Progress> = Mutex::new(Progress {
+    phase: "idle",
+    done: 0,
+    total: 0,
+    dir: String::new(),
+});
+
+fn set_progress(phase: &'static str, done: usize, total: usize, dir: &Path) {
+    if let Ok(mut p) = PROGRESS.lock() {
+        p.phase = phase;
+        p.done = done;
+        p.total = total;
+        p.dir = dir.display().to_string().replace('\\', "/");
+    }
+}
+
+/// 前端每 200ms 读一次，体量必须小
+pub fn progress_json() -> String {
+    let p = PROGRESS.lock().map(|x| x.clone()).unwrap_or(Progress {
+        phase: "idle",
+        done: 0,
+        total: 0,
+        dir: String::new(),
+    });
+    serde_json::json!({
+        "ok": true,
+        "phase": p.phase,
+        "done": p.done,
+        "total": p.total,
+        "dir": p.dir,
+    })
+    .to_string()
+}
+
+/* ── 用户确认过的目录 ─────────────────────────────────────────────────
+   先写 %APPDATA%\EVXL\local-stats.json（安装到 Program Files 时 exe 旁边不可写），
+   写不进去才退到 exe 同级的 data/local-stats.json（便携版沿用旧位置）。 */
+fn user_cfg_paths() -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    if let Ok(appdata) = std::env::var("APPDATA") {
+        if !appdata.trim().is_empty() {
+            out.push(PathBuf::from(appdata).join("EVXL").join("local-stats.json"));
+        }
+    }
+    if let Ok(p) = std::env::current_exe() {
+        if let Some(dir) = p.parent() {
+            out.push(dir.join("data/local-stats.json"));
+        }
+    }
+    out
+}
+
+/// 读用户确认的路径（环境变量优先级最高，方便排障）
+fn read_user_dir() -> Option<String> {
+    if let Ok(v) = std::env::var("EVXL_STATS_DIR") {
+        let v = v.trim().to_string();
+        if !v.is_empty() {
+            return Some(v);
+        }
+    }
+    for cfg in user_cfg_paths() {
+        let Ok(t) = fs::read_to_string(&cfg) else { continue };
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(&t) else { continue };
+        if let Some(s) = v.get("statsPath").and_then(|x| x.as_str()) {
+            if !s.trim().is_empty() {
+                return Some(s.trim().to_string());
+            }
+        }
+    }
+    None
+}
+
+/// 保存用户选的目录，并让定位/解析缓存失效
+pub fn save_dir(path: &str) -> Result<(), String> {
+    let p = path.trim();
+    if p.is_empty() {
+        return Err("路径为空".into());
+    }
+    let pb = PathBuf::from(p);
+    if !pb.is_dir() {
+        return Err("这个文件夹不存在".into());
+    }
+    let body = serde_json::json!({ "statsPath": pb.display().to_string() }).to_string();
+    let mut last_err = String::new();
+    for cfg in user_cfg_paths() {
+        if let Some(dir) = cfg.parent() {
+            let _ = fs::create_dir_all(dir);
+        }
+        match fs::write(&cfg, &body) {
+            Ok(_) => {
+                invalidate(pb);
+                return Ok(());
+            }
+            Err(e) => last_err = e.to_string(),
+        }
+    }
+    Err(if last_err.is_empty() { "没有可写的配置位置".into() } else { last_err })
+}
+
+fn invalidate(dir: PathBuf) {
+    if let Ok(mut g) = DIR_CACHE.lock() {
+        *g = Some(Some(dir));
+    }
+    if let Ok(mut c) = CACHE.get_or_init(|| Mutex::new(None)).lock() {
+        *c = None;
+    }
+}
+
+/// 快速探测一个目录（只列目录、不解析 CSV），给设置页的「使用这个文件夹」用
+pub fn probe(dir: Option<&str>) -> (u16, String) {
+    let target = dir
+        .map(|d| PathBuf::from(d.trim()))
+        .filter(|p| p.is_dir())
+        .or_else(locate);
+    let Some(d) = target else {
+        return (
+            404,
+            r#"{"ok":false,"hint":"没找到 stats 目录，请手动选择"}"#.to_string(),
+        );
+    };
+    let (_, files, total) = list(&d);
+    let newest = files.first().map(|(n, _)| n.clone()).unwrap_or_default();
+    let body = serde_json::json!({
+        "ok": true,
+        "dir": d.display().to_string().replace('\\', "/"),
+        "total": total,
+        "newest": newest,
+        "confirmed": read_user_dir().map(|x| x.replace('\\', "/")) == Some(d.display().to_string().replace('\\', "/")),
+    })
+    .to_string();
+    (200, body)
+}
+
 pub fn payload() -> (u16, String) {
     let Some(dir) = locate() else {
         return (
@@ -45,6 +191,7 @@ pub fn payload() -> (u16, String) {
         );
     };
 
+    set_progress("list", 0, 0, &dir);
     let (sig, files, total) = list(&dir);
     let cached = {
         let guard = CACHE.get_or_init(|| Mutex::new(None)).lock().ok();
@@ -55,13 +202,14 @@ pub fn payload() -> (u16, String) {
         }
     };
     if let Some(body) = cached {
+        set_progress("done", files.len(), files.len(), &dir);
         return (200, body);
     }
 
     let scanned = files.len();
     let mut map: Vec<Scene> = Vec::new();
     let mut newest: Option<String> = None;
-    for (name, path) in &files {
+    for (i, (name, path)) in files.iter().enumerate() {
         let t = match time_of(name) {
             Some(v) => v,
             None => continue,
@@ -72,7 +220,17 @@ pub fn payload() -> (u16, String) {
         if let Some(s) = read_one(path, t) {
             merge(&mut map, s);
         }
+        /* 进度每 32 个刷一次；同时主动让出 CPU —— 用户此刻多半正在练枪或看网页，
+           桌面应用不该把核心占满。800 个文件总共让出不到 30ms，体感零差别。 */
+        if i % 32 == 0 {
+            set_progress("parse", i, scanned, &dir);
+            std::thread::yield_now();
+            if i % 256 == 0 {
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+        }
     }
+    set_progress("merge", scanned, scanned, &dir);
     map.retain(|s| s.plays > 0);
     map.sort_by(|a, b| b.best.partial_cmp(&a.best).unwrap_or(std::cmp::Ordering::Equal));
 
@@ -108,6 +266,7 @@ pub fn payload() -> (u16, String) {
     if let Ok(mut g) = CACHE.get_or_init(|| Mutex::new(None)).lock() {
         *g = Some((sig, Instant::now(), body.clone()));
     }
+    set_progress("done", scanned, scanned, &dir);
     (200, body)
 }
 
@@ -129,46 +288,38 @@ fn now_ms() -> u64 {
 /* ── 目录定位 ───────────────────────────────────────────────────────── */
 
 fn locate() -> Option<PathBuf> {
-    /* 只定位一次：前端每 4 秒轮询一次 /local/stats，若每次都去读注册表，
+    /* 定位结果缓存起来：前端每 4 秒轮询一次 /local/stats，若每次都去读注册表，
        就会每轮拉起一个 reg.exe（GUI 进程还会给它单开控制台窗口，桌面一直闪黑框）。
-       装完游戏重启应用即可重新探测，代价比每 4 秒闪一次窗口小得多。 */
-    static DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
-    DIR.get_or_init(locate_uncached).clone()
+       缓存可写，用户手动换目录时会 invalidate 掉重算。 */
+    if let Ok(g) = DIR_CACHE.lock() {
+        if let Some(v) = g.as_ref() {
+            return v.clone();
+        }
+    }
+    let v = locate_uncached();
+    if let Ok(mut g) = DIR_CACHE.lock() {
+        *g = Some(v.clone());
+    }
+    v
 }
 
 fn locate_uncached() -> Option<PathBuf> {
     let mut cands: Vec<PathBuf> = Vec::new();
 
-    // 1) 环境变量：排障和自定义安装位置先走这条
-    if let Ok(v) = std::env::var("EVXL_STATS_DIR") {
-        let v = v.trim();
-        if !v.is_empty() {
-            cands.push(PathBuf::from(v));
+    // 1) 用户确认过的路径（环境变量 > %APPDATA% 配置 > exe 旁边的旧配置）
+    if let Some(p) = read_user_dir() {
+        let pb = PathBuf::from(&p);
+        if pb.is_dir() {
+            cands.push(pb);
         }
     }
 
-    // 2) exe 旁边的 data/local-stats.json（{"statsPath": "..."}）
-    if let Ok(p) = std::env::current_exe() {
-        if let Some(dir) = p.parent() {
-            let cfg = dir.join("data/local-stats.json");
-            if let Ok(t) = fs::read_to_string(&cfg) {
-                if let Ok(v) = serde_json::from_str::<serde_json::Value>(&t) {
-                    if let Some(s) = v.get("statsPath").and_then(|x| x.as_str()) {
-                        if !s.trim().is_empty() {
-                            cands.push(PathBuf::from(s.trim()));
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // 3) 注册表里的 Steam 根目录，再顺着 libraryfolders.vdf 找到所有库
+    // 2) 注册表里的 Steam 根目录，再顺着 libraryfolders.vdf 找到所有库
     if let Some(root) = reg_steam_path() {
         from_steam_root(Path::new(&root), &mut cands);
     }
 
-    // 4) 常见安装位置兜底：注册表被禁用或读不到时靠这个
+    // 3) 常见安装位置兜底：注册表被禁用或读不到时靠这个
     for root in [
         r"C:\Program Files (x86)\Steam",
         r"C:\Program Files\Steam",

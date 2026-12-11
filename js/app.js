@@ -1724,6 +1724,8 @@ const LB_URL = 'data/leaderboard.js';
      只做一件事：把本地最高分覆盖进 scoreById / results.rows（只升不降），
      名次、百分位仍然保留在线值 —— 那两列本地算不出来。 */
   const LOCAL_KEY = 'evxl.local.off';
+  /* 用户亲手确认过的 stats 路径。没有这个键就说明还没确认过 —— 不自动读。 */
+  const LOCAL_DIR_KEY = 'evxl.local.dir';
 
   function localAvailable() {
     /* 桌面端：页面在 tauri.localhost 上，浏览器读不到硬盘，
@@ -1748,62 +1750,202 @@ const LB_URL = 'data/leaderboard.js';
     }, LOCAL_POLL_MS);
   }
 
-  async function loadLocalScores() {
+  /* ── 先确认、再读取 ──────────────────────────────────────────────────
+     自动探测只在「用户点过使用/手动选过」之后才允许读盘：
+     打开应用不等于允许它去翻我的硬盘，尤其这台机器上可能还开着别的程序。 */
+  async function probeLocal() {
     if (!localAvailable()) return;
-    let j;
+    let j = null;
     try {
-      const res = await fetch('/local/stats', { cache: 'no-store' });
+      const res = await fetch('/local/probe', { cache: 'no-store' });
       j = await res.json().catch(() => null);
-      if (!res.ok || !j || !j.ok) {
-        state.local = { ok: false, reason: (j && (j.hint || j.error)) || ('HTTP ' + res.status) };
-        paintLocalSettings();
-        return;
-      }
-    } catch (e) { return; }
-    if (!Array.isArray(j.scenes)) return;
-    if (!j.scenes.length) {
-      state.local = {
-        ok: true, dir: j.dir, total: j.total, scanned: j.scanned,
-        scenes: 0, hit: 0, changed: 0, newest: j.newest, at: new Date().toISOString()
-      };
-      paintLocalSettings();
-      startLocalWatch();
+    } catch (e) {
+      state.localPick = { dir: '', confirmed: false, missing: true };
+      paintLocalPick();
       return;
     }
-    if (!state.scenarios || !state.scenarios.length) { try { await ensureScenarios(); } catch (e) {} }
-
-    const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
-    const idByName = new Map();
-    for (const s of state.scenarios || []) idByName.set(norm(s.name), s.leaderboardId);
-    if (!state.scoreById) state.scoreById = new Map();
-
-    let hit = 0, changed = 0;
-    const touched = new Map();
-    for (const it of j.scenes) {
-      const id = idByName.get(norm(it.name));
-      if (!id) continue;
-      hit++;
-      const cur = state.scoreById.get(id);
-      if (it.best != null && (cur == null || it.best > cur)) {
-        state.scoreById.set(id, it.best);
-        touched.set(id, it);
-        changed++;
-      }
+    if (!j || !j.ok) {
+      state.localPick = { dir: '', confirmed: false, missing: true };
+      paintLocalPick();
+      return;
     }
-    if (state.results) {
-      for (const r of state.results.rows) {
-        const v = state.scoreById.get(r.leaderboardId);
-        if (v != null && (r.score == null || v > r.score)) r.score = v;
-        if (touched.has(r.leaderboardId)) r.localAt = touched.get(r.leaderboardId).lastAt;
-      }
+    let saved = '';
+    try { saved = localStorage.getItem(LOCAL_DIR_KEY) || ''; } catch (e) {}
+    const same = saved && normPath(saved) === normPath(j.dir);
+    state.localPick = { dir: j.dir, confirmed: !!same, total: j.total, newest: j.newest };
+    paintLocalPick();
+    /* 已确认过就静默读一次，不再走一遍进度条 —— 进设置页不该每次都闪 */
+    if (same) loadLocalScores(false);
+  }
+
+  function normPath(p) {
+    return String(p || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+  }
+
+  async function confirmLocalDir(dir) {
+    const d = String(dir || '').trim();
+    if (!d) return;
+    try {
+      const res = await fetch('/local/dir?path=' + encodeURIComponent(d), { cache: 'no-store' });
+      const j = await res.json().catch(() => null);
+      if (!res.ok || !j || !j.ok) { toast((j && j.hint) || '这个文件夹不可用', 'warn'); return; }
+      try { localStorage.setItem(LOCAL_DIR_KEY, j.dir); } catch (e) {}
+      state.localPick = { dir: j.dir, confirmed: true, total: j.total };
+      paintLocalPick();
+      loadLocalScores(true);
+    } catch (e) { toast('保存文件夹失败', 'warn'); }
+  }
+
+  async function browseLocalDir() {
+    const t = window.__TAURI__;
+    if (!t || !t.core || typeof t.core.invoke !== 'function') {
+      toast('只有桌面版支持手动选择文件夹', 'warn');
+      return;
     }
-    state.local = {
-      ok: true, dir: j.dir, total: j.total, scanned: j.scanned,
-      scenes: j.scenes.length, hit, changed, newest: j.newest, at: new Date().toISOString()
+    try {
+      const p = await t.core.invoke('pick_stats_dir');
+      if (p) confirmLocalDir(p);
+    } catch (e) { toast('打开选择框失败', 'warn'); }
+  }
+
+  function paintLocalPick() {
+    const dirEl = $('kv-local-dir');
+    const useBtn = $('local-use');
+    const tag = $('kv-local-n');
+    const P = state.localPick || {};
+    const L = state.local;
+    if (dirEl) {
+      dirEl.textContent = P.dir || (L && L.reason) || '没有找到 Kovaak 的 stats 目录，请手动选择';
+      dirEl.title = dirEl.textContent;
+    }
+    if (useBtn) useBtn.hidden = !(P.dir && !P.confirmed);
+    if (tag && !(L && L.ok)) tag.textContent = P.dir ? (P.confirmed ? '已启用' : '待确认') : '未检测到';
+  }
+
+  /* ── 进度条 ──────────────────────────────────────────────────────────
+     只在本区域画一条细线：不弹窗、不抢焦点、不挡住设置页的其他操作。 */
+  let localProgTimer = null;
+
+  function startLocalProgress() {
+    const box = $('local-prog');
+    if (!box) return;
+    box.hidden = false;
+    if (localProgTimer) clearInterval(localProgTimer);
+    const tick = async () => {
+      try {
+        const res = await fetch('/local/progress', { cache: 'no-store' });
+        paintLocalProgress(await res.json());
+      } catch (e) {}
     };
-    paintLocalSettings();
-    if (changed > 0) { try { renderResults(); renderTrain(); } catch (e) {} }
-    startLocalWatch();
+    tick();
+    localProgTimer = setInterval(tick, 220);
+  }
+
+  function stopLocalProgress(finish) {
+    if (localProgTimer) { clearInterval(localProgTimer); localProgTimer = null; }
+    const box = $('local-prog');
+    if (!box) return;
+    if (finish) {
+      const fill = $('local-prog-fill');
+      const tx = $('local-prog-tx');
+      if (fill) fill.style.width = '100%';
+      if (tx) tx.textContent = '已更新';
+      setTimeout(() => { if (box) box.hidden = true; }, 500);
+    } else {
+      box.hidden = true;
+    }
+  }
+
+  function paintLocalProgress(j) {
+    const fill = $('local-prog-fill');
+    const tx = $('local-prog-tx');
+    if (!fill || !tx) return;
+    const phase = (j && j.phase) || 'idle';
+    const done = (j && j.done) || 0;
+    const total = (j && j.total) || 0;
+    const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+    const label = {
+      idle: '准备中…',
+      list: '扫描文件夹…',
+      parse: '解析成绩 ' + done + '/' + total,
+      merge: '汇总…',
+      done: '已更新',
+    }[phase] || '读取中…';
+    /* scan 阶段没有总数，给一段短推进，避免条子一直贴在 0 看起来像卡住 */
+    fill.style.width = phase === 'list' ? '8%' : (phase === 'done' ? '100%' : pct + '%');
+    tx.textContent = label;
+  }
+
+  /* 只有「用户确认过」才允许读盘。别的地方（同步收尾、4 秒轮询）仍会调
+     loadLocalScores，这里统一把住门 —— 没确认就一个字节都不读。 */
+  function localConfirmed() {
+    const P = state.localPick;
+    if (P && P.confirmed) return true;
+    try { return !!localStorage.getItem(LOCAL_DIR_KEY); } catch (e) { return false; }
+  }
+
+  async function loadLocalScores(showProgress) {
+    if (!localAvailable() || !localConfirmed()) return;
+    if (showProgress) startLocalProgress();
+    try {
+      let j;
+      try {
+        const res = await fetch('/local/stats', { cache: 'no-store' });
+        j = await res.json().catch(() => null);
+        if (!res.ok || !j || !j.ok) {
+          state.local = { ok: false, reason: (j && (j.hint || j.error)) || ('HTTP ' + res.status) };
+          paintLocalSettings();
+          return;
+        }
+      } catch (e) { return; }
+      if (!Array.isArray(j.scenes)) return;
+      if (!j.scenes.length) {
+        state.local = {
+          ok: true, dir: j.dir, total: j.total, scanned: j.scanned,
+          scenes: 0, hit: 0, changed: 0, newest: j.newest, at: new Date().toISOString()
+        };
+        paintLocalSettings();
+        startLocalWatch();
+        return;
+      }
+      if (!state.scenarios || !state.scenarios.length) { try { await ensureScenarios(); } catch (e) {} }
+
+      const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      const idByName = new Map();
+      for (const s of state.scenarios || []) idByName.set(norm(s.name), s.leaderboardId);
+      if (!state.scoreById) state.scoreById = new Map();
+
+      let hit = 0, changed = 0;
+      const touched = new Map();
+      for (const it of j.scenes) {
+        const id = idByName.get(norm(it.name));
+        if (!id) continue;
+        hit++;
+        const cur = state.scoreById.get(id);
+        if (it.best != null && (cur == null || it.best > cur)) {
+          state.scoreById.set(id, it.best);
+          touched.set(id, it);
+          changed++;
+        }
+      }
+      if (state.results) {
+        for (const r of state.results.rows) {
+          const v = state.scoreById.get(r.leaderboardId);
+          if (v != null && (r.score == null || v > r.score)) r.score = v;
+          if (touched.has(r.leaderboardId)) r.localAt = touched.get(r.leaderboardId).lastAt;
+        }
+      }
+      state.local = {
+        ok: true, dir: j.dir, total: j.total, scanned: j.scanned,
+        scenes: j.scenes.length, hit, changed, newest: j.newest, at: new Date().toISOString()
+      };
+      paintLocalSettings();
+      paintLocalPick();
+      if (changed > 0) { try { renderResults(); renderTrain(); } catch (e) {} }
+      startLocalWatch();
+    } finally {
+      if (showProgress) stopLocalProgress(true);
+    }
   }
 
   /* 设置页「数据」分组里的本地成绩信息。设置页没渲染时元素不存在，直接跳过。 */
@@ -1811,16 +1953,20 @@ const LB_URL = 'data/leaderboard.js';
     const n = $('kv-local-n');
     if (!n) return;
     const L = state.local;
-    n.textContent = L && L.ok ? (L.scenes + ' 个场景 · 命中 ' + L.hit) : '未检测到';
+    const P = state.localPick || {};
+    if (L && L.ok) n.textContent = L.scenes + ' 个场景 · 命中 ' + L.hit;
+    else n.textContent = P.dir ? (P.confirmed ? '已启用' : '待确认') : '未检测到';
     const dir = $('kv-local-dir');
     if (dir) {
-      dir.textContent = L && L.ok ? L.dir : (L && L.reason ? L.reason : '没有找到 Kovaak 的 stats 目录');
+      dir.textContent = L && L.ok ? L.dir : (P.dir || (L && L.reason) || '没有找到 Kovaak 的 stats 目录');
       dir.title = dir.textContent;
     }
     const at = $('kv-local-at');
     if (at) at.textContent = L && L.ok && L.newest ? String(L.newest).replace('T', ' ').slice(0, 16) : '—';
     const on = $('local-on');
     if (on) { try { on.checked = localStorage.getItem(LOCAL_KEY) !== '1'; } catch (e) {} }
+    const useBtn = $('local-use');
+    if (useBtn) useBtn.hidden = !(P.dir && !P.confirmed);
   }
 
   function scheduleNext() {
@@ -5587,9 +5733,17 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
 
           <section class="set-grp" id="set-data" data-sec="data">
             <h3 class="set-grp-t">数据</h3>
-            <h4 class="set-sub-t">本地成绩 <em id="kv-local-n">检测中</em></h4>
+            <h4 class="set-sub-t">本地成绩 <em id="kv-local-n">待确认</em></h4>
             <p class="set-line"><span>最近一局</span><b id="kv-local-at">—</b></p>
-            <p class="set-note" id="kv-local-dir" style="word-break:break-all">—</p>
+            <p class="set-note" id="kv-local-dir" style="word-break:break-all">正在检测 stats 文件夹…</p>
+            <div class="set-tools is-pair" id="local-pick-acts">
+              <button class="set-btn is-primary" id="local-use" type="button" hidden>使用这个文件夹</button>
+              <button class="set-btn" id="local-browse" type="button">手动选择…</button>
+            </div>
+            <div class="local-prog" id="local-prog" hidden>
+              <div class="local-prog-bar"><i id="local-prog-fill"></i></div>
+              <em id="local-prog-tx">正在读取…</em>
+            </div>
             <label class="nx-sw">
               <span class="nx-sw-l">读取本地成绩<i>只读 Kovaak 的 stats 文件夹，不改动游戏文件；练完一局约 4 秒内自动跳数</i></span>
               <input type="checkbox" id="local-on" checked>
@@ -6437,13 +6591,22 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     }, true);
     /* 设置页刚插进 DOM，把上一轮已扫到的本地状态补画上去（同步可能比它更早完成） */
     paintLocalSettings();
-    /* 还没扫过就补一次：用户直接开设置页时也能看到路径与场景数 */
-    if (!state.local) loadLocalScores();
+    /* 还没探测过就探一次：显示「检测到的路径 + 使用这个文件夹」。
+       注意这里只探测、不读盘 —— 读不读由用户点那一下决定。 */
+    if (!state.localPick) probeLocal();
+    else paintLocalPick();
+    const useBtn = $('local-use');
+    if (useBtn) useBtn.addEventListener('click', () => {
+      const P = state.localPick || {};
+      if (P.dir) confirmLocalDir(P.dir);
+    });
+    const browseBtn = $('local-browse');
+    if (browseBtn) browseBtn.addEventListener('click', browseLocalDir);
     $('dbg-sync').addEventListener('click', () => sync({ manual: true }));
     $('local-on').addEventListener('change', (ev) => {
       const on = ev.target.checked;
       try { localStorage.setItem(LOCAL_KEY, on ? '0' : '1'); } catch (e) {}
-      if (on) { loadLocalScores(); toast('已重新读取本地成绩', 'ok'); }
+      if (on) { loadLocalScores(true); toast('已重新读取本地成绩', 'ok'); }
       else { toast('本地成绩读取已关闭 · 刷新后完全生效', 'ok'); }
     });
     $('dbg-snapshot').addEventListener('click', () => recordNow());
@@ -7273,6 +7436,9 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     } catch (e) {}
     paintVersion();
     initWelcome();
+    /* 本地成绩：只探测、不读盘。确认过的用户（localStorage 里有路径）会在这里静默读一次，
+       没确认过的就在设置页等他点「使用这个文件夹」。 */
+    probeLocal();
 
     const hasAcct = state.accounts.length > 0;
     if (!hasAcct) {

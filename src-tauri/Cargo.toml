@@ -1,6 +1,6 @@
 [package]
 name = "evxl-dashboard"
-version = "1.21.43"
+version = "1.21.44"
 description = "EVXL Dashboard desktop shell"
 edition = "2021"
 rust-version = "1.77"
@@ -12,6 +12,8 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 tauri-plugin-window-state = "2"
 tauri-plugin-single-instance = "2"
+# 只用来弹「选择 stats 文件夹」的原生目录框；不做文件读写
+tauri-plugin-dialog = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tiny_http = "0.12"
