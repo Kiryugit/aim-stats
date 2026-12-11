@@ -52,6 +52,15 @@
     movement: cssVar('--act-movement', '#ffc15a')
   };
   const RADAR_STROKE = cssVar('--accent', '#8fd3ff');
+  /** 领域 → 动作类型色变量。雷达顶点与横条共用，保证同一个领域在两套图里颜色一致 */
+  const ACT_VAR = { clicking: '--act-clicking', tracking: '--act-tracking', switching: '--act-switching', movement: '--act-movement' };
+
+  /** 领域颜色：搜索命中优先绿色，其次按动作类型，最后退回主题强调色 */
+  function areaColor(a, hits) {
+    if (hits && hits.has && hits.has(a.id)) return `var(--pf-good, ${cssVar('--pf-good', '#5fe3a1')})`;
+    const k = ACT_VAR[a.action];
+    return k ? `var(${k}, ${RADAR_ACTION_COLOR[a.action] || RADAR_STROKE})` : `var(--accent, ${RADAR_STROKE})`;
+  }
 
   function radar(axes, opts) {
     const o = Object.assign({ width: 460, height: 380, radius: 118, showValues: true, interactive: false, act: 'train-kind', selected: null, hits: null }, opts || {});
@@ -77,17 +86,11 @@
       ? ` tabindex="0" role="button" aria-label="切至训练页查看 ${esc(a.cn || a.name)}（Top ${C.fmtPct(a.topPercent)}）"`
       : '');
     // 搜索命中：顶点 / 标签改用绿色，和左侧领域排行的绿色高亮保持一致
-    const HIT_COLOR = cssVar('--pf-good', '#5fe3a1');
     const isHit = (a) => !!(o.hits && o.hits.has && o.hits.has(a.id));
     /* 顶点/标签色写成 var(--…) 而不是解析后的色值：
        设置页拖色调滑块时变量一变，已经画好的 SVG 会自己重算，
        不用整页重绘（雷达图在总览里，重绘一次要跑几百个节点）。 */
-    const ACT_VAR = { clicking: '--act-clicking', tracking: '--act-tracking', switching: '--act-switching', movement: '--act-movement' };
-    const colorOf = (a) => {
-      if (isHit(a)) return `var(--pf-good, ${HIT_COLOR})`;
-      const k = ACT_VAR[a.action];
-      return k ? `var(${k}, ${RADAR_ACTION_COLOR[a.action] || RADAR_STROKE})` : `var(--accent, ${RADAR_STROKE})`;
-    };
+    const colorOf = (a) => areaColor(a, o.hits);
 
     // 读屏要说得出「哪个领域多强」，只报「领域雷达图」等于什么都没说
     const radarLabel = axes.map((a) => `${a.cn || a.name.replace(/ (clicking|tracking|switching)$/i, '')} ${a.played ? 'Top ' + C.fmtPct(a.topPercent) : '未涉及'}`).join('，');
@@ -145,6 +148,40 @@
     });
     s += '</svg>';
     return s;
+  }
+
+  /* 窄容器下的领域图。雷达是 viewBox 等比缩放：卡片一窄，整张图连同标签一起缩到看不清。
+     横条图宽度吃满容器、字号固定，7 行一眼扫完，强弱和 Top% 一个不少。 */
+  function areaBars(axes, opts) {
+    const o = Object.assign({ interactive: false, act: 'train-kind', selected: null, hits: null, showValues: true }, opts || {});
+    if (!axes.length) return '';
+    const hit = (a) => (o.interactive ? ` data-act="${esc(o.act)}" data-kind="${esc(a.id)}"` : '');
+    const rows = axes.map((a) => {
+      const col = areaColor(a, o.hits);
+      const sel = !!(o.selected && o.selected === a.id);
+      const val = a.played ? (o.showValues ? 'Top ' + C.fmtPct(a.topPercent) : '') : '未涉及';
+      // a.score 是 0..1 的强度；留 4% 底宽，免得极弱的领域看起来像没数据
+      const w = Math.max(4, Math.min(100, Math.round((a.score || 0) * 1000) / 10));
+      /* 两行式：名称 + Top% 同行，进度条独占一行。
+         卡片可能只有 130px 宽（三栏挤压），三列并排会互相顶掉，两行式任何宽度都成立。 */
+      return (
+        `<div class="ar-bars-row${sel ? ' is-selected' : ''}"${hit(a)}` +
+        ` style="display:flex;flex-direction:column;justify-content:center;gap:4px;flex:1;padding:2px 0;min-width:0;${o.interactive ? 'cursor:pointer;' : ''}">` +
+        `<span style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0">` +
+        `<span style="font-weight:600;font-size:12.5px;line-height:1.2;color:${col};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(a.cn || a.name)}</span>` +
+        `<span style="font-size:11px;line-height:1.2;color:var(--text-3,#8b93a7);white-space:nowrap;font-variant-numeric:tabular-nums">${esc(val)}</span>` +
+        `</span>` +
+        `<span style="position:relative;height:5px;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden">` +
+        `<span style="position:absolute;left:0;top:0;bottom:0;width:${w}%;border-radius:3px;background:${col};opacity:.9"></span>` +
+        `</span>` +
+        `</div>`
+      );
+    }).join('');
+    const label = axes.map((a) => `${a.cn || a.name} ${a.played ? 'Top ' + C.fmtPct(a.topPercent) : '未涉及'}`).join('，');
+    return (
+      `<div class="ar-bars" role="group" aria-label="${esc('领域强度条形图，共 ' + axes.length + ' 个领域：' + label)}"` +
+      ` style="display:flex;flex-direction:column;justify-content:center;min-height:${axes.length * 30}px;padding:4px 2px">${rows}</div>`
+    );
   }
 
   /* -------------------------------------------------------------- 名次阶梯 */
@@ -424,5 +461,5 @@
     return `<svg class="chart" viewBox="0 0 ${o.width} ${o.height}" style="width:${o.width}px;height:${o.height}px" aria-hidden="true"><path class="line" d="${d}"/></svg>`;
   }
 
-  root.EVXL_CHARTS = { esc, radar, rankLadder, lineChart, demoSeries, cumulativeChart, sparkline, smoothClosedPath };
+  root.EVXL_CHARTS = { esc, radar, areaBars, rankLadder, lineChart, demoSeries, cumulativeChart, sparkline, smoothClosedPath };
 })(typeof window !== 'undefined' ? window : globalThis);

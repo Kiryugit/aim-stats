@@ -3080,6 +3080,8 @@ const LB_URL = 'data/leaderboard.js';
   /* ------------------------------------------------------------- 总览 */
   function renderOverview() {
     const host = $('scr-overview');
+    // 记下本次用的是雷达还是横条，resize 跨断点时才有可比对的基准
+    state.uiBars = narrowRadar();
     const p = state.player, meta = state.meta;
     if (!p) { host.innerHTML = emptyState(); return; }
 
@@ -3145,7 +3147,7 @@ const LB_URL = 'data/leaderboard.js';
       <div class="grid g-3 hero-subs">${subs.map((c) => heroCard(c, meta, hist, delta, focusOf(c))).join('')}</div>`;
 
     const radarPanel = `
-      <div class="panel">
+      <div class="panel is-radar">
         <div class="panel-head">
           <div class="panel-title">领域雷达<span class="pt-en">RADAR</span></div>
           <div class="panel-tools">
@@ -3153,7 +3155,9 @@ const LB_URL = 'data/leaderboard.js';
             <button class="chip" data-act="goto-train-skills">去练这个领域</button>
           </div>
         </div>
-        <div class="radar-wrap">${areas.length ? CH.radar(trainAxes(areas), { width: 460, height: 306, radius: 110, interactive: true, showValues: true }) : '<div class="empty">暂无领域数据</div>'}</div>
+        <div class="radar-wrap${narrowRadar() ? ' is-bars' : ''}">${areas.length ? (narrowRadar()
+          ? CH.areaBars(trainAxes(areas), { interactive: true, showValues: true })
+          : CH.radar(trainAxes(areas), { width: 460, height: 306, radius: 110, interactive: true, showValues: true })) : '<div class="empty">暂无领域数据</div>'}</div>
       </div>`;
 
     /* 名次门槛：原来是四张小图的 log 阶梯，六档刻度 + 当前值挤在 268px 宽的格子里，
@@ -4124,6 +4128,13 @@ const LB_URL = 'data/leaderboard.js';
      用 innerWidth 而不是 matchMedia.matches 缓存，切窗口时会即时生效。 */
   function isPhone() {
     return window.innerWidth <= 560;
+  }
+
+  /* 领域雷达图是 viewBox 等比缩放：窗口一窄，三栏变窄后整张图连标签一起缩到看不清。
+     1200 以下改成横条图（宽度吃满卡片、字号固定），和分析卡片的可读宽度对齐。 */
+  const RADAR_BARS_BREAK = 1200;
+  function narrowRadar() {
+    return window.innerWidth < RADAR_BARS_BREAK;
   }
 
   function renderResults() {
@@ -5956,6 +5967,14 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       if (nowPhone !== state.uiPhone) {
         state.uiPhone = nowPhone;
         if (state.tab === 'results' && state.results) renderResults();
+      }
+      /* 跨越 1200 断点：总览的领域图在雷达与横条之间换形态。
+         第一次进入只记基准，不重绘（避免首屏 resize 抖动时白跑一次）。 */
+      const nowBars = narrowRadar();
+      if (state.uiBars === undefined) state.uiBars = nowBars;
+      else if (nowBars !== state.uiBars) {
+        state.uiBars = nowBars;
+        if (state.tab === 'overview' && state.player) renderOverview();
       }
     });
     syncAllHscroll();
