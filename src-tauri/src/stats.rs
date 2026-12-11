@@ -45,7 +45,7 @@ pub fn payload() -> (u16, String) {
         );
     };
 
-    let (sig, files) = list(&dir);
+    let (sig, files, total) = list(&dir);
     let cached = {
         let guard = CACHE.get_or_init(|| Mutex::new(None)).lock().ok();
         let c = guard.as_ref().and_then(|x| x.as_ref());
@@ -97,7 +97,7 @@ pub fn payload() -> (u16, String) {
     let body = serde_json::json!({
         "ok": true,
         "dir": dir_s,
-        "total": files.len(),
+        "total": total,
         "scanned": scanned,
         "updatedAt": now_ms(),
         "newest": newest,
@@ -237,7 +237,7 @@ fn reg_steam_path() -> Option<String> {
 
 /// 返回 (签名, 按时间倒序的文件列表)。签名 = 文件数 + 最新那一局的时间戳：
 /// 新开一局就多一个文件且时间最新，签名必然变。全程不 stat 单个文件。
-fn list(dir: &Path) -> (String, Vec<(String, PathBuf)>) {
+fn list(dir: &Path) -> (String, Vec<(String, PathBuf)>, usize) {
     // (时间, 文件名, 路径)。场景名在最前面，所以只能按解析出的时间排，不能按整串文件名排。
     let mut items: Vec<(String, String, PathBuf)> = Vec::new();
     if let Ok(rd) = fs::read_dir(dir) {
@@ -285,7 +285,7 @@ fn list(dir: &Path) -> (String, Vec<(String, PathBuf)>) {
                 .collect();
         }
     }
-    (sig, files)
+    (sig, files, total)
 }
 
 /// 文件名尾部 19 字符是不是 `YYYY.MM.DD-HH.mm.ss`
@@ -409,7 +409,7 @@ mod tests {
         assert_eq!(code, 200, "没定位到 stats 目录或读取失败");
         let v: serde_json::Value = serde_json::from_str(&body).expect("JSON 不合法");
         let sc = v["scenes"].as_array().expect("scenes 不是数组");
-        eprintln!("scenes={}", sc.len());
+        eprintln!("scenes={} total={}", sc.len(), v["total"]);
         assert!(sc.len() > 90, "场景数偏少: {}", sc.len());
         // 与 lib/local-stats.js 的结果对齐：该图在线 1582.11、本地最高 1582.12
         let t = sc
