@@ -18,6 +18,9 @@ const MAX_BODY: u64 = 12 * 1024 * 1024;
 const AVATAR_HOST: &str = "avatars.fastly.steamstatic.com";
 /// Netlify 站点：它的 /api/steam/id/* 是服务端转发，本机能直连它、它自己能上 Steam。
 const NETLIFY: &str = "https://evxl-ratings.netlify.app";
+/// 公网 Worker：/avatar/<17 位 ID> 已经把「抓 XML + 转图」整条做过一遍，
+/// 是桌面端和网页端共用的最后一道兜底（本机实测 200 + CORS *）。
+const WORKER: &str = "https://evxl-proxy.kiryuzzz.workers.dev";
 /// 头像缓存有效期：同一个人 10 分钟内只回源一次
 const AVA_TTL: u64 = 600;
 
@@ -342,15 +345,24 @@ fn fetch_avatar(key: &str) -> Option<(u16, Vec<u8>, String)> {
     let url = cdata(owner_of(&xml), "avatarMedium")
         .or_else(|| cdata(owner_of(&xml), "avatarFull"))?;
     let url = normalize_avatar(&url);
-    // 先直连 Steam CDN；直连失败（没开加速器、fastly 被断）就把同一张图交给 Netlify 取。
-    // 关键点：不是把 Steam 的地址交给浏览器，而是让服务端把字节转回来 —— 用户端只需要能连本站。
-    let got = fetch_image(&url).or_else(|| {
-        let path = url.split("://").nth(1)?.split_once('/')?.1.to_string();
-        if path.is_empty() {
-            return None;
-        }
-        fetch_image(&format!("{NETLIFY}/avimg/{path}"))
-    })?;
+    // 先直连 Steam CDN；直连失败（没开加速器、fastly 被断）就依次换两个出口，
+    // 都由服务端把字节转回来 —— 用户端只需要能连 Netlify / Worker，不必碰 Steam。
+    let got = fetch_image(&url)
+        .or_else(|| {
+            let path = url.split("://").nth(1)?.split_once('/')?.1.to_string();
+            if path.is_empty() {
+                return None;
+            }
+            fetch_image(&format!("{NETLIFY}/avimg/{path}"))
+        })
+        .or_else(|| {
+            // 最后一层：Worker 只认 17 位 ID，从 XML 里取一次再拼
+            let id64 = cdata(owner_of(&xml), "steamID64")?.trim().to_string();
+            if !is_id64(&id64) {
+                return None;
+            }
+            fetch_image(&format!("{WORKER}/avatar/{id64}"))
+        })?;
     Some((200, got.0, got.1))
 }
 
