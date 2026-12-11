@@ -6791,15 +6791,6 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
      两步都由服务端出境、以本站或镜像的域名回来，所以用户开不开加速器，结果一样。
      同一账号只探一次：in-flight 的 Promise 直接复用，失败也记住，避免反复打接口。 */
   const avatarProbe = new Map();
-  /* 镜像可达性只探一次：探针本身就是一次真实的资料页请求，顺手当健康检查 */
-  let avatarMirrorOk = null;
-
-  function probeAvatarMirror() {
-    if (avatarMirrorOk !== null) return Promise.resolve(avatarMirrorOk);
-    return fetch(AVATAR_MIRROR + '/api/steam/id/gabe/?xml=1', { credentials: 'omit' })
-      .then((r) => { avatarMirrorOk = r.ok; return avatarMirrorOk; })
-      .catch(() => { avatarMirrorOk = false; return false; });
-  }
 
   function avatarXmlPath(id, vanity) {
     const v = String(vanity || '').trim();
@@ -6837,14 +6828,15 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     return p;
   }
 
-  /* 两端统一出口：永远返回 Promise<图片地址>，拿不到就是空串 */
+  /* 两端统一出口：永远返回 Promise<图片地址>，拿不到就是空串。
+     不做「镜像先探活」—— 探针本身也是一次请求，失败还要多一条控制台报错；
+     直接发真请求，失败由 avatarProbe 的 Promise 缓存兜住，同一账号只打一次。 */
   function avatarFor(id, vanity) {
     const direct = avatarSrc(id, vanity);
     if (direct) return Promise.resolve(direct);
     const ch = avatarChannel();
     if (ch === null) return Promise.resolve('');
-    if (ch === '') return avatarWeb(id, vanity, '');
-    return probeAvatarMirror().then((ok) => (ok ? avatarWeb(id, vanity, ch) : ''));
+    return avatarWeb(id, vanity, ch);
   }
 
   /* 头像块必须自己兜住样式：宽度、定位、裁切全写成内联，
