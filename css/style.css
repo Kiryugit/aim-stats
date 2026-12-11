@@ -2415,14 +2415,22 @@ tr.prof-row:focus-visible { outline-offset: -2px; }
    点哪儿都能勾，触屏也不用瞄那个小方块。 */
 .daily-plan { margin-bottom: var(--sp-3); }
 .dp-list { display: flex; flex-direction: column; gap: 2px; }
-/* 宽屏下清单铺两列：每行长度减半，名字和分数不再隔着一条空廊 */
+/* 宽屏：清单是「竖着读完 5 条」的东西，不该横向铺开。
+   早先试过两列 / 三列，代价是每列被拉到 600+，名字贴左、分数贴右，
+   中间一条空廊，读一条要横扫半屏，勾选时视线来回跳。
+   所以宽屏保持单列，只把整块（标题行 + 列表 + 挑法）封在 720 内：
+   名字列给最短 240，分数与标签紧跟其后，行尾剩的空白由 1fr 兜住。 */
 @media (min-width: 1200px) {
-  .dp-list { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 22px; }
+  .dp-list { max-width: 720px; }
+  .daily-plan > .panel-head,
+  .daily-plan > .dp-guide { max-width: 720px; }
 }
 .dp-row {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) auto 12px auto minmax(0, auto);
-  align-items: center; gap: 8px;
+  /* 名字列固定 310：五行的分数、目标、标签因此全部对齐成一列，
+     扫读时不用逐行找「这一条到底涨了多少」。超长名字 ellipsis + title。 */
+  grid-template-columns: 18px minmax(0, 310px) auto 12px auto auto 1fr;
+  align-items: center; gap: 8px; box-sizing: border-box;
   width: 100%; text-align: left; cursor: pointer;
   padding: 6px 9px; border: 1px solid transparent; border-radius: var(--radius);
   background: transparent; color: var(--ink);
@@ -2436,18 +2444,19 @@ tr.prof-row:focus-visible { outline-offset: -2px; }
 }
 .dp-row.is-done .dp-box { border-color: var(--up); background: rgba(91, 242, 220, .14); }
 .dp-row.is-done .dp-nm { color: var(--muted); text-decoration: line-through; }
-.dp-nm { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dp-v { font-family: var(--mono); color: var(--dim); }
-.dp-arrow { color: var(--muted); font-family: var(--mono); }
-.dp-t { font-family: var(--mono); color: var(--ice); font-weight: 700; }
-.dp-tag { font-size: var(--fs-micro); color: var(--muted); text-align: right; }
+.dp-nm { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dp-v { font-family: var(--mono); color: var(--dim); white-space: nowrap; }
+.dp-arrow { color: var(--muted); font-family: var(--mono); white-space: nowrap; }
+.dp-t { font-family: var(--mono); color: var(--ice); font-weight: 700; white-space: nowrap; }
+.dp-tag { font-size: var(--fs-micro); color: var(--muted); text-align: right; white-space: nowrap; }
 .dp-tag.is-weak { color: var(--amber); }
 .dp-tag.is-flat { color: #c8a8ff; }
 .dp-tag.is-pb { color: var(--up); }
 .dp-row.is-done .dp-t, .dp-row.is-done .dp-tag { opacity: .45; }
 @media (max-width: 720px) {
-  .dp-row { grid-template-columns: 18px minmax(0, 1fr) auto 12px auto; row-gap: 2px; }
-  .dp-tag { grid-column: 2 / -1; text-align: left; }
+  /* 清单在窄屏的两行排法已由下方响应式块（.dp-row grid-template-areas）统一处理，
+     这里只补标题行换行，避免「练完 0/5」贴边被切。 */
+  .daily-plan > .panel-head { flex-wrap: wrap; row-gap: 4px; }
 }
 
 /* ------------------------------------------------- 趋势：场景矩阵 */
@@ -2877,7 +2886,7 @@ body.no-sweep .am-row.is-on .ava.has-img { animation: none; }
   .dp-row {
     grid-template-columns: 16px minmax(0, 1fr) auto 10px auto;
     grid-template-areas: "box nm v ar t" "box tag tag tag tag";
-    row-gap: 1px; column-gap: 8px; padding: 7px 2px 7px 0; border-radius: 0;
+    row-gap: 1px; column-gap: 8px; padding: 7px 8px 7px 0; border-radius: 0;
     border: 0; border-bottom: 1px solid rgba(255, 255, 255, .05);
   }
   .dp-row:last-child { border-bottom: 0; }
@@ -3701,10 +3710,9 @@ body.debug-open::before {
   .train-head > .train-views { margin: 0 auto; }
 }
 
-/* 清单：≥1400 三列，名字列不再吃掉 443px；名字过长走 ellipsis + title */
-@media (min-width: 1400px) {
-  .dp-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 18px; }
-}
+/* 清单在 ≥1200 已定为单列（见上方 daily-plan 段），这里不再铺三列：
+   三列会把每列压到 370，长场景名（lamTargetSwitch Control Hard 30% Larger）
+   直接被 ellipsis 斩断，反而更难认。 */
 
 /* 雷达与排行宽度重分配：雷达贴边（留白 75→18），排行条更长 */
 @media (min-width: 1181px) {
@@ -3768,14 +3776,8 @@ body.debug-open::before {
   .debug .close { width: 28px; height: 28px; }
 }
 
-/* 训练清单宽屏尾行补满：奇数个条目时最后一行不再留格（居中铺满） */
-@media (min-width: 1200px) {
-  .dp-list { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 2px 22px; }
-  .dp-row { flex: 1 1 calc(50% - 22px); width: auto; }
-}
-@media (min-width: 1400px) {
-  .dp-row { flex: 1 1 calc(33.333% - 18px); }
-}
+/* v1.21.46：宽屏不再铺两列/三列 —— 清单是竖向阅读的，列一多就变成横扫。
+   单列 + 整块封顶 860 的规则写在 .daily-plan 段。 */
 
 /* ============================================================
    v1.16.0 · Bench 空目标直达设档位入口 + 挑法说明触控区 ≥28px
@@ -4493,7 +4495,7 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
   margin-left: auto; font: 500 var(--fs-micro)/1 var(--mono); font-style: normal; color: var(--faint);
 }
 
-.set-cols { min-width: 0; max-width: 840px; }
+.set-cols { min-width: 0; max-width: 820px; }
 
 /* 分组：1px 分隔线切块，不用卡片包裹 */
 .set-grp { padding: 20px 0; border-top: 1px solid rgba(255, 255, 255, .055); scroll-margin-top: 12px; }
@@ -5179,3 +5181,19 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
 .local-prog em{flex:0 0 auto;font-style:normal;font-size:11px;line-height:1;opacity:.55;white-space:nowrap}
 /* hidden 必须压过 display:flex，否则没读取时也会挂一条「正在读取…」 */
 .local-prog[hidden]{display:none}
+
+/* ============================================================
+   v1.21.46 · 训练清单最终形态（放在文件末尾，覆盖上面各响应式块的旧排法）
+   宽屏单列封顶 720：名字 · 分数 · 标签聚成一簇，读一条不用横扫。
+   手机两行：勾 + 名字在上，分数→目标 + 标签在下，右边缘留出不贴边。
+*/
+@media (max-width: 560px) {
+  #scr-train .daily-plan .dp-row {
+    box-sizing: border-box;
+    grid-template-columns: 16px minmax(0, 1fr) auto 10px auto;
+    grid-template-areas: "box nm v ar t" "box tag tag tag tag";
+    column-gap: 7px; row-gap: 2px;
+    padding: 7px 10px 8px 0;
+  }
+  #scr-train .daily-plan .dp-tag { text-align: left; padding-left: 0; }
+}
