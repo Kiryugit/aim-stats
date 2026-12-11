@@ -2855,7 +2855,25 @@ const LB_URL = 'data/leaderboard.js';
     renderMethod();
     updateFoot();
     hydrateAvatars();
+    watchAvatars();
     syncAllHscroll();
+  }
+
+  /* 头像块散落在好几处 innerHTML 里（侧栏账号、账号菜单、挑人弹层、身份条），
+     渲染顺序又不固定：先 hydrate 再插 hero 的写法，顶栏那块就永远停在字母缩写上。
+     这里用 observer 兜住「之后才插进来的块」，省得每个渲染函数末尾都记得补一次。 */
+  function watchAvatars() {
+    if (watchAvatars.done || typeof MutationObserver !== 'function') return;
+    watchAvatars.done = true;
+    let queued = false;
+    new MutationObserver(() => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        hydrateAvatars();
+      });
+    }).observe(document.body, { childList: true, subtree: true });
   }
 
   function updateChrome() {

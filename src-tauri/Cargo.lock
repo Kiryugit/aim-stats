@@ -951,7 +951,7 @@ dependencies = [
 
 [[package]]
 name = "evxl-dashboard"
-version = "1.21.41"
+version = "1.21.42"
 dependencies = [
  "serde",
  "serde_json",
