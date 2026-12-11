@@ -26,6 +26,25 @@ fs.copyFileSync(path.join(ROOT, 'deploy', 'netlify', '_redirects'), path.join(OU
 // 调试用的性能面板不进公网包：它要配合 Tauri 后端的 perf-monitor feature 才有意义
 fs.rmSync(path.join(OUT, 'js', 'perf-monitor.js'), { force: true });
 
+/* data/ 里只有三个文件是浏览器真会读的：snapshot.js（SNAP_URL）、
+   leaderboard.js（LB_URL）、benchmarks.json（fetch）。
+   其余四个都不消费：
+     snapshot.json      —— 抓快照的中间件，snapshot.mjs 注释里就写着「不进 git」
+     history.json       —— 服务端（proxy 模式）落盘的本地历史
+     history.backup.json—— 上面那份的备份
+     accounts.json      —— 只被 tools/snapshot.mjs 读取的账号表
+   带上它们对站点毫无作用，却会把个人的 Steam ID、成绩历史随公开站点一起发出去。
+   之前每版都带了，白占 2.1MB，且是实打实的隐私暴露。 */
+const NEEDED_DATA = new Set(['snapshot.js', 'leaderboard.js', 'benchmarks.json']);
+const dataOut = path.join(OUT, 'data');
+if (fs.existsSync(dataOut)) {
+  const dropped = [];
+  for (const e of fs.readdirSync(dataOut, { withFileTypes: true })) {
+    if (e.isFile() && !NEEDED_DATA.has(e.name)) { fs.rmSync(path.join(dataOut, e.name), { force: true }); dropped.push(e.name); }
+  }
+  if (dropped.length) console.log('已排除非发布用数据：' + dropped.join('、'));
+}
+
 let bytes = 0;
 const walk = (d) => {
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {
