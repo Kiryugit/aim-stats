@@ -1727,15 +1727,18 @@ const LB_URL = 'data/leaderboard.js';
   /* 用户亲手确认过的 stats 路径。没有这个键就说明还没确认过 —— 不自动读。 */
   const LOCAL_DIR_KEY = 'evxl.local.dir';
 
+  /* 本地成绩有两套后端：
+     desktop —— Rust 主进程读盘，经本地反代 /local/* 给页面；
+     web     —— 浏览器 File System Access API，用户授权一个目录后由页面自己读。
+     两条路的产物同构，后面的聚合与套用逻辑完全共用。 */
+  function localBackend() {
+    if (typeof window !== 'undefined' && window.__EVXL_DESKTOP__) return 'desktop';
+    if (location.protocol === 'file:') return 'none';
+    return 'web';
+  }
+
   function localAvailable() {
-    /* 桌面端：页面在 tauri.localhost 上，浏览器读不到硬盘，
-       但 initialization_script 已把 /local/* 转到 Rust 主进程（那边直接读盘） */
-    if (typeof window !== 'undefined' && window.__EVXL_DESKTOP__) {
-      try { if (localStorage.getItem(LOCAL_KEY) === '1') return false; } catch (e) {}
-      return true;
-    }
-    if (location.protocol === 'file:') return false;
-    if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return false;
+    if (localBackend() === 'none') return false;
     try { if (localStorage.getItem(LOCAL_KEY) === '1') return false; } catch (e) {}
     return true;
   }
@@ -1744,10 +1747,13 @@ const LB_URL = 'data/leaderboard.js';
   const LOCAL_POLL_MS = 4000;
   function startLocalWatch() {
     if (state.localTimer) return;
+    /* 网页端每次刷新要重新列目录 + 读 800 个文件（实测约 0.5 秒，机械盘会更慢），
+       间隔放宽到 10 秒；仍然只在标签页可见时跑。 */
+    const ms = localBackend() === 'web' ? 10000 : LOCAL_POLL_MS;
     state.localTimer = setInterval(() => {
       if (document.hidden) return;
       loadLocalScores().catch(() => {});
-    }, LOCAL_POLL_MS);
+    }, ms);
   }
 
   /* ── 先确认、再读取 ──────────────────────────────────────────────────
@@ -1755,6 +1761,7 @@ const LB_URL = 'data/leaderboard.js';
      打开应用不等于允许它去翻我的硬盘，尤其这台机器上可能还开着别的程序。 */
   async function probeLocal() {
     if (!localAvailable()) return;
+    if (localBackend() === 'web') return probeLocalWeb();
     let j = null;
     try {
       const res = await fetch('/local/probe', { cache: 'no-store' });
@@ -1778,6 +1785,38 @@ const LB_URL = 'data/leaderboard.js';
     if (same) loadLocalScores(false);
   }
 
+  /* ── 网页端：浏览器自己读 ─────────────────────────────────────────────
+     Chrome/Edge/Safari 走 File System Access（选一次、记住句柄）；
+     没有这个 API（如 Firefox）就退回 <input webkitdirectory> 一次性导入。 */
+  async function probeLocalWeb() {
+    const W = window.EVXLLocalWeb;
+    if (!W) {
+      state.localPick = { dir: '', confirmed: false, missing: true, web: true };
+      paintLocalPick();
+      return;
+    }
+    const saved = await W.restoreDir();
+    if (saved && saved.granted) {
+      state.localHandle = saved.handle;
+      state.localPick = { dir: saved.handle.name, confirmed: true, web: true, total: 0 };
+      paintLocalPick();
+      loadLocalScores(false);
+      return;
+    }
+    /* 没授权也把句柄留在内存里：用户点「继续使用」时不必再走一次 await，
+       保住那次点击的 user activation，requestPermission 才不会被浏览器拒。 */
+    if (saved) state.localHandle = saved.handle;
+    state.localPick = {
+      dir: saved ? saved.handle.name : '',
+      confirmed: false,
+      missing: !saved,
+      web: true,
+      needPerm: !!(saved && !saved.granted),
+      fsApi: W.hasFsApi(),
+    };
+    paintLocalPick();
+  }
+
   function normPath(p) {
     return String(p || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
   }
@@ -1796,7 +1835,52 @@ const LB_URL = 'data/leaderboard.js';
     } catch (e) { toast('保存文件夹失败', 'warn'); }
   }
 
+  /* 网页端：用户点「选择 stats 文件夹」—— 必须在这次点击的同一个手势里开选择框 */
+  async function pickWebDir() {
+    const W = window.EVXLLocalWeb;
+    if (!W || !W.hasFsApi()) { importWebDir(); return; }
+    try {
+      const handle = await W.pickDir();
+      state.localHandle = handle;
+      state.localPick = { dir: handle.name, confirmed: true, web: true, total: 0 };
+      try { localStorage.setItem(LOCAL_DIR_KEY, handle.name); } catch (e) {}
+      paintLocalPick();
+      loadLocalScores(true);
+    } catch (e) {
+      if (e && e.name === 'AbortError') return; /* 用户自己取消的 */
+      toast('没有拿到文件夹读取权限', 'warn');
+    }
+  }
+
+  /* 已授权过的目录，浏览器要求再点一次确认（不能静默恢复） */
+  async function useWebDir() {
+    const W = window.EVXLLocalWeb;
+    if (!W) return;
+    let handle = state.localHandle;
+    if (!handle) {
+      const saved = await W.restoreDir();
+      handle = saved && saved.handle;
+    }
+    if (!handle) { toast('没有记录，请重新选择文件夹', 'warn'); return; }
+    const ok = await W.requestPermission(handle);
+    if (!ok) { toast('没有拿到文件夹读取权限', 'warn'); return; }
+    state.localHandle = handle;
+    state.localPick = { dir: handle.name, confirmed: true, web: true, total: 0 };
+    try { localStorage.setItem(LOCAL_DIR_KEY, handle.name); } catch (e) {}
+    paintLocalPick();
+    loadLocalScores(true);
+  }
+
+  /* Firefox 等没有 showDirectoryPicker 的浏览器：一次性导入 */
+  function importWebDir() {
+    const input = $('local-dir-input');
+    if (!input) { toast('这个浏览器不支持直接读取文件夹，请用 Chrome / Edge 或桌面版', 'warn'); return; }
+    input.value = '';
+    input.click();
+  }
+
   async function browseLocalDir() {
+    if (localBackend() === 'web') { pickWebDir(); return; }
     const t = window.__TAURI__;
     if (!t || !t.core || typeof t.core.invoke !== 'function') {
       toast('只有桌面版支持手动选择文件夹', 'warn');
@@ -1811,15 +1895,26 @@ const LB_URL = 'data/leaderboard.js';
   function paintLocalPick() {
     const dirEl = $('kv-local-dir');
     const useBtn = $('local-use');
+    const browseBtn = $('local-browse');
     const tag = $('kv-local-n');
     const P = state.localPick || {};
     const L = state.local;
+    const web = P.web || localBackend() === 'web';
     if (dirEl) {
-      dirEl.textContent = P.dir || (L && L.reason) || '没有找到 Kovaak 的 stats 目录，请手动选择';
-      dirEl.title = dirEl.textContent;
+      let txt;
+      if (L && L.ok) txt = (web ? '浏览器读取 · ' : '') + (L.dir || P.dir || '');
+      else if (P.dir) txt = (web ? '浏览器读取 · ' : '') + P.dir;
+      else if (P.missing) txt = web ? '还没选择 stats 文件夹' : '没有找到 Kovaak 的 stats 目录，请手动选择';
+      else txt = '正在检测…';
+      dirEl.textContent = txt;
+      dirEl.title = txt;
     }
-    if (useBtn) useBtn.hidden = !(P.dir && !P.confirmed);
-    if (tag && !(L && L.ok)) tag.textContent = P.dir ? (P.confirmed ? '已启用' : '待确认') : '未检测到';
+    if (useBtn) {
+      useBtn.hidden = !(P.dir && !P.confirmed);
+      useBtn.textContent = web ? '继续使用上次的文件夹' : '使用这个文件夹';
+    }
+    if (browseBtn) browseBtn.textContent = web ? '选择 stats 文件夹' : '手动选择…';
+    if (tag && !(L && L.ok)) tag.textContent = P.dir ? (P.confirmed ? '已启用' : '待授权') : '未选择';
   }
 
   /* ── 进度条 ──────────────────────────────────────────────────────────
@@ -1831,6 +1926,12 @@ const LB_URL = 'data/leaderboard.js';
     if (!box) return;
     box.hidden = false;
     if (localProgTimer) clearInterval(localProgTimer);
+    /* 网页端没有 Rust 侧的进度快照，直接在扫描回调里喂 paintLocalProgress */
+    if (localBackend() === 'web') {
+      localProgTimer = null;
+      paintLocalProgress({ phase: 'list', done: 0, total: 0 });
+      return;
+    }
     const tick = async () => {
       try {
         const res = await fetch('/local/progress', { cache: 'no-store' });
@@ -1884,68 +1985,110 @@ const LB_URL = 'data/leaderboard.js';
     try { return !!localStorage.getItem(LOCAL_DIR_KEY); } catch (e) { return false; }
   }
 
+  async function fetchLocalStats(onProg) {
+    if (localBackend() === 'web') {
+      const W = window.EVXLLocalWeb;
+      if (!W) return { ok: false, hint: '这个浏览器不支持直接读取文件夹' };
+      let handle = state.localHandle;
+      if (!handle) {
+        const saved = await W.restoreDir();
+        if (!saved || !saved.granted) {
+          return { ok: false, hint: '需要你点一下「继续使用上次的文件夹」重新授权' };
+        }
+        handle = saved.handle;
+        state.localHandle = handle;
+      }
+      try {
+        const out = await W.scanHandle(handle, onProg || null);
+        out.dir = handle.name || '';
+        return out;
+      } catch (e) {
+        state.localHandle = null;
+        return { ok: false, hint: '浏览器拒绝了文件夹读取权限，请重新选择' };
+      }
+    }
+    try {
+      const res = await fetch('/local/stats', { cache: 'no-store' });
+      const j = await res.json().catch(() => null);
+      if (!res.ok || !j || !j.ok) {
+        return { ok: false, hint: (j && (j.hint || j.error)) || ('HTTP ' + res.status) };
+      }
+      return j;
+    } catch (e) { return null; }
+  }
+
   async function loadLocalScores(showProgress) {
     if (!localAvailable() || !localConfirmed()) return;
+    const web = localBackend() === 'web';
     if (showProgress) startLocalProgress();
     try {
-      let j;
-      try {
-        const res = await fetch('/local/stats', { cache: 'no-store' });
-        j = await res.json().catch(() => null);
-        if (!res.ok || !j || !j.ok) {
-          state.local = { ok: false, reason: (j && (j.hint || j.error)) || ('HTTP ' + res.status) };
-          paintLocalSettings();
-          return;
-        }
-      } catch (e) { return; }
-      if (!Array.isArray(j.scenes)) return;
-      if (!j.scenes.length) {
-        state.local = {
-          ok: true, dir: j.dir, total: j.total, scanned: j.scanned,
-          scenes: 0, hit: 0, changed: 0, newest: j.newest, at: new Date().toISOString()
-        };
-        paintLocalSettings();
-        startLocalWatch();
-        return;
-      }
-      if (!state.scenarios || !state.scenarios.length) { try { await ensureScenarios(); } catch (e) {} }
-
-      const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
-      const idByName = new Map();
-      for (const s of state.scenarios || []) idByName.set(norm(s.name), s.leaderboardId);
-      if (!state.scoreById) state.scoreById = new Map();
-
-      let hit = 0, changed = 0;
-      const touched = new Map();
-      for (const it of j.scenes) {
-        const id = idByName.get(norm(it.name));
-        if (!id) continue;
-        hit++;
-        const cur = state.scoreById.get(id);
-        if (it.best != null && (cur == null || it.best > cur)) {
-          state.scoreById.set(id, it.best);
-          touched.set(id, it);
-          changed++;
-        }
-      }
-      if (state.results) {
-        for (const r of state.results.rows) {
-          const v = state.scoreById.get(r.leaderboardId);
-          if (v != null && (r.score == null || v > r.score)) r.score = v;
-          if (touched.has(r.leaderboardId)) r.localAt = touched.get(r.leaderboardId).lastAt;
-        }
-      }
-      state.local = {
-        ok: true, dir: j.dir, total: j.total, scanned: j.scanned,
-        scenes: j.scenes.length, hit, changed, newest: j.newest, at: new Date().toISOString()
-      };
-      paintLocalSettings();
-      paintLocalPick();
-      if (changed > 0) { try { renderResults(); renderTrain(); } catch (e) {} }
-      startLocalWatch();
+      const onProg = (web && showProgress)
+        ? (done, total) => paintLocalProgress({ phase: 'parse', done, total })
+        : null;
+      const j = await fetchLocalStats(onProg);
+      if (j === null) return;
+      await applyLocalPayload(j);
+    } catch (e) {
+      /* 读盘失败不该影响页面其它部分 */
     } finally {
       if (showProgress) stopLocalProgress(true);
     }
+  }
+
+  /* 把「一份 stats 结果」套到页面状态上。桌面端和网页端产物同构，走同一个出口。 */
+  async function applyLocalPayload(j) {
+    if (!j || !j.ok) {
+      state.local = { ok: false, reason: (j && j.hint) || '读取失败' };
+      paintLocalSettings();
+      paintLocalPick();
+      return;
+    }
+    if (!Array.isArray(j.scenes)) return;
+    if (!j.scenes.length) {
+      state.local = {
+        ok: true, dir: j.dir, total: j.total, scanned: j.scanned,
+        scenes: 0, hit: 0, changed: 0, newest: j.newest, at: new Date().toISOString()
+      };
+      paintLocalSettings();
+      paintLocalPick();
+      startLocalWatch();
+      return;
+    }
+    if (!state.scenarios || !state.scenarios.length) { try { await ensureScenarios(); } catch (e) {} }
+
+    const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const idByName = new Map();
+    for (const s of state.scenarios || []) idByName.set(norm(s.name), s.leaderboardId);
+    if (!state.scoreById) state.scoreById = new Map();
+
+    let hit = 0, changed = 0;
+    const touched = new Map();
+    for (const it of j.scenes) {
+      const id = idByName.get(norm(it.name));
+      if (!id) continue;
+      hit++;
+      const cur = state.scoreById.get(id);
+      if (it.best != null && (cur == null || it.best > cur)) {
+        state.scoreById.set(id, it.best);
+        touched.set(id, it);
+        changed++;
+      }
+    }
+    if (state.results) {
+      for (const r of state.results.rows) {
+        const v = state.scoreById.get(r.leaderboardId);
+        if (v != null && (r.score == null || v > r.score)) r.score = v;
+        if (touched.has(r.leaderboardId)) r.localAt = touched.get(r.leaderboardId).lastAt;
+      }
+    }
+    state.local = {
+      ok: true, dir: j.dir, total: j.total, scanned: j.scanned,
+      scenes: j.scenes.length, hit, changed, newest: j.newest, at: new Date().toISOString()
+    };
+    paintLocalSettings();
+    paintLocalPick();
+    if (changed > 0) { try { renderResults(); renderTrain(); } catch (e) {} }
+    startLocalWatch();
   }
 
   /* 设置页「数据」分组里的本地成绩信息。设置页没渲染时元素不存在，直接跳过。 */
@@ -1958,7 +2101,11 @@ const LB_URL = 'data/leaderboard.js';
     else n.textContent = P.dir ? (P.confirmed ? '已启用' : '待确认') : '未检测到';
     const dir = $('kv-local-dir');
     if (dir) {
-      dir.textContent = L && L.ok ? L.dir : (P.dir || (L && L.reason) || '没有找到 Kovaak 的 stats 目录');
+      const web = localBackend() === 'web';
+      const pre = web ? '浏览器读取 · ' : '';
+      dir.textContent = L && L.ok
+        ? pre + (L.dir || '')
+        : (P.dir ? pre + P.dir : (L && L.reason) || (web ? '还没选择 stats 文件夹' : '没有找到 Kovaak 的 stats 目录'));
       dir.title = dir.textContent;
     }
     const at = $('kv-local-at');
@@ -1967,6 +2114,12 @@ const LB_URL = 'data/leaderboard.js';
     if (on) { try { on.checked = localStorage.getItem(LOCAL_KEY) !== '1'; } catch (e) {} }
     const useBtn = $('local-use');
     if (useBtn) useBtn.hidden = !(P.dir && !P.confirmed);
+    const note = $('local-note-auto');
+    if (note) {
+      note.textContent = localBackend() === 'web'
+        ? '只读你在浏览器里选中的 stats 文件夹，不上传任何文件；练完一局约 10 秒内自动跳数'
+        : '只读 Kovaak 的 stats 文件夹，不改动游戏文件；练完一局约 4 秒内自动跳数';
+    }
   }
 
   function scheduleNext() {
@@ -5744,8 +5897,9 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
               <div class="local-prog-bar"><i id="local-prog-fill"></i></div>
               <em id="local-prog-tx">正在读取…</em>
             </div>
+            <input type="file" id="local-dir-input" webkitdirectory directory multiple hidden>
             <label class="nx-sw">
-              <span class="nx-sw-l">读取本地成绩<i>只读 Kovaak 的 stats 文件夹，不改动游戏文件；练完一局约 4 秒内自动跳数</i></span>
+              <span class="nx-sw-l">读取本地成绩<i id="local-note-auto">只读 Kovaak 的 stats 文件夹，不改动游戏文件；练完一局约 4 秒内自动跳数</i></span>
               <input type="checkbox" id="local-on" checked>
             </label>
             <p class="set-note">分数取「本地最高分」与「在线分数」的较大值；名次与百分位仍来自在线，不随本地更新。</p>
@@ -6597,11 +6751,34 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     else paintLocalPick();
     const useBtn = $('local-use');
     if (useBtn) useBtn.addEventListener('click', () => {
+      if (localBackend() === 'web') { useWebDir(); return; }
       const P = state.localPick || {};
       if (P.dir) confirmLocalDir(P.dir);
     });
     const browseBtn = $('local-browse');
     if (browseBtn) browseBtn.addEventListener('click', browseLocalDir);
+    /* 没有 File System Access 的浏览器（Firefox）：整目录一次性导入，不能记住 */
+    const dirInput = $('local-dir-input');
+    if (dirInput) dirInput.addEventListener('change', async (ev) => {
+      const files = ev.target.files;
+      if (!files || !files.length || !window.EVXLLocalWeb) return;
+      const folder = (files[0].webkitRelativePath || '').split('/')[0] || 'stats';
+      state.localPick = { dir: folder, confirmed: true, web: true, total: 0 };
+      paintLocalPick();
+      startLocalProgress();
+      try {
+        const out = await window.EVXLLocalWeb.scanFiles(
+          files,
+          (done, total) => paintLocalProgress({ phase: 'parse', done, total })
+        );
+        out.dir = folder;
+        await applyLocalPayload(out);
+      } catch (e) {
+        toast('读取失败，换个浏览器或用桌面版试试', 'warn');
+      } finally {
+        stopLocalProgress(true);
+      }
+    });
     $('dbg-sync').addEventListener('click', () => sync({ manual: true }));
     $('local-on').addEventListener('change', (ev) => {
       const on = ev.target.checked;
