@@ -195,12 +195,6 @@ body[data-skin="next"] :is(#scr-overview, .screen) .ring-k,
 body[data-skin="next"] :is(#scr-overview, .screen) .ring-r { letter-spacing: .2em; color: var(--nx-label); }
 
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-side { border-left-color: var(--nx-line); }
-body[data-skin="next"] :is(#scr-overview, .screen) .hs-k { font-size: 9px; letter-spacing: .2em; color: var(--nx-label); font-weight: 500; }
-body[data-skin="next"] :is(#scr-overview, .screen) .hs-en { font-size: 9px; color: rgba(196, 214, 232, .4); }
-body[data-skin="next"] :is(#scr-overview, .screen) .hs-tick b,
-body[data-skin="next"] :is(#scr-overview, .screen) .hs-note { font-size: 9px; letter-spacing: .06em; color: var(--nx-label); }
-body[data-skin="next"] :is(#scr-overview, .screen) .hs-now b { font-size: 10px; color: var(--ink); font-weight: 400; }
-
 /* ---------------------------------------------------------------- 3. 区块标题 */
 body[data-skin="next"] :is(#scr-overview, .screen) .section-head {
   margin: 28px 0 12px;
@@ -544,36 +538,6 @@ body[data-skin="next"] :is(#scr-overview, .screen) .panel-tools .chip {
   border-color: rgba(255, 255, 255, .10) !important; color: var(--nx-label);
 }
 
-/* 9) PEAK 右侧名次阶梯：三行内容被 justify-content:center 挤在中间，上下各空一截 */
-body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-side {
-  justify-content: space-between; padding: 8px 0;
-}
-
-/* 10) 名次阶梯：末档 #100,000 居中到容器外一半被裁；当前点与刻度标签两套高度。
-       左右各留 26px，把当前值标签抬到轴上方，刻度留在轴下方 */
-body[data-skin="next"] :is(#scr-overview, .screen) .hero-side .hs-scale { margin: 0 26px !important; height: 52px !important; }
-body[data-skin="next"] :is(#scr-overview, .screen) .hero-side .hs-line {
-  top: 22px !important;
-  background: linear-gradient(90deg, rgba(var(--accent-rgb), .5), rgba(255, 255, 255, .09)) !important;
-}
-body[data-skin="next"] :is(#scr-overview, .screen) .hero-side .hs-tick { top: 22px !important; }
-body[data-skin="next"] :is(#scr-overview, .screen) .hero-side .hs-tick::before { height: 4px !important; background: rgba(255, 255, 255, .18) !important; }
-body[data-skin="next"] :is(#scr-overview, .screen) .hero-side .hs-tick b {
-  margin-top: 8px !important; font-size: 8.5px !important; font-weight: 400 !important;
-  letter-spacing: .08em !important; color: rgba(196, 214, 232, .58) !important;
-}
-body[data-skin="next"] :is(#scr-overview, .screen) .hero-side .hs-now { top: 22px !important; }
-body[data-skin="next"] :is(#scr-overview, .screen) .hero-side .hs-now i {
-  width: 5px !important; height: 5px !important; margin: -2px auto 0 !important;
-  background: var(--accent) !important; box-shadow: 0 0 8px rgba(var(--accent-rgb), .6) !important;
-}
-body[data-skin="next"] :is(#scr-overview, .screen) .hero-side .hs-now b {
-  position: absolute; left: 50%; top: -19px; transform: translateX(-50%);
-  margin: 0 !important; padding: 0; font-size: 10px !important; font-weight: 400 !important;
-  letter-spacing: .04em !important; color: #EAF2FA !important;
-}
-
-/* 11) 集中度统计行第一格左边多一道竖线（被裁成半条脏边）*/
 body[data-skin="next"] :is(#scr-overview, .screen) .ov-col .stat-row .stat:first-child { border-left: 0 !important; padding-left: 0 !important; }
 /* % 字号只有数字的四成，落在基线上像掉了下去 */
 body[data-skin="next"] :is(#scr-overview, .screen) .ov-col .stat-row .stat .v small {
@@ -1154,26 +1118,6 @@ body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-valr
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .goal-chip {
   position: absolute !important; right: 0; bottom: 0;
   margin: 0 !important;
-}
-/* 右侧阶梯：内容原本被 space-between 摊到 370px 高的两端，中间空一段、竖线空一半。
-   改成聚顶，与左边的 PEAK 标题同一条水平线起步 */
-body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-side {
-  justify-content: flex-start !important; gap: 14px !important;
-  padding-top: 12px !important;
-}
-body[data-skin="next"] :is(#scr-overview, .screen) .hero-side .hs-top {
-  justify-content: flex-start !important; gap: 10px !important;
-}
-body[data-skin="next"] :is(#scr-overview, .screen) .hero-side .hs-k {
-  font-size: 9px !important; font-weight: 400 !important; letter-spacing: .2em !important;
-  color: rgba(196, 214, 232, .58) !important;
-}
-body[data-skin="next"] :is(#scr-overview, .screen) .hero-side .hs-en {
-  font-size: 8.5px !important; letter-spacing: .2em !important; color: rgba(196, 214, 232, .4) !important;
-}
-body[data-skin="next"] :is(#scr-overview, .screen) .hero-side .hs-note {
-  margin-top: auto !important;
-  font-size: 9.5px !important; letter-spacing: .06em !important; color: rgba(196, 214, 232, .5) !important;
 }
 /* 副卡的涨跌徽标：红绿两色与整体单色冲突，且没说跟什么时候比。压成中性小字 */
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-subs .delta-btn .delta,

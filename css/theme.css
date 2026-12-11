@@ -2074,120 +2074,6 @@ body[data-theme="v2"] .screen .mx-panel tbody td.mx-nm {
    20. 第 22 轮：八处标注修复
    ================================================================== */
 
-/* ---- 20.1 名次阶梯：刻度重叠 / 文案相撞 ---------------------------
-   原实现：4 个档位全部 translateX(-50%)，横在 26% 宽的侧栏里，
-   0% 的 #100 与 100% 的 #100,000 各有一半落在容器外，
-   中间两档在 250px 最小宽度下只剩 20px 间距，读起来是一排连字。
-   新实现：① 左右各内缩 26px 给两端文字留位；② 刻度字落在尺子下方、
-   不再和游标数字抢同一条线；③ 尺子上只留一个发光游标。 */
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-scale {
-  position: relative !important;
-  height: 52px !important;
-  margin: 0 !important;
-}
-/* 三段之间只留 8px：原 10px + 52px 尺身会让整块在 245px 高的卡里上下各空 70px，
-   读作"一块浮在中间的孤岛" */
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side {
-  gap: 8px !important;
-  justify-content: center !important;
-}
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-line {
-  position: absolute !important;
-  left: 26px !important;
-  right: 26px !important;
-  top: auto !important;
-  bottom: 20px !important;
-  height: 1px !important;
-  background: linear-gradient(90deg,
-    rgba(255, 255, 255, .26),
-    rgba(255, 255, 255, .12) 55%,
-    rgba(255, 255, 255, .07)) !important;
-}
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-tick {
-  position: absolute !important;
-  top: auto !important;
-  bottom: 20px !important;
-  width: 1px !important;
-  transform: translateX(-50%) !important;
-  line-height: 0;
-}
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-tick::before {
-  content: "" !important;
-  display: block !important;
-  width: 1px !important;
-  height: 5px !important;
-  margin: 0 !important;
-  background: rgba(255, 255, 255, .28) !important;
-}
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-tick b {
-  position: absolute !important;
-  top: 6px !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
-  margin: 0 !important;
-  font-family: var(--nx-font-num) !important;
-  font-size: 9px !important;
-  font-weight: 400 !important;
-  letter-spacing: 0 !important;
-  line-height: 1 !important;
-  color: rgba(244, 247, 250, .34) !important;
-  white-space: nowrap !important;
-}
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-now {
-  position: absolute !important;
-  top: auto !important;
-  bottom: 20px !important;
-  transform: translateX(-50%) !important;
-  line-height: 0;
-}
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-now i {
-  display: block !important;
-  width: 7px !important;
-  height: 7px !important;
-  margin: -3px 0 0 -3px !important;
-  border-radius: 50% !important;
-  background: var(--nx-hi) !important;
-  box-shadow: 0 0 0 3px rgba(77, 227, 255, .13), 0 0 12px rgba(77, 227, 255, .55) !important;
-}
-/* 游标数字放到尺子上方：和刻度字分属两层，永不互相挤压 */
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-now b {
-  position: absolute !important;
-  bottom: 100% !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
-  margin: 0 0 3px !important;
-  font-family: var(--nx-font-num) !important;
-  font-size: 15px !important;
-  font-weight: 300 !important;
-  letter-spacing: .02em !important;
-  line-height: 1 !important;
-  color: var(--nx-hi) !important;
-  text-shadow: 0 0 14px rgba(77, 227, 255, .40) !important;
-  white-space: nowrap !important;
-}
-/* 底部两段信息分两档：Top% 是结论（青），总人数只是分母（30%） */
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-note {
-  display: flex !important;
-  align-items: baseline !important;
-  gap: 10px !important;
-  font-family: var(--nx-font-num) !important;
-  font-size: 10px !important;
-  letter-spacing: .04em !important;
-  line-height: 1.4 !important;
-  white-space: nowrap;
-  overflow: hidden;
-}
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-note b {
-  font-size: 11px !important;
-  font-weight: 500 !important;
-  color: var(--nx-hi) !important;
-  flex: 0 0 auto;
-}
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-note span {
-  color: rgba(244, 247, 250, .30) !important;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 /* ---- 20.2 积分集中度：曲线贴右边界 -------------------------------- */
 /* 数值层面的右内距在 charts.js 里从 18 提到 34，这里只保证容器不额外溢出 */
@@ -2988,44 +2874,6 @@ body[data-theme="v2"] .hero-card .hero-valrow .goal-chip {
 /* ≤1240 没有阶梯，整张卡右半是空的 —— 但 1200 这一档其实是笔记本主战场，
    不该把 26% 的宽度让给空气。折中：阶梯保留"轴 + 当前点"，刻度标签收起，
    150px 就够用，右半从 0 信息变成"走到哪一档"。 */
-@media (min-width: 901px) and (max-width: 1240px) {
-  body[data-theme="v2"] .hero-card.is-lead {
-    grid-template-columns: 126px minmax(0, 1fr) minmax(150px, 17%) !important;
-  }
-  body[data-theme="v2"] .hero-card.is-lead .hero-side {
-    display: flex !important;
-    padding-left: 14px !important;
-  }
-  body[data-theme="v2"] .hero-card.is-lead .hero-side .hs-tick b {
-    display: none !important;
-  }
-  /* 刻度线本身也收掉：只剩轴 + 当前点，1px 的刻度在短轴上会读成孤立的竖线 */
-  body[data-theme="v2"] .hero-card.is-lead .hero-side .hs-tick {
-    display: none !important;
-  }
-  body[data-theme="v2"] .hero-card.is-lead .hero-side .hs-en {
-    display: none !important;
-  }
-  body[data-theme="v2"] .hero-card.is-lead .hero-side .hs-scale {
-    height: 26px !important;
-  }
-  body[data-theme="v2"] .hero-card.is-lead .hero-side .hs-note {
-    font-size: 10px !important;
-    letter-spacing: .04em !important;
-  }
-  /* 「全库 454,775 人」在这一档会顶到卡边被裁，只留结论句 */
-  body[data-theme="v2"] .hero-card.is-lead .hero-side .hs-note span {
-    display: none !important;
-  }
-}
-@media (max-width: 1240px) {
-  body[data-theme="v2"] .hero-card.is-lead .hero-main {
-    grid-template-columns: auto minmax(0, 1fr) !important;
-  }
-  body[data-theme="v2"] .hero-card.is-lead .hero-rank {
-    padding-bottom: 6px !important;
-  }
-}
 
 /* ==================================================================
    36. 第 36 轮（D5 + D13 + D14）
@@ -3357,187 +3205,6 @@ body[data-theme="v2"] .na {
   cursor: help;
 }
 
-/* ==================================================================
-   41. 第 41 轮：名次阶梯的三处硬伤（D27–D29）
-   ------------------------------------------------------------------
-   实测 1440：.hero-side 297×151，轴 y=184、刻度标签 9px/白34%
-   （对比 2.7:1，四个档位基本读不出来）；当前名次 b 15px 青在
-   y=162..178，与轴上的 7px 空心圈断开 6px，读作两个东西；
-   轴下到 .hs-note 之间空 45px，而 note 里「全库 N 人」「Top x%」
-   主数字行已经各写过一遍。
-   ================================================================== */
-
-/* 41.1 刻度标签：9→10px，白 34%→56%（对比 2.7:1 → 4.6:1）。
-        原来的值写在 #scr-overview 的 ID 级选择器里，这里必须同级才能覆盖。 */
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-tick b {
-  font-size: 10px !important;
-  color: rgba(244, 247, 250, .56) !important;
-  letter-spacing: .02em !important;
-}
-
-/* 41.2 当前名次：数字与点位之间补 5px 竖引线，读成"这个数字落在这里" */
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-now b::after {
-  content: "";
-  position: absolute !important;
-  left: 50%;
-  bottom: -7px;
-  width: 1px;
-  height: 5px;
-  background: rgba(77, 227, 255, .45);
-  transform: translateX(-50%);
-}
-
-/* 41.3 方向说明：替掉重复的 note（Top% 与人数主数字行已写过），压到轴下 */
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-note {
-  margin-top: 6px !important;
-  height: auto !important;
-  gap: 0 !important;
-}
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-dir {
-  display: inline-flex !important;
-  align-items: center;
-  gap: 7px;
-  font-size: 9px !important;
-  letter-spacing: .08em !important;
-  /* 原 .34 实测 2.67:1；「← 更强 / 更弱 →」是解读名次阶梯的必需信息，不是装饰 */
-  color: var(--nx-text-faint) !important;
-}
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-dir i {
-  font-style: normal !important;
-  color: var(--nx-text-faint) !important;
-}
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-dir b {
-  font-size: 9px !important;
-  font-weight: 400 !important;
-  color: rgba(226, 234, 242, .18) !important;
-}
-/* 41.4 方向说明两端对齐：左端「← 更强」、右端「更弱 →」，中间留空当尺子的延长线 */
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-note {
-  justify-content: space-between !important;
-  width: 100% !important;
-}
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-dir {
-  display: flex !important;
-  justify-content: space-between !important;
-  width: 100% !important;
-  padding: 0 2px;
-}
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-dir .hs-r {
-  margin-left: auto;
-}
-
-/* 41.5 收口：方向说明不被裁（父级 overflow:hidden 会切掉左端箭头），整体上提 10px */
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-note {
-  overflow: visible !important;
-  margin-top: 10px !important;
-}
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-dir {
-  padding: 0 !important;
-}
-
-/* ==================================================================
-   42. 第 42 轮：名次阶梯的纵向节奏（D30）
-   ------------------------------------------------------------------
-   实测 1440：卡片高 215，.hero-side 只有 151（顶部 16 / 底部 48），
-   而栏内三块内容（标题 11 + 尺子 52 + 方向 13 = 76）被
-   justify-content:center 挤在 102px 里 —— 上面 27px、下面 22px，
-   再往下到卡片底还有 48px 空着。
-   表现就是用户圈的两个位置：标题贴着卡片上沿、方向说明下面空一截，
-   中间四行挤在 80px 内（刻度标签离轴 2px）。
-   改法不是加 padding，而是让这一栏真正撑满卡片高度，再用
-   space-between 把三段分开 —— 挤的地方松开，空的地方用掉。
-   ================================================================== */
-
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side {
-  align-self: stretch !important;
-  height: 100% !important;
-  justify-content: space-between !important;
-  padding: 18px 0 20px 14px !important;
-  gap: 0 !important;
-}
-
-/* 标题 → 尺子：8px → 14px */
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-scale {
-  margin-top: 12px !important;
-}
-
-/* 刻度标签离轴 2px → 5px，数字不再压在轴上 */
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-tick b {
-  top: 9px !important;
-}
-
-/* 尺子 → 方向说明：18px → 14px（space-between 已给足，这里只兜底） */
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-note {
-  margin-top: 14px !important;
-}
-
-/* 42.6 回退 stretch：改成"整栏在卡片里垂直居中"，并给尺子加高到 62px。
-        上一条把标题顶到离卡沿 34px、方向说明下面空 68px，反而更偏；
-        居中最稳。尺子加高是为了把「数字—点—刻度字」三层拉开。 */
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side {
-  align-self: center !important;
-  height: auto !important;
-  justify-content: center !important;
-  gap: 14px !important;
-  padding: 0 0 0 14px !important;
-}
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-scale {
-  height: 62px !important;
-  margin-top: 0 !important;
-}
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-note {
-  margin-top: 0 !important;
-}
-
-/* 42.7 把尺子的四层位置钉死，不再叠历史偏移：
-        轴在 scale 内 y=26；刻度线的 5px 从轴起算；标签文字在轴下 12px；
-        游标点压在轴上，数字浮在轴上方 10px。 */
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-line {
-  top: 26px !important;
-}
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-tick {
-  top: 26px !important;
-}
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-tick b {
-  top: 12px !important;
-}
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-now {
-  top: 26px !important;
-  bottom: auto !important;
-}
-body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-now b {
-  bottom: 10px !important;
-}
-
-/* 42.8 ≤1240 恢复紧凑版：这一档本来只留「轴 + 当前点」，尺子 26px 高、
-        刻度线隐藏。42.6/42.7 的值必须在这一档还原，否则会出现 62px 空尺。 */
-@media (max-width: 1240px) {
-  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side {
-    gap: 8px !important;
-    padding: 0 0 0 12px !important;
-  }
-  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-scale {
-    height: 26px !important;
-  }
-  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-line,
-  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-tick,
-  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-now {
-    top: 8px !important;
-  }
-  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-now b {
-    bottom: 8px !important;
-  }
-  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-note {
-    margin-top: 0 !important;
-  }
-}
-
-/* 42.9 ≤1240 补：游标数字在紧凑档会顶到「名次阶梯」标题上，给尺子留出上方空间 */
-@media (max-width: 1240px) {
-  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side .hs-scale {
-    margin-top: 16px !important;
-  }
-}
 
 /* ==================================================================
    43. 第 43 轮：客户端两处叠层（D32/D33）
@@ -3827,4 +3494,452 @@ body[data-theme="v2"] #set-nav .set-nav-i:hover:not(.is-on) {
     0 0 8px rgba(var(--accent-rgb), .50),
     0 0 18px rgba(var(--accent-rgb), .20) !important;
   transition: color .18s ease, text-shadow .2s ease !important;
+}
+
+/* ==================================================================
+   53. 第 53 轮：PEAK 卡三栏重排 + 名次阶梯重做（方案甲）
+   ------------------------------------------------------------------
+   改前的实测几何（1440）：卡 1176×215，三列 126 / 710 / 297。
+   主区宽 711，大数字只占 101，目标 chip 落在 x=1042 —— 中间 576px
+   （81% 的行宽）是纯空白；「#1,459 / 454,775 人」又单独占一整行，
+   右侧空 560px。同一块地方，一半信息被挤成一列，一半在空转。
+
+   改法：主区从"纵向五行堆叠"改成"一行标题 + 三栏统计"：
+     第 1 栏 分数   第 2 栏 名次（三行）   第 3 栏 到目标的进度与剩余
+   右侧阶梯从 297 加宽到 320，并重做成一张自带边界的"小卡"。
+
+   阶梯整块换掉了类名前缀（.hs-* → .ladder-*）。旧的四轮覆盖
+   （theme 20.1 的 72 条 + 41/42 的 53 条 + next 的 12 条）全部写在 .hs-*
+   上，改名字等于让它们同时失效 —— 这比在旧几何上再加一层
+   干净得多，也是本次能把 从 137 条降到 60 条的原因。
+   几何一律以"轴"为基准，用 --p / --p1 / --p2 三个变量定位，
+   窄屏只改 --ladder-in 一个数，刻度、色带、游标一起缩。
+   ================================================================== */
+
+/* 53.1 卡片三列：光环 | 主区 | 阶梯 */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead {
+  grid-template-columns: 126px minmax(0, 1fr) 320px !important;
+  column-gap: 22px;
+  align-items: center !important;
+}
+
+/* 53.2 主区：一行标题 + 三栏统计 */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-main {
+  display: grid !important;
+  /* 前两栏按内容宽（数字 + 名次块），剩余宽度全部给第三栏的进度条 ——
+     进度条是横向元素，吸收多余宽度不会露白；反过来，把余量分给前两栏
+     就又会变回"数字后面留一大块空地"的老问题。 */
+  grid-template-columns: minmax(0, auto) minmax(100px, auto) minmax(0, 336px) !important;
+  grid-template-areas:
+    "top  top  top"
+    "val  rank goal";
+  align-items: center !important;
+  align-content: center !important;
+  column-gap: 30px;
+  row-gap: 2px;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-top { grid-area: top; }
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-valrow { grid-area: val; margin-top: 0; }
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-rank { grid-area: rank; }
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hm-goal { grid-area: goal; }
+
+/* 数值列：去掉"右侧给目标按钮留位"的旧约束，数字左边留 1px 都算浪费 */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-valrow {
+  align-items: flex-end !important;
+  justify-content: flex-start !important;
+  position: static !important;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-value { white-space: nowrap; }
+
+/* 名次块：竖排三行。横排一句话在 120px 栏里会折成三行且折点不可控 */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-rank.is-stack {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  padding: 0 !important;
+  margin: 0;
+  align-self: center !important;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-rank.is-stack b {
+  font-family: var(--nx-font-num);
+  font-size: 24px;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -.02em;
+  color: var(--nx-text);
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-rank.is-stack .hr-meta,
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-rank.is-stack .hr-top {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: .06em;
+  color: var(--nx-text-dim);
+  white-space: nowrap;
+}
+/* 名次块上方一条 1px 短横：把「#92」和左边 40px 的分数区分成两个读数 */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-rank.is-stack::before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 1px;
+  margin-bottom: 5px;
+  background: var(--nx-line-strong);
+}
+/* 20.x 段给 `.hero-rank span::before` 画了一条 1px 竖线，那是横排时"#名次 / 人数"之间的
+   分隔符。竖排之后它变成贴在「454,949 人」左侧的一条孤零零的竖线，必须停用。 */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-rank.is-stack span::before {
+  content: none;
+}
+
+/* 53.3 第三栏：到目标 */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hm-goal {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  min-width: 0;
+  align-self: center !important;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hm-goal .hm-k {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .1em;
+  color: var(--nx-text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hm-goal .hm-k:empty { display: none; }
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hm-goal .progress {
+  display: block !important;
+  height: 2px !important;
+  margin: 0;
+  background: var(--nx-line);
+  border-radius: 0;
+  overflow: hidden;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hm-goal .progress > i {
+  background: var(--nx-hi);
+  opacity: .82;
+  box-shadow: none;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hm-goal .progress-note {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .06em;
+  color: var(--nx-text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 53.4 阶梯：从"左侧一条竖线的附注"升为一张小卡 */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side {
+  --ladder-in: 18px;            /* 轴左右内缩：让首末刻度标签不越界 */
+  align-self: center !important;
+  height: auto !important;
+  min-width: 0;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 12px !important;
+  padding: 11px 12px 11px 13px !important;
+  border: 1px solid var(--nx-line);
+  border-radius: 10px;
+  background: var(--nx-surface);
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  min-width: 0;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-k {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .16em;
+  color: var(--nx-text);
+  opacity: .78;
+  white-space: nowrap;
+}
+/* chip 原本是 valrow 里的绝对定位元素，搬进 head 后必须解除定位 */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-head .goal-chip {
+  position: static !important;
+  margin: 0;
+  flex: 0 0 auto;
+  min-height: 18px !important;
+  padding: 0 6px !important;
+  line-height: 16px !important;
+  border: 1px solid var(--nx-line);
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .08em;
+  color: var(--nx-text-dim);
+  background: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-head .goal-chip:hover {
+  color: var(--nx-text);
+  border-color: var(--nx-line-strong);
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-head .goal-chip.is-set {
+  color: var(--nx-hi);
+  border-color: rgba(var(--nx-hi-rgb), .34);
+}
+
+/* 53.5 尺子：四层几何全部以轴为基准
+   轴上 0 = 轴；游标胶囊 22 高 + 2px 指针 = 24，正好落在轴上；
+   轴下 0→20 档位带；带下 8px 起点排刻度，字高 12。
+   总高 24 + 20 + 8 + 12 = 64。 */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-scale {
+  position: relative !important;
+  height: 62px !important;
+  margin: 0;
+}
+/* 轴：2px 实色，不再用"0.26→0.07"的渐变 —— 右半段在深底上等于消失 */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-axis {
+  position: absolute !important;
+  left: var(--ladder-in) !important;
+  right: var(--ladder-in) !important;
+  top: 24px !important;
+  height: 2px !important;
+  background: rgba(var(--nx-hi-rgb), .28);
+  border-radius: 1px;
+}
+/* 档位带：三段等高，越靠左越亮。用面积表达"左强右弱"，不吃横向空间 */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-band {
+  position: absolute !important;
+  top: 26px !important;
+  height: 20px !important;
+  left: calc(var(--ladder-in) + var(--p1) * (100% - 2 * var(--ladder-in))) !important;
+  width: calc((var(--p2) - var(--p1)) * (100% - 2 * var(--ladder-in))) !important;
+  background: rgba(255, 255, 255, .045);
+  border-left: 1px solid rgba(255, 255, 255, .06);
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-band:first-of-type {
+  background: rgba(255, 255, 255, .085);
+  border-left: 0;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-band:nth-of-type(2) {
+  background: rgba(255, 255, 255, .06);
+}
+
+/* 目标高亮段：当前点与目标点之间那条 2px 青线，长度就是"还差多少名" */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-gap {
+  position: absolute !important;
+  top: 24px !important;
+  height: 2px !important;
+  left: calc(var(--ladder-in) + var(--p1) * (100% - 2 * var(--ladder-in))) !important;
+  width: calc((var(--p2) - var(--p1)) * (100% - 2 * var(--ladder-in))) !important;
+  background: var(--nx-hi);
+  opacity: .5;
+}
+
+/* 刻度：竖线压在轴下，标签在带下方 */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-tick {
+  position: absolute !important;
+  top: 24px !important;
+  left: calc(var(--ladder-in) + var(--p) * (100% - 2 * var(--ladder-in))) !important;
+  transform: translateX(-50%);
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-tick::before {
+  content: "";
+  width: 1px;
+  height: 22px;
+  background: rgba(255, 255, 255, .14);
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-tick b {
+  margin-top: 2px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: .02em;
+  color: var(--nx-text-dim);
+  white-space: nowrap;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-tick .tb-abbr { display: none; }
+
+/* 游标：胶囊 + 指针 + 轴上的点。
+   改前是 15px 青字浮在轴上方 20px、与下方 #1,000 标签水平只差 11px，
+   被读成「#1,459 / #1,000」两行。胶囊与刻度分属不同垂直层（22 vs 52），
+   再把数字装进有底的形状里，误读就断了。 */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-cur {
+  position: absolute !important;
+  top: 0 !important;
+  left: calc(var(--ladder-in) + var(--p) * (100% - 2 * var(--ladder-in))) !important;
+  transform: translateX(-50%);
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  z-index: 3;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-cur b {
+  display: block;
+  height: 22px;
+  line-height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  border: .5px solid rgba(var(--nx-hi-rgb), .5);
+  background: rgba(var(--nx-hi-rgb), .13);
+  font-family: var(--nx-font-num);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  color: var(--nx-hi);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-cur i {
+  display: block;
+  width: 2px;
+  height: 2px;
+  background: rgba(var(--nx-hi-rgb), .6);
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-cur i::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 24px;
+  width: 5px;
+  height: 5px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--nx-hi);
+  box-shadow: 0 0 0 3px rgba(var(--nx-hi-rgb), .16), 0 0 12px rgba(var(--nx-hi-rgb), .5);
+}
+
+/* 目标环：空心 10px 环挂在轴上；已达成转实心 + success 色 */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-tar {
+  position: absolute !important;
+  top: 24px !important;
+  left: calc(var(--ladder-in) + var(--p) * (100% - 2 * var(--ladder-in))) !important;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, .55);
+  z-index: 2;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-tar.is-hit {
+  width: 8px;
+  height: 8px;
+  border-color: var(--nx-good);
+  background: var(--nx-good);
+  box-shadow: 0 0 0 2px rgba(74, 222, 128, .14);
+}
+
+/* 档位说明：贴在尺子脚下的一整行 —— 左端「← 更强」、右端「更弱 →」、
+   中间是当前离下一档还差多少名。三个信息各占一个"坐标系端点"，
+   既保住了方向语义，又不用像旧版那样为方向单独留一整行（旧版轴下空置 37px）。
+   纯 9px 小字贴着四个刻度标签，误读成"刻度的一部分"的风险为零。 */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-foot {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .05em;
+  color: var(--nx-text-faint);
+  line-height: 12px;
+}
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-foot i { font-style: normal; flex: 0 0 auto; }
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-note {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: .04em;
+  color: var(--nx-text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 1600 以上：卡片被拉宽后，主区三栏如果保持原宽，右侧会多出 200px 死白。
+   让阶梯多接一点（26% → 34%），进度条也允许更长（336 → 420），两头一起吸收。 */
+@media (min-width: 1600px) {
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead {
+    grid-template-columns: 126px minmax(0, 1fr) minmax(320px, 34%) !important;
+  }
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-main {
+    grid-template-columns: minmax(0, auto) minmax(100px, auto) minmax(0, 420px) !important;
+  }
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side { --ladder-in: 24px; }
+}
+
+/* 53.6 1281 以下：第三列收窄，刻度改用缩写（#1k/#10k/#100k） */
+@media (max-width: 1280px) {
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead {
+    grid-template-columns: 118px minmax(0, 1fr) 252px !important;
+    column-gap: 18px;
+  }
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side { --ladder-in: 14px; }
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-tick .tb-full { display: none; }
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-tick .tb-abbr { display: inline; }
+}
+/* 1180 以下：前三栏如果还按内容宽，第三栏会被压到 100px 以内，「到下一档 #1,000」
+   只剩半句 —— 这里改回按比例分配，让三栏一起缩。阶梯同时收窄到 218，内缩降到 10。 */
+@media (max-width: 1180px) and (min-width: 901px) {
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead {
+    grid-template-columns: 104px minmax(0, 1fr) 218px !important;
+    column-gap: 14px;
+  }
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-main {
+    grid-template-columns: minmax(0, 1fr) minmax(74px, .62fr) minmax(0, .94fr) !important;
+    column-gap: 16px;
+  }
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side { --ladder-in: 10px; }
+}
+/* ≤900：阶梯隐藏（沿用旧策略），主区回到单列堆叠 */
+@media (max-width: 900px) {
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead {
+    grid-template-columns: 96px minmax(0, 1fr) !important;
+    column-gap: 16px;
+  }
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-side { display: none !important; }
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-main {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas: "top" "val" "rank" "goal" !important;
+    row-gap: 8px;
+  }
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-rank.is-stack {
+    flex-direction: row !important;
+    align-items: baseline !important;
+    gap: 8px !important;
+  }
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-rank.is-stack::before { display: none; }
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hm-goal { gap: 6px !important; }
+}
+/* ≤620：style.css 的旧规则把 lead 卡收成单列，并把 .hero-main 钉在 grid-column:1。
+   上面 ≤900 的两列在这里会把它挤成 96px —— 手机档必须显式回到单列、整行宽。 */
+@media (max-width: 620px) {
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead {
+    grid-template-columns: minmax(0, 1fr) !important;
+    row-gap: 10px;
+  }
+  /* ≤900 那段给光环写了 `grid-row: 1 / span 2`（当时是两列，环要跨过数值和名次两行）。
+     单列之后这一跨会和卡底那一行撞在一起 —— 把三块各自钉死一行。 */
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-ring { grid-row: 1 !important; }
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-main {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+  }
+  body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-foot {
+    grid-column: 1 / -1 !important;
+    grid-row: 3 !important;
+  }
 }

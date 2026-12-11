@@ -3544,27 +3544,55 @@ const LB_URL = 'data/leaderboard.js';
        再标「分」就是错的（2956 行那张表早就按这个口径改过，这里漏了）。 */
     const unit = c.lowerIsBetter ? ' 个百分点' : ' 分';
     let prog = 100, note = '已是最高档', noteTip = '';
+    /* 三栏重排后，同一句"差多少"要在两个坐标系里各说一次，所以拆成三条文案：
+       note     —— 副卡沿用（副卡没有阶梯，必须一句话说清）
+       leadNote —— 主区第三栏：分数差 / 剩余时间，落在「进度条」这一套刻度上
+       ladderNote — 阶梯脚注：名次差，落在「名次轴」那套刻度上
+       第 44 轮之前，两者挤在同一句「距 #1,000 还差 404 分」里，单位互相污染。 */
+    let leadNote = '', ladderNote = '', hmKick = '';
     if (ms && c.rank > 0) {
       const anchors = (meta && meta.ratingAtRank && meta.ratingAtRank[c.id]) || {};
       const tiers = [1, 10, 100, 1000, 10000, 100000].filter((r) => anchors[r] != null);
       const worse = tiers.find((r) => r > c.rank);
       const lr = (r) => Math.log10(Math.max(1, r));
+      const achieved = !!goal && goal >= c.rank;
       // 进度条终点：有目标就用目标名次，否则用下一档里程碑
       const endRank = goal && goal < c.rank ? goal : ms.rank;
-      prog = (worse && endRank < worse)
+      prog = achieved ? 100 : ((worse && endRank < worse)
         ? Math.max(2, Math.min(100, ((lr(worse) - lr(c.rank)) / (lr(worse) - lr(endRank))) * 100))
-        : 100;
+        : 100);
       const msNote = `距 #${C.fmtInt(ms.rank)} 还差 ${C.fmtNum(Math.abs(c.gapToMilestone))}${unit}`;
+      const msShort = `还差 ${C.fmtNum(Math.abs(c.gapToMilestone))}${unit}`;
       if (goal && goal < c.rank) {
         const gap = c.rank - goal;
         const eta = heroEta(gap, c.id);
         note = `目标 #${C.fmtInt(goal)} · 还差 ${C.fmtInt(gap)} 名 · ${eta.txt}`;
         noteTip = `${eta.tip} · ${msNote}`;
+        /* ETA 只有在两次半天以上的快照之后才算得出来。算不出来时不能把
+           「数据不足」当结论摆在进度条下面 —— 那是"没信息"，不是"信息"。
+           退回分数差，至少让人知道还差多少分。 */
+        leadNote = (eta.txt === '数据不足' || eta.txt === '速度不足') ? msShort : eta.txt;
+        ladderNote = `差 ${C.fmtInt(gap)} 名`;
+        hmKick = `到目标 #${C.fmtInt(goal)}`;
+      } else if (achieved) {
+        note = `目标 #${C.fmtInt(goal)} · 已达成`;
+        noteTip = msNote;
+        leadNote = '已达成';
+        ladderNote = goal === c.rank ? '目标已达成' : `已达成 · 领先 ${C.fmtInt(goal - c.rank)} 名`;
+        hmKick = `目标 #${C.fmtInt(goal)}`;
       } else {
         note = msNote;
+        leadNote = msShort;
+        /* ms 是"还没达到的那一档"，名次比当前更靠前（数字更小），
+           差值的减法方向必须取绝对值，否则会写成「差 -459 名」。 */
+        ladderNote = `距 #${C.fmtInt(ms.rank)} 差 ${C.fmtInt(Math.abs(ms.rank - c.rank))} 名`;
+        hmKick = `到下一档 #${C.fmtInt(ms.rank)}`;
       }
     } else if (goal) {
       note = `目标 #${C.fmtInt(goal)} · 尚未进入排名`;
+      leadNote = '尚未进入排名';
+      ladderNote = `目标 #${C.fmtInt(goal)}`;
+      hmKick = `目标 #${C.fmtInt(goal)}`;
     }
     const badge = hd ? deltaBadge(hd.dRank, hd.dValue, c.lowerIsBetter) : deltaBadge(c.deltaRank, c.deltaValue, c.lowerIsBetter);
     /* 主次角标：原来挂在卡底、红底红框，和卡片自己的短文案贴在一起，
@@ -3578,7 +3606,7 @@ const LB_URL = 'data/leaderboard.js';
     const spark = series.length > 1
       ? `<span class="hero-spark" data-act="hero-range" data-card="${esc(c.id)}" title="悬停看数值 · 点击切换范围（当前：${HERO_RANGE_CN[range]}）">${CH.sparkline(series, { width: 78, height: 20, invert: c.lowerIsBetter })}</span>`
       : '';
-    const body = `
+    const topRow = `
         <div class="hero-top">
           <div class="hero-label">
             <span class="en">${esc(c.label)}</span>
@@ -3586,59 +3614,105 @@ const LB_URL = 'data/leaderboard.js';
           </div>
           ${focusBadge}
           <button class="delta-btn" data-act="hero-delta" data-card="${esc(c.id)}" title="点击查看变化明细">${badge}</button>
-        </div>
+        </div>`;
+    /* 「＋ 目标」在 lead 卡里搬到了阶梯头部（目标与名次是同一条轴上的两个点），
+       副卡原地不动 —— 副卡没有阶梯，chip 只能待在这一行。 */
+    const valRow = `
         <div class="hero-valrow">
           <div class="hero-value"><span class="num" data-count-to="${esc(String(c.value))}">${heroFmt(c.value)}</span>${c.lowerIsBetter ? '<small>Top% 均值</small>' : ''}</div>
-          ${goalChip}
-        </div>
-        <div class="hero-rank"><b>#${C.fmtInt(c.rank)}</b><span>/ ${C.fmtInt(c.population)} 人 · Top ${C.fmtPct(c.topPercent)}</span></div>
-        <div class="progress"><i style="width:${prog.toFixed(1)}%"></i></div>
-        <div class="progress-note"><span title="${esc(noteTip)}">${esc(note)}</span>${spark}</div>`;
+          ${lead ? '' : goalChip}
+        </div>`;
+    /* lead 卡的名次块竖排三行：#名次 / 人数 / Top%。横排一句话在 120px 的窄栏里
+       会被折成三行且折点不可控，不如直接按三段排。 */
+    const rankRow = lead
+      ? `<div class="hero-rank is-stack"><b>#${C.fmtInt(c.rank)}</b><span class="hr-meta">${C.fmtInt(c.population)} 人</span><span class="hr-top">Top ${C.fmtPct(c.topPercent)}</span></div>`
+      : `<div class="hero-rank"><b>#${C.fmtInt(c.rank)}</b><span>/ ${C.fmtInt(c.population)} 人 · Top ${C.fmtPct(c.topPercent)}</span></div>`;
+    const progRow = `<div class="progress"><i style="width:${prog.toFixed(1)}%"></i></div>`;
+    const noteRow = `<div class="progress-note"><span title="${esc(noteTip)}">${lead ? esc(leadNote) : esc(note)}</span>${spark}</div>`;
+    const body = `${topRow}${valRow}${rankRow}${progRow}${noteRow}`;
     const foot = `<div class="hero-foot"><span class="hf-l"><span>${esc(c.short || '')}</span></span><span class="hf-r"><span class="muted">${c.lowerIsBetter ? 'Top% 越低越强' : '分数越高越强'}</span><button class="chip is-mini" data-act="train-weak" data-card="${esc(c.id)}" title="跳到训练页，直接定位到最能涨这一项的那个场景">去练</button></span></div>`;
     if (lead) {
-      /* 名次阶梯：原来 lead 卡第二列是 1fr，右边整块空地 —— 进度条只填 24%，
-         轨道又几乎看不见，读起来像一根断线。这里把空地填成一条对数刻度轴：
-         100 / 1,000 / 10,000 / 100,000 四档 + 当前点位，跨度用 log10（线性刻度
-         会把 Top 0.3% 和 Top 3% 挤成同一个位置）。 */
-      const pctOf = (r) => {
-        if (!r || !isFinite(r) || r <= 0) return null;
-        const lo = Math.log10(100), hi = Math.log10(100000);
-        return Math.max(0, Math.min(100, (Math.log10(r) - lo) / (hi - lo) * 100));
-      };
-      const nowPct = pctOf(c.rank);
-      /* 第 22 轮：刻度原先用 left:% + translateX(-50%)，0% 和 100% 两端各出界一半，
-         中间两档在 250px 宽的栏里挤成一片。改成「两端锚死 + 左右各内缩 IN 像素」，
-         四档各自占一段独立区间，任何宽度下都不重叠。 */
-      const IN = 26;
-      const at = (p) => `calc(${IN}px + ${(p / 100).toFixed(4)} * (100% - ${IN * 2}px))`;
-      const ticks = [100, 1000, 10000, 100000].map((r) => {
-        const p = pctOf(r);
-        if (p == null) return '';
-        const edge = p <= 0.5 ? 0 : (p >= 99.5 ? 100 : null);
-        return `<span class="hs-tick"${edge === null ? '' : ` data-edge="${edge}"`} style="left:${at(p)}"><b>#${C.fmtInt(r)}</b></span>`;
-      }).join('');
-      /* 阶梯只讲"档位"。第 41 轮：右下角原来那行「当前 Top x% · 全库 N 人」三处信息里
-         有两处是主数字行已经说过的（Top%、人数），只留方向语义 —— 轴左端是更强的名次，
-         不写出来读者要自己猜。 */
-      const sideNote = '<span class="hs-dir"><i class="hs-l">← 更强</i><i class="hs-r">更弱 →</i></span>';
-      const leadSide = c.rank > 0 ? `
-        <div class="hero-side">
-          <div class="hs-top"><span class="hs-k">名次阶梯</span><span class="hs-en">RANK LADDER</span></div>
-          <div class="hs-scale">
-            <i class="hs-line"></i>
-            ${ticks}
-            ${nowPct == null ? '' : `<span class="hs-now" style="left:${at(nowPct)}"><i></i><b>#${C.fmtInt(c.rank)}</b></span>`}
-          </div>
-          <div class="hs-note">${sideNote}</div>
-        </div>` : '';
+      const ladder = c.rank > 0
+        ? leadLadder({ row: c, goal, chip: goalChip, note: ladderNote })
+        : '';
       return `<div class="panel hero-card is-lead${focus ? ' is-' + focus : ''}">
-        ${rankRing(c.topPercent, c.rank)}
-        <div class="hero-main">${body}</div>
-        ${leadSide}
+        ${rankRing(c.topPercent, 0)}
+        <div class="hero-main">
+          ${topRow}
+          ${valRow}
+          ${rankRow}
+          <div class="hm-goal"><span class="hm-k">${esc(hmKick)}</span>${progRow}${noteRow}</div>
+        </div>
+        ${ladder}
         ${foot}
       </div>`;
     }
     return `<div class="panel hero-card${focus ? ' is-' + focus : ''}">${body}${foot}</div>`;
+  }
+
+  /* 名次阶梯：一条对数刻度轴，四档 100 / 1,000 / 10,000 / 100,000。
+     第 44 轮重做（方案甲配套），四层几何全部以轴为基准、用 CSS 变量定位：
+       --p  点位在轴上的比例（0–1），由 calc(var(--in) + --p * (100% - 2*--in)) 换算成 left
+       --p1/--p2 段（档位带 / 目标高亮段）的两个端点
+     位置不再由 JS 拼 calc 字符串，所以窄屏只要改 --in 一个变量，整套刻度跟着缩，
+     不会像 22/41 轮那样出现"1440 对得上、1280 就叠在一起"。 */
+  function leadLadder({ row: c, goal, chip, note }) {
+    const pct = (r) => {
+      if (!r || !isFinite(r) || r <= 0) return null;
+      const v = (Math.log10(r) - 2) / 3;      // 100 → 0，100,000 → 1
+      return Math.max(0, Math.min(1, v));
+    };
+    const TIERS = [100, 1000, 10000, 100000];
+    const ABBR = { 100: '100', 1000: '1k', 10000: '10k', 100000: '100k' };
+    const at = (p) => `--p:${p.toFixed(4)}`;
+    const span = (a, b) => `--p1:${a.toFixed(4)};--p2:${b.toFixed(4)}`;
+    const now = pct(c.rank);
+    /* 刻度标签备两套文案：≤1280 用 #1k/#10k/#100k（四个完整数字在那个宽度下只剩
+       24px 空隙），≥1281 换回完整数字。用 CSS 切而不是重渲染，窗口缩放时不会错位。 */
+    const ticks = TIERS.map((r) => {
+      const p = pct(r);
+      if (p == null) return '';
+      return `<span class="ladder-tick" style="${at(p)}"><b><span class="tb-full">#${C.fmtInt(r)}</span><span class="tb-abbr">#${ABBR[r]}</span></b></span>`;
+    }).join('');
+    /* 三段档位带：面积表达"左强右弱"，不占横向空间（这块只有 ~280px 宽，
+       加粗刻度会让四个标签更挤） */
+    const bands = TIERS.slice(0, -1).map((r, k) => {
+      const a = pct(r), b = pct(TIERS[k + 1]);
+      return `<i class="ladder-band" style="${span(a, b)}"></i>`;
+    }).join('');
+    let tar = '', gapSeg = '';
+    if (goal) {
+      const gp = pct(goal);
+      if (gp != null) {
+        const hit = goal >= c.rank;
+        tar = `<span class="ladder-tar${hit ? ' is-hit' : ''}" style="${at(gp)}" title="目标 #${C.fmtInt(goal)}"></span>`;
+        if (now != null && !hit) {
+          const lo = Math.min(now, gp), hi = Math.max(now, gp);
+          // 目标与当前点几乎重合时，高亮段会退化成一条 2px 竖线，读作杂点
+          if ((hi - lo) * 100 > 2) gapSeg = `<i class="ladder-gap" style="${span(lo, hi)}"></i>`;
+        }
+      }
+    }
+    const cur = now == null ? '' : `<span class="ladder-cur" style="${at(now)}" title="当前第 ${C.fmtInt(c.rank)} 名"><b>#${C.fmtInt(c.rank)}</b><i></i></span>`;
+    const aria = `名次阶梯：当前第 ${C.fmtInt(c.rank)} 名，共 ${C.fmtInt(c.population)} 人`
+      + (goal ? `，目标第 ${C.fmtInt(goal)} 名` : '')
+      + (note ? `，${note}` : '');
+    return `<div class="hero-side" role="img" aria-label="${esc(aria)}">
+      <div class="ladder-head"><span class="ladder-k">名次阶梯</span>${chip}</div>
+      <div class="ladder-scale">
+        <i class="ladder-axis"></i>
+        ${bands}
+        ${gapSeg}
+        ${ticks}
+        ${tar}
+        ${cur}
+      </div>
+      <div class="ladder-foot">
+        <i class="ld-l">← 更强</i>
+        <span class="ladder-note" title="${esc(note)}">${esc(note)}</span>
+        <i class="ld-r">更弱 →</i>
+      </div>
+    </div>`;
   }
 
   /* 名次光环：对数刻度的百分位表盘。
