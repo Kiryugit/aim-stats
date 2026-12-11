@@ -1310,6 +1310,18 @@ body[data-skin="next"] .ov-main > .ov-col:first-child > .panel:last-child {
   body[data-skin="next"] #scr-overview .ov-main { column-gap: 34px !important; row-gap: 18px !important; }
 }
 
+/* 窄屏两列等宽
+   1320 以下沿用的列模板是 1fr:1.15fr，实际量出来左列只剩 163px，
+   雷达与横条都没地方站。这里强制两列均分；四块仍是列填充
+   （左：雷达 + 名次分布，右：门槛表 + 集中度），行的起点不变。 */
+@media (max-width: 1320px) {
+  body[data-skin="next"] #scr-overview .ov-main {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  /* 窄屏两列本来就不齐高，第三块再垂直居中会掉到两列之间的缝里 */
+  body[data-skin="next"] #scr-overview .ov-main > .panel:nth-child(3) { align-self: start; }
+}
+
 /* 第十七轮 e · 结构页左栏条形太短
    .bar-row 三列 158/1fr/96，名字与数值把中间挤压到剩 122px，
    7 项差异（95.6% vs 29.9%）在全宽里只差 86px，几乎看不出强弱。
