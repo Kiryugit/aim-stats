@@ -1586,6 +1586,8 @@ const LB_URL = 'data/leaderboard.js';
          否则点一下行会收到「已加入列表·数据没拉到」+「同步失败」两条，定时重试还要再弹一遍。 */
       if (!quiet || !state.player) toast('同步失败：' + (e && e.message ? e.message : e), 'err');
       if (!state.player) renderAll();
+      /* 在线挂了更该用本地兜底：把 stats 目录扫一遍，至少设置页和分数覆盖有东西可用 */
+      loadLocalScores();
     } finally {
       state.loading = false;
       $('loadingbar').classList.remove('is-on');
@@ -6371,6 +6373,8 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     }, true);
     /* 设置页刚插进 DOM，把上一轮已扫到的本地状态补画上去（同步可能比它更早完成） */
     paintLocalSettings();
+    /* 还没扫过就补一次：用户直接开设置页时也能看到路径与场景数 */
+    if (!state.local) loadLocalScores();
     $('dbg-sync').addEventListener('click', () => sync({ manual: true }));
     $('local-on').addEventListener('change', (ev) => {
       const on = ev.target.checked;
