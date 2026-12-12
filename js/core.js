@@ -814,10 +814,13 @@
    *   trend  scenarioTrend() 的返回值
    */
   function dailyPlan(rows, kinds, trend, opts) {
-    const o = Object.assign({ limit: 5 }, opts || {});
+    /* fixed：用户今天手动锁定过的清单（场景名数组）。
+       一旦传了它，就按这个顺序和内容原样返回，不再按权重重挑 ——
+       否则用户删掉/加进来的项目会被下一次重算覆盖掉。 */
+    const o = Object.assign({ limit: 5, fixed: null }, opts || {});
     // 快照模式拿不到实际分数（score 为 null），但名次 / 领域还在 —— 那种情况也要能出清单，只是没有目标分
     const pool = (rows || []).filter((r) => r && r.name && ((r.score != null && isFinite(r.score)) || r.topPercent != null));
-    if (!pool.length) return { weakKinds: [], items: [] };
+    if (!pool.length && !(Array.isArray(o.fixed) && o.fixed.length)) return { weakKinds: [], items: [] };
 
     // 最弱的两个领域（按名次百分位，越大越弱）
     const weak = (kinds || [])
@@ -878,6 +881,17 @@
     });
 
     scored.sort((a, b) => b.weight - a.weight || (b.topPercent || 0) - (a.topPercent || 0));
+
+    if (Array.isArray(o.fixed) && o.fixed.length) {
+      const byName = new Map(scored.map((s) => [s.name, s]));
+      const items = o.fixed.map((n) => byName.get(n) || {
+        /* 手动加的、今天还没打过的场景：占位一条，等打完之后下一帧就会被真实数据补上 */
+        name: n, score: null, best: null, target: null, gapPct: 0,
+        reason: '手动加入', tag: 'manual', weight: 0, weakHit: 0, topPercent: null
+      });
+      return { weakKinds: weak, items };
+    }
+
     const items = scored.slice(0, o.limit);
     return { weakKinds: weak, items };
   }

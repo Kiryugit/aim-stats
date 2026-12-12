@@ -145,16 +145,20 @@
     const limit = Math.min(total, SCAN_LIMIT);
     const byScene = new Map();
     let newest = '';
+    /* 和 Rust 侧同口径：文件名尾部就是本地日期，按它数「今天打了几局」 */
+    const d = new Date();
+    const dayPrefix = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
     for (let i = 0; i < limit; i++) {
       const r = await readOne(entries[i]);
       if (r) {
         if (!newest || r.at > newest) newest = r.at;
         let s = byScene.get(r.name);
         if (!s) {
-          s = { name: r.name, hash: r.hash, best: r.score, last: r.score, lastAt: r.at, plays: 0, recent: [], accSum: 0, accN: 0, ttkSum: 0, ttkN: 0 };
+          s = { name: r.name, hash: r.hash, best: r.score, last: r.score, lastAt: r.at, plays: 0, today: 0, recent: [], accSum: 0, accN: 0, ttkSum: 0, ttkN: 0 };
           byScene.set(r.name, s);
         }
         s.plays++;
+        if (String(r.at || '').startsWith(dayPrefix)) s.today++;
         if (r.score > s.best) s.best = r.score;
         if (!s.lastAt || r.at > s.lastAt) { s.lastAt = r.at; s.last = r.score; }
         if (r.accuracy != null) { s.accSum += r.accuracy; s.accN++; }
@@ -179,6 +183,7 @@
         last: round(s.last, 3),
         lastAt: s.lastAt,
         plays: s.plays,
+        today: s.today,
         avg10: round(sum / Math.max(1, s.recent.length), 3),
         accuracy: s.accN ? round(s.accSum / s.accN, 4) : null,
         ttk: s.ttkN ? round(s.ttkSum / s.ttkN, 4) : null,

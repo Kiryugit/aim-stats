@@ -148,6 +148,12 @@ const LB_URL = 'data/leaderboard.js';
     plan: loadPlan(),
     goals: loadGoals(),
     planDone: loadPlanDone(),
+    /* 训练清单的每日配置：是否锁定、每项目标轮数、手动模式下的起始基线 */
+    planMeta: loadPlanMeta(),
+    /* 手动 +1 的轮数（自动计数拿不到时的兜底），键 = 账号|日期|场景 */
+    planManual: loadPlanManual(),
+    /* 本地 stats 的原始场景数组：轮数要从这里读 today / plays，不能只看摘要 */
+    localScenes: [],
     hero: loadHero(),
     tab: 'overview',
     uiPhone: window.innerWidth <= 560,
@@ -834,14 +840,42 @@ const LB_URL = 'data/leaderboard.js';
       return;
     }
 
-    /* 今日训练清单的行（练完勾选那一排）：能做的更少，但「复制名字 / 去 KovaaK's」照样有用 */
+    /* 今日训练清单的行：勾选 / 改轮数 / 增删都在这里 */
     const doneRow = t.closest('#scr-train [data-act="plan-done"]');
     if (doneRow && doneRow.dataset.name) {
       e.preventDefault();
       const nm = doneRow.dataset.name;
       const done = doneRow.classList.contains('is-done');
+      const rd = planRoundsOf(nm);
+      const day = planDay();
       openCtx(e.clientX, e.clientY, [
         { label: done ? '取消「已完成」标记' : '标记今日已完成', run: () => doneRow.click() },
+        { sep: true },
+        { label: '目标轮数', hint: rd.target + ' 轮', disabled: true },
+        { label: '1 轮', run: () => setPlanRounds(nm, 1) },
+        { label: '3 轮', run: () => setPlanRounds(nm, 3) },
+        { label: '5 轮', run: () => setPlanRounds(nm, 5) },
+        { label: '10 轮', run: () => setPlanRounds(nm, 10) },
+        { label: '自定义轮数…', run: () => promptPlanRounds(nm) },
+        { sep: true },
+        { label: '+1 轮（手动记一次）', hint: rd.done + '/' + rd.target, run: () => bumpPlanRound(nm) },
+        { label: '重置本轮计数', danger: true, run: () => resetPlanRound(nm) },
+        { sep: true },
+        { label: '从今日清单移除', danger: true, run: () => removeFromDailyPlan(nm) },
+        { label: '添加项目…', run: () => openPlanPicker() },
+        {
+          label: '重新生成清单',
+          hint: '按当前短板重挑',
+          run: () => {
+            const d = planDay();
+            d.locked = false;
+            d.list = [];
+            d.rounds = {};
+            savePlanMeta();
+            renderTrain();
+            toast('已按当前短板重新生成今天这份清单', 'ok');
+          }
+        },
         { sep: true },
         { label: '复制场景名', run: () => copyToast(nm, '场景名') },
         { label: '复制场景链接', run: () => copyToast(B.scenarioUrl(nm), '链接') },
@@ -2227,6 +2261,8 @@ const LB_URL = 'data/leaderboard.js';
     /* 同一天的快照也把本地分并进去：趋势页的场景曲线于是能当晚就看到今天这一局，
        不用等 evxl 明天发版。名次/评分仍来自在线，本地只贡献"每个场景的分数"。 */
     const dayMerged = mergeLocalIntoToday(j);
+    /* 训练清单的轮数要逐场景的 today / plays，摘要里没有，得把原始数组留住 */
+    state.localScenes = Array.isArray(j.scenes) ? j.scenes : [];
     state.local = {
       ok: true, dir: j.dir, total: j.total, scanned: j.scanned,
       scenes: j.scenes.length, hit, changed, dayMerged, newest: j.newest, at: new Date().toISOString()
@@ -2237,6 +2273,8 @@ const LB_URL = 'data/leaderboard.js';
       try { renderResults(); renderTrain(); } catch (e) {}
       if (dayMerged > 0 && state.tab === 'hist') { try { renderHistory(); } catch (e) {} }
     }
+    /* 打了一局没破 PB 也算一轮，所以轮数必须无条件刷，不能跟着 changed 走 */
+    try { paintPlanRounds(); } catch (e) {}
     startLocalWatch();
   }
 
@@ -2331,7 +2369,7 @@ const LB_URL = 'data/leaderboard.js';
     window.__EVXL_TEST__ = {
       state, applyLocalPayload, clearLocalOverlay, isOwnerAccount, setLocalOwner,
       localOwnerId, mergeLocalIntoToday, renderResults, renderTrain, renderHistory,
-      loadLocalScores, paintLocalSettings
+      loadLocalScores, paintLocalSettings, paintPlanRounds, setPlanRounds, setPlanMode, planRoundsOf
     };
   }
 
@@ -2557,6 +2595,8 @@ const LB_URL = 'data/leaderboard.js';
 
   /* -------------------------------------------------- 今日训练清单 */
   const PLAN_DONE_KEY = 'evxl.planDone.v1';
+  const PLAN_META_KEY = 'evxl.planMeta.v1';
+  const PLAN_MANUAL_KEY = 'evxl.planManual.v1';
 
   function loadPlanDone() {
     try { const o = JSON.parse(localStorage.getItem(PLAN_DONE_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
@@ -2574,10 +2614,315 @@ const LB_URL = 'data/leaderboard.js';
     return Array.isArray(v) ? v : [];
   }
 
+  /* ── 每日清单配置 ──────────────────────────────────────────────────
+     清单原本完全由 dailyPlan() 每天重算，用户删一个明天又回来。所以这里加「锁定」：
+     只要对今天这份清单做过任何手动编辑（增、删、改轮数、调顺序），locked = true，
+     当天就按 list 原样渲染，不再重算；次日 key 换了，自然回到自动。
+     归零口径 global mode：
+       daily  —— 按自然日算，today 字段直接来自 stats 文件名日期
+       manual —— 不自动归零，从设定基线那一刻的 plays 起算差值 */
+  function loadPlanMeta() {
+    try {
+      const o = JSON.parse(localStorage.getItem(PLAN_META_KEY) || '{}');
+      return {
+        mode: o.mode === 'manual' ? 'manual' : 'daily',
+        days: (o.days && typeof o.days === 'object') ? o.days : {}
+      };
+    } catch (e) { return { mode: 'daily', days: {} }; }
+  }
+  function savePlanMeta() {
+    try {
+      /* 只留最近 10 天，别让本地存储无限长 */
+      const keys = Object.keys(state.planMeta.days);
+      if (keys.length > 10) keys.sort().slice(0, keys.length - 10).forEach((k) => delete state.planMeta.days[k]);
+      localStorage.setItem(PLAN_META_KEY, JSON.stringify(state.planMeta));
+    } catch (e) {}
+  }
+  function loadPlanManual() {
+    try { const o = JSON.parse(localStorage.getItem(PLAN_MANUAL_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
+  }
+  function savePlanManual() {
+    try { localStorage.setItem(PLAN_MANUAL_KEY, JSON.stringify(state.planManual)); } catch (e) {}
+  }
+  function planDay() {
+    const k = planDoneKey();
+    const d = state.planMeta.days[k];
+    if (!d || typeof d !== 'object') {
+      state.planMeta.days[k] = { locked: false, list: [], rounds: {}, base: {} };
+      return state.planMeta.days[k];
+    }
+    if (!Array.isArray(d.list)) d.list = [];
+    if (!d.rounds || typeof d.rounds !== 'object') d.rounds = {};
+    if (!d.base || typeof d.base !== 'object') d.base = {};
+    return d;
+  }
+  function planLock() {
+    const d = planDay();
+    d.locked = true;
+    return d;
+  }
+  const normSceneName = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  /** 本地 stats 里同一个场景（名字大小写/空白可能有差异） */
+  function localSceneOf(name) {
+    const list = state.localScenes;
+    if (!Array.isArray(list) || !list.length) return null;
+    const k = normSceneName(name);
+    return list.find((s) => normSceneName(s.name) === k) || null;
+  }
+  const PLAN_ROUND_DEFAULT = 3;
+  function planTargetOf(name) {
+    const d = planDay();
+    const v = Number(d.rounds[name]);
+    return v >= 1 && v <= 99 ? Math.round(v) : PLAN_ROUND_DEFAULT;
+  }
+  /** 某个场景今天（或本轮）打了几局 + 目标几局 */
+  function planRoundsOf(name) {
+    const d = planDay();
+    const target = planTargetOf(name);
+    const sc = localSceneOf(name);
+    let auto = 0;
+    if (sc) {
+      if (state.planMeta.mode === 'manual') {
+        const base = Number(d.base[name]);
+        auto = Number.isFinite(base) ? Math.max(0, (Number(sc.plays) || 0) - base) : 0;
+      } else {
+        auto = Number(sc.today) || 0;
+      }
+    }
+    const manual = Number(state.planManual[planDoneKey() + '|' + name]) || 0;
+    return { done: auto + manual, target, auto, manual, hasLocal: !!sc };
+  }
+  /** manual 模式下给还没设过基线的场景补一条，从「现在」开始数 */
+  function planEnsureBase(names) {
+    if (state.planMeta.mode !== 'manual') return;
+    const d = planDay();
+    let dirty = false;
+    for (const n of names || []) {
+      const sc = localSceneOf(n);
+      if (sc && d.base[n] == null) { d.base[n] = Number(sc.plays) || 0; dirty = true; }
+    }
+    if (dirty) savePlanMeta();
+  }
+
+  /* ── 清单编辑动作 ─────────────────────────────────────────────────── */
+  function planCurrentList() {
+    const d = planDay();
+    return (d.list.length ? d.list : (state.planItems || [])).slice();
+  }
+  function setPlanRounds(name, n) {
+    const d = planLock();
+    d.rounds[name] = Math.max(1, Math.min(99, Math.round(Number(n)) || PLAN_ROUND_DEFAULT));
+    if (state.planMeta.mode === 'manual') {
+      const sc = localSceneOf(name);
+      if (sc && d.base[name] == null) d.base[name] = Number(sc.plays) || 0;
+    }
+    savePlanMeta();
+    renderTrain();
+    toast('目标轮数已设为 ' + d.rounds[name] + ' 轮', 'ok');
+  }
+  function bumpPlanRound(name) {
+    const k = planDoneKey() + '|' + name;
+    state.planManual[k] = (Number(state.planManual[k]) || 0) + 1;
+    savePlanManual();
+    paintPlanRounds();
+    toast('+1 轮 · ' + name, 'ok');
+  }
+  function resetPlanRound(name) {
+    const k = planDoneKey() + '|' + name;
+    delete state.planManual[k];
+    const d = planDay();
+    const sc = localSceneOf(name);
+    if (sc) d.base[name] = Number(sc.plays) || 0;
+    savePlanManual();
+    savePlanMeta();
+    renderTrain();
+    toast('已重置本轮计数 · ' + name, '');
+  }
+  function removeFromDailyPlan(name) {
+    const d = planLock();
+    d.list = planCurrentList().filter((n) => n !== name);
+    if (!d.list.length) {
+      /* 删空就等于放弃今天这份人工清单，回到自动生成 */
+      d.locked = false;
+      savePlanMeta();
+      renderTrain();
+      toast('清单已清空，已恢复自动生成', '');
+      return;
+    }
+    savePlanMeta();
+    renderTrain();
+    toast('已从今日清单移除 · ' + name, '');
+  }
+  function addToDailyPlan(name) {
+    const d = planLock();
+    const list = planCurrentList();
+    if (list.indexOf(name) >= 0) { toast('已经在今日清单里了'); return; }
+    if (list.length >= 12) { toast('今日清单最多 12 个', 'warn'); return; }
+    list.push(name);
+    d.list = list;
+    savePlanMeta();
+    renderTrain();
+    toast('已加入今日清单 · ' + name, 'ok');
+  }
+  function setPlanMode(mode) {
+    state.planMeta.mode = mode === 'manual' ? 'manual' : 'daily';
+    if (state.planMeta.mode === 'manual') {
+      /* 切过来的这一刻就是基线：以后只数 plays 的增量 */
+      const d = planDay();
+      for (const n of (state.planItems || [])) {
+        const sc = localSceneOf(n);
+        if (sc) d.base[n] = Number(sc.plays) || 0;
+      }
+    }
+    savePlanMeta();
+    renderTrain();
+    toast(state.planMeta.mode === 'manual' ? '轮数不再自动归零 · 从此刻开始累计' : '轮数按自然日归零', 'ok');
+  }
+
+  /** 只改轮数那几个格子，不整页重渲染 —— 本地 stats 每 4 秒来一次，不能把滚动位置和点选打断 */
+  function paintPlanRounds() {
+    const rows = document.querySelectorAll('#scr-train .dp-row[data-name]');
+    if (!rows.length) return;
+    rows.forEach((row) => {
+      const name = row.dataset.name;
+      const box = row.querySelector('.dp-rounds');
+      if (!box) return;
+      const rd = planRoundsOf(name);
+      const pct = Math.min(100, Math.round((rd.done / rd.target) * 100));
+      const bar = box.querySelector('.dp-bar > i');
+      if (bar) bar.style.width = pct + '%';
+      const b = box.querySelector('b');
+      if (b) b.textContent = String(rd.done);
+      const em = box.querySelector('em');
+      if (em) em.textContent = '/' + rd.target;
+      const full = rd.done >= rd.target;
+      box.classList.toggle('is-full', full);
+      row.classList.toggle('is-round-full', full);
+      if (full && !row.classList.contains('is-done')) {
+        row.classList.add('is-done');
+        const bx = row.querySelector('.dp-box');
+        if (bx) bx.textContent = '✓';
+      }
+    });
+    /* 头部总数 */
+    const items = state.planItems || [];
+    const doneList = planDoneList();
+    let doneN = 0, rdDone = 0, rdAll = 0;
+    for (const n of items) {
+      const rd = planRoundsOf(n);
+      const isDone = doneList.indexOf(n) >= 0 || rd.done >= rd.target;
+      if (isDone) doneN++;
+      rdDone += Math.min(rd.done, rd.target);
+      rdAll += rd.target;
+    }
+    const host = document.querySelector('#scr-train .dp-prog');
+    if (host) {
+      const bar = host.querySelector('.dp-prog-bar > i');
+      if (bar) bar.style.width = (items.length ? Math.round((doneN / items.length) * 100) : 0) + '%';
+      const tt = host.querySelector('.dp-prog-t');
+      if (tt) tt.innerHTML = `${doneN}/${items.length} 项 · <b>${rdDone}</b>/${rdAll} 轮`;
+      host.title = `练完 ${doneN}/${items.length} 项 · ${rdDone}/${rdAll} 轮`;
+    }
+  }
+
+  /* ── 添加项目：一个带搜索的浮层 ──────────────────────────────────── */
+  function planPickerClose() {
+    const b = document.querySelector('.plan-pick');
+    if (b) b.remove();
+  }
+  function openPlanPicker() {
+    planPickerClose();
+    const all = (state.results && state.results.rows) || [];
+    if (!all.length) { toast('还没有成绩数据', 'warn'); return; }
+    const inList = new Set(planCurrentList());
+    const box = el('div', 'plan-pick');
+    box.innerHTML = `
+      <div class="pp-head"><b>添加项目</b><button type="button" class="pp-x" data-pp="close" aria-label="关闭">✕</button></div>
+      <input class="pp-in" type="search" placeholder="搜索场景名…" autocomplete="off" />
+      <div class="pp-list"></div>`;
+    document.body.appendChild(box);
+    box.style.left = Math.max(12, Math.round((window.innerWidth - 400) / 2)) + 'px';
+    box.style.top = Math.max(12, Math.round(window.innerHeight * 0.1)) + 'px';
+    const listEl = box.querySelector('.pp-list');
+    const paint = (q) => {
+      const k = normSceneName(q);
+      const rows = all
+        .filter((r) => r && r.name && (!k || normSceneName(r.name).indexOf(k) >= 0))
+        .slice(0, 60);
+      listEl.innerHTML = rows.length
+        ? rows.map((r) => {
+            const has = inList.has(r.name);
+            return `<button type="button" class="pp-i${has ? ' is-in' : ''}" data-name="${esc(r.name)}"${has ? ' disabled' : ''}>
+              <span class="pp-nm">${esc(r.name)}</span>
+              <span class="pp-tp">${r.topPercent != null ? 'Top ' + C.fmtPct(r.topPercent) : ''}</span>
+            </button>`;
+          }).join('')
+        : '<div class="pp-empty">没有匹配的场景</div>';
+    };
+    paint('');
+    box.querySelector('.pp-in').addEventListener('input', (ev) => paint(ev.target.value));
+    box.addEventListener('click', (ev) => {
+      if (ev.target.closest('[data-pp="close"]')) { planPickerClose(); return; }
+      const it = ev.target.closest('.pp-i');
+      if (!it || it.hasAttribute('disabled')) return;
+      addToDailyPlan(it.dataset.name);
+      planPickerClose();
+    });
+    /* 点空白关掉；Esc 也关 */
+    setTimeout(() => {
+      const away = (ev) => {
+        if (!document.querySelector('.plan-pick')) { document.removeEventListener('pointerdown', away, true); return; }
+        if (box.contains(ev.target)) return;
+        planPickerClose();
+        document.removeEventListener('pointerdown', away, true);
+      };
+      document.addEventListener('pointerdown', away, true);
+    }, 0);
+    document.addEventListener('keydown', function esc(ev) {
+      if (ev.key === 'Escape') { planPickerClose(); document.removeEventListener('keydown', esc); }
+    });
+    setTimeout(() => { try { box.querySelector('.pp-in').focus(); } catch (e) {} }, 30);
+  }
+
+  /** 自定义轮数：不用 window.prompt（Tauri/WebView2 里可能直接返回 null） */
+  function promptPlanRounds(name) {
+    planPickerClose();
+    const cur = planTargetOf(name);
+    const box = el('div', 'plan-pick is-narrow');
+    box.innerHTML = `
+      <div class="pp-head"><b>目标轮数</b><button type="button" class="pp-x" data-pp="close" aria-label="关闭">✕</button></div>
+      <div class="pp-body">
+        <input class="pp-num" type="number" min="1" max="99" step="1" value="${cur}" />
+        <span class="pp-unit">轮</span>
+        <button type="button" class="pp-ok" data-pp="ok">确定</button>
+      </div>
+      <div class="pp-tip">${esc(name)}</div>`;
+    document.body.appendChild(box);
+    box.style.left = Math.max(12, Math.round((window.innerWidth - 320) / 2)) + 'px';
+    box.style.top = Math.max(12, Math.round(window.innerHeight * 0.18)) + 'px';
+    const input = box.querySelector('.pp-num');
+    const commit = () => {
+      const v = Number(input.value);
+      if (!(v >= 1 && v <= 99)) { toast('轮数要在 1–99 之间', 'warn'); return; }
+      planPickerClose();
+      setPlanRounds(name, v);
+    };
+    box.addEventListener('click', (ev) => {
+      if (ev.target.closest('[data-pp="close"]')) { planPickerClose(); return; }
+      if (ev.target.closest('[data-pp="ok"]')) commit();
+    });
+    input.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); commit(); }
+      if (ev.key === 'Escape') planPickerClose();
+    });
+    setTimeout(() => { try { input.focus(); input.select(); } catch (e) {} }, 30);
+  }
+
   function dailyPlanHtml() {
     const p = state.player;
     if (!p) return '';
     const areas = S.areas(p);
+    const day = planDay();
     const plan = C.dailyPlan(
       (state.results.rows || []).map((r) => ({
         name: r.name,
@@ -2586,38 +2931,62 @@ const LB_URL = 'data/leaderboard.js';
         skills: r.skills
       })),
       areas,
-      C.scenarioTrend(state.history)
+      C.scenarioTrend(state.history),
+      { fixed: day.locked && day.list.length ? day.list : null }
     );
     if (!plan.items.length) return '';
+    /* 今天的清单第一次算出来后立刻存快照。
+       不这么做的话，中途随便哪一局把某个场景的分打高了、权重一变，明天要练的 5 个当场换人 ——
+       清单的意义就是"今天练这些"，稳定优先。想重挑就点「重新生成清单」。 */
+    if (!day.list.length) {
+      day.list = plan.items.map((it) => it.name);
+      day.locked = true;
+      savePlanMeta();
+    }
+    state.planItems = plan.items.map((it) => it.name);
+    planEnsureBase(state.planItems);
     const done = planDoneList();
-    const doneN = plan.items.filter((it) => done.indexOf(it.name) >= 0).length;
+    const rowsData = plan.items.map((it) => {
+      const rd = planRoundsOf(it.name);
+      const marked = done.indexOf(it.name) >= 0;
+      const full = rd.done >= rd.target;
+      return { it, rd, marked, isDone: marked || full, full };
+    });
+    const doneN = rowsData.filter((x) => x.isDone).length;
+    const roundDone = rowsData.reduce((a, x) => a + Math.min(x.rd.done, x.rd.target), 0);
+    const roundAll = rowsData.reduce((a, x) => a + x.rd.target, 0);
+    const pctItems = plan.items.length ? Math.round((doneN / plan.items.length) * 100) : 0;
+
     const cnOf = (id) => {
       const a = areas.find((x) => x.id === id);
       return a ? (a.cn || a.name) : id;
     };
-    const weakCn = plan.weakKinds.map((k) => cnOf(k.id)).join('、');
 
-    const rows = plan.items.map((it) => {
-      const isDone = done.indexOf(it.name) >= 0;
+    const rows = rowsData.map(({ it, rd, isDone, full }) => {
       const hasTarget = it.target != null && it.score != null;
+      const barPct = Math.min(100, Math.round((rd.done / rd.target) * 100));
       return `
-        <button class="dp-row${isDone ? ' is-done' : ''}" data-act="plan-done" data-name="${esc(it.name)}" title="单击标记为今日已完成">
+        <button class="dp-row${isDone ? ' is-done' : ''}${full ? ' is-round-full' : ''}" data-act="plan-done" data-name="${esc(it.name)}" title="单击标记为今日已完成 · 右键改轮数 / 移除">
           <span class="dp-box">${isDone ? '✓' : ''}</span>
           <span class="dp-nm" title="${esc(it.name)}">${esc(it.name)}</span>
           <span class="dp-v">${it.score == null ? '—' : C.fmtNum(it.score)}</span>
           <span class="dp-arrow">${hasTarget ? '→' : ''}</span>
           <span class="dp-t">${hasTarget ? C.fmtNum(it.target) : ''}</span>
           <span class="dp-tag is-${it.tag}">${esc(it.reason)}</span>
+          <span class="dp-rounds${full ? ' is-full' : ''}" data-scene="${esc(it.name)}">
+            <span class="dp-bar"><i style="width:${barPct}%"></i></span>
+            <b>${rd.done}</b><em>/${rd.target}</em>
+          </span>
         </button>`;
     }).join('');
 
     const cnt = { weak: 0, flat: 0, pb: 0 };
     for (const it of plan.items) if (cnt[it.tag] != null) cnt[it.tag]++;
-    /* 最弱领域 + 它的人区位次：右栏用一句话交代「为什么先练这个」 */
     const wk = plan.weakKinds[0];
     const wa = wk ? areas.find((a) => a.id === wk.id) : null;
     const wkCn = wa ? (wa.cn || wa.name) : (wk ? cnOf(wk.id) : '');
     const wkTop = wa && wa.played && wa.topPercent != null ? C.fmtPct(wa.topPercent) : '';
+    const modeCn = state.planMeta.mode === 'manual' ? '不自动归零' : '每日归零';
 
     return `
       <div class="panel daily-plan">
@@ -2625,7 +2994,13 @@ const LB_URL = 'data/leaderboard.js';
           <div class="dp-main">
             <div class="panel-head">
               <div class="panel-title">今日训练清单 · ${plan.items.length} 个</div>
-              <div class="panel-tools"><span class="hint">练完 ${doneN}/${plan.items.length}</span></div>
+              <div class="panel-tools">
+                <div class="dp-prog" title="练完 ${doneN}/${plan.items.length} 项 · ${roundDone}/${roundAll} 轮">
+                  <span class="dp-prog-bar"><i style="width:${pctItems}%"></i></span>
+                  <span class="dp-prog-t">${doneN}/${plan.items.length} 项 · <b>${roundDone}</b>/${roundAll} 轮</span>
+                </div>
+                <button type="button" class="dp-mode" data-act="plan-mode" title="轮数什么时候归零">${modeCn}<span class="dp-caret">▾</span></button>
+              </div>
             </div>
             <div class="dp-list">${rows}</div>
           </div>
@@ -2650,7 +3025,7 @@ const LB_URL = 'data/leaderboard.js';
                 <dd>破个人最好后 +3%</dd>
               </div>
             </dl>
-            <p class="dp-side-foot">勾选只存在这台机器，清单每天自动换。</p>
+            <p class="dp-side-foot">轮数从 KovaaK's 的 stats 目录数，不读游戏内存；右键可改轮数、增删项目。</p>
           </aside>
         </div>
       </div>`;
@@ -6732,6 +7107,15 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         while (keys.length > 10) delete state.planDone[keys.shift()];
         savePlanDone();
         renderTrain();
+        return;
+      }
+      /* 轮数归零口径：每日 0 点 / 不自动归零 */
+      if (act === 'plan-mode') {
+        const r = t.getBoundingClientRect();
+        openCtx(r.left - 120, r.bottom + 4, [
+          { label: '每日 0 点归零', hint: state.planMeta.mode === 'daily' ? '当前' : '', run: () => setPlanMode('daily') },
+          { label: '不自动归零', hint: state.planMeta.mode === 'manual' ? '当前' : '', run: () => setPlanMode('manual') }
+        ], '轮数归零口径');
         return;
       }
       if (act === 'matrix-all') { state.ui.hist.matrixAll = !state.ui.hist.matrixAll; renderHistory(); return; }

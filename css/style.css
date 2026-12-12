@@ -2456,8 +2456,9 @@ tr.prof-row:focus-visible { outline-offset: -2px; }
 .dp-row {
   display: grid;
   /* 名字列固定 310：五行的分数、目标、标签因此全部对齐成一列，
-     扫读时不用逐行找「这一条到底涨了多少」。超长名字 ellipsis + title。 */
-  grid-template-columns: 18px minmax(0, 310px) auto 12px auto auto 1fr;
+     扫读时不用逐行找「这一条到底涨了多少」。超长名字 ellipsis + title。
+     最后一列给轮数进度（v1.21.63），原来是纯 1fr 空白。 */
+  grid-template-columns: 18px minmax(0, 300px) auto 12px auto auto minmax(104px, 1fr);
   align-items: center; gap: 8px; box-sizing: border-box;
   width: 100%; text-align: left; cursor: pointer;
   padding: 6px 9px; border: 1px solid transparent; border-radius: var(--radius);
@@ -2481,6 +2482,112 @@ tr.prof-row:focus-visible { outline-offset: -2px; }
 .dp-tag.is-flat { color: #c8a8ff; }
 .dp-tag.is-pb { color: var(--up); }
 .dp-row.is-done .dp-t, .dp-row.is-done .dp-tag { opacity: .45; }
+
+/* v1.21.63 · 轮数进度：一条极细的条 + 「2/5」，右对齐，不抢名字的视觉重量 */
+.dp-rounds {
+  display: flex; align-items: center; justify-content: flex-end; gap: 0;
+  min-width: 0; font-family: var(--mono); font-size: var(--fs-micro);
+  color: var(--muted); white-space: nowrap;
+}
+.dp-bar {
+  flex: 1 1 auto; max-width: 68px; height: 3px; border-radius: 2px; margin-right: 8px;
+  background: rgba(255, 255, 255, .11); overflow: hidden;
+}
+.dp-bar > i {
+  display: block; height: 100%; border-radius: 2px;
+  background: rgba(var(--accent-rgb, 69, 224, 208), .68);
+  transition: width .35s cubic-bezier(.2, .8, .2, 1);
+}
+.dp-rounds b { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.dp-rounds em { font-style: normal; color: var(--faint); }
+.dp-rounds.is-full b { color: var(--pf-good-ink, var(--up)); }
+.dp-rounds.is-full .dp-bar > i { background: var(--pf-good-ink, var(--up)); }
+.dp-row.is-round-full .dp-nm { color: var(--muted); }
+
+/* 头部：整体进度 + 归零口径切换 */
+.dp-prog { display: inline-flex; align-items: center; gap: 7px; }
+.dp-prog-bar {
+  width: 84px; height: 3px; border-radius: 2px;
+  background: rgba(255, 255, 255, .09); overflow: hidden;
+}
+.dp-prog-bar > i {
+  display: block; height: 100%; border-radius: 2px;
+  background: rgba(var(--accent-rgb, 69, 224, 208), .62);
+  transition: width .35s cubic-bezier(.2, .8, .2, 1);
+}
+.dp-prog-t {
+  font-family: var(--mono); font-size: var(--fs-micro);
+  letter-spacing: .04em; color: var(--muted); white-space: nowrap;
+}
+.dp-prog-t b { color: var(--ink); font-weight: 700; }
+.dp-mode {
+  appearance: none; border: 1px solid var(--line); background: transparent;
+  color: var(--muted); font: inherit; font-size: var(--fs-micro);
+  padding: 2px 7px; border-radius: 3px; cursor: pointer; white-space: nowrap;
+}
+.dp-mode:hover { color: var(--ink); border-color: var(--line-2, rgba(255, 255, 255, .22)); }
+.dp-caret { margin-left: 4px; opacity: .6; }
+.dp-lock {
+  margin-left: 8px; padding: 1px 5px; border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  font: 400 var(--fs-nano)/1.5 var(--mono); font-style: normal;
+  letter-spacing: .06em; color: var(--muted); vertical-align: 1px;
+}
+
+/* v1.21.63 · 添加项目 / 自定义轮数的浮层（window.prompt 在 WebView2 里不可用） */
+.plan-pick {
+  position: fixed; z-index: 300; width: 400px; max-width: calc(100vw - 24px);
+  max-height: 72vh; display: flex; flex-direction: column;
+  background: var(--panel, #12161c); border: 1px solid var(--line);
+  border-radius: 6px; box-shadow: 0 18px 48px rgba(0, 0, 0, .55);
+  overflow: hidden;
+}
+.plan-pick.is-narrow { width: 320px; }
+.pp-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 9px 12px; border-bottom: 1px solid var(--line);
+  font-size: var(--fs-sm); color: var(--ink);
+}
+.pp-x { appearance: none; border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; line-height: 1; }
+.pp-x:hover { color: var(--ink); }
+.pp-in {
+  appearance: none; border: 0; border-bottom: 1px solid var(--line);
+  background: transparent; color: var(--ink); font: inherit;
+  font-size: var(--fs-sm); padding: 9px 12px; outline: none;
+}
+.pp-list { overflow: auto; max-height: 52vh; padding: 4px; }
+.pp-i {
+  display: flex; align-items: baseline; gap: 10px; width: 100%; text-align: left;
+  appearance: none; border: 0; background: transparent; color: var(--ink);
+  font: inherit; font-size: var(--fs-sm); padding: 6px 8px; border-radius: 4px; cursor: pointer;
+}
+.pp-i:hover { background: rgba(255, 255, 255, .05); }
+.pp-i.is-in { opacity: .38; cursor: default; }
+.pp-nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-tp { font-family: var(--mono); font-size: var(--fs-micro); color: var(--faint); }
+.pp-empty { padding: 18px 10px; text-align: center; color: var(--muted); font-size: var(--fs-sm); }
+.pp-body { display: flex; align-items: center; gap: 8px; padding: 12px; }
+.pp-num {
+  width: 72px; appearance: none; border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .03); color: var(--ink);
+  font: 600 var(--fs-md) var(--mono); padding: 5px 8px; border-radius: 3px; outline: none;
+}
+.pp-num:focus { border-color: rgba(var(--accent-rgb), .45); }
+/* 去掉 number 输入框自带的上下箭头，深色底上那对箭头很扎眼 */
+.pp-num::-webkit-outer-spin-button,
+.pp-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.pp-num { -moz-appearance: textfield; appearance: textfield; }
+.pp-unit { color: var(--muted); font-size: var(--fs-xs); }
+.pp-ok {
+  margin-left: auto; appearance: none; cursor: pointer;
+  border: 1px solid rgba(var(--accent-rgb), .4);
+  background: rgba(var(--accent-rgb), .1); color: var(--accent);
+  font: inherit; font-size: var(--fs-xs); padding: 5px 14px; border-radius: 3px;
+}
+.pp-tip {
+  padding: 0 12px 12px; font-size: var(--fs-micro); color: var(--faint);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 @media (max-width: 720px) {
   /* 清单在窄屏的两行排法已由下方响应式块（.dp-row grid-template-areas）统一处理，
      这里只补标题行换行，避免「练完 0/5」贴边被切。 */
@@ -2906,8 +3013,8 @@ body.no-sweep .am-row.is-on .ava.has-img { animation: none; }
   .dp-list { gap: 0; }
   .dp-row {
     grid-template-columns: 16px minmax(0, 1fr) auto 10px auto;
-    grid-template-areas: "box nm v ar t" "box tag tag tag tag";
-    row-gap: 1px; column-gap: 8px; padding: 7px 8px 7px 0; border-radius: 0;
+    grid-template-areas: "box nm v ar t" "box rd rd rd rd" "box tag tag tag tag";
+    row-gap: 2px; column-gap: 8px; padding: 7px 8px 7px 0; border-radius: 0;
     border: 0; border-bottom: 1px solid rgba(255, 255, 255, .05);
   }
   .dp-row:last-child { border-bottom: 0; }
@@ -2916,6 +3023,8 @@ body.no-sweep .am-row.is-on .ava.has-img { animation: none; }
   .dp-v { grid-area: v; font-size: var(--fs-sm); }
   .dp-arrow { grid-area: ar; }
   .dp-t { grid-area: t; font-size: var(--fs-sm); }
+  .dp-rounds { grid-area: rd; justify-content: flex-start; }
+  .dp-bar { max-width: 96px; }
   .dp-tag { grid-area: tag; text-align: left; padding-left: 0; font-size: var(--fs-nano); letter-spacing: .02em; }
   .daily-plan .panel-head { padding-bottom: 4px; }
 
@@ -5219,10 +5328,12 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
   #scr-train .daily-plan .dp-row {
     box-sizing: border-box;
     grid-template-columns: 16px minmax(0, 1fr) auto 10px auto;
-    grid-template-areas: "box nm v ar t" "box tag tag tag tag";
+    grid-template-areas: "box nm v ar t" "box rd rd rd rd" "box tag tag tag tag";
     column-gap: 7px; row-gap: 2px;
     padding: 7px 10px 8px 0;
   }
+  #scr-train .daily-plan .dp-rounds { grid-area: rd; justify-content: flex-start; }
+  #scr-train .daily-plan .dp-prog-bar { width: 46px; }
   #scr-train .daily-plan .dp-tag { text-align: left; padding-left: 0; }
 }
 /* ============================================================
