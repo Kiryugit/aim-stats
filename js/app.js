@@ -4759,7 +4759,18 @@ const LB_URL = 'data/leaderboard.js';
           <div class="panel-tools"><span class="hint">${labels.length} 个细分 · 按 Top% 分五档 · 点标签可操作</span></div>
         </div>
         <div class="tier-list">${tierRowsHtml}</div>
-        <div class="niche-foot">最强细分 <b>${esc(bestLabel.name)}</b> Top ${C.fmtPct(bestLabel.topPercent)} · 最弱细分 <b>${esc(worstLabel.name)}</b> Top ${C.fmtPct(worstLabel.topPercent)}</div>
+        <div class="niche-foot">
+          <div class="nf-x is-best">
+            <span class="nf-x-k">最强细分</span>
+            <b>${esc(bestLabel.name)}</b>
+            <span class="nf-x-v">Top ${C.fmtPct(bestLabel.topPercent)}</span>
+          </div>
+          <div class="nf-x is-worst">
+            <span class="nf-x-k">最弱细分</span>
+            <b>${esc(worstLabel.name)}</b>
+            <span class="nf-x-v">Top ${C.fmtPct(worstLabel.topPercent)}</span>
+          </div>
+        </div>
       </div>`;
 
     host.innerHTML = `
