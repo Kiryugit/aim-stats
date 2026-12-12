@@ -70,6 +70,44 @@ body[data-theme="v2"] .bg .bg-vignette {
   display: block !important;
   background: radial-gradient(120% 62% at 50% 0%, rgba(255, 255, 255, .030), rgba(255, 255, 255, 0) 62%) !important;
 }
+
+/* 背景动效（v1.21.81）：只恢复两团极慢的环境光。
+   不带掠光、网格、扫描线、噪点、取景框；关掉开关就回到上面的静态顶光。
+   用径向渐变代替 blur，避免大半径 filter 在 WebView2 里持续吃 GPU。 */
+body[data-theme="v2"][data-ambient="on"] .bg .orb {
+  display: block !important;
+  border-radius: 50% !important;
+  filter: none !important;
+  opacity: 1 !important;
+  animation: evxlAmbientA 96s ease-in-out infinite alternate !important;
+  will-change: transform;
+}
+body[data-theme="v2"][data-ambient="on"] .bg .orb.o1 {
+  width: 58vw; height: 58vw; left: -24vw; top: -28vw;
+  background: radial-gradient(circle at 50% 50%, rgba(77, 227, 255, .105), rgba(77, 227, 255, .028) 46%, transparent 72%) !important;
+}
+body[data-theme="v2"][data-ambient="on"] .bg .orb.o2 {
+  width: 48vw; height: 48vw; right: -18vw; bottom: -22vw;
+  background: radial-gradient(circle at 50% 50%, rgba(220, 240, 255, .055), transparent 70%) !important;
+  animation-name: evxlAmbientB !important;
+  animation-duration: 112s !important;
+  animation-delay: -34s !important;
+}
+body[data-theme="v2"][data-ambient="on"] .bg .orb.o3 { display: none !important; }
+
+@keyframes evxlAmbientA {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(2.5vw, 2vh, 0) scale(1.05); }
+  100% { transform: translate3d(-1.5vw, 3.5vh, 0) scale(1.02); }
+}
+@keyframes evxlAmbientB {
+  0% { transform: translate3d(0, 0, 0) scale(1.03); }
+  50% { transform: translate3d(-2vw, -2vh, 0) scale(1); }
+  100% { transform: translate3d(1.5vw, -3vh, 0) scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-theme="v2"][data-ambient="on"] .bg .orb { animation: none !important; }
+}
 body[data-theme="v2"] .frame,
 body[data-theme="v2"] .vertical,
 body[data-theme="v2"] .bottombar {
@@ -168,6 +206,48 @@ body[data-theme="v2"] .sidebar .tab.is-active .tab-ico {
 }
 body[data-theme="v2"] .sidebar .tab.is-active .cn {
   color: #FFFFFF !important;
+}
+
+/* 页签拖动排序：整行可拖，右侧六点只在 hover 时出现。
+   落点用一条 2px 青线，不用半透明 ghost 卡片。 */
+body[data-theme="v2"] .sidebar .tab { cursor: grab; }
+body[data-theme="v2"] .sidebar .tab::after {
+  content: "";
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  width: 8px;
+  height: 12px;
+  transform: translateY(-50%);
+  opacity: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, .46) 1px, transparent 1.15px);
+  background-size: 4px 4px;
+  transition: opacity .15s ease;
+}
+body[data-theme="v2"] .sidebar .tab:hover::after,
+body[data-theme="v2"] .sidebar .tab.is-dragging::after { opacity: .72; }
+body[data-theme="v2"] .sidebar .tab.is-dragging {
+  opacity: .34 !important;
+  background: rgba(255, 255, 255, .035) !important;
+}
+body[data-theme="v2"] .sidebar .tabs.is-reordering .tab-ind { opacity: 0 !important; }
+body[data-theme="v2"] .sidebar .nav-drop-line {
+  position: absolute;
+  z-index: 4;
+  display: block;
+  background: var(--accent);
+  border-radius: 1px;
+  pointer-events: none;
+}
+body[data-theme="v2"].is-nav-drag,
+body[data-theme="v2"].is-nav-drag * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+@media (max-width: 900px) {
+  body[data-theme="v2"] .sidebar .tab { cursor: pointer; }
+  body[data-theme="v2"] .sidebar .tab::after { display: none; }
 }
 
 /* 启动 KovaaK：唯一带“动作”意味的描边，去掉呼吸与内发光 */
@@ -292,6 +372,7 @@ body[data-theme="v2"] .set-lb {
   text-transform: none !important;
   color: rgba(255, 255, 255, .42) !important;
 }
+body[data-theme="v2"] #scr-settings .set-row > .set-btn { justify-self: start; }
 body[data-theme="v2"] .stat .v,
 body[data-theme="v2"] .fact .v {
   font-family: var(--font) !important;

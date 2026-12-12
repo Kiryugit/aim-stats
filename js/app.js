@@ -46,6 +46,8 @@ const LB_URL = 'data/leaderboard.js';
      国内网络会按 SNI 直接掐断这些域名（DNS 还是假 IP），探测只会白等 3~5 秒 + 留一条控制台报错。
      实时取数只有两种正经通道：① 同源 /api 转发（Netlify、自建 Nginx）② 本地 server.js。 */
 
+  const NAV_ORDER_DEFAULT = ['overview', 'skills', 'train', 'results', 'history', 'rankings'];
+
   const DEFAULT_CFG = {
     playerId: '',
     game: 'kovaaks',
@@ -62,7 +64,10 @@ const LB_URL = 'data/leaderboard.js';
     /* 右键菜单顺序：{ 菜单id: { blocks:[块id...], items:{ 块id:[项id...] } } }
        只存用户改过的菜单；空对象 = 全部按默认顺序 */
     ctxOrder: {},
-    fx: { grain: true, sweep: true, orbs: true, grid: true, scan: true, frame: true, vertical: true, letterbox: true }
+    /* 左侧看板顺序：只存用户拖过的顺序；空数组 = 默认顺序 */
+    navOrder: NAV_ORDER_DEFAULT.slice(),
+    /* 背景动效：默认开；关掉只留现在的静态顶光。sweep 永久关闭，不再启用。 */
+    fx: { ambient: true, grain: true, sweep: false, orbs: true, grid: true, scan: true, frame: true, vertical: true, letterbox: true }
   };
 
   /**
@@ -1246,6 +1251,142 @@ const LB_URL = 'data/leaderboard.js';
         });
       } catch (e) {}
     }
+  }
+
+  /* ------------------------------------------------------------ 页签排序
+     看板顺序是高频入口，默认按“先看结论 → 诊断 → 去练 → 回看结果”排：
+     总览 → 能力 → 训练 → 成绩 → 趋势 → 排行。
+     拖动用 Pointer Events，不引第三方库；横向窄屏也按实测 flex-direction 走。 */
+  let navDragEndedAt = 0;
+
+  function navTabId(b) {
+    return b.dataset.tab || String(b.id || '').replace(/^tab-/, '');
+  }
+
+  /** 按 order 重排页签；未知 id 丢掉，缺的页签补到末尾。 */
+  function applyNavOrder(order) {
+    const wrap = $('tabs');
+    if (!wrap) return;
+    const tabs = Array.from(wrap.querySelectorAll('.tab'));
+    const byId = new Map(tabs.map((b) => [navTabId(b), b]));
+    const next = [];
+    const seen = new Set();
+    (Array.isArray(order) ? order : []).forEach((id) => {
+      const key = String(id || '');
+      const b = byId.get(key);
+      if (b && !seen.has(key)) { next.push(b); seen.add(key); }
+    });
+    tabs.forEach((b) => {
+      const id = navTabId(b);
+      if (!seen.has(id)) { next.push(b); seen.add(id); }
+    });
+    next.forEach((b) => wrap.appendChild(b));
+    state.cfg.navOrder = next.map(navTabId);
+  }
+
+  function bindNavDrag() {
+    const wrap = $('tabs');
+    if (!wrap) return;
+    let drag = null;
+
+    const clear = (d) => {
+      if (!d) return;
+      if (d.line) d.line.remove();
+      d.tab.classList.remove('is-dragging');
+      wrap.classList.remove('is-reordering');
+      document.body.classList.remove('is-nav-drag');
+    };
+
+    const placeLine = (target, vertical) => {
+      if (!drag || !drag.line) return;
+      const tabs = Array.from(wrap.querySelectorAll('.tab:not(.is-dragging)'));
+      const last = tabs[tabs.length - 1];
+      if (vertical) {
+        const y = target ? target.offsetTop - 2 : (last ? last.offsetTop + last.offsetHeight + 1 : 0);
+        drag.line.style.left = '8px';
+        drag.line.style.top = Math.max(0, Math.round(y)) + 'px';
+        drag.line.style.width = Math.max(0, wrap.clientWidth - 16) + 'px';
+        drag.line.style.height = '2px';
+      } else {
+        const x = target ? target.offsetLeft - 2 : (last ? last.offsetLeft + last.offsetWidth + 1 : 0);
+        drag.line.style.top = '3px';
+        drag.line.style.left = Math.max(0, Math.round(x)) + 'px';
+        drag.line.style.height = Math.max(0, wrap.clientHeight - 6) + 'px';
+        drag.line.style.width = '2px';
+      }
+    };
+
+    wrap.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.pointerType === 'touch') return;
+      const tab = e.target.closest('.tab');
+      if (!tab || !wrap.contains(tab)) return;
+      drag = {
+        tab,
+        pointerId: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        started: false,
+        target: null,
+        line: null,
+        before: Array.from(wrap.querySelectorAll('.tab')).map(navTabId)
+      };
+      /* 先把指针锁在页签上：拖出侧栏、拖到窗口外也不会丢 pointerup。 */
+      try { tab.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+
+    wrap.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      if (!drag.started) {
+        if (Math.abs(e.clientX - drag.x) < 5 && Math.abs(e.clientY - drag.y) < 5) return;
+        drag.started = true;
+        drag.tab.classList.add('is-dragging');
+        wrap.classList.add('is-reordering');
+        document.body.classList.add('is-nav-drag');
+        drag.line = document.createElement('span');
+        drag.line.className = 'nav-drop-line';
+        drag.line.setAttribute('aria-hidden', 'true');
+        wrap.appendChild(drag.line);
+      }
+      e.preventDefault();
+      const vertical = getComputedStyle(wrap).flexDirection === 'column';
+      const pos = vertical ? e.clientY : e.clientX;
+      const others = Array.from(wrap.querySelectorAll('.tab:not(.is-dragging)'));
+      drag.target = null;
+      for (const t of others) {
+        const r = t.getBoundingClientRect();
+        const mid = vertical ? r.top + r.height / 2 : r.left + r.width / 2;
+        if (pos < mid) { drag.target = t; break; }
+      }
+      placeLine(drag.target, vertical);
+    });
+
+    const end = (e) => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      const d = drag;
+      drag = null;
+      if (!d.started) return;
+      if (d.target) {
+        if (d.target !== d.tab) wrap.insertBefore(d.tab, d.target);
+      } else {
+        wrap.appendChild(d.tab);
+      }
+      clear(d);
+      navDragEndedAt = performance.now();
+      const after = Array.from(wrap.querySelectorAll('.tab')).map(navTabId);
+      if (after.join('|') !== d.before.join('|')) {
+        state.cfg.navOrder = after;
+        saveCfg();
+      }
+      requestAnimationFrame(syncTabInd);
+    };
+
+    wrap.addEventListener('pointerup', end);
+    wrap.addEventListener('pointercancel', (e) => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      const d = drag;
+      drag = null;
+      if (d.started) { clear(d); navDragEndedAt = performance.now(); }
+    });
   }
 
   /* ------------------------------------------------------------------ 长按跳转 B 站搜索
@@ -4192,6 +4333,8 @@ const LB_URL = 'data/leaderboard.js';
     const fx = state.cfg.fx;
     document.body.dataset.accent = state.cfg.accent || 'ice';
     document.body.dataset.density = state.cfg.density === 'standard' ? 'standard' : 'compact';
+    /* 背景动效单独走一条开关：默认开，只有明确 false 才关。 */
+    document.body.dataset.ambient = fx.ambient === false ? 'off' : 'on';
     applyHue();
     const map = { grain: 'no-grain', sweep: 'no-sweep', orbs: 'no-orbs', grid: 'no-grid', scan: 'no-scan', frame: 'no-frame', vertical: 'no-vertical', letterbox: 'no-letterbox' };
     for (const k in map) document.body.classList.toggle(map[k], fx[k] === false);
@@ -6638,7 +6781,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
      hash 也不受 file:// 双击打开的限制（history.pushState 在 file:// 下会抛 SecurityError）。 */
   const TAB_IDS = ['overview', 'skills', 'results', 'train', 'history', 'rankings', 'method', 'settings'];
   // 导航栏上真正有按钮的页签（算法页挂在设置面板里，不算一格）
-  const NAV_IDS = ['overview', 'skills', 'results', 'train', 'history', 'rankings'];
+  const NAV_IDS = NAV_ORDER_DEFAULT.slice();
 
   function tabFromHash() {
     const m = /^#\/?([a-z]+)/i.exec(location.hash || '');
@@ -6953,6 +7096,14 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
               </select>
             </div>
             <div class="set-row">
+              <span class="set-lb">背景动效</span>
+              <div class="seg" id="dbg-ambient-seg" role="group" aria-label="背景动效">
+                <button type="button" data-ambient="on">开</button>
+                <button type="button" data-ambient="off">关</button>
+              </div>
+            </div>
+            <p class="set-note">开：两团极慢的环境光，只有漂移，不扫光、不闪。关：回到纯静态黑底 + 顶部中性光。</p>
+            <div class="set-row">
               <span class="set-lb">场景名</span>
               <div class="seg" id="dbg-press-seg" role="group" aria-label="场景名的操作方式">
                 <button type="button" data-press="both" title="单击复制 · 长按 0.6s 搜索 B 站 · 支持右键">全部</button>
@@ -6966,6 +7117,11 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
               </select>
             </div>
             <p class="set-note">场景名的右键菜单：复制场景名 / 复制链接 / 在 B 站搜索 / 在 KovaaK's 打开</p>
+            <div class="set-row">
+              <span class="set-lb">导航顺序</span>
+              <button type="button" class="set-btn is-mini" id="dbg-nav-reset">恢复默认</button>
+            </div>
+            <p class="set-note">直接拖动左侧页签排序，自动保存。默认：总览 → 能力 → 训练 → 成绩 → 趋势 → 排行。</p>
           </section>
 
           <section class="set-grp" id="set-ctx" data-sec="ctx">
@@ -7243,6 +7399,8 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
 
   function bindEvents() {
     $('tabs').addEventListener('click', (e) => {
+      /* 拖动排序松手后浏览器还会补一次 click，不能让它顺手切页。 */
+      if (performance.now() - navDragEndedAt < 350) { e.preventDefault(); return; }
       const b = e.target.closest('.tab');
       if (!b) return;
       // data-tab 与 id 是两套命名，谁缺就用另一个兜上
@@ -8068,6 +8226,31 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       sel.dispatchEvent(new Event('change', { bubbles: true }));
     });
 
+    // 背景动效：默认开，关掉只留静态顶光；不经过隐藏 select。
+    const ambSeg = $('dbg-ambient-seg');
+    if (ambSeg) ambSeg.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-ambient]');
+      if (!b) return;
+      const on = b.dataset.ambient !== 'off';
+      if ((state.cfg.fx.ambient !== false) === on) return;
+      state.cfg.fx.ambient = on;
+      saveCfg();
+      applyFx();
+      syncDebugPanel();
+      savedPing();
+    });
+
+    // 导航顺序恢复默认
+    const navReset = $('dbg-nav-reset');
+    if (navReset) navReset.addEventListener('click', () => {
+      const order = NAV_ORDER_DEFAULT.slice();
+      applyNavOrder(order);
+      state.cfg.navOrder = order.slice();
+      saveCfg();
+      syncTabInd();
+      toast('导航顺序已恢复默认');
+    });
+
 
     /* 设置页里的键盘：Esc 回上一页。
        原来还有一层「Tab 锁在面板内」—— 那是 dialog 才需要的东西，
@@ -8577,6 +8760,11 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       const cur = state.cfg.density === 'standard' ? 'standard' : 'compact';
       seg.querySelectorAll('button[data-density]').forEach((b) => b.classList.toggle('is-on', b.dataset.density === cur));
     }
+    const ambSeg = $('dbg-ambient-seg');
+    if (ambSeg) {
+      const cur = state.cfg.fx && state.cfg.fx.ambient === false ? 'off' : 'on';
+      ambSeg.querySelectorAll('button[data-ambient]').forEach((b) => b.classList.toggle('is-on', b.dataset.ambient === cur));
+    }
     const prSel = $('dbg-press');
     const prCur = (state.cfg.press === 'press' || state.cfg.press === 'menu') ? state.cfg.press : 'both';
     if (prSel) prSel.value = prCur;
@@ -9027,6 +9215,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     /* 桌面端不需要「下载桌面版」这颗按钮，标记一下让 CSS 摘掉 */
     if (window.__EVXL_DESKTOP__) document.body.classList.add('is-desktop');
     applyFx();
+    applyNavOrder(state.cfg.navOrder);
     loadUi();
     loadBenchPref();
     // 保证当前账号在账号列表里（老版本 localStorage 只存了 playerId 的情况）
@@ -9039,6 +9228,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
        没理由等到下面的 await 走完才出现 —— 否则开头几秒悬停上去是个空框。 */
     renderAccountMenu();
     bindEvents();
+    bindNavDrag();
     bindWindowChrome();
     bindDesktopChrome();
     bindDesktopTray();
