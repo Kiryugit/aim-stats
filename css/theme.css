@@ -4281,3 +4281,13 @@ body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(2) { overflow: hid
 
 /* 轴最右端 = 最弱，标红，和左端绿点成对 */
 #scr-overview .niche-dot:last-of-type { background: var(--down); height: 13px; margin-top: -6.5px; }
+
+/* TOP SCORES 增列「分数」（项目原始分）：6 列后重新分配固定宽度 */
+body[data-skin="next"] #scr-overview .tbl.is-top th:nth-child(3),
+body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(3) { width: 96px; }
+body[data-skin="next"] #scr-overview .tbl.is-top th:nth-child(4),
+body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(4) { width: 76px; }
+body[data-skin="next"] #scr-overview .tbl.is-top th:nth-child(5),
+body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(5) { width: 76px; }
+body[data-skin="next"] #scr-overview .tbl.is-top th:nth-child(6),
+body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(6) { width: 96px; }

@@ -3817,6 +3817,7 @@ const LB_URL = 'data/leaderboard.js';
             ${th('top', 'position', '名次', true)}
             ${th('top', 'topPercent', 'Top%', true)}
             ${th('top', 'points', '积分', true)}
+            ${th('top', 'score', '分数', true)}
           </tr></thead>
           <tbody>
             ${topSorted.slice(0, 10).map((r) => `
@@ -3826,7 +3827,8 @@ const LB_URL = 'data/leaderboard.js';
                 <td class="n"><span class="pos-badge ${r.position <= 3 ? 'is-podium' : ''}">#${C.fmtInt(r.position)}</span></td>
                 <td class="n">${C.fmtPct(r.topPercent)}</td>
                 <td class="n">${C.fmtNum(r.points)}</td>
-              </tr>`).join('') || '<tr><td colspan="5" class="muted">暂无</td></tr>'}
+                <td class="n">${r.score == null ? '—' : C.fmtNum(r.score)}</td>
+              </tr>`).join('') || '<tr><td colspan="6" class="muted">暂无</td></tr>'}
           </tbody>
         </table>
         ${glowInline}
