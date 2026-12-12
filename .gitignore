@@ -24,3 +24,7 @@ site-revamp/.chrome-*
 
 # 视觉审计截图（自动生成，约 10MB，不入库）
 shots/audit/
+
+# 像素基线巡检：基线入库，当前图/差异图/报告不入库
+shots/ui-current/
+shots/ui-diff/

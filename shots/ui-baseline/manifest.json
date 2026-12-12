@@ -1,0 +1,30 @@
+{
+  "generatedAt": "2026-12-12T19:29:28.954Z",
+  "tool": "tools/verify-ui.mjs",
+  "version": "1.21.84",
+  "playerId": "76561198204010675",
+  "player": "KiryuZ",
+  "viewports": [
+    "375x812",
+    "768x1024",
+    "1000x1000",
+    "1366x1000",
+    "1920x1200"
+  ],
+  "tabs": [
+    "overview",
+    "skills",
+    "results",
+    "train",
+    "history",
+    "rankings"
+  ],
+  "maxDelta": 12,
+  "maxRatio": 0.002,
+  "fixtures": {
+    "data/snapshot.js": "85632feb3ad81afb",
+    "data/leaderboard.js": "127dad8113443aca",
+    "data/benchmarks.json": "a50622e066f61b02"
+  },
+  "note": "首屏视口截图；数据来自 shots/ui-baseline/fixture/（history 为公开快照合成）；已关闭背景动效、冻结时间，并隐藏状态栏/同步时间/版本号等动态文本。"
+}
