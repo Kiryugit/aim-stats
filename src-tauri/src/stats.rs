@@ -190,11 +190,16 @@ static KOVA_CACHE: OnceLock<Mutex<(Instant, bool)>> = OnceLock::new();
 fn detect_kovaak() -> bool {
     #[cfg(target_os = "windows")]
     {
+        use std::os::windows::process::CommandExt;
         use std::process::{Command, Stdio};
+        /// CREATE_NO_WINDOW：不加这个，GUI 进程每起一次 tasklist 就会闪一个黑框 —— 用户看得见。
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         if let Ok(o) = Command::new("tasklist")
             .args(["/FO", "CSV", "/NH"])
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
+            .stdin(Stdio::null())
+            .creation_flags(CREATE_NO_WINDOW)
             .output()
         {
             let s = String::from_utf8_lossy(&o.stdout).to_ascii_lowercase();
