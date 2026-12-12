@@ -4185,15 +4185,7 @@ body[data-skin="next"] #scr-overview .rx .rx-body .rx-empty { grid-column: 1 / -
 /* 积分最高成绩：场景列把剩余宽度全吃掉（截图里中间一大块空），
    固定列宽后三列数字成列靠右，名字超长走省略，完整名在 title。 */
 body[data-skin="next"] #scr-overview .tbl.is-top { table-layout: fixed; width: 100%; }
-body[data-skin="next"] #scr-overview .tbl.is-top th:nth-child(1),
-body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(1) { width: 30px; }
-body[data-skin="next"] #scr-overview .tbl.is-top th:nth-child(3),
-body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(3) { width: 104px; }
-body[data-skin="next"] #scr-overview .tbl.is-top th:nth-child(4),
-body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(4) { width: 84px; }
-body[data-skin="next"] #scr-overview .tbl.is-top th:nth-child(5),
-body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(5) { width: 84px; }
-body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body[data-skin="next"] #scr-overview .tbl.is-top td.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* NICHE 三行对照（方案 A，2026-12-12）：最强 / 最弱 / 家族 各一行，
    左固定标签、中名字+分类、右 Top%+名次。删掉无信息的进度条与重复段。 */
@@ -4282,12 +4274,20 @@ body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(2) { overflow: hid
 /* 轴最右端 = 最弱，标红，和左端绿点成对 */
 #scr-overview .niche-dot:last-of-type { background: var(--down); height: 13px; margin-top: -6.5px; }
 
-/* TOP SCORES 增列「分数」（项目原始分）：6 列后重新分配固定宽度 */
-body[data-skin="next"] #scr-overview .tbl.is-top th:nth-child(3),
-body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(3) { width: 96px; }
-body[data-skin="next"] #scr-overview .tbl.is-top th:nth-child(4),
-body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(4) { width: 76px; }
-body[data-skin="next"] #scr-overview .tbl.is-top th:nth-child(5),
-body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(5) { width: 76px; }
-body[data-skin="next"] #scr-overview .tbl.is-top th:nth-child(6),
-body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(6) { width: 96px; }
+/* v1.21.57：列宽改由 <colgroup> 按当前列顺序提供，nth-child 定宽已移除 ——
+   表头可拖动换位，写死「第 3 列 96px」会在拖动后套到别的列上。
+   这里只保留表格骨架和名字列截断。 */
+body[data-skin="next"] #scr-overview .tbl.is-top { table-layout: fixed; width: 100%; }
+body[data-skin="next"] #scr-overview .tbl.is-top td.name,
+body[data-skin="next"] #scr-overview .tbl.is-top th[data-key="name"] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------------------------------------------------------------- 表头拖拽换列序
+   可拖列给 grab 手势；拖动中源列半透明；目标列画 2px 插入线（左/右）。 */
+th.is-draggable { cursor: grab; user-select: none; }
+th.is-draggable:active { cursor: grabbing; }
+th.is-dragging { opacity: 0.38; }
+th.is-drop-l { box-shadow: inset 2px 0 0 var(--accent, #45e0d0); }
+th.is-drop-r { box-shadow: inset -2px 0 0 var(--accent, #45e0d0); }
+@media (prefers-reduced-motion: reduce) {
+  th.is-dragging { opacity: 0.6; }
+}

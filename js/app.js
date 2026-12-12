@@ -173,7 +173,9 @@ const LB_URL = 'data/leaderboard.js';
       bench: { name: 'Viscose Benchmarks S2', diff: 'Medium', mode: 'weak', q: '' },
       train: { view: 'skills', kind: '', label: '', q: '', list: 'played', sort: 'gain', dir: 'desc' },
       rank: { q: '' },
-      niche: { mode: 'a' }
+      niche: { mode: 'a' },
+      /* 表头拖拽后的列顺序，按表名存；空对象 = 全部用默认顺序 */
+      cols: {}
     },
     benchDefs: null,
     benchTree: null,
@@ -258,7 +260,10 @@ const LB_URL = 'data/leaderboard.js';
     const on = ui.sort === key;
     const arrow = on ? (ui.dir === 'asc' ? '▲' : '▼') : '';
     const ariaSort = on ? (ui.dir === 'asc' ? 'ascending' : 'descending') : 'none';
-    return `<th scope="col" data-act="sort" data-tbl="${tbl}" data-key="${key}" class="${on ? 'is-sorted' : ''}" aria-sort="${ariaSort}" tabindex="0"${numeric ? ' style="text-align:right"' : ''} title="点击或按 Enter 切换正序 / 倒序">${esc(label)}<span class="arrow" aria-hidden="true">${arrow}</span></th>`;
+    /* 可拖的列：有列定义的表的非首列。首列（场景名）是锚点，不让拖，避免整张表左右乱跳 */
+    const drag = COL_DEFAULTS[tbl] && key !== 'name' ? ' draggable="true" data-drag="1"' : '';
+    const tip = drag ? '单击或按 Enter 排序 · 左右拖动换位置 · 双击恢复默认顺序' : '点击或按 Enter 切换正序 / 倒序';
+    return `<th scope="col" data-act="sort" data-tbl="${tbl}" data-key="${key}"${drag} class="${on ? 'is-sorted' : ''}${drag ? ' is-draggable' : ''}" aria-sort="${ariaSort}" tabindex="0"${numeric ? ' style="text-align:right"' : ''} title="${tip}">${esc(label)}<span class="arrow" aria-hidden="true">${arrow}</span></th>`;
   }
   /** 表头单元格（训练列表的 div 网格用） */
   function thSpan(tbl, key, label) {
@@ -281,6 +286,32 @@ const LB_URL = 'data/leaderboard.js';
     else if (tbl === 'planPlayed' || tbl === 'planUnplayed') renderPlanner();
   }
 
+  /* ------------------------------------------------------------------ 列顺序
+   * 表头可以左右拖着换位置：拖动的只是「可排序的数字列」，第一列（播放键）和场景名锁死在前。
+   * 顺序按表名存进 state.ui.cols，随 saveUi 一起进 localStorage；双击表头回到默认顺序。 */
+  const COL_DEFAULTS = {
+    top: ['name', 'position', 'topPercent', 'points', 'score'],
+    results: ['name', 'position', 'players', 'topPercent', 'careerPoints', 'skillWeight', 'skillPoints', 'score']
+  };
+  /** 当前顺序：以存下来的为准，滤掉不认识的 key、补齐新加的列，场景名永远第一 */
+  function colOrder(tbl) {
+    const def = COL_DEFAULTS[tbl];
+    if (!def) return null;
+    const saved = (state.ui.cols && state.ui.cols[tbl]) || [];
+    const seen = new Set();
+    const out = [];
+    for (const k of saved) if (def.includes(k) && !seen.has(k)) { seen.add(k); out.push(k); }
+    for (const k of def) if (!seen.has(k)) out.push(k);
+    const ni = out.indexOf('name');
+    if (ni > 0) { out.splice(ni, 1); out.unshift('name'); }
+    return out;
+  }
+  function setColOrder(tbl, order) {
+    if (!state.ui.cols) state.ui.cols = {};
+    state.ui.cols[tbl] = order;
+    saveUi();
+  }
+
   /** 排序选择持久化：只存 sort / dir，搜索词和筛选不存（刷新后应该回到"全部"） */
   function saveUi() {
     try {
@@ -289,6 +320,7 @@ const LB_URL = 'data/leaderboard.js';
         const ui = state.ui[k];
         if (ui) o[k] = { sort: ui.sort, dir: ui.dir };
       }
+      o.__cols = state.ui.cols || {};
       localStorage.setItem(UI_KEY, JSON.stringify(o));
     } catch (e) {}
   }
@@ -303,6 +335,7 @@ const LB_URL = 'data/leaderboard.js';
         if (typeof s.sort === 'string') ui.sort = s.sort;
         if (s.dir === 'asc' || s.dir === 'desc') ui.dir = s.dir;
       }
+      if (o.__cols && typeof o.__cols === 'object') state.ui.cols = o.__cols;
     } catch (e) {}
   }
 
@@ -3801,6 +3834,20 @@ const LB_URL = 'data/leaderboard.js';
     const topResults = (p.highlights && p.highlights.topResults) || [];
     const tui = state.ui.top;
     const topSorted = sortRows(topResults, tui.sort, tui.dir);
+    /* TOP 表按当前列顺序渲染：colgroup 兜住固定宽度，拖完列宽不塌 */
+    const topCols = colOrder('top');
+    const TOP_LABEL = { name: '场景', position: '名次', topPercent: 'Top%', points: '积分', score: '分数' };
+    const TOP_W = { position: 96, topPercent: 76, points: 76, score: 96 };
+    const topColGroup = `<colgroup><col style="width:30px">${topCols.map((k) => (k === 'name' ? '<col>' : `<col style="width:${TOP_W[k]}px">`)).join('')}</colgroup>`;
+    const topHead = topCols.map((k) => th('top', k, TOP_LABEL[k], k !== 'name')).join('');
+    const topCell = (r) => topCols.map((k) => {
+      if (k === 'name') return glowName(r.name, r);
+      if (k === 'position') return `<td class="n"><span class="pos-badge ${r.position <= 3 ? 'is-podium' : ''}">#${C.fmtInt(r.position)}</span></td>`;
+      if (k === 'topPercent') return `<td class="n">${C.fmtPct(r.topPercent)}</td>`;
+      if (k === 'points') return `<td class="n">${C.fmtNum(r.points)}</td>`;
+      if (k === 'score') return `<td class="n">${r.score == null ? '—' : C.fmtNum(r.score)}</td>`;
+      return '<td></td>';
+    }).join('');
     const topPanel = `
       <div class="panel">
         <div class="panel-head">
@@ -3811,24 +3858,17 @@ const LB_URL = 'data/leaderboard.js';
           </div>
         </div>
         <table class="tbl is-top">
+          ${topColGroup}
           <thead><tr>
-            <th scope="col" style="width:30px"></th>
-            ${th('top', 'name', '场景')}
-            ${th('top', 'position', '名次', true)}
-            ${th('top', 'topPercent', 'Top%', true)}
-            ${th('top', 'points', '积分', true)}
-            ${th('top', 'score', '分数', true)}
+            <th scope="col" class="is-pad"></th>
+            ${topHead}
           </tr></thead>
           <tbody>
             ${topSorted.slice(0, 10).map((r) => `
               <tr>
                 <td>${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}</td>
-                ${glowName(r.name, r)}
-                <td class="n"><span class="pos-badge ${r.position <= 3 ? 'is-podium' : ''}">#${C.fmtInt(r.position)}</span></td>
-                <td class="n">${C.fmtPct(r.topPercent)}</td>
-                <td class="n">${C.fmtNum(r.points)}</td>
-                <td class="n">${r.score == null ? '—' : C.fmtNum(r.score)}</td>
-              </tr>`).join('') || '<tr><td colspan="6" class="muted">暂无</td></tr>'}
+                ${topCell(r)}
+              </tr>`).join('') || `<tr><td colspan="${topCols.length + 1}" class="muted">暂无</td></tr>`}
           </tbody>
         </table>
         ${glowInline}
@@ -4763,6 +4803,23 @@ const LB_URL = 'data/leaderboard.js';
       ? '分数已同步'
       : state.scoresError ? '分数接口暂时不可用（已隐藏该列）' : '分数同步中…（到齐后自动出现「分数」列）';
 
+    /* 列顺序由表头拖拽决定；分数列没数据时整列先不出，顺序里也剔掉 */
+    const rcols = colOrder('results').filter((k) => k !== 'score' || hasScore);
+    const R_LABEL = { name: '场景', position: '名次', players: '人数', topPercent: 'Top%', careerPoints: '积分', skillWeight: '权重', skillPoints: 'Peak 分', score: '分数' };
+    const resHead = rcols.map((k) => th('results', k, R_LABEL[k], k !== 'name')).join('');
+    const resColspan = rcols.length + 1;
+    const resCell = (r) => rcols.map((k) => {
+      if (k === 'name') return glowName(r.name, r, '', r.lastPlace ? ' <span class="tag is-ghost">末位</span>' : '');
+      if (k === 'position') return `<td class="n"><span class="pos-badge ${r.position <= 3 ? 'is-podium' : ''}">#${C.fmtInt(r.position)}</span></td>`;
+      if (k === 'players') return `<td class="n">${C.fmtInt(r.players)}</td>`;
+      if (k === 'topPercent') return `<td class="n">${C.fmtPct(r.topPercent)}</td>`;
+      if (k === 'careerPoints') return `<td class="n">${C.fmtNum(r.careerPoints)}</td>`;
+      if (k === 'skillWeight') return `<td class="n">${r.skillWeight ? r.skillWeight.toFixed(3) : '<span class="na" title="该场景暂无权重">—</span>'}</td>`;
+      if (k === 'skillPoints') return `<td class="n">${C.fmtNum(r.skillPoints)}</td>`;
+      if (k === 'score') return `<td class="n">${r.score == null ? '<span class="na" title="尚未记录成绩">—</span>' : C.fmtNum(r.score) + (r.localAt ? `<i class="src is-local" title="本地 stats · ${esc(String(r.localAt).replace('T', ' ').slice(0, 16))}">本地</i>` : '')}</td>`;
+      return '<td></td>';
+    }).join('');
+
     return `
       <div class="section-head">
         <div class="section-title"><h2>成绩明细</h2><span class="en">RESULTS · ${rows.length}</span></div>
@@ -4803,16 +4860,10 @@ const LB_URL = 'data/leaderboard.js';
         </div>
         ${!list.length ? resEmptyHtml(rows, ui) : phone ? resCardsHtml(list, hasScore) : `<div class="table-wrap is-fill" data-scroll="res-table">
           <table class="tbl">
+            <colgroup><col style="width:46px">${rcols.map((k) => '<col>').join('')}</colgroup>
             <thead><tr>
-              <th scope="col" style="width:46px"></th>
-              ${th('results', 'name', '场景')}
-              ${th('results', 'position', '名次', true)}
-              ${th('results', 'players', '人数', true)}
-              ${th('results', 'topPercent', 'Top%', true)}
-              ${th('results', 'careerPoints', '积分', true)}
-              ${th('results', 'skillWeight', '权重', true)}
-              ${th('results', 'skillPoints', 'Peak 分', true)}
-              ${hasScore ? th('results', 'score', '分数', true) : ''}
+              <th scope="col" class="is-pad"></th>
+              ${resHead}
             </tr></thead>
             <tbody>
               ${list.map((r) => {
@@ -4820,17 +4871,10 @@ const LB_URL = 'data/leaderboard.js';
                 return `
                 <tr class="heat-row is-${S.proficiency(r.topPercent, true).id} is-expandable${opened ? ' is-open' : ''}" data-act="res-lb" data-lb="${esc(r.leaderboardId || '')}" data-name="${esc(r.name)}" data-pos="${r.position || ''}" data-score="${r.score == null ? '' : r.score}" title="点一行 → 展开这个场景的全球榜">
                   <td class="res-open"><span class="res-caret" aria-hidden="true"></span>${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}</td>
-                  ${glowName(r.name, r, '', r.lastPlace ? ' <span class="tag is-ghost">末位</span>' : '')}
-                  <td class="n"><span class="pos-badge ${r.position <= 3 ? 'is-podium' : ''}">#${C.fmtInt(r.position)}</span></td>
-                  <td class="n">${C.fmtInt(r.players)}</td>
-                  <td class="n">${C.fmtPct(r.topPercent)}</td>
-                  <td class="n">${C.fmtNum(r.careerPoints)}</td>
-                  <td class="n">${r.skillWeight ? r.skillWeight.toFixed(3) : '<span class="na" title="该场景暂无权重">—</span>'}</td>
-                  <td class="n">${C.fmtNum(r.skillPoints)}</td>
-                  ${hasScore ? `<td class="n">${r.score == null ? '<span class="na" title="尚未记录成绩">—</span>' : C.fmtNum(r.score) + (r.localAt ? `<i class="src is-local" title="本地 stats · ${esc(String(r.localAt).replace('T', ' ').slice(0, 16))}">本地</i>` : '')}</td>` : ''}
+                  ${resCell(r)}
                 </tr>
-                ${opened ? `<tr class="res-lb-row"><td colspan="${hasScore ? 9 : 8}">${rlbShell(String(r.leaderboardId || ''), r.name, r.position || 0)}</td></tr>` : ''}`;
-              }).join('') || `<tr><td colspan="${hasScore ? 9 : 8}" class="muted">无符合条件的成绩 · 清空搜索或筛选后重试</td></tr>`}
+                ${opened ? `<tr class="res-lb-row"><td colspan="${resColspan}">${rlbShell(String(r.leaderboardId || ''), r.name, r.position || 0)}</td></tr>` : ''}`;
+              }).join('') || `<tr><td colspan="${resColspan}" class="muted">无符合条件的成绩 · 清空搜索或筛选后重试</td></tr>`}
             </tbody>
           </table>
         </div>`}
@@ -6665,6 +6709,8 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       }
       if (act === 'goto') { switchTab(t.dataset.tab); return; }
       if (act === 'sort') {
+        /* 刚拖完列，浏览器偶尔会补派一次 click —— 别让它顺手把排序也改了 */
+        if (Date.now() < (state.ui._noSortUntil || 0)) return;
         const tbl = t.dataset.tbl, key = t.dataset.key;
         setSort(tbl, key);
         renderTable(tbl);
@@ -7924,6 +7970,78 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     document.addEventListener('drop', (e) => e.preventDefault());
   }
 
+  /* ------------------------------------------------------------------ 表头拖拽换列序
+     只认带 data-drag 的 th（场景名锁死第一列，不当拖动对象）；拖完写 state.ui.cols
+     并重渲染该表。拖动中源列 .is-dragging，目标列 .is-drop-l / .is-drop-r 画插入线。
+     双击任意表头恢复默认顺序。
+     注意：这段必须留在 bindDesktopChrome 外面 —— 那个函数在网页版是直接 return 的，
+     放在里面会导致线上页面完全拖不动。 */
+  function bindColDrag() {
+    let dragCol = null;
+    const clearDropMark = () => document.querySelectorAll('th.is-drop-l, th.is-drop-r').forEach((x) => x.classList.remove('is-drop-l', 'is-drop-r'));
+    document.addEventListener('dragstart', (e) => {
+      const t = e.target;
+      const cell = t && t.closest ? t.closest('th[data-drag="1"]') : null;
+      if (!cell) return;
+      dragCol = { tbl: cell.dataset.tbl, key: cell.dataset.key, el: cell };
+      cell.classList.add('is-dragging');
+      state.ui._noSortUntil = Date.now() + 500;
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        try { e.dataTransfer.setData('text/plain', cell.dataset.key); } catch (_) {}
+      }
+    });
+    document.addEventListener('dragover', (e) => {
+      if (!dragCol) return;
+      const t = e.target;
+      const cell = t && t.closest ? t.closest('th[data-key]') : null;
+      if (!cell || cell.dataset.tbl !== dragCol.tbl) { clearDropMark(); return; }
+      /* 必须有这一句，否则浏览器认为这里不接受投放，drop 根本不派发 */
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      const r = cell.getBoundingClientRect();
+      const before = e.clientX < r.left + r.width / 2;
+      clearDropMark();
+      cell.classList.add(before ? 'is-drop-l' : 'is-drop-r');
+    });
+    document.addEventListener('drop', (e) => {
+      if (!dragCol) return;
+      const t = e.target;
+      const cell = t && t.closest ? t.closest('th[data-key]') : null;
+      const { tbl, key } = dragCol;
+      dragCol = null;
+      clearDropMark();
+      if (!cell || cell.dataset.tbl !== tbl || cell.dataset.key === key) return;
+      const r = cell.getBoundingClientRect();
+      const before = e.clientX < r.left + r.width / 2;
+      /* 场景名是锚点：前面不许插，拖到它左半边就当「放到第一位后面」 */
+      const moves = colOrder(tbl).filter((k) => k !== 'name' && k !== key);
+      let at = moves.indexOf(cell.dataset.key);
+      if (at < 0) at = moves.length;
+      else if (!before) at += 1;
+      moves.splice(at, 0, key);
+      setColOrder(tbl, ['name', ...moves]);
+      renderTable(tbl);
+      toast('列顺序已保存', 'ok');
+    });
+    document.addEventListener('dragend', () => {
+      if (dragCol && dragCol.el) dragCol.el.classList.remove('is-dragging');
+      dragCol = null;
+      clearDropMark();
+    });
+    /* 双击表头回到默认列顺序；双击产生的两次 click 只来回切一次排序，等于没变 */
+    document.addEventListener('dblclick', (e) => {
+      const t = e.target;
+      const cell = t && t.closest ? t.closest('th[data-key]') : null;
+      if (!cell || !COL_DEFAULTS[cell.dataset.tbl]) return;
+      e.preventDefault();
+      if (state.ui.cols) delete state.ui.cols[cell.dataset.tbl];
+      saveUi();
+      renderTable(cell.dataset.tbl);
+      toast('列顺序已恢复默认', 'ok');
+    });
+  }
+
   /* 顶栏 / 底栏的真实高度量出来写进 CSS 变量。
    --bar-h 是个常量（40/44/46px 按断点切），但底栏在窄窗口、系统字号放大、
    桌面壳里条目变多时会换行成两行，实际高度比常量高十几像素；
@@ -7955,6 +8073,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     bindEvents();
     bindWindowChrome();
     bindDesktopChrome();
+    bindColDrag();
     syncChromeH();
     /* 字体落地、窗口缩放、底栏文案变长都可能改变两条栏的高度 —— 量到变了就再写一次 */
     window.addEventListener('resize', syncChromeH);
