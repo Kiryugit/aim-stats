@@ -4288,6 +4288,9 @@ th.is-draggable:active { cursor: grabbing; }
 th.is-dragging { opacity: 0.38; }
 th.is-drop-l { box-shadow: inset 2px 0 0 var(--accent, #45e0d0); }
 th.is-drop-r { box-shadow: inset -2px 0 0 var(--accent, #45e0d0); }
+/* 拖动列期间整页接管：光标统一抓手，避免滑出表头后恢复箭头让人以为拖丢了 */
+body.is-coldrag, body.is-coldrag * { cursor: grabbing !important; }
+body.is-coldrag { user-select: none; }
 @media (prefers-reduced-motion: reduce) {
   th.is-dragging { opacity: 0.6; }
 }

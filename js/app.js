@@ -7979,12 +7979,26 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
   function bindColDrag() {
     let dragCol = null;
     const clearDropMark = () => document.querySelectorAll('th.is-drop-l, th.is-drop-r').forEach((x) => x.classList.remove('is-drop-l', 'is-drop-r'));
+    /* 落点判定不看鼠标压着谁，而是看「离哪一列最近」——
+       用户按住表头往左拖，手一抖滑到表体行上，如果只认 th 就会弹出禁止符，
+       看起来像拖不动。改成按 x 坐标取最近的列，整张表范围都能落。 */
+    const pickCell = (tbl, x) => {
+      const ths = [...document.querySelectorAll(`th[data-key][data-tbl="${tbl}"]`)];
+      let best = null, bestD = Infinity;
+      for (const t of ths) {
+        const r = t.getBoundingClientRect();
+        const d = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+        if (d < bestD) { bestD = d; best = t; }
+      }
+      return best;
+    };
     document.addEventListener('dragstart', (e) => {
       const t = e.target;
       const cell = t && t.closest ? t.closest('th[data-drag="1"]') : null;
       if (!cell) return;
       dragCol = { tbl: cell.dataset.tbl, key: cell.dataset.key, el: cell };
       cell.classList.add('is-dragging');
+      document.body.classList.add('is-coldrag');
       state.ui._noSortUntil = Date.now() + 500;
       if (e.dataTransfer) {
         e.dataTransfer.effectAllowed = 'move';
@@ -7993,12 +8007,11 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     });
     document.addEventListener('dragover', (e) => {
       if (!dragCol) return;
-      const t = e.target;
-      const cell = t && t.closest ? t.closest('th[data-key]') : null;
-      if (!cell || cell.dataset.tbl !== dragCol.tbl) { clearDropMark(); return; }
-      /* 必须有这一句，否则浏览器认为这里不接受投放，drop 根本不派发 */
+      /* 拖动期间整页都接受投放：不 preventDefault 的话浏览器画禁止符，drop 也不派发 */
       e.preventDefault();
       if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      const cell = pickCell(dragCol.tbl, e.clientX);
+      if (!cell) return;
       const r = cell.getBoundingClientRect();
       const before = e.clientX < r.left + r.width / 2;
       clearDropMark();
@@ -8006,12 +8019,12 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     });
     document.addEventListener('drop', (e) => {
       if (!dragCol) return;
-      const t = e.target;
-      const cell = t && t.closest ? t.closest('th[data-key]') : null;
       const { tbl, key } = dragCol;
       dragCol = null;
+      document.body.classList.remove('is-coldrag');
       clearDropMark();
-      if (!cell || cell.dataset.tbl !== tbl || cell.dataset.key === key) return;
+      const cell = pickCell(tbl, e.clientX);
+      if (!cell || cell.dataset.key === key) return;
       const r = cell.getBoundingClientRect();
       const before = e.clientX < r.left + r.width / 2;
       /* 场景名是锚点：前面不许插，拖到它左半边就当「放到第一位后面」 */
@@ -8027,6 +8040,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     document.addEventListener('dragend', () => {
       if (dragCol && dragCol.el) dragCol.el.classList.remove('is-dragging');
       dragCol = null;
+      document.body.classList.remove('is-coldrag');
       clearDropMark();
     });
     /* 双击表头回到默认列顺序；双击产生的两次 click 只来回切一次排序，等于没变 */
