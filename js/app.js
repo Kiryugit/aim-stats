@@ -3712,10 +3712,13 @@ const LB_URL = 'data/leaderboard.js';
   }
 
   /* 右上角那个小圆点 + 一句话：圆点是「通不通」，文字是「哪条通道」。
-     以前只写「实时」，第一次进来的人根本猜不到它指数据来源，现在补成「实时数据 / 快照数据」并挂上 title。 */
+     以前只写「实时」，第一次进来的人根本猜不到它指数据来源，现在补成「实时数据 / 快照数据」并挂上 title。
+     2026-12-12：kind 以前只映射 loading / error，ok 和 warn 都落成裸 .status ——
+     圆点拿不到 is-ok，一直是「灰 + 全局 pulse」，于是「灰点在呼吸」既不表示实时也不表示快照。
+     现在四个态各自成类，颜色和动不动都由类决定。 */
   function setStatus(kind, txt, tip) {
     const s = $('status');
-    s.className = 'status' + (kind === 'loading' ? ' is-loading' : kind === 'error' ? ' is-error' : '');
+    s.className = kind ? 'status is-' + kind : 'status';
     $('status-txt').textContent = txt;
     s.title = tip || '';
     // 同步时左上角标记转一圈，把「正在拉数据」写进品牌区，不用另起一个转圈图标

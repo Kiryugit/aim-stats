@@ -2372,18 +2372,39 @@ body[data-theme="v2"] .side-acts .status {
   white-space: nowrap;
   overflow: hidden;
 }
+/* 状态点必须做到「会动 = 实时」。全局 .status i 一直挂着 2s 的 pulse，
+   以前灰点也在呼吸，等于把「正在动」和「是实时」混成同一件事 —— 这里按状态重写。 */
 body[data-theme="v2"] .side-acts .status i {
   width: 5px !important;
   height: 5px !important;
   flex: 0 0 5px;
   border-radius: 50% !important;
-  background: rgba(244, 247, 250, .30) !important;
+  background: rgba(244, 247, 250, .26) !important;
   box-shadow: none !important;
+  animation: none !important;
 }
-body[data-theme="v2"] .side-acts .status.is-ok i,
-body[data-theme="v2"] .side-acts .status.is-live i {
+/* 实时：实心青 + 慢呼吸，只有这一种「会动」 */
+body[data-theme="v2"] .side-acts .status.is-ok i {
   background: var(--nx-hi) !important;
-  box-shadow: 0 0 8px rgba(77, 227, 255, .7) !important;
+  box-shadow: 0 0 8px rgba(77, 227, 255, .60) !important;
+  animation: liveBreath 3.2s ease-in-out infinite !important;
+}
+/* 快照：琥珀实心、完全静止 —— 静态数据就该看起来是静的 */
+body[data-theme="v2"] .side-acts .status.is-warn i {
+  background: var(--nx-warn) !important;
+  box-shadow: 0 0 7px rgba(255, 193, 90, .40) !important;
+  animation: none !important;
+}
+/* 读取中：琥珀快闪；出错：红点静止 */
+body[data-theme="v2"] .side-acts .status.is-loading i {
+  background: var(--nx-warn) !important;
+  box-shadow: 0 0 8px rgba(255, 193, 90, .55) !important;
+  animation: liveBreath .8s ease-in-out infinite !important;
+}
+body[data-theme="v2"] .side-acts .status.is-error i {
+  background: var(--nx-bad) !important;
+  box-shadow: 0 0 8px rgba(255, 92, 122, .55) !important;
+  animation: none !important;
 }
 
 /* 采集灯：只在桌面版露头。默认灰（没检测到 KovaaK），在跑变青色，
