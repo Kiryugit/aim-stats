@@ -56,7 +56,7 @@
       wrap.style.cssText = 'display:flex;gap:6px;align-items:baseline';
       const i = document.createElement('i');
       i.textContent = label;
-      i.style.cssText = `font-style:normal;font-size:10px;letter-spacing:.06em;color:${DIM}`;
+      i.style.cssText = `font-style:normal;font-size:var(--fs-micro);letter-spacing:.06em;color:${DIM}`;
       const b = document.createElement('b');
       b.textContent = '—';
       b.style.cssText = `font-weight:600;color:${ACCENT};font-variant-numeric:tabular-nums`;

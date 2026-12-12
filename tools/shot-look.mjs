@@ -1,0 +1,17 @@
+import { createRequire } from 'node:module';
+const require = createRequire('F:/Manus/aim/evxl-dashboard-rust/package.json');
+const { chromium } = require('playwright-core');
+const b = await chromium.launch({ executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe', headless:true });
+const p = await (await b.newContext({viewport:{width:1440,height:900}})).newPage();
+await p.goto('http://127.0.0.1:8098/', {waitUntil:'domcontentloaded'});
+await p.evaluate(()=>{localStorage.setItem('evxl.accounts.v1',JSON.stringify([{playerId:'76561198204010675',name:'KiryuZ',vanity:'KiryuZ'}]));localStorage.setItem('evxl.cfg.v1',JSON.stringify({playerId:'76561198204010675'}));});
+await p.reload({waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,1500));
+await p.evaluate(()=>document.getElementById('btn-settings')?.click());
+await new Promise(r=>setTimeout(r,500));
+await p.evaluate(()=>document.querySelector('[data-goto="look"]')?.click());
+await new Promise(r=>setTimeout(r,500));
+await p.screenshot({path:'shots/set-look.png'});
+const off = await p.evaluate(()=>[...document.querySelectorAll('.nx-sw.is-off')].map(x=>x.textContent.trim().slice(0,6)));
+console.log('置灰项:', JSON.stringify(off));
+await b.close();

@@ -168,8 +168,8 @@
         `<div class="ar-bars-row${sel ? ' is-selected' : ''}"${hit(a)}` +
         ` style="display:flex;flex-direction:column;justify-content:center;gap:4px;flex:1;padding:2px 0;min-width:0;${o.interactive ? 'cursor:pointer;' : ''}">` +
         `<span style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0">` +
-        `<span style="font-weight:600;font-size:12.5px;line-height:1.2;color:${col};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(a.cn || a.name)}</span>` +
-        `<span style="font-size:11px;line-height:1.2;color:var(--text-3,#8b93a7);white-space:nowrap;font-variant-numeric:tabular-nums">${esc(val)}</span>` +
+        `<span style="font-weight:600;font-size:var(--fs-sm);line-height:1.2;color:${col};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(a.cn || a.name)}</span>` +
+        `<span style="font-size:var(--fs-xs);line-height:1.2;color:var(--text-3,#8b93a7);white-space:nowrap;font-variant-numeric:tabular-nums">${esc(val)}</span>` +
         `</span>` +
         `<span style="position:relative;height:5px;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden">` +
         `<span style="position:absolute;left:0;top:0;bottom:0;width:${w}%;border-radius:3px;background:${col};opacity:.9"></span>` +

@@ -201,7 +201,7 @@ body[data-theme="v2"] #scr-overview .panel:has(.radar-wrap)::before {
    现在中文升到 13px L1，英文压到 9.5px L3 并拉宽字距，一眼分主次。 */
 body[data-theme="v2"] .panel-title {
   color: var(--nx-text) !important;
-  font-size: 13px !important;
+  font-size: var(--fs-sm) !important;
   font-weight: 600 !important;
   letter-spacing: .01em !important;
   display: flex !important;
@@ -211,7 +211,7 @@ body[data-theme="v2"] .panel-title {
 body[data-theme="v2"] .panel-title .pt-en,
 body[data-theme="v2"] .panel-title .en {
   color: var(--nx-text-faint) !important;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   font-weight: 600 !important;
   letter-spacing: .18em !important;
   text-transform: uppercase !important;
@@ -232,14 +232,14 @@ body[data-theme="v2"] .hero-label {
 }
 body[data-theme="v2"] .hero-label .en {
   color: var(--nx-text-faint) !important;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   font-weight: 600 !important;
   letter-spacing: .18em !important;
   line-height: 1 !important;
 }
 body[data-theme="v2"] .hero-label .cn {
   color: var(--nx-text-dim) !important;
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   font-weight: 500 !important;
   letter-spacing: .02em !important;
   line-height: 1 !important;
@@ -258,7 +258,7 @@ body[data-theme="v2"] .hero-value .num {
 }
 body[data-theme="v2"] .hero-value small {
   color: var(--nx-text-faint) !important;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   letter-spacing: .14em !important;
   text-transform: uppercase !important;
 }
@@ -283,7 +283,7 @@ body[data-theme="v2"] .hero-rank b {
 body[data-theme="v2"] .hero-rank span {
   position: relative !important;
   color: var(--nx-text-dim) !important;
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   letter-spacing: .04em !important;
   padding-left: 10px !important;
 }
@@ -303,7 +303,7 @@ body[data-theme="v2"] .hero-rank span::before {
 body[data-theme="v2"] .progress-note {
   margin-top: 12px !important;
   color: var(--nx-text-faint) !important;
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   letter-spacing: .03em !important;
   display: flex !important;
   align-items: center !important;
@@ -340,7 +340,7 @@ body[data-theme="v2"] .hero-foot {
 body[data-theme="v2"] .hero-foot .muted,
 body[data-theme="v2"] .hero-foot .hf-l {
   color: var(--nx-text-faint) !important;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   letter-spacing: .12em !important;
   text-transform: uppercase !important;
 }
@@ -353,14 +353,14 @@ body[data-theme="v2"] .identity {
 body[data-theme="v2"] .identity .k,
 body[data-theme="v2"] .id-k {
   color: var(--nx-text-faint) !important;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   letter-spacing: .16em !important;
   text-transform: uppercase !important;
 }
 body[data-theme="v2"] .identity .v,
 body[data-theme="v2"] .id-v {
   color: var(--nx-text) !important;
-  font-size: 13px !important;
+  font-size: var(--fs-sm) !important;
   font-weight: 500 !important;
   font-variant-numeric: tabular-nums !important;
 }
@@ -452,12 +452,12 @@ body[data-theme="v2"] #scr-overview .band-list .band-row .bar > i {
 }
 body[data-theme="v2"] #scr-overview .band-list .band-row b {
   color: var(--nx-text) !important;
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
   font-variant-numeric: tabular-nums !important;
 }
 body[data-theme="v2"] #scr-overview .band-list .band-row .pc {
   color: var(--nx-text-faint) !important;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   font-variant-numeric: tabular-nums !important;
 }
 body[data-theme="v2"] #scr-overview .band-list .band-row em {
@@ -471,29 +471,29 @@ body[data-theme="v2"] #scr-overview .band-list .band-row em {
 body[data-theme="v2"] .tbl-ladder td.name small { display: none !important; }
 body[data-theme="v2"] .tbl-ladder td.name b {
   color: var(--nx-text) !important;
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   font-weight: 500 !important;
 }
 body[data-theme="v2"] .tbl-ladder td.n {
   color: var(--nx-text) !important;
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
   font-variant-numeric: tabular-nums !important;
 }
 body[data-theme="v2"] .tbl-ladder td.n small {
   display: block !important;
   color: var(--nx-text-faint) !important;
-  font-size: 9px !important;
+  font-size: var(--fs-2xs) !important;
   letter-spacing: .08em !important;
   margin-top: 2px !important;
 }
 body[data-theme="v2"] .tbl-ladder td.n.is-strong {
   color: rgba(var(--accent-rgb, 56, 217, 255), .95) !important;
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
 }
 body[data-theme="v2"] .tbl-ladder tbody tr { border-top: 1px solid rgba(255, 255, 255, .07) !important; }
 body[data-theme="v2"] .tbl-ladder thead th {
   color: var(--nx-text-faint) !important;
-  font-size: 9px !important;
+  font-size: var(--fs-2xs) !important;
   letter-spacing: .16em !important;
   text-transform: uppercase !important;
   border-bottom: 1px solid var(--nx-line) !important;
@@ -536,7 +536,7 @@ body[data-theme="v2"] .prof.is-good,
 body[data-theme="v2"] .prof.is-low,
 body[data-theme="v2"] .prof.is-mid {
   border-color: currentColor !important;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   letter-spacing: .04em !important;
 }
 body[data-theme="v2"] .prof.is-good { color: var(--nx-hi) !important; }
@@ -553,12 +553,12 @@ body[data-theme="v2"] .pf-dot.is-low { background: var(--nx-bad) !important; }
 body[data-theme="v2"] .pf-dot.is-good,
 body[data-theme="v2"] .pf-dot.is-mid,
 body[data-theme="v2"] .pf-dot.is-low { box-shadow: none !important; }
-body[data-theme="v2"] .prof-legend { color: var(--nx-text-faint) !important; font-size: 10px !important; }
+body[data-theme="v2"] .prof-legend { color: var(--nx-text-faint) !important; font-size: var(--fs-micro) !important; }
 
 /* 10.3 场景类型标签：四个色相全部收成灰，靠明度区分 */
 body[data-theme="v2"] .tag {
   border-color: rgba(255, 255, 255, .13) !important;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   letter-spacing: .04em !important;
 }
 body[data-theme="v2"] .tag.is-clicking { color: var(--nx-hi-soft) !important; border-color: rgba(77, 227, 255, .28) !important; }
@@ -576,7 +576,6 @@ body[data-theme="v2"] .tag.is-flat { color: var(--nx-text-faint) !important; bor
 body[data-theme="v2"] .dp-tag.is-weak { color: var(--nx-bad) !important; border-color: rgba(255, 92, 122, .30) !important; }
 body[data-theme="v2"] .dp-box { color: var(--nx-hi) !important; }
 body[data-theme="v2"] .rx-target { color: var(--nx-hi) !important; border-color: rgba(77, 227, 255, .34) !important; }
-body[data-theme="v2"] .lb-pos { color: var(--nx-hi) !important; }
 body[data-theme="v2"] .lb-row.is-top .lb-pos { color: var(--nx-text) !important; }
 
 /* 10.5 分布条顶部的 18px 色块条：五个色相 → 青的一条明度阶梯 */
@@ -591,7 +590,7 @@ body[data-theme="v2"] #scr-overview .stack > i:nth-child(n+7) { background: rgba
 /* 10.6 表格：全站一套。表头极小、数据层居中、行线极淡、无斑马底 */
 body[data-theme="v2"] .tbl thead th {
   color: var(--nx-text-faint) !important;
-  font-size: 9px !important;
+  font-size: var(--fs-2xs) !important;
   font-weight: 600 !important;
   letter-spacing: .14em !important;
   border-bottom: 1px solid var(--nx-line) !important;
@@ -599,7 +598,7 @@ body[data-theme="v2"] .tbl thead th {
 }
 body[data-theme="v2"] .tbl tbody td {
   color: rgba(244, 247, 250, .92) !important;
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
   font-variant-numeric: tabular-nums !important;
   border-top: 1px solid rgba(255, 255, 255, .055) !important;
 }
@@ -625,27 +624,27 @@ body[data-theme="v2"] .stat { padding: 0 18px !important; }
 body[data-theme="v2"] .stat + .stat { border-left: 1px solid rgba(255, 255, 255, .07) !important; }
 body[data-theme="v2"] .stat .k {
   color: var(--nx-text-faint) !important;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   letter-spacing: .14em !important;
 }
 body[data-theme="v2"] .stat .v {
   font-family: var(--nx-font-num) !important;
   color: var(--nx-text) !important;
-  font-size: 26px !important;
+  font-size: var(--fs-2xl) !important;
   font-weight: 300 !important;
   line-height: 1.05 !important;
   font-variant-numeric: tabular-nums !important;
 }
 body[data-theme="v2"] .stat .sub {
   color: var(--nx-text-faint) !important;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   letter-spacing: .08em !important;
 }
 
 /* 10.8 页头：中文 22px + 英文 9.5px，两者之间拉出 9px 的呼吸 */
 body[data-theme="v2"] .scr-hd h1,
 body[data-theme="v2"] .page-hd h1 {
-  font-size: 22px !important;
+  font-size: var(--fs-xl) !important;
   font-weight: 600 !important;
   letter-spacing: .01em !important;
   color: var(--nx-text) !important;
@@ -654,7 +653,7 @@ body[data-theme="v2"] .scr-hd .en,
 body[data-theme="v2"] .page-hd .en,
 body[data-theme="v2"] .scr-hd .kicker {
   color: var(--nx-text-faint) !important;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   letter-spacing: .20em !important;
   text-transform: uppercase !important;
 }
@@ -698,7 +697,7 @@ body[data-theme="v2"] .set-nav-i {
   width: 100%;
   text-align: left;
   padding: 10px 12px !important;
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
   font-weight: 500 !important;
   letter-spacing: .02em !important;
   color: var(--nx-text-dim) !important;
@@ -721,7 +720,7 @@ body[data-theme="v2"] .set-nav-i.is-on {
 }
 body[data-theme="v2"] .set-nav-i i {
   font-style: normal;
-  font-size: 10px;
+  font-size: var(--fs-micro);
   color: var(--nx-text-faint);
   font-variant-numeric: tabular-nums;
 }
@@ -750,7 +749,7 @@ body[data-theme="v2"] .set-grp-t {
   gap: 10px;
   margin: 0 0 4px !important;
   padding-bottom: 12px !important;
-  font-size: 15px !important;
+  font-size: var(--fs-md) !important;
   font-weight: 600 !important;
   letter-spacing: .01em !important;
   color: var(--nx-text) !important;
@@ -759,7 +758,7 @@ body[data-theme="v2"] .set-grp-t {
 body[data-theme="v2"] .set-grp-t em,
 body[data-theme="v2"] .set-grp-t .set-fold-n {
   font-style: normal !important;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   font-weight: 600 !important;
   letter-spacing: .14em !important;
   color: var(--nx-text-faint) !important;
@@ -770,14 +769,14 @@ body[data-theme="v2"] .set-sub-t {
   gap: 9px;
   margin: 26px 0 2px !important;
   padding-top: 18px !important;
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
   font-weight: 600 !important;
   color: var(--nx-text) !important;
   border-top: 1px solid var(--nx-line) !important;
 }
 body[data-theme="v2"] .set-sub-t em {
   font-style: normal !important;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   font-weight: 600 !important;
   letter-spacing: .14em !important;
   color: var(--nx-text-faint) !important;
@@ -793,13 +792,13 @@ body[data-theme="v2"] .set-row {
   border-top: 1px solid rgba(255, 255, 255, .055) !important;
 }
 body[data-theme="v2"] .set-lb {
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   color: var(--nx-text-dim) !important;
   letter-spacing: .04em !important;
 }
 body[data-theme="v2"] .set-note {
   margin: 10px 0 0 !important;
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   line-height: 1.65 !important;
   color: var(--nx-text-faint) !important;
 }
@@ -810,19 +809,19 @@ body[data-theme="v2"] .set-line {
   gap: 10px;
   padding: 13px 0;
   border-top: 1px solid rgba(255, 255, 255, .055);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--nx-text-faint) !important;
 }
 body[data-theme="v2"] .set-line b {
   font-family: var(--nx-font-num) !important;
-  font-size: 13px !important;
+  font-size: var(--fs-sm) !important;
   font-weight: 400 !important;
   color: var(--nx-text) !important;
   font-variant-numeric: tabular-nums;
 }
 body[data-theme="v2"] .set-line i {
   font-style: normal;
-  font-size: 10px;
+  font-size: var(--fs-micro);
   letter-spacing: .10em;
   color: var(--nx-text-faint) !important;
 }
@@ -843,13 +842,13 @@ body[data-theme="v2"] .nx-sw-l {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   letter-spacing: .02em;
   color: var(--nx-text);
 }
 body[data-theme="v2"] .nx-sw-l i {
   font-style: normal;
-  font-size: 10px;
+  font-size: var(--fs-micro);
   letter-spacing: .02em;
   color: var(--nx-text-faint);
 }
@@ -895,7 +894,7 @@ body[data-theme="v2"] .set-btn {
   border-radius: 0 !important;
   background: rgba(255, 255, 255, .025) !important;
   color: var(--nx-text-dim) !important;
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   letter-spacing: .04em !important;
   padding: 9px 14px !important;
   box-shadow: none !important;
@@ -912,7 +911,7 @@ body[data-theme="v2"] .set-danger .set-dbtn {
   border-radius: 0 !important;
   background: none !important;
   color: rgba(255, 92, 122, .85) !important;
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   padding: 8px 14px !important;
 }
 body[data-theme="v2"] .set-inp {
@@ -920,7 +919,7 @@ body[data-theme="v2"] .set-inp {
   border-radius: 0 !important;
   background: rgba(255, 255, 255, .022) !important;
   color: var(--nx-text) !important;
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
   padding: 9px 11px !important;
 }
 body[data-theme="v2"] .set-inp:focus {
@@ -937,7 +936,7 @@ body[data-theme="v2"] .set-ft {
   margin-top: 30px !important;
   padding-top: 16px !important;
   border-top: 1px solid var(--nx-line) !important;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--nx-text-faint) !important;
 }
 body[data-theme="v2"] .set-ft a,
@@ -945,7 +944,7 @@ body[data-theme="v2"] .set-ft button {
   color: var(--nx-text-dim) !important;
   background: none !important;
   border: 0 !important;
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   letter-spacing: .04em;
   cursor: pointer;
 }
@@ -1043,29 +1042,29 @@ body[data-theme="v2"] .dp-box {
   border: 1px solid rgba(255, 255, 255, .20) !important;
   border-radius: 0 !important;
   color: var(--nx-hi) !important;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
 }
 body[data-theme="v2"] .dp-nm {
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
   font-weight: 500 !important;
   color: var(--nx-text) !important;
   letter-spacing: .01em !important;
 }
 body[data-theme="v2"] .dp-v {
   font-family: var(--nx-font-num) !important;
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   color: var(--nx-text-dim) !important;
   font-variant-numeric: tabular-nums !important;
 }
-body[data-theme="v2"] .dp-arrow { color: var(--nx-text-faint) !important; font-size: 10px !important; }
+body[data-theme="v2"] .dp-arrow { color: var(--nx-text-faint) !important; font-size: var(--fs-micro) !important; }
 body[data-theme="v2"] .dp-t {
   font-family: var(--nx-font-num) !important;
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
   color: var(--nx-text) !important;
   font-variant-numeric: tabular-nums !important;
 }
 body[data-theme="v2"] .dp-tag {
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   letter-spacing: .04em !important;
   color: var(--nx-text-faint) !important;
 }
@@ -1092,19 +1091,19 @@ body[data-theme="v2"] .ar-row.is-on .bar > i {
 }
 body[data-theme="v2"] .ar-row .ix {
   font-family: var(--nx-font-num) !important;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   color: var(--nx-text-faint) !important;
   font-variant-numeric: tabular-nums !important;
 }
 body[data-theme="v2"] .ar-row .nm {
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
   color: var(--nx-text-dim) !important;
   letter-spacing: .02em !important;
 }
 body[data-theme="v2"] .ar-row.is-on .nm { color: var(--nx-text) !important; }
 body[data-theme="v2"] .ar-row .v {
   font-family: var(--nx-font-num) !important;
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   color: var(--nx-text-dim) !important;
   font-variant-numeric: tabular-nums !important;
 }
@@ -1140,16 +1139,16 @@ body[data-theme="v2"] .lb-pos {
 }
 body[data-theme="v2"] .lb-val b {
   font-family: var(--nx-font-num) !important;
-  font-size: 13px !important;
+  font-size: var(--fs-sm) !important;
   font-weight: 400 !important;
   color: var(--nx-text) !important;
   font-variant-numeric: tabular-nums !important;
 }
-body[data-theme="v2"] .lb-name { color: var(--nx-text-dim) !important; font-size: 12px !important; }
+body[data-theme="v2"] .lb-name { color: var(--nx-text-dim) !important; font-size: var(--fs-sm) !important; }
 
 /* 12.5 成绩表：行首的名次分档细线压到 2px，颜色跟熟练度一致 */
 body[data-theme="v2"] .tr-row { border-radius: 0 !important; }
-body[data-theme="v2"] .tr-row .c.name { color: var(--nx-text) !important; font-size: 12px !important; }
+body[data-theme="v2"] .tr-row .c.name { color: var(--nx-text) !important; font-size: var(--fs-sm) !important; }
 body[data-theme="v2"] .tr-row .c { font-variant-numeric: tabular-nums !important; }
 
 /* 选中行的序号原来在暗底上消失，给回一点亮度 */
@@ -1161,7 +1160,7 @@ body[data-theme="v2"] .hist-card .panel-title,
 body[data-theme="v2"] .hist-card .hc-t,
 body[data-theme="v2"] .hist-card h3 {
   color: var(--nx-text) !important;
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
   font-weight: 600 !important;
   letter-spacing: .02em !important;
 }
@@ -1169,13 +1168,13 @@ body[data-theme="v2"] .hist-card .hc-n,
 body[data-theme="v2"] .hist-card .snap-n,
 body[data-theme="v2"] .hist-card .panel-tools .hint {
   color: var(--nx-text-faint) !important;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   letter-spacing: .10em !important;
 }
 /* 折线图坐标轴：刻度数字压到 9px L3，网格线只留水平方向的极淡虚线 */
 body[data-theme="v2"] .hist-card svg text {
   fill: var(--nx-text-faint) !important;
-  font-size: 9px !important;
+  font-size: var(--fs-2xs) !important;
   font-family: var(--nx-font-num) !important;
 }
 
@@ -1184,17 +1183,17 @@ body[data-theme="v2"] .hist-card svg text {
       原灰色写死 .42（1,000 行 × 12px）实测 3.52:1，第 40 轮 R2c 改走 L3。 */
 body[data-theme="v2"] .lb-pos {
   color: var(--nx-text-faint) !important;
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
 }
 body[data-theme="v2"] .lb-row:nth-child(-n+3) .lb-pos,
 body[data-theme="v2"] .lb-row.is-top .lb-pos {
   color: var(--nx-text) !important;
-  font-size: 13px !important;
+  font-size: var(--fs-sm) !important;
 }
 body[data-theme="v2"] .lb-val b,
 body[data-theme="v2"] .lb-rating {
   font-family: var(--nx-font-num) !important;
-  font-size: 17px !important;
+  font-size: var(--fs-lg) !important;
   font-weight: 300 !important;
   letter-spacing: .01em !important;
   color: var(--nx-text) !important;
@@ -1203,12 +1202,12 @@ body[data-theme="v2"] .lb-rating {
 body[data-theme="v2"] .lb-sub,
 body[data-theme="v2"] .lb-row .lb-sid {
   color: var(--nx-text-faint) !important;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   letter-spacing: .04em !important;
 }
 body[data-theme="v2"] .lb-row .lb-diff,
 body[data-theme="v2"] .lb-row .lb-sc {
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   color: var(--nx-text-dim) !important;
   font-variant-numeric: tabular-nums !important;
 }
@@ -1348,7 +1347,7 @@ body[data-theme="v2"] .wl-kicker {
   align-items: center;
   gap: 10px;
   margin: 0 0 22px !important;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   letter-spacing: .26em !important;
   text-transform: uppercase !important;
   color: var(--nx-text-faint) !important;
@@ -1381,7 +1380,7 @@ body[data-theme="v2"] .wl-title span {
   margin-top: 16px !important;
   font-family: inherit !important;
   font-weight: 600 !important;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   letter-spacing: .24em !important;
   text-transform: uppercase !important;
   color: var(--nx-text-faint) !important;
@@ -1398,7 +1397,7 @@ body[data-theme="v2"] .wl-title span::before {
 /* 15.5 说明段：13px L2，行高 1.8，限宽 52ch */
 body[data-theme="v2"] .wl-lead {
   margin: 26px 0 28px !important;
-  font-size: 13px !important;
+  font-size: var(--fs-sm) !important;
   line-height: 1.8 !important;
   letter-spacing: .01em !important;
   color: var(--nx-text-dim) !important;
@@ -1416,14 +1415,14 @@ body[data-theme="v2"] .wl-form input {
   background: rgba(255, 255, 255, .028) !important;
   color: var(--nx-text) !important;
   font-family: var(--nx-font-num) !important;
-  font-size: 13px !important;
+  font-size: var(--fs-sm) !important;
   letter-spacing: .02em !important;
   box-shadow: none !important;
 }
 body[data-theme="v2"] .wl-form input::placeholder {
   color: var(--nx-text-faint) !important;
   font-family: inherit !important;
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
   letter-spacing: .02em !important;
 }
 body[data-theme="v2"] .wl-form input:focus {
@@ -1443,7 +1442,7 @@ body[data-theme="v2"] .wl-form button {
   background: rgba(77, 227, 255, .10) !important;
   color: var(--nx-hi) !important;
   font-family: inherit !important;
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
   font-weight: 600 !important;
   letter-spacing: .18em !important;
   box-shadow: none !important;
@@ -1459,7 +1458,7 @@ body[data-theme="v2"] .wl-form button:disabled { opacity: .5 !important; }
 /* 15.8 提示行 */
 body[data-theme="v2"] .wl-hint {
   margin: 14px 0 0 !important;
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   line-height: 1.7 !important;
   letter-spacing: .02em !important;
   color: var(--nx-text-faint) !important;
@@ -1470,7 +1469,7 @@ body[data-theme="v2"] .wl-hint.is-ok { color: var(--nx-hi) !important; }
 body[data-theme="v2"] .wl-fmt {
   color: var(--nx-text-dim) !important;
   text-decoration-color: rgba(255, 255, 255, .28) !important;
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
 }
 
 /* 15.9 三步说明：从"三张带框小卡"改成"三段落在同一条横线上"。
@@ -1496,7 +1495,7 @@ body[data-theme="v2"] .wl-steps li + li {
 body[data-theme="v2"] .wl-steps b {
   display: block;
   font-family: var(--nx-font-num) !important;
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   font-weight: 300 !important;
   letter-spacing: .16em !important;
   color: rgba(77, 227, 255, .55) !important;
@@ -1505,7 +1504,7 @@ body[data-theme="v2"] .wl-steps b {
 body[data-theme="v2"] .wl-steps span {
   display: block;
   margin: 9px 0 6px !important;
-  font-size: 13px !important;
+  font-size: var(--fs-sm) !important;
   font-weight: 500 !important;
   letter-spacing: .02em !important;
   color: var(--nx-text) !important;
@@ -1513,7 +1512,7 @@ body[data-theme="v2"] .wl-steps span {
 body[data-theme="v2"] .wl-steps i {
   display: block;
   font-style: normal;
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   line-height: 1.65 !important;
   color: var(--nx-text-faint) !important;
 }
@@ -1523,7 +1522,7 @@ body[data-theme="v2"] .wl-foot {
   margin-top: 34px !important;
   padding-top: 16px !important;
   border-top: 1px solid var(--nx-line) !important;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   letter-spacing: .06em !important;
   color: var(--nx-text-faint) !important;
 }
@@ -1534,7 +1533,7 @@ body[data-theme="v2"] .wl-owner {
   background: none !important;
   color: var(--nx-text-dim) !important;
   font-family: inherit !important;
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   letter-spacing: .08em !important;
   transition: color .15s ease, border-color .15s ease;
 }
@@ -1580,7 +1579,7 @@ body[data-theme="v2"] .wl-steps {
 
 /* 15.12 副行：中文句子不适合 .24em 的大写间距，收回到正常正文节奏 */
 body[data-theme="v2"] .wl-title span {
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   font-weight: 500 !important;
   letter-spacing: .08em !important;
   text-transform: none !important;
@@ -1621,14 +1620,14 @@ body[data-theme="v2"] .wl-steps b {
   width: 26px;
   margin-right: 4px;
   vertical-align: 1px;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   letter-spacing: .1em !important;
   color: rgba(77, 227, 255, .50) !important;
 }
 body[data-theme="v2"] .wl-steps span {
   display: inline !important;
   margin: 0 !important;
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
   font-weight: 500 !important;
   color: var(--nx-text) !important;
 }
@@ -1636,7 +1635,7 @@ body[data-theme="v2"] .wl-steps i {
   display: block !important;
   margin-top: 7px;
   padding-left: 30px;
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   line-height: 1.7 !important;
   color: var(--nx-text-faint) !important;
 }
@@ -1680,7 +1679,7 @@ body[data-theme="v2"] .wl-steps::before {
   padding-bottom: 12px;
   border-bottom: 1px solid rgba(255, 255, 255, .065);
   font-family: var(--nx-font-num);
-  font-size: 9px;
+  font-size: var(--fs-2xs);
   font-weight: 400;
   letter-spacing: .26em;
   color: var(--nx-text-faint);
@@ -1688,7 +1687,6 @@ body[data-theme="v2"] .wl-steps::before {
 
 /* 15.18 三级文字整体提一档：36% 白在 10.5px 上已经读不出字，
         说明文字统一升到 46%，脚注升到 40%。 */
-body[data-theme="v2"] .wl-steps i { color: rgba(244, 247, 250, .46) !important; }
 body[data-theme="v2"] .wl-hint { color: rgba(244, 247, 250, .46) !important; }
 body[data-theme="v2"] .wl-foot { color: rgba(244, 247, 250, .42) !important; }
 body[data-theme="v2"] .wl-title span { color: rgba(244, 247, 250, .58) !important; }
@@ -1703,7 +1701,7 @@ body[data-theme="v2"] .wl-title {
   letter-spacing: .02em !important;
 }
 body[data-theme="v2"] .wl-lead {
-  font-size: 13px !important;
+  font-size: var(--fs-sm) !important;
   line-height: 1.85 !important;
   margin: 30px 0 30px !important;
 }
@@ -1722,7 +1720,7 @@ body[data-theme="v2"] .wl-steps > li:first-child::before {
   gap: 9px;
   margin: 0 0 16px;
   font-family: var(--nx-font-num);
-  font-size: 9px;
+  font-size: var(--fs-2xs);
   font-weight: 400;
   letter-spacing: .26em;
   color: rgba(244, 247, 250, .40);
@@ -1768,34 +1766,20 @@ body[data-theme="v2"] .wl-card::before {
         版面对齐靠字号与留白已经成立，不需要额外的辅助线。 */
 body[data-theme="v2"] .wl-card::before { display: none !important; }
 
-/* 15.23 说明段收窄到 46ch：52ch 下"——"会悬在行末，断行位置难看 */
-body[data-theme="v2"] .wl-lead { max-width: 46ch !important; }
-
-/* 15.24 窄屏：46ch 会把"个人资料链接"折成"链 / 接"，放开到满宽 */
+/* 说明段断行：中文在任意字间都能断，text-wrap 管不到，只能控宽。
+   524px 让第一行收在「个人资料链接 ——」，第二行从「自动转换为 ID」起；
+   窄屏放开满宽，避免「链接」被折成「链 / 接」。 */
+body[data-theme="v2"] .wl-lead {
+  max-width: 524px !important;
+  text-wrap: pretty;
+}
 @media (max-width: 1080px) {
   body[data-theme="v2"] .wl-lead { max-width: none !important; }
   body[data-theme="v2"] .wl-steps > li:first-child::before { margin-bottom: 14px; }
 }
-
-/* 15.25 说明段断行：46ch 恰好卡在"链接"中间，浏览器把"接"甩到下一行。
-        取消字宽限制，交给容器宽度，并用 text-wrap: pretty 让末行不孤字。 */
-body[data-theme="v2"] .wl-lead {
-  max-width: none !important;
-  text-wrap: pretty;
-}
-@media (min-width: 1081px) {
-  body[data-theme="v2"] .wl-lead { max-width: 40em !important; }
-}
-
-/* 15.26 中文在任意字间都能断行，text-wrap 管不到。要断在句读上只能控宽：
-        524px 让第一行收在"个人资料链接 ——"，第二行从"自动转换为 ID"起。 */
-body[data-theme="v2"] .wl-lead { max-width: 524px !important; }
-@media (max-width: 1080px) {
-  body[data-theme="v2"] .wl-lead { max-width: none !important; }
-}
 /* 15.27 三步说明统一 11px / 48%：10.5px 在纯黑上笔画会糊，且字数多时显得更暗 */
 body[data-theme="v2"] .wl-steps i {
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   color: rgba(244, 247, 250, .48) !important;
   line-height: 1.65 !important;
 }
@@ -1836,7 +1820,7 @@ body[data-theme="v2"] .screen .lab-tbl tbody tr.is-low {
 
 /* 16.2 第 1 列 场景名：12px / 500 / L1 —— 行的定位锚，但不抢分数 */
 body[data-theme="v2"] .screen .lab-tbl td:nth-child(1) {
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
   font-weight: 500 !important;
   color: var(--nx-text) !important;
   letter-spacing: .01em !important;
@@ -1844,7 +1828,7 @@ body[data-theme="v2"] .screen .lab-tbl td:nth-child(1) {
 
 /* 16.3 第 3 列 分数：13.5px / 300 tabular —— 全表唯一的大字细体 */
 body[data-theme="v2"] .screen .lab-tbl td:nth-child(3) {
-  font-size: 13px !important;
+  font-size: var(--fs-sm) !important;
   font-weight: 300 !important;
   color: var(--nx-text) !important;
   font-variant-numeric: tabular-nums;
@@ -1853,7 +1837,7 @@ body[data-theme="v2"] .screen .lab-tbl td:nth-child(3) {
 
 /* 16.4 第 4 列 Top%：青 —— 这是"超过多少人"，行内唯一的高亮 */
 body[data-theme="v2"] .screen .lab-tbl td:nth-child(4) {
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   font-weight: 400 !important;
   color: var(--nx-hi) !important;
   font-variant-numeric: tabular-nums;
@@ -1861,35 +1845,35 @@ body[data-theme="v2"] .screen .lab-tbl td:nth-child(4) {
 
 /* 16.5 第 5 列 名次：L3 */
 body[data-theme="v2"] .screen .lab-tbl td:nth-child(5) {
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   color: var(--nx-text-faint) !important;
   font-variant-numeric: tabular-nums;
 }
 
 /* 16.6 第 6 列 人数：只是分母，最弱 —— 但最弱不等于看不见，原 .30 实测 2.47:1 */
 body[data-theme="v2"] .screen .lab-tbl td:nth-child(6) {
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   color: var(--nx-text-faint) !important;
   font-variant-numeric: tabular-nums;
 }
 
 /* 16.7 第 7 列 榜首占比：L2，跟前面的 mini-bar 同一档 */
 body[data-theme="v2"] .screen .lab-tbl td:nth-child(7) {
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   color: var(--nx-text-dim) !important;
   font-variant-numeric: tabular-nums;
 }
 
 /* 16.8 第 8 列 场景数：L3 */
 body[data-theme="v2"] .screen .lab-tbl td:nth-child(8) {
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   color: var(--nx-text-faint) !important;
   font-variant-numeric: tabular-nums;
 }
 
 /* 16.9 第 9 列 熟练度：保留青/白/红三档，字号压到 11px 回到标签体量 */
 body[data-theme="v2"] .screen .lab-tbl td:nth-child(9) .prof {
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   font-weight: 500 !important;
   letter-spacing: .04em !important;
 }
@@ -1918,7 +1902,7 @@ body[data-theme="v2"] .screen .lab-tbl tbody tr:hover {
 
 /* 17.1 场景名：12px / 500 / L1 */
 body[data-theme="v2"] .screen .heat-row > td:nth-child(2) {
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
   font-weight: 500 !important;
   color: var(--nx-text) !important;
   letter-spacing: .01em !important;
@@ -1927,7 +1911,7 @@ body[data-theme="v2"] .screen .heat-row > td:nth-child(2) {
 /* 17.2 名次：11px / L3，跟细分标签表同一档
    原写死 .46（244,247,250 基准）实测 4.05:1，仍不达 4.5 —— 见 17.8 说明。 */
 body[data-theme="v2"] .screen .heat-row > td:nth-child(3) {
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   color: var(--nx-text-faint) !important;
   font-variant-numeric: tabular-nums;
 }
@@ -1941,21 +1925,21 @@ body[data-theme="v2"] .screen .heat-row > td:nth-child(3) .pos-badge {
 
 /* 17.3 人数：分母。原写死 .30 实测 2.47:1 —— 全站最暗的一处文字，改走 L3 */
 body[data-theme="v2"] .screen .heat-row > td:nth-child(4) {
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   color: var(--nx-text-faint) !important;
   font-variant-numeric: tabular-nums;
 }
 
 /* 17.4 Top%：青，行内唯一高亮 */
 body[data-theme="v2"] .screen .heat-row > td:nth-child(5) {
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   color: var(--nx-hi) !important;
   font-variant-numeric: tabular-nums;
 }
 
 /* 17.5 积分：13.5px / 300 —— 当前排序键，全行最大最细的数字 */
 body[data-theme="v2"] .screen .heat-row > td:nth-child(6) {
-  font-size: 13px !important;
+  font-size: var(--fs-sm) !important;
   font-weight: 300 !important;
   color: var(--nx-text) !important;
   font-variant-numeric: tabular-nums;
@@ -1963,14 +1947,14 @@ body[data-theme="v2"] .screen .heat-row > td:nth-child(6) {
 
 /* 17.6 权重：纯技术参数。原 .34 低于 4.5:1，改走 L3 */
 body[data-theme="v2"] .screen .heat-row > td:nth-child(7) {
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   color: var(--nx-text-faint) !important;
   font-variant-numeric: tabular-nums;
 }
 
 /* 17.7 Peak 分：派生值，比积分弱一档 —— 收编为 L2 令牌（同为 .58 档，基准从 244 换到 226，略偏冷） */
 body[data-theme="v2"] .screen .heat-row > td:nth-child(8) {
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   color: var(--nx-text-dim) !important;
   font-variant-numeric: tabular-nums;
 }
@@ -1980,7 +1964,7 @@ body[data-theme="v2"] .screen .heat-row > td:nth-child(8) {
    积分 L1 → 分数 .72 → Peak L2 → 名次/人数/权重 L3，四级渐变才让 7 列数字扫得动。
    若哪天要严格收敛到三档，把这里换成 L1 并把「积分」降到 13px/500 区分权重，不要直接压到 L2。 */
 body[data-theme="v2"] .screen .heat-row > td:nth-child(9) {
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
   color: rgba(244, 247, 250, .72) !important;
   font-variant-numeric: tabular-nums;
 }
@@ -2000,7 +1984,7 @@ body[data-theme="v2"] .screen .heat-row.is-low  td:first-child { box-shadow: ins
 
 /* 18.1 场景名 */
 body[data-theme="v2"] .screen .mx-panel .mx-nm {
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
   font-weight: 500 !important;
   color: var(--nx-text) !important;
   letter-spacing: .01em !important;
@@ -2008,7 +1992,7 @@ body[data-theme="v2"] .screen .mx-panel .mx-nm {
 
 /* 18.2 最近：12.5px / 300，行内唯一的"当前值" */
 body[data-theme="v2"] .screen .mx-panel td.num {
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
   font-weight: 300 !important;
   color: var(--nx-text) !important;
   font-variant-numeric: tabular-nums;
@@ -2016,7 +2000,7 @@ body[data-theme="v2"] .screen .mx-panel td.num {
 
 /* 18.3 个人最好：参照值，退到 L3（原写死 .42，低于 4.5:1） */
 body[data-theme="v2"] .screen .mx-panel td.num.muted {
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   font-weight: 400 !important;
   color: var(--nx-text-faint) !important;
 }
@@ -2036,13 +2020,13 @@ body[data-theme="v2"] .screen .mx-panel .mx-sp svg { opacity: .9; }
    ========================================================================== */
 
 body[data-theme="v2"] #scr-history .wb-side tbody td:nth-child(1) {
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   color: var(--nx-text-faint) !important;
   font-variant-numeric: tabular-nums;
   letter-spacing: .02em !important;
 }
 body[data-theme="v2"] #scr-history .wb-side tbody td:nth-child(2) {
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   color: var(--nx-text-faint) !important;
   font-variant-numeric: tabular-nums;
 }
@@ -2050,20 +2034,20 @@ body[data-theme="v2"] #scr-history .wb-side tbody td:nth-child(3),
 body[data-theme="v2"] #scr-history .wb-side tbody td:nth-child(4),
 body[data-theme="v2"] #scr-history .wb-side tbody td:nth-child(5),
 body[data-theme="v2"] #scr-history .wb-side tbody td:nth-child(6) {
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
   font-weight: 300 !important;
   color: var(--nx-text) !important;
   font-variant-numeric: tabular-nums;
 }
 body[data-theme="v2"] #scr-history .wb-side tbody td:nth-child(7) {
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   color: var(--nx-text-faint) !important;
 }
 
 /* 19.5 修正：.mx-nm 是 td，被 next.css 的 `tbody tr td:first-child`(0,4,2) 压成 400，
         补 tbody + td 升到 (0,4,3) 才拿回 500。 */
 body[data-theme="v2"] .screen .mx-panel tbody td.mx-nm {
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
   font-weight: 500 !important;
   color: var(--nx-text) !important;
   letter-spacing: .01em !important;
@@ -2153,7 +2137,7 @@ body[data-theme="v2"] .lb-search input {
 }
 body[data-theme="v2"] .lb-search .lb-count {
   flex: 0 0 auto !important;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   letter-spacing: .08em !important;
   color: var(--nx-text-faint) !important;
 }
@@ -2183,19 +2167,19 @@ body[data-theme="v2"] #scr-history .hist-flat .hist-flat-row {
   flex-wrap: wrap;
 }
 body[data-theme="v2"] #scr-history .hist-flat .hist-flat-row .k {
-  font-size: 9px !important;
+  font-size: var(--fs-2xs) !important;
   letter-spacing: .16em !important;
   color: rgba(244, 247, 250, .28) !important;
 }
 body[data-theme="v2"] #scr-history .hist-flat .hist-flat-row .v {
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   font-weight: 400 !important;
   letter-spacing: .01em !important;
   color: rgba(244, 247, 250, .58) !important;
 }
 body[data-theme="v2"] #scr-history .hist-flat .hist-flat-row .hint {
   margin-left: auto !important;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   color: rgba(244, 247, 250, .28) !important;
 }
 body[data-theme="v2"] #scr-history .hc-delta {
@@ -2205,24 +2189,24 @@ body[data-theme="v2"] #scr-history .hc-delta {
   gap: 6px !important;
 }
 body[data-theme="v2"] #scr-history .hc-delta .d {
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
   font-weight: 400 !important;
 }
 body[data-theme="v2"] #scr-history .hc-delta small {
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   letter-spacing: .04em !important;
   /* 原 .34 实测 2.87:1 —— 这是每张图的「上次同步时间」，读不到就分不清哪张是新的 */
   color: var(--nx-text-faint) !important;
 }
 /* 图表行右侧的「名次 #3,011」原来是白字实心，和图表离得远，读成孤立标签 */
 body[data-theme="v2"] #scr-history .hc-end {
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   font-weight: 400 !important;
   letter-spacing: .02em !important;
   color: rgba(244, 247, 250, .58) !important;
 }
 body[data-theme="v2"] #scr-history .hc-end .k {
-  font-size: 9px !important;
+  font-size: var(--fs-2xs) !important;
   letter-spacing: .10em !important;
   /* 原 .28，远低于 4.5:1 ——「名次 / 分数」是标签，不是装饰 */
   color: var(--nx-text-faint) !important;
@@ -2258,11 +2242,11 @@ body[data-theme="v2"] .nx-sw-l {
   flex: 1 1 auto;
   padding-right: 50px;
   gap: 4px !important;
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   line-height: 1.3;
 }
 body[data-theme="v2"] .nx-sw-l i {
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   line-height: 1.45;
   color: rgba(244, 247, 250, .30) !important;
 }
@@ -2330,7 +2314,7 @@ body[data-theme="v2"] .side-brand .brand-mark svg { width: 100%; height: 100%; d
 body[data-theme="v2"] .side-brand .brand-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 body[data-theme="v2"] .side-brand .brand-name { display: flex; align-items: center; gap: 5px; min-width: 0; }
 body[data-theme="v2"] .side-brand .brand-name b {
-  font-size: 12px !important;
+  font-size: var(--fs-sm) !important;
   font-weight: 400 !important;
   letter-spacing: .04em !important;
   color: var(--nx-text) !important;
@@ -2343,10 +2327,10 @@ body[data-theme="v2"] .side-brand .sw-ava {
   height: 16px !important;
   flex: 0 0 16px !important;
   border-radius: 0 !important;
-  font-size: 8px !important;
+  font-size: var(--fs-2xs) !important;
 }
 body[data-theme="v2"] .side-brand .brand-sub {
-  font-size: 8px !important;
+  font-size: var(--fs-2xs) !important;
   letter-spacing: .1em !important;
   color: rgba(244, 247, 250, .26) !important;
   white-space: nowrap;
@@ -2377,7 +2361,7 @@ body[data-theme="v2"] .side-acts .status {
   align-items: center;
   gap: 8px;
   padding: 0 9px 9px !important;
-  font-size: 10px !important;
+  font-size: var(--fs-micro) !important;
   letter-spacing: .06em !important;
   color: rgba(244, 247, 250, .34) !important;
   white-space: nowrap;
@@ -2409,7 +2393,7 @@ body[data-theme="v2"] .side-acts .chip {
   background: none !important;
   box-shadow: none !important;
   font-family: var(--nx-font-num) !important;
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   font-weight: 400 !important;
   letter-spacing: .04em !important;
   color: rgba(244, 247, 250, .58) !important;
@@ -2450,7 +2434,7 @@ body[data-theme="v2"] .sidebar .side-set {
   width: 100%;
   padding: 7px 9px !important;
   border-radius: 0 !important;
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   font-weight: 400 !important;
   color: rgba(244, 247, 250, .58) !important;
 }
@@ -2496,7 +2480,7 @@ body[data-theme="v2"] .win-ctrl {
   body[data-theme="v2"] .side-acts .chip {
     width: auto !important;
     padding: 4px 8px !important;
-    font-size: 10px !important;
+    font-size: var(--fs-micro) !important;
   }
   body[data-theme="v2"] .side-acts .chip .sa-ico { display: none !important; }
   body[data-theme="v2"] .side-acts #btn-share,
@@ -2647,7 +2631,7 @@ body[data-theme="v2"] #scr-history .hc-chart > .hc-fig {
   line-height: 1 !important;
 }
 body[data-theme="v2"] #scr-history .hc-chart > .hc-fig .hint {
-  font-size: 9px !important;
+  font-size: var(--fs-2xs) !important;
   letter-spacing: .16em !important;
   /* .26 实测 2.13:1 —— 图注挪到左上之后仍然读不出来，等于没挪。走 L3 令牌 */
   color: var(--nx-text-faint) !important;
@@ -2917,7 +2901,7 @@ body[data-theme="v2"] .gain.is-mid em {
   body[data-theme="v2"] .hero-card .hero-rank {
     white-space: normal !important;
     text-wrap: balance;
-    font-size: 11px !important;
+    font-size: var(--fs-xs) !important;
     line-height: 1.35 !important;
   }
   body[data-theme="v2"] .hero-card .hero-foot .hf-l > span {
@@ -2970,12 +2954,12 @@ body[data-theme="v2"] #scr-results .lb-empty.is-res {
   gap: 8px;
 }
 body[data-theme="v2"] #scr-results .lb-empty.is-res .lbe-title {
-  font-size: 14px !important;
+  font-size: var(--fs-md) !important;
   color: var(--nx-text) !important;
   font-weight: 500 !important;
 }
 body[data-theme="v2"] #scr-results .lb-empty.is-res .lbe-desc {
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   line-height: 1.7 !important;
   color: var(--nx-text-dim) !important;
   max-width: 560px;
@@ -3015,7 +2999,7 @@ body[data-theme="v2"] #scr-results .rlb-err,
 body[data-theme="v2"] #scr-results .rlb-foot {
   text-decoration: none !important;
   border-bottom: 0 !important;
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   color: var(--nx-text-dim) !important;
 }
 
@@ -3152,7 +3136,7 @@ body[data-theme="v2"] .toast {
   border-radius: 0 !important;
   background: #0C0F14 !important;
   box-shadow: 0 10px 34px rgba(0, 0, 0, .62), inset 0 1px 0 rgba(255, 255, 255, .05) !important;
-  font-size: 11px !important;
+  font-size: var(--fs-xs) !important;
   color: var(--nx-text) !important;
   pointer-events: none;
 }
@@ -3573,7 +3557,7 @@ body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-rank.is-stack b {
 body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-rank.is-stack .hr-meta,
 body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-rank.is-stack .hr-top {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   font-weight: 400;
   letter-spacing: .06em;
   color: var(--nx-text-dim);
@@ -3605,7 +3589,7 @@ body[data-theme="v2"] #scr-overview .hero-card.is-lead .hm-goal {
 }
 body[data-theme="v2"] #scr-overview .hero-card.is-lead .hm-goal .hm-k {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   letter-spacing: .1em;
   color: var(--nx-text-dim);
   white-space: nowrap;
@@ -3629,7 +3613,7 @@ body[data-theme="v2"] #scr-overview .hero-card.is-lead .hm-goal .progress > i {
 body[data-theme="v2"] #scr-overview .hero-card.is-lead .hm-goal .progress-note {
   margin: 0;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   letter-spacing: .06em;
   color: var(--nx-text-dim);
   white-space: nowrap;
@@ -3661,7 +3645,7 @@ body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-head {
 }
 body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-k {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   font-weight: 500;
   letter-spacing: .16em;
   color: var(--nx-text);
@@ -3679,7 +3663,7 @@ body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-head .goal-chip {
   border: 1px solid var(--nx-line);
   border-radius: 3px;
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: var(--fs-2xs);
   letter-spacing: .08em;
   color: var(--nx-text-dim);
   background: none;
@@ -3762,7 +3746,7 @@ body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-tick::before {
 body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-tick b {
   margin-top: 2px;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   font-weight: 400;
   letter-spacing: .02em;
   color: var(--nx-text-dim);
@@ -3793,7 +3777,7 @@ body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-cur b {
   border: .5px solid rgba(var(--nx-hi-rgb), .5);
   background: rgba(var(--nx-hi-rgb), .13);
   font-family: var(--nx-font-num);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   letter-spacing: .01em;
   color: var(--nx-hi);
@@ -3850,7 +3834,7 @@ body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-foot {
   gap: 6px !important;
   min-width: 0;
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: var(--fs-2xs);
   letter-spacing: .05em;
   color: var(--nx-text-faint);
   line-height: 12px;
@@ -3861,7 +3845,7 @@ body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-note {
   min-width: 0;
   text-align: center;
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: var(--fs-2xs);
   letter-spacing: .04em;
   color: var(--nx-text-dim);
   white-space: nowrap;
@@ -3941,5 +3925,182 @@ body[data-theme="v2"] #scr-overview .hero-card.is-lead .ladder-note {
   body[data-theme="v2"] #scr-overview .hero-card.is-lead .hero-foot {
     grid-column: 1 / -1 !important;
     grid-row: 3 !important;
+  }
+}
+
+/* ==========================================================================
+   v1.22 · B2 设置页重排（2026-12-12）
+   1) 左栏竖导航取消，改顶部横向页签 —— 消灭「全局侧栏 + 设置左栏」两条竖栏
+      首尾相接的错觉，设置页终于有自己的边界。
+   2) 内容 720 + 右栏摘要 280：默认「账号」组只占视口 32% 的空白，由摘要卡
+      吸收（当前账号 / 同步状态 / 版本 / 快捷入口）。
+   3) .set-page 宽度与其它页对齐 1360，切页不再横跳 90px。
+   ========================================================================== */
+body[data-theme="v2"] .set-page { max-width: 1360px; }
+
+body[data-theme="v2"] .set-wrap {
+  display: block !important;
+  padding-top: 14px;
+}
+
+body[data-theme="v2"] .set-nav {
+  position: static !important;
+  display: flex !important;
+  flex-direction: row !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  margin: 0 0 20px;
+  border: 0 !important;
+  border-bottom: 1px solid var(--nx-line) !important;
+  background: none !important;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+body[data-theme="v2"] .set-nav::-webkit-scrollbar { display: none; }
+
+body[data-theme="v2"] .set-nav-i {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  height: 40px !important;
+  padding: 0 15px !important;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--nx-text-dim) !important;
+  font: 500 var(--fs-xs)/1 var(--font) !important;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+body[data-theme="v2"] .set-nav-i:hover { color: var(--nx-text) !important; background: none !important; }
+body[data-theme="v2"] .set-nav-i.is-on {
+  color: var(--nx-text) !important;
+  background: none !important;
+  box-shadow: none !important;
+  border-bottom-color: var(--nx-hi) !important;
+}
+body[data-theme="v2"] .set-nav-i i { margin-left: 6px; }
+
+body[data-theme="v2"] .set-cols {
+  display: grid !important;
+  grid-template-columns: minmax(0, 720px) 280px;
+  gap: 24px;
+  max-width: none !important;
+  align-items: start;
+  min-height: calc(100vh - 250px) !important;
+}
+body[data-theme="v2"] .set-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+/* 页脚压到内容区底部：短组（账号）不再停在屏幕中段 */
+body[data-theme="v2"] .set-main .set-ft { margin-top: auto !important; }
+
+body[data-theme="v2"] .set-sum {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--nx-line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .014);
+}
+.sum-k {
+  display: block;
+  font: 600 var(--fs-micro)/1 var(--mono);
+  letter-spacing: .16em;
+  color: var(--nx-text-faint);
+  margin-bottom: 7px;
+}
+.sum-acct { display: flex; align-items: center; gap: 10px; }
+.sum-ava {
+  display: grid; place-items: center;
+  width: 34px; height: 34px; flex: 0 0 34px;
+  border-radius: 50%;
+  background: rgba(var(--accent-rgb), .12);
+  border: 1px solid rgba(var(--accent-rgb), .28);
+  color: var(--nx-text);
+  font: 600 var(--fs-xs)/1 var(--mono);
+}
+.sum-acct-l { display: grid; gap: 2px; min-width: 0; }
+.sum-acct-l b { font-size: var(--fs-sm); font-weight: 600; color: var(--nx-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sum-acct-l span { font: 400 var(--fs-micro)/1 var(--mono); color: var(--nx-text-faint); }
+.sum-v { display: block; font: 500 var(--fs-sm)/1.35 var(--font); color: var(--nx-text); }
+.sum-sub { display: block; margin-top: 3px; font-size: var(--fs-micro); color: var(--nx-text-faint); }
+.sum-acts { display: grid; gap: 8px; padding-top: 4px; border-top: 1px solid var(--nx-line); }
+.sum-btn {
+  height: 32px;
+  border: 1px solid var(--nx-line);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .02);
+  color: var(--nx-text-dim);
+  font: 500 var(--fs-xs)/1 var(--font);
+  cursor: pointer;
+}
+.sum-btn:hover { color: var(--nx-text); border-color: rgba(var(--accent-rgb), .4); }
+
+body[data-theme="v2"] .set-add-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  margin: 2px 0 8px;
+  border: 1px solid rgba(var(--accent-rgb), .38);
+  border-radius: 6px;
+  background: rgba(var(--accent-rgb), .08);
+  color: var(--nx-text);
+  font: 500 var(--fs-xs)/1 var(--font);
+  cursor: pointer;
+}
+body[data-theme="v2"] .set-add-main:hover { background: rgba(var(--accent-rgb), .14); }
+
+/* 动效开关里当前主题不存在的层：置灰、不可点、hover 出说明 */
+body[data-theme="v2"] .nx-sw.is-off { opacity: .4; cursor: not-allowed; }
+body[data-theme="v2"] .nx-sw.is-off input { cursor: not-allowed; }
+body[data-theme="v2"] .nx-sw.is-off .nx-sw-l i::after { content: " · 当前主题未启用"; color: var(--nx-text-faint); }
+
+@media (max-width: 1359px) {
+  body[data-theme="v2"] .set-cols { grid-template-columns: minmax(0, 1fr) !important; }
+  body[data-theme="v2"] .set-sum { display: none; }
+}
+@media (max-width: 900px) {
+  body[data-theme="v2"] .set-nav-i { padding: 0 11px !important; font-size: var(--fs-micro) !important; }
+}
+/* 设置页容器为了接管键盘焦点挂了 tabindex=-1，聚焦时那圈青色 outline
+   会被读成「页面被选中了」；改由页头标题的焦点环表达，容器自身不要框。 */
+body[data-theme="v2"] #scr-settings:focus,
+body[data-theme="v2"] #scr-settings:focus-visible { outline: 0 !important; }
+
+/* ==========================================================================
+   v1.22 · C6 算法页单栏 / C8 动效预算（2026-12-12）
+   C6：.method 原本 auto-fit minmax(320px)，1440 下挤成 3 栏，长句每行 30 字。
+       改单栏 720，正文回到 12.5，读起来是一篇文章而不是三张卡片。
+   C8：光球只在 ≥1024 出现；prefers-reduced-motion 时装饰层全停，
+       动画时长压到 0.01ms（不是删动画，避免依赖 animationend 的逻辑卡住）。
+   ========================================================================== */
+body[data-theme="v2"] .method { display: block; max-width: 720px; }
+body[data-theme="v2"] .method-card { margin-bottom: 12px; }
+body[data-theme="v2"] .method-card p { font-size: var(--fs-base); }
+
+@media (max-width: 1023px) {
+  body[data-theme="v2"] .orb { display: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-theme="v2"] .orb,
+  body[data-theme="v2"] .sweep { display: none !important; }
+  body[data-theme="v2"] .screen.is-active { animation: none !important; }
+  body[data-theme="v2"] *,
+  body[data-theme="v2"] *::before,
+  body[data-theme="v2"] *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
   }
 }

@@ -84,7 +84,6 @@ body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-main
   align-items: start;
   gap: 2px;
 }
-body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-valrow { align-items: flex-start; }
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-rank {
   align-self: start; padding-bottom: 0; margin-top: 8px;
 }
@@ -108,10 +107,10 @@ body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-strong::before 
 
 /* 标签：11px / 500 / 宽字距，透明度压低 */
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-label .en {
-  font-weight: 500; font-size: 11px; letter-spacing: .2em; color: var(--nx-dim);
+  font-weight: 500; font-size: var(--fs-xs); letter-spacing: .2em; color: var(--nx-dim);
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-label .cn {
-  font-size: 10px; letter-spacing: .16em; color: var(--nx-label);
+  font-size: var(--fs-micro); letter-spacing: .16em; color: var(--nx-label);
 }
 
 /* 数值：300 字重 + 负字距 + 去光晕。Bahnschrift 有 Light 轴，能真正细下来 */
@@ -127,18 +126,18 @@ body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-valu
   font-size: clamp(56px, 5.6vw, 78px);
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-value small {
-  font-weight: 400; font-size: 9px; letter-spacing: .18em; color: var(--nx-label);
+  font-weight: 400; font-size: var(--fs-2xs); letter-spacing: .18em; color: var(--nx-label);
 }
 /* 副卡的「Top% 均值」挪到数字右侧同行：原来占一行，把三张卡的名次行顶得高低不一 */
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-card:not(.is-lead) .hero-value small {
-  display: inline; margin: 0 0 0 8px; vertical-align: 6px; font-size: 8px; letter-spacing: .16em;
+  display: inline; margin: 0 0 0 8px; vertical-align: 6px; font-size: var(--fs-2xs); letter-spacing: .16em;
 }
 /* 名次行压回注释级：它不该和主数值同权重 —— 上一版 26px 让它读成第二个数值 */
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-rank {
-  font-size: 10px; letter-spacing: .12em; color: var(--nx-label); gap: 5px;
+  font-size: var(--fs-micro); letter-spacing: .12em; color: var(--nx-label); gap: 5px;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-rank b {
-  font-weight: 400; font-size: 14px; color: var(--dim); letter-spacing: 0;
+  font-weight: 400; font-size: var(--fs-md); color: var(--dim); letter-spacing: 0;
 }
 
 /* 进度：从 4px 圆头条降到 1px 基线，去掉光晕 —— 这一版只做减法，光留一处给 lead 卡 */
@@ -158,7 +157,7 @@ body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-spar
 /* 目标按钮：从虚线框降成一行小字；副卡里默认不占位，hover 才浮出来 */
 body[data-skin="next"] :is(#scr-overview, .screen) .goal-chip {
   border: 0; border-radius: 0; background: none; padding: 0 0 1px;
-  font-size: 9px; letter-spacing: .14em; color: var(--nx-label);
+  font-size: var(--fs-2xs); letter-spacing: .14em; color: var(--nx-label);
   border-bottom: 1px dotted rgba(196, 214, 232, .22);
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .goal-chip:hover { color: var(--ink); border-color: var(--nx-label); }
@@ -170,21 +169,21 @@ body[data-skin="next"] :is(#scr-overview, .screen) .hero-card:not(.is-lead) .goa
 /* 涨跌徽标：去掉色底与边框，只留符号和数字 */
 body[data-skin="next"] :is(#scr-overview, .screen) .delta {
   border: 0; background: none; padding: 0;
-  font-size: 9px; letter-spacing: .12em; font-weight: 500;
+  font-size: var(--fs-2xs); letter-spacing: .12em; font-weight: 500;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .delta.is-up { color: var(--pf-good-ink); }
 body[data-skin="next"] :is(#scr-overview, .screen) .delta.is-down { color: var(--pf-low-ink); }
 body[data-skin="next"] :is(#scr-overview, .screen) .progress-note {
-  font-size: 10px; letter-spacing: .06em; color: var(--nx-label);
+  font-size: var(--fs-micro); letter-spacing: .06em; color: var(--nx-label);
 }
 
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-foot {
   border-top: 1px solid var(--nx-line-soft);
   padding-top: 6px; margin-top: 6px;
-  font-size: 10px; letter-spacing: .08em; color: var(--nx-label);
+  font-size: var(--fs-micro); letter-spacing: .08em; color: var(--nx-label);
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-focus {
-  border-radius: 0; border-width: 1px; font-size: 9px; letter-spacing: .14em;
+  border-radius: 0; border-width: 1px; font-size: var(--fs-2xs); letter-spacing: .14em;
 }
 
 /* 名次光环：轨道压细，弧线保留（它本来就是"单点发光"的一部分） */
@@ -205,23 +204,19 @@ body[data-skin="next"] :is(#scr-overview, .screen) .section-head {
 body[data-skin="next"] :is(#scr-overview, .screen) .section-title h2 {
   font-weight: 300; font-size: 24px; letter-spacing: .16em; color: var(--ink);
 }
-body[data-skin="next"] :is(#scr-overview, .screen) .section-title .en {
-  font-size: 9px; letter-spacing: .28em; color: var(--nx-label);
-}
 body[data-skin="next"] :is(#scr-overview, .screen) .section-title .en::before {
   content: "// "; opacity: .65;
 }
-body[data-skin="next"] :is(#scr-overview, .screen) .section-note { font-size: 10px; color: var(--nx-label); }
 
 /* 面板标题：小号大写标签 + // 后缀，跟在中文后面当注脚 */
 body[data-skin="next"] :is(#scr-overview, .screen) .panel-head {
   border-bottom: 0; padding-bottom: 0; margin-bottom: 11px;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .panel-title {
-  font-size: 10px; font-weight: 600; letter-spacing: .2em; color: var(--nx-dim);
+  font-size: var(--fs-micro); font-weight: 600; letter-spacing: .2em; color: var(--nx-dim);
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .panel-title .pt-en {
-  font-size: 9px; letter-spacing: .24em; color: rgba(196, 214, 232, .4); font-weight: 400;
+  font-size: var(--fs-2xs); letter-spacing: .24em; color: rgba(196, 214, 232, .4); font-weight: 400;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .panel-title .pt-en::before {
   content: "// "; opacity: .8;
@@ -245,21 +240,21 @@ body[data-skin="next"] :is(#scr-overview, .screen) .stat-row.is-compact { gap: 1
 body[data-skin="next"] :is(#scr-overview, .screen) .stat .k,
 body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell .k,
 body[data-skin="next"] :is(#scr-overview, .screen) .fact .k {
-  font-size: 9px; letter-spacing: .2em; color: var(--nx-label); font-weight: 500;
+  font-size: var(--fs-2xs); letter-spacing: .2em; color: var(--nx-label); font-weight: 500;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .stat .v {
-  font-weight: 300; font-size: 22px; letter-spacing: -.02em; color: var(--ink);
+  font-weight: 300; font-size: var(--fs-xl); letter-spacing: -.02em; color: var(--ink);
 }
-body[data-skin="next"] :is(#scr-overview, .screen) .stat .v small { font-size: 10px; font-weight: 400; }
-body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell .v { font-weight: 400; font-size: 15px; }
-body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell .sub { font-size: 10px; color: var(--nx-label); letter-spacing: .06em; }
+body[data-skin="next"] :is(#scr-overview, .screen) .stat .v small { font-size: var(--fs-micro); font-weight: 400; }
+body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell .v { font-weight: 400; font-size: var(--fs-md); }
+body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell .sub { font-size: var(--fs-micro); color: var(--nx-label); letter-spacing: .06em; }
 
 body[data-skin="next"] :is(#scr-overview, .screen) .fact { gap: 3px; }
 body[data-skin="next"] :is(#scr-overview, .screen) .fact .v {
-  font-weight: 300; font-size: 17px; letter-spacing: -.005em; color: var(--ink);
+  font-weight: 300; font-size: var(--fs-lg); letter-spacing: -.005em; color: var(--ink);
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .fact .v small {
-  font-size: 9px; font-weight: 400; letter-spacing: .14em; color: var(--nx-label);
+  font-size: var(--fs-2xs); font-weight: 400; letter-spacing: .14em; color: var(--nx-label);
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .identity .fact { border-left-color: var(--nx-line); }
 body[data-skin="next"] :is(#scr-overview, .screen) .identity .name {
@@ -286,10 +281,10 @@ body[data-skin="next"] :is(#scr-overview, .screen) .rx-row {
 body[data-skin="next"] :is(#scr-overview, .screen) .rx-body .rx-row:first-child { border-top: 0 !important; }
 body[data-skin="next"] :is(#scr-overview, .screen) .rx-row:hover { background: rgba(255, 255, 255, .028) !important; }
 body[data-skin="next"] :is(#scr-overview, .screen) .rx-nm { gap: 2px; }
-body[data-skin="next"] :is(#scr-overview, .screen) .rx-nm b { font-weight: 400; font-size: 12px; letter-spacing: .01em; }
-body[data-skin="next"] :is(#scr-overview, .screen) .rx-nm i { font-size: 9px; letter-spacing: .12em; color: var(--nx-label); }
+body[data-skin="next"] :is(#scr-overview, .screen) .rx-nm b { font-weight: 400; font-size: var(--fs-sm); letter-spacing: .01em; }
+body[data-skin="next"] :is(#scr-overview, .screen) .rx-nm i { font-size: var(--fs-2xs); letter-spacing: .12em; color: var(--nx-label); }
 body[data-skin="next"] :is(#scr-overview, .screen) .rx-k,
-body[data-skin="next"] :is(#scr-overview, .screen) .rx-src { font-size: 9px; letter-spacing: .14em; color: var(--nx-label); }
+body[data-skin="next"] :is(#scr-overview, .screen) .rx-src { font-size: var(--fs-2xs); letter-spacing: .14em; color: var(--nx-label); }
 /* 档位从「八个圆角小方块」连成一条分段尺：用户明确说过讨厌网格小方块 */
 body[data-skin="next"] :is(#scr-overview, .screen) .rx-tiers { gap: 0; width: 104px; }
 body[data-skin="next"] :is(#scr-overview, .screen) .rx-tiers > i {
@@ -306,34 +301,34 @@ body[data-skin="next"] :is(#scr-overview, .screen) .rx-nums { gap: 7px; justify-
 body[data-skin="next"] :is(#scr-overview, .screen) .rx-nums > * { flex: 0 0 auto; }
 body[data-skin="next"] :is(#scr-overview, .screen) .rx-gap {
   margin-left: 6px; background: none; border-radius: 0; padding: 0;
-  color: var(--pf-good-ink); font-weight: 500; font-size: 10px; letter-spacing: .04em;
+  color: var(--pf-good-ink); font-weight: 500; font-size: var(--fs-micro); letter-spacing: .04em;
 }
-body[data-skin="next"] :is(#scr-overview, .screen) .rx-score { font-weight: 300; font-size: 14px; }
-body[data-skin="next"] :is(#scr-overview, .screen) .rx-target { font-weight: 400; font-size: 13px; }
+body[data-skin="next"] :is(#scr-overview, .screen) .rx-score { font-weight: 300; font-size: var(--fs-md); }
+body[data-skin="next"] :is(#scr-overview, .screen) .rx-target { font-weight: 400; font-size: var(--fs-sm); }
 
 /* ---------------------------------------------------------------- 5. 表格 */
 body[data-skin="next"] :is(#scr-overview, .screen) .tbl th {
-  font-size: 9px; letter-spacing: .2em; color: var(--nx-label); font-weight: 600;
+  font-size: var(--fs-2xs); letter-spacing: .2em; color: var(--nx-label); font-weight: 600;
   border-bottom: 1px solid var(--nx-line); background: none; padding: 7px 8px;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .tbl td {
   border-bottom: 1px solid var(--nx-line-soft); padding: 7px 8px;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .tbl tbody tr:hover { background: rgba(255, 255, 255, .022); }
-body[data-skin="next"] :is(#scr-overview, .screen) .band-row em { font-size: 11px; letter-spacing: .04em; }
+body[data-skin="next"] :is(#scr-overview, .screen) .band-row em { font-size: var(--fs-xs); letter-spacing: .04em; }
 body[data-skin="next"] :is(#scr-overview, .screen) .band-row b { font-weight: 400; }
 
 /* ---------------------------------------------------------------- 6. 控件 */
 body[data-skin="next"] :is(#scr-overview, .screen) .chip {
   border-radius: 2px; background: none; border-color: rgba(255, 255, 255, .13);
-  font-size: 10px; letter-spacing: .12em;
+  font-size: var(--fs-micro); letter-spacing: .12em;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .chip.is-primary {
   background: rgba(var(--accent-rgb), .12);
   border-color: rgba(var(--accent-rgb), .46);
   box-shadow: 0 0 18px -10px rgba(var(--accent-rgb), .75);
 }
-body[data-skin="next"] :is(#scr-overview, .screen) .chip.is-mini { font-size: 9px; letter-spacing: .1em; }
+body[data-skin="next"] :is(#scr-overview, .screen) .chip.is-mini { font-size: var(--fs-2xs); letter-spacing: .1em; }
 
 /* 顶栏的 .chip 不在 .screen 作用域里，一直漏着旧样式：
    圆角胶囊 + 实心渐变，在整片方角细边里最扎眼 */
@@ -341,7 +336,7 @@ body[data-skin="next"] .topbar .chip {
   height: 26px; padding: 0 11px; border-radius: 2px;
   background: none; border: 1px solid rgba(255, 255, 255, .13);
   box-shadow: none; transform: none;
-  font-size: 10px; letter-spacing: .12em; color: rgba(226, 236, 246, .72);
+  font-size: var(--fs-micro); letter-spacing: .12em; color: rgba(226, 236, 246, .72);
 }
 body[data-skin="next"] .topbar .chip:hover {
   border-color: rgba(255, 255, 255, .26); color: var(--ink);
@@ -357,7 +352,7 @@ body[data-skin="next"] .topbar .chip.is-primary:hover { background: rgba(var(--a
 body[data-skin="next"] .topbar .live-dot,
 body[data-skin="next"] .topbar .dot-live { box-shadow: none; }
 body[data-skin="next"] :is(#scr-overview, .screen) .delta {
-  border-radius: 2px; font-size: 10px; letter-spacing: .06em; background: none;
+  border-radius: 2px; font-size: var(--fs-micro); letter-spacing: .06em; background: none;
 }
 
 /* ---------------------------------------------------------------- 7. 窄屏 */
@@ -413,7 +408,7 @@ body[data-skin="next"] :is(#scr-overview, .screen) .delta {
   body[data-skin="next"] :is(#scr-overview, .screen) .ring-k,
   body[data-skin="next"] :is(#scr-overview, .screen) .ring-r { display: none !important; }
   body[data-skin="next"] :is(#scr-overview, .screen) .ring-v {
-    font-size: 13px !important; letter-spacing: -.01em !important;
+    font-size: var(--fs-sm) !important; letter-spacing: -.01em !important;
   }
   body[data-skin="next"] :is(#scr-overview, .screen) .ring-mid {
     position: absolute !important; inset: 0 !important;
@@ -432,7 +427,7 @@ body[data-skin="next"] :is(#scr-overview, .screen) .delta {
   /* 页脚六段在 900 下挤成一行，最左那段被切掉半个字 */
   body[data-skin="next"] .bottombar {
     flex-wrap: wrap !important; gap: 4px 14px !important;
-    padding: 8px 16px !important; font-size: 9px !important;
+    padding: 8px 16px !important; font-size: var(--fs-2xs) !important;
   }
 }
 
@@ -511,13 +506,12 @@ body[data-skin="next"] :is(#scr-overview, .screen) .radar-wrap svg {
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .chart .label-strong {
   font-family: var(--font) !important;
-  font-size: 13px; font-weight: 400; letter-spacing: .06em;
+  font-size: var(--fs-sm); font-weight: 400; letter-spacing: .06em;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .chart .label {
   font-family: var(--mono) !important;
-  font-size: 10px; opacity: .62; letter-spacing: .04em;
+  font-size: var(--fs-micro); opacity: .62; letter-spacing: .04em;
 }
-body[data-skin="next"] :is(#scr-overview, .screen) .chart .dot { stroke-width: 2 !important; }
 body[data-skin="next"] :is(#scr-overview, .screen) .chart .ring { stroke: rgba(255, 255, 255, .075); }
 body[data-skin="next"] :is(#scr-overview, .screen) .chart .spoke { stroke: rgba(255, 255, 255, .06); }
 
@@ -534,14 +528,14 @@ body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder .gap i {
 
 /* 8) 面板右上工具按钮降到注释级（去练 / 全部成绩 / 细分标签 / 去练这个领域） */
 body[data-skin="next"] :is(#scr-overview, .screen) .panel-tools .chip {
-  font-size: 9px !important; padding: 3px 8px !important;
+  font-size: var(--fs-2xs) !important; padding: 3px 8px !important;
   border-color: rgba(255, 255, 255, .10) !important; color: var(--nx-label);
 }
 
 body[data-skin="next"] :is(#scr-overview, .screen) .ov-col .stat-row .stat:first-child { border-left: 0 !important; padding-left: 0 !important; }
 /* % 字号只有数字的四成，落在基线上像掉了下去 */
 body[data-skin="next"] :is(#scr-overview, .screen) .ov-col .stat-row .stat .v small {
-  font-size: 11px; vertical-align: 4px; margin-left: 3px;
+  font-size: var(--fs-xs); vertical-align: 4px; margin-left: 3px;
 }
 
 /* 12) TOP SCORES 行间补 1px 底线：现在只有 2% 的斑马纹，六行读起来在飘 */
@@ -561,7 +555,7 @@ body[data-skin="next"] .sidebar {
   padding: 14px 0 0 !important;
 }
 body[data-skin="next"] .side-cap {
-  font-size: 9px !important; letter-spacing: .24em !important; font-weight: 500 !important;
+  font-size: var(--fs-2xs) !important; letter-spacing: .24em !important; font-weight: 500 !important;
   color: rgba(196, 214, 232, .5) !important; padding: 0 0 10px 16px !important;
 }
 body[data-skin="next"] .sidebar .tabs { gap: 0 !important; }
@@ -581,7 +575,7 @@ body[data-skin="next"] .sidebar .tab .tab-badge {
   display: none;
   max-width: 56px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: 9px !important; font-weight: 400 !important; letter-spacing: .04em !important;
+  font-size: var(--fs-2xs) !important; font-weight: 400 !important; letter-spacing: .04em !important;
   color: var(--nx-text-faint, rgba(226, 234, 242, .52)) !important;
 }
 @media (min-width: 1280px) {
@@ -589,17 +583,14 @@ body[data-skin="next"] .sidebar .tab .tab-badge {
   body[data-skin="next"] .sidebar .tab .tab-badge:not(:empty) { display: block; }
 }
 body[data-skin="next"] .sidebar .tab .cn {
-  font-size: 12.5px !important; font-weight: 400 !important; letter-spacing: .04em;
+  font-size: var(--fs-sm) !important; font-weight: 400 !important; letter-spacing: .04em;
   color: rgba(226, 236, 246, .66);
   transition: color .18s ease;
 }
 body[data-skin="next"] .sidebar .tab .en {
-  font-size: 8.5px !important; letter-spacing: .2em !important;
+  font-size: var(--fs-2xs) !important; letter-spacing: .2em !important;
   color: rgba(196, 214, 232, .4) !important;
 }
-body[data-skin="next"] .sidebar .tab .tab-ico { color: rgba(196, 214, 232, .5) !important; }
-body[data-skin="next"] .sidebar .tab:hover .cn { color: rgba(226, 236, 246, .85); }
-body[data-skin="next"] .sidebar .tab:hover .tab-ico { color: rgba(196, 214, 232, .62) !important; }
 
 /* 选中 = 一条 2px 冷光竖线 + 4% 白底，没有渐变、没有外发光、没有圆角 */
 body[data-skin="next"] .sidebar .tab-ind {
@@ -619,7 +610,7 @@ body[data-skin="next"] .side-foot {
 }
 body[data-skin="next"] .side-set {
   border-radius: 0 !important; padding: 7px 0 !important;
-  font-size: 12px !important; font-weight: 400 !important;
+  font-size: var(--fs-sm) !important; font-weight: 400 !important;
   color: rgba(196, 214, 232, .58) !important; background: none !important;
 }
 body[data-skin="next"] .side-set:hover { color: #EAF2FA !important; background: none !important; }
@@ -661,14 +652,14 @@ body[data-skin="next"] .glow-inline {
   gap: 6px 16px !important;
   overflow: visible !important;
 }
-body[data-skin="next"] .glow-inline .gi { font-size: 10px !important; letter-spacing: .04em; }
+body[data-skin="next"] .glow-inline .gi { font-size: var(--fs-micro) !important; letter-spacing: .04em; }
 body[data-skin="next"] .glow-inline .gi i {
   width: 4px !important; height: 4px !important;
   background: var(--glow) !important;
   box-shadow: none !important; border-radius: 50%;
   margin-right: 7px;
 }
-body[data-skin="next"] .glow-inline .gi-hint { font-size: 9px !important; letter-spacing: .16em !important; }
+body[data-skin="next"] .glow-inline .gi-hint { font-size: var(--fs-2xs) !important; letter-spacing: .16em !important; }
 /* 播放键里的三角原来几乎和底色同深，点得到但看不出来 */
 body[data-skin="next"] :is(#scr-overview, .screen) .play svg path,
 body[data-skin="next"] :is(#scr-overview, .screen) .play svg polygon {
@@ -723,13 +714,13 @@ body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder td {
   padding: 6px 8px !important; vertical-align: baseline !important; line-height: 1.3 !important;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder td.name b {
-  display: block; font-weight: 400; font-size: 13px; line-height: 1.3;
+  display: block; font-weight: 400; font-size: var(--fs-sm); line-height: 1.3;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder td.name small {
-  display: block; font-size: 9.5px; letter-spacing: .02em; opacity: .45; margin-top: 2px; line-height: 1.2;
+  display: block; font-size: var(--fs-2xs); letter-spacing: .02em; opacity: .45; margin-top: 2px; line-height: 1.2;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder td.n small {
-  display: block; font-size: 9.5px; opacity: .45; margin-top: 2px; line-height: 1.2;
+  display: block; font-size: var(--fs-2xs); opacity: .45; margin-top: 2px; line-height: 1.2;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder td.is-strong {
   color: rgba(226, 236, 246, .92) !important; font-weight: 400 !important;
@@ -737,7 +728,7 @@ body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder td.is-strong {
 body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder .gap { display: inline-flex; align-items: baseline; gap: 5px; }
 body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder .gap i {
   display: inline-block; margin: 0 !important;
-  font-size: 9px; transform: translateY(1px);
+  font-size: var(--fs-2xs); transform: translateY(1px);
   color: rgba(var(--accent-rgb), .8); letter-spacing: 0;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder .gap b { font-weight: 400; font-variant-numeric: tabular-nums; }
@@ -745,20 +736,20 @@ body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder .gap b { font-wei
 /* 区块标题「结构分析」32px，跟下面的面板标题差一整级还带发光描边，
    把整页切成两半。降到 20px、字距收到 .02em，与大标题一起归为一套 */
 body[data-skin="next"] :is(#scr-overview, .screen) .section-title h2 {
-  font-size: 17px !important; font-weight: 500 !important; letter-spacing: .04em !important;
+  font-size: var(--fs-lg) !important; font-weight: 500 !important; letter-spacing: .04em !important;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .section-title .en {
-  font-size: 9px !important; letter-spacing: .24em !important;
+  font-size: var(--fs-2xs) !important; letter-spacing: .24em !important;
   color: var(--nx-label) !important; margin-left: 12px;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .section-note {
-  font-size: 10px !important; letter-spacing: .02em; color: var(--nx-label) !important;
+  font-size: var(--fs-micro) !important; letter-spacing: .02em; color: var(--nx-label) !important;
 }
 
 /* 副卡右上角的「▼ 2 名」贴着裁切边缘。角标退到距边 2px，并去掉红绿 */
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-card:not(.is-lead) .hero-focus,
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-card .hero-delta {
-  font-size: 9px !important; letter-spacing: .1em !important;
+  font-size: var(--fs-2xs) !important; letter-spacing: .1em !important;
   border: 0 !important; background: none !important; padding: 0 !important;
   color: rgba(196, 214, 232, .58) !important;
 }
@@ -777,7 +768,7 @@ body[data-skin="next"] .screen .tag {
   border: 0 !important;
   border-left: 2px solid currentColor !important;
   padding: 0 0 0 7px !important;
-  font-size: 9.5px !important; font-weight: 400 !important; letter-spacing: .08em !important;
+  font-size: var(--fs-2xs) !important; font-weight: 400 !important; letter-spacing: .08em !important;
   line-height: 1.35; opacity: .92;
 }
 /* 「基线 / 未排名」这类幽灵标签：原 .58 挂在偏蓝的 --nx-label 基准上，
@@ -815,7 +806,7 @@ body[data-skin="next"] .screen .tbl td:first-child {
   letter-spacing: .01em !important;
 }
 body[data-skin="next"] .screen .tbl th {
-  font-size: 9px !important; letter-spacing: .18em !important; font-weight: 400 !important;
+  font-size: var(--fs-2xs) !important; letter-spacing: .18em !important; font-weight: 400 !important;
   color: rgba(196, 214, 232, .58) !important;
   border-bottom: 1px solid rgba(255, 255, 255, .1) !important;
   background: none !important;
@@ -832,8 +823,6 @@ body[data-skin="next"] .screen tbody tr td {
   box-shadow: none !important;
 }
 body[data-skin="next"] .screen tbody tr:hover td { background: rgba(255, 255, 255, .022) !important; }
-body[data-skin="next"] .screen tbody tr.is-good td:first-child { box-shadow: inset 2px 0 0 rgba(var(--pf-good-rgb, 91, 242, 220), .7) !important; }
-body[data-skin="next"] .screen tbody tr.is-mid td:first-child { box-shadow: inset 2px 0 0 rgba(var(--pf-mid-rgb, 255, 193, 90), .62) !important; }
 body[data-skin="next"] .screen tbody tr.is-low td:first-child { box-shadow: inset 2px 0 0 rgba(var(--pf-low-rgb, 255, 125, 158), .55) !important; }
 
 /* 分档徽章：三色底块 → 无色小字 */
@@ -845,7 +834,7 @@ body[data-skin="next"] .screen .tag.is-down {
   background: none !important;
   border: 0 !important;
   padding: 0 !important;
-  font-size: 9.5px !important; letter-spacing: .06em !important;
+  font-size: var(--fs-2xs) !important; letter-spacing: .06em !important;
 }
 body[data-skin="next"] .screen .tag.is-good { color: rgba(120, 235, 214, .9) !important; }
 
@@ -856,7 +845,7 @@ body[data-skin="next"] .screen :is(.kind-chip, .skill-chip) {
   border: 0 !important; border-radius: 0 !important;
   padding: 0 0 0 9px !important;
   box-shadow: inset 2px 0 0 var(--c, rgba(255, 255, 255, .3)) !important;
-  font-size: 9.5px !important; letter-spacing: .04em !important;
+  font-size: var(--fs-2xs) !important; letter-spacing: .04em !important;
   color: rgba(226, 236, 246, .7) !important;
 }
 
@@ -908,8 +897,8 @@ body[data-skin="next"] .screen .tv.is-on {
   color: #EAF2FA !important;
   box-shadow: inset 0 -2px 0 rgba(var(--accent-rgb), .92) !important;
 }
-body[data-skin="next"] .screen .tv-k { font-size: 12.5px !important; font-weight: 400 !important; letter-spacing: .04em !important; }
-body[data-skin="next"] .screen .tv-s { font-size: 8px !important; letter-spacing: .2em !important; opacity: .55; margin-left: 8px; }
+body[data-skin="next"] .screen .tv-k { font-size: var(--fs-sm) !important; font-weight: 400 !important; letter-spacing: .04em !important; }
+body[data-skin="next"] .screen .tv-s { font-size: var(--fs-2xs) !important; letter-spacing: .2em !important; opacity: .55; margin-left: 8px; }
 
 /* 训练页左侧「七个领域」列表：选中行整条冰蓝底，把一列数字切成两半。
    改成左侧竖线 + 极淡底，条与数字同色 */
@@ -945,7 +934,7 @@ body[data-skin="next"] .screen .rc-name {
 body[data-skin="next"] .screen .lab-chip {
   border-radius: 2px !important; background: none !important;
   border: 1px solid rgba(255, 255, 255, .12) !important;
-  font-size: 9.5px !important; font-weight: 400 !important; letter-spacing: .06em !important;
+  font-size: var(--fs-2xs) !important; font-weight: 400 !important; letter-spacing: .06em !important;
   padding: 3px 8px !important; box-shadow: none !important;
   color: rgba(226, 236, 246, .72) !important;
 }
@@ -977,7 +966,7 @@ body[data-skin="next"] #scr-history b {
 }
 /* 名次变化的「0」单独飘在右上角，跟「名次 ▼1」挤成两行 */
 body[data-skin="next"] #scr-history .hd-delta,
-body[data-skin="next"] #scr-history .hist-delta { font-size: 9px !important; opacity: .55; }
+body[data-skin="next"] #scr-history .hist-delta { font-size: var(--fs-2xs) !important; opacity: .55; }
 
 /* 趋势页四张卡：每张 400px 高、只有 7 个点，两张 118px 的图把一屏占满。
    压掉脚注与卡片内边距，让四张卡一屏内看得全 */
@@ -995,7 +984,7 @@ body[data-skin="next"] #scr-history .hc-val {
 body[data-skin="next"] #scr-history .hc-val.is-flat,
 body[data-skin="next"] #scr-history .hc-val.flat {
   font-family: var(--font) !important;
-  font-size: 15px !important;
+  font-size: var(--fs-md) !important;
   font-weight: 500 !important;
   letter-spacing: .04em;
   color: rgba(226, 236, 246, .62) !important;
@@ -1009,27 +998,27 @@ body[data-skin="next"] #scr-history .hc-fig {
 }
 body[data-skin="next"] #scr-history .hc-fig .hint { margin-bottom: 0; }
 body[data-skin="next"] #scr-history .hc-end {
-  font-family: var(--mono); font-size: 11px; font-weight: 400; letter-spacing: .04em;
+  font-family: var(--mono); font-size: var(--fs-xs); font-weight: 400; letter-spacing: .04em;
   color: rgba(226, 236, 246, .72); font-variant-numeric: tabular-nums;
 }
 /* 交叉值加个前置说明：分数图右侧那个 `#1,457` 是名次，名次图右侧那个是分数 */
 body[data-skin="next"] #scr-history .hc-end .k {
   font-family: var(--font);
-  font-size: 9px; font-weight: 500; letter-spacing: .14em;
+  font-size: var(--fs-2xs); font-weight: 500; letter-spacing: .14em;
   color: rgba(196, 214, 232, .5);
   margin-right: 6px;
 }
 body[data-skin="next"] #scr-history .hc-chart .hint {
-  font-size: 9px !important; letter-spacing: .16em !important; color: rgba(196, 214, 232, .58) !important;
+  font-size: var(--fs-2xs) !important; letter-spacing: .16em !important; color: rgba(196, 214, 232, .58) !important;
   margin-bottom: 2px;
 }
 body[data-skin="next"] #scr-history .hc-chart .chart { max-height: 96px; }
 body[data-skin="next"] #scr-history .hc-what {
-  margin-top: 6px; font-size: 9.5px !important; line-height: 1.5;
+  margin-top: 6px; font-size: var(--fs-2xs) !important; line-height: 1.5;
   color: rgba(196, 214, 232, .5) !important; letter-spacing: .02em;
 }
-body[data-skin="next"] #scr-history .hc-delta .d { font-size: 12px !important; }
-body[data-skin="next"] #scr-history .hc-delta small { font-size: 9.5px !important; letter-spacing: .06em; }
+body[data-skin="next"] #scr-history .hc-delta .d { font-size: var(--fs-sm) !important; }
+body[data-skin="next"] #scr-history .hc-delta small { font-size: var(--fs-2xs) !important; letter-spacing: .06em; }
 
 /* lead 卡的脚注「刷新 PB 即可涨分」孤零零落在卡与副卡之间，被读成副卡的说明。
    它不是独立信息（上面「距 #1,000 还差 404 分」已经说了同一件事），压成贴底的小字 */
@@ -1043,7 +1032,7 @@ body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-foot
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-foot .hf-l span,
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-foot .muted {
-  font-size: 10px !important; letter-spacing: .04em;
+  font-size: var(--fs-micro) !important; letter-spacing: .04em;
 }
 
 /* ============================================================================
@@ -1068,16 +1057,16 @@ body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell {
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell:first-child { border-top: 0; }
 body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell .k {
-  font-size: 9px !important; letter-spacing: .14em !important;
+  font-size: var(--fs-2xs) !important; letter-spacing: .14em !important;
   color: var(--nx-label) !important; font-weight: 400 !important;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell .v {
-  font-size: 13px !important; font-weight: 400 !important;
+  font-size: var(--fs-sm) !important; font-weight: 400 !important;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell .v small { font-size: 10px; opacity: .55; margin-left: 3px; }
+body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell .v small { font-size: var(--fs-micro); opacity: .55; margin-left: 3px; }
 body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell .sub {
-  font-size: 9.5px !important; color: rgba(196, 214, 232, .58) !important;
+  font-size: var(--fs-2xs) !important; color: rgba(196, 214, 232, .58) !important;
   font-family: var(--mono); font-variant-numeric: tabular-nums;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right;
 }
@@ -1086,7 +1075,7 @@ body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell .sub {
 body[data-skin="next"] :is(#scr-overview, .screen) .spec-panel-foot,
 body[data-skin="next"] :is(#scr-overview, .screen) .panel > div[style*="margin-top"] { margin-top: 20px !important; }
 body[data-skin="next"] :is(#scr-overview, .screen) .panel > div[style*="margin-top"] .hint {
-  font-size: 9px !important; letter-spacing: .16em !important; margin-bottom: 10px !important;
+  font-size: var(--fs-2xs) !important; letter-spacing: .16em !important; margin-bottom: 10px !important;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .bars { gap: 0 !important; }
 body[data-skin="next"] :is(#scr-overview, .screen) .bars > * { padding: 7px 0; border-top: 1px solid var(--nx-line-soft); }
@@ -1102,10 +1091,10 @@ body[data-skin="next"] :is(#scr-overview, .screen) .bar-track > i {
   border-radius: 0 !important; box-shadow: none !important;
   background: rgba(var(--accent-rgb), .66) !important;
 }
-body[data-skin="next"] :is(#scr-overview, .screen) .bar-name .t { font-size: 12px !important; font-weight: 400 !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .bar-name .t { font-size: var(--fs-sm) !important; font-weight: 400 !important; }
 /* 「3,344 分 · #594」原来靠 opacity: .6 压暗，实测 2.95:1。
    opacity 会连整行一起折，改成色阶 —— 副行该弱，但不该读不出。 */
-body[data-skin="next"] :is(#scr-overview, .screen) .bar-name .s { font-size: 9.5px !important; letter-spacing: .04em !important; color: var(--nx-text-faint, rgba(226, 234, 242, .52)) !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .bar-name .s { font-size: var(--fs-2xs) !important; letter-spacing: .04em !important; color: var(--nx-text-faint, rgba(226, 234, 242, .52)) !important; }
 
 /* ---- lead 卡重排 ----------------------------------------------------------
    「最强项 ▼1 名」与「名次阶梯」原本并排在同一水平线上，读成一句话；
@@ -1124,7 +1113,7 @@ body[data-skin="next"] :is(#scr-overview, .screen) .hero-subs .delta-btn .delta,
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-subs .delta {
   color: rgba(196, 214, 232, .58) !important;
   background: none !important; border: 0 !important;
-  font-size: 9px !important; letter-spacing: .08em !important;
+  font-size: var(--fs-2xs) !important; letter-spacing: .08em !important;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-subs .delta-btn { pointer-events: auto; }
 
@@ -1144,7 +1133,7 @@ body[data-skin="next"] .debug .swatches button:hover i { transform: none; box-sh
 body[data-skin="next"] .debug .swatches button.is-on i {
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .4), 0 0 0 1px rgba(255, 255, 255, .55);
 }
-body[data-skin="next"] .debug .swatches em { font-size: 8.5px !important; letter-spacing: .1em; }
+body[data-skin="next"] .debug .swatches em { font-size: var(--fs-2xs) !important; letter-spacing: .1em; }
 
 /* 色相滑杆右侧那五颗预设：DOM 是 `<button data-hue style="--c:#38BDF8">`，
    没有内层 i，所以上面那组 `.swatches i` 一直没命中，五颗仍是 16px 正圆 ——
@@ -1187,7 +1176,7 @@ body[data-skin="next"] .debug :is(.row, .group, .dbg-head, .lead, .saved) { max-
 /* 折叠行（背景动效 / 数据明细）：旧的 ▸ 只是个小三角，行本身没有可点感 */
 body[data-skin="next"] .debug .fold,
 body[data-skin="next"] .debug summary {
-  font-size: 11px; letter-spacing: .1em; color: rgba(196, 214, 232, .62);
+  font-size: var(--fs-xs); letter-spacing: .1em; color: rgba(196, 214, 232, .62);
   padding: 7px 0; border-top: 1px solid rgba(255, 255, 255, .06);
 }
 body[data-skin="next"] .debug .fold:hover,
@@ -1243,7 +1232,7 @@ body[data-skin="next"] .tr-row .c.gain em {
   box-shadow: none !important;
   border-radius: 0 !important;
   padding: 0 0 0 5px !important;
-  font-size: 9px !important;
+  font-size: var(--fs-2xs) !important;
   letter-spacing: .06em !important;
   font-weight: 500 !important;
 }
@@ -1261,8 +1250,8 @@ body[data-skin="next"] .screen .bar-row {
   grid-template-columns: minmax(96px, 158px) minmax(0, 1fr) 96px !important;
   gap: 12px !important;
 }
-body[data-skin="next"] .screen .bar-row .bar-name .t { font-size: 12px !important; }
-body[data-skin="next"] .screen .bar-row .bar-name .s { font-size: 9.5px !important; color: var(--nx-text-faint, rgba(226, 234, 242, .52)) !important; }
+body[data-skin="next"] .screen .bar-row .bar-name .t { font-size: var(--fs-sm) !important; }
+body[data-skin="next"] .screen .bar-row .bar-name .s { font-size: var(--fs-2xs) !important; color: var(--nx-text-faint, rgba(226, 234, 242, .52)) !important; }
 
 /* `短板` 与 `躲避切换` 两个 tag 之间只有 0 间距，读成一个词「短板躲避切换」 */
 body[data-skin="next"] .screen .tag + .tag { margin-left: 7px !important; }
@@ -1299,7 +1288,6 @@ body[data-skin="next"] .ov-main > .ov-col:first-child > .panel:last-child {
    雷达面板 386，门槛表 249，顶部对齐后底部空 137。
    门槛表改为在行内垂直居中，上下各 68，读作"两栏呼吸"而非"内容塌了"。 */
 @media (min-width: 901px) {
-  body[data-skin="next"] #scr-overview .ov-main > .panel:nth-child(3) { align-self: center; }
 }
 
 /* 第十七轮 d · 两列贴太近
@@ -1389,9 +1377,9 @@ body[data-skin="next"] .sidebar .tab .tab-ico { color: rgba(196, 214, 232, .58) 
     grid-template-columns: 128px minmax(0, 1fr) 86px !important;
   }
   body[data-skin="next"] .bars .bar-val {
-    white-space: nowrap; font-size: 11px !important; line-height: 1.5;
+    white-space: nowrap; font-size: var(--fs-xs) !important; line-height: 1.5;
   }
-  body[data-skin="next"] .bars .bar-val small { font-size: 9px !important; }
+  body[data-skin="next"] .bars .bar-val small { font-size: var(--fs-2xs) !important; }
 }
 
 /* 第十七轮 l · 窄屏条与数值互相压（真实根因未定位到单条规则）
@@ -1570,8 +1558,8 @@ body[data-skin="next"] .am-cur {
 /* 第 25 轮：全平持「最近一次变化」压成一行摘要，不再占五格 */
 .hist-flat { padding: 0 !important; border-left: 2px solid rgba(255, 255, 255, .12) !important; }
 .hist-flat-row { display: flex; align-items: baseline; gap: 16px; padding: 13px 16px; }
-.hist-flat-row .k { font: 500 11px/1 var(--mono, ui-monospace); letter-spacing: .06em; color: var(--nx-label); }
-.hist-flat-row .v { font-size: 15px; font-weight: 500; color: var(--nx-text); }
+.hist-flat-row .k { font: 500 var(--fs-xs)/1 var(--mono, ui-monospace); letter-spacing: .06em; color: var(--nx-label); }
+.hist-flat-row .v { font-size: var(--fs-md); font-weight: 500; color: var(--nx-text); }
 .hist-flat-row .hint { margin-left: auto; }
 /* 第 25 轮：总览底部两栏等高 —— 右栏只有 6 条，行高均分撑满，消掉右下大片空白 */
 body[data-skin="next"] .ov-bottom { align-items: stretch !important; }
@@ -1588,7 +1576,7 @@ body[data-skin="next"] .ov-bottom > .panel:last-child tbody tr > td { vertical-a
 /* 第 25 轮：门槛表在窄屏下收字号与列距，避免「下一档门槛」与「还差」贴在一起 */
 @media (max-width: 1080px) {
   body[data-skin="next"] .tbl-ladder th,
-  body[data-skin="next"] .tbl-ladder td { font-size: 11.5px; padding-left: 7px; padding-right: 7px; }
+  body[data-skin="next"] .tbl-ladder td { font-size: var(--fs-xs); padding-left: 7px; padding-right: 7px; }
   body[data-skin="next"] .tbl-ladder td:last-child,
   body[data-skin="next"] .tbl-ladder th:last-child { padding-left: 14px; }
 }
@@ -1611,7 +1599,7 @@ body[data-skin="next"] .set-hd-l {
 body[data-skin="next"] .set-hd-t { grid-column: 1; grid-row: 1; }
 body[data-skin="next"] .set-kicker {
   grid-column: 2; grid-row: 1;
-  font-size: 10px !important; letter-spacing: .22em !important;
+  font-size: var(--fs-micro) !important; letter-spacing: .22em !important;
   /* --nx-label 是偏蓝的 (196,214,232) 基准，10px 下实测 3.52:1；换 L3 的 (226,234,242) 基准。
      style.css 的 .set-kicker 还带 opacity: .8，一并收回 —— 两处叠加会把 L3 再折到 3.4:1。 */
   color: var(--nx-text-faint, rgba(226, 234, 242, .52)) !important; font-weight: 400 !important;
@@ -1621,7 +1609,7 @@ body[data-skin="next"] .set-kicker::before { content: "// "; opacity: .75; }
 body[data-skin="next"] .set-sub { grid-column: 1 / -1; grid-row: 2; margin-top: 6px !important; }
 
 /* 第 27 轮：折叠头箭头 8px 太小，2x 下看着像个点 */
-body[data-skin="next"] .set-fold > summary::before { font-size: 10px !important; }
+body[data-skin="next"] .set-fold > summary::before { font-size: var(--fs-micro) !important; }
 /* 第 28 轮：900 宽三副卡保持三列（见上文 377 行，第 18 轮已论证放得下）——本不该再写规则，留此说明避免重复尝试 */
 /* 第 28 轮：新皮肤把所有 box-shadow 都拆了，键盘用户因此完全没有焦点指示。
    补一条全局细描边焦点环，用 accent 的 72% 透明度，不发光、不位移。 */

@@ -5593,12 +5593,8 @@ const LB_URL = 'data/leaderboard.js';
             </div>
           </div>
           <div class="hc-chart">
-            <div class="hc-fig"><div class="hint">分数走势</div></div>
+            <div class="hc-fig"><div class="hint">分数走势${dR == null ? '' : ' · 名次 ' + (dR < 0 ? '▲ ' + Math.abs(dR) : dR > 0 ? '▼ ' + dR : '持平')}</div></div>
             ${chart(s.map((x) => ({ t: x.t, value: x.value })), k.invert, k.label + ' 分数')}
-          </div>
-          <div class="hc-chart">
-            <div class="hc-fig"><div class="hint">名次走势</div></div>
-            ${chart(s.map((x) => ({ t: x.t, value: x.rank })), true, k.label + ' 名次')}
           </div>
           <div class="hc-what">${esc(k.what)}</div>
         </div>`;
@@ -6005,10 +6001,12 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         </nav>
 
         <div class="set-cols">
+          <div class="set-main">
           <section class="set-grp" id="set-acct" data-sec="acct">
             <h3 class="set-grp-t">账号 <span class="set-fold-n" id="dbg-acct-num"></span></h3>
             <div class="acct-list" id="dbg-accounts"></div>
-            <p class="set-note">账号切换与新增均在此处。顶栏名称旁的浮层为同一列表的快捷入口。</p>
+            <button type="button" class="set-add-main" id="dbg-acct-add"><span aria-hidden="true">＋</span> 添加账号</button>
+            <p class="set-note">在此切换、添加、移除账号。右上角名称旁的下拉菜单是同一列表的快捷入口。</p>
           </section>
 
           <section class="set-grp" id="set-export" data-sec="export">
@@ -6146,11 +6144,61 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
             <button type="button" id="dbg-method">算法说明</button>
             <span class="set-ver">v${esc(ver)}</span>
           </footer>
+          </div>
+
+          <aside class="set-sum" aria-label="当前状态摘要">
+            <div>
+              <span class="sum-k">当前账号</span>
+              <div class="sum-acct">
+                <span class="sum-ava" id="sum-ava">—</span>
+                <div class="sum-acct-l"><b id="sum-name">未登录</b><span id="sum-id">—</span></div>
+              </div>
+            </div>
+            <div>
+              <span class="sum-k">同步</span>
+              <b class="sum-v" id="sum-sync">—</b>
+              <span class="sum-sub" id="sum-src">—</span>
+            </div>
+            <div>
+              <span class="sum-k">版本</span>
+              <b class="sum-v">v${esc(ver)}</b>
+            </div>
+            <div class="sum-acts">
+              <button type="button" class="sum-btn" id="sum-refresh">立即同步</button>
+              <button type="button" class="sum-btn" id="sum-share">分享图</button>
+            </div>
+          </aside>
         </div>
       </div>
       <div class="set-saved" id="dbg-saved" role="status" aria-live="polite">已保存</div>
     </div>`;
     bindSetNav();
+    /* 「＋ 添加账号」走账号菜单里那条现成入口：openAcctAdd 是 bindAccountEvents
+       内部的局部函数，设置页取不到，直接转发点击比把函数提到顶层更安全。 */
+    const addBtn = $('dbg-acct-add');
+    if (addBtn) addBtn.addEventListener('click', () => {
+      const b = document.querySelector('.acct-menu [data-act="open-acct-add"]');
+      if (b) b.click();
+    });
+    const sumRefresh = $('sum-refresh');
+    if (sumRefresh) sumRefresh.addEventListener('click', () => { const b = $('btn-refresh'); if (b) b.click(); });
+    const sumShare = $('sum-share');
+    if (sumShare) sumShare.addEventListener('click', () => { const b = $('btn-share'); if (b) b.click(); });
+
+    /* 动效开关只列真正能关掉的层。实测（tools/probe-fx.mjs）：
+       sweep / orbs / letterbox 有效；grain / grid / scan / frame / vertical
+       在当前主题里要么层被永久 display:none，要么元素根本不存在 ——
+       留着能点但没反应，用户会判定「设置是坏的」。置灰并注明，比假装能关诚实。 */
+    ['grain', 'grid', 'scan', 'frame', 'vertical'].forEach((k) => {
+      const el = $('fx-' + k);
+      if (!el) return;
+      el.disabled = true;
+      const row = el.closest('.nx-sw');
+      if (row) {
+        row.classList.add('is-off');
+        row.title = '当前主题没有这一层，开关不生效';
+      }
+    });
   }
 
   /* 左栏分组导航：点一下滚到对应分组，滚动时反过来高亮当前那一段。
@@ -6196,14 +6244,16 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       show(b.dataset.goto);
     });
 
-    /* 键盘：焦点在导航里时 ↑↓ 直接换组，不用 Tab 绕一圈再回车 */
+    /* 键盘：页签现在横排在顶部，←→ 才是主方向；↑↓ 保留兼容旧习惯 */
     nav.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      const dirs = ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'];
+      if (!dirs.includes(e.key)) return;
       const items = [...nav.querySelectorAll('[data-goto]')];
       const i = items.indexOf(document.activeElement);
       if (i < 0) return;
       e.preventDefault();
-      const next = items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length];
+      const fwd = e.key === 'ArrowRight' || e.key === 'ArrowDown';
+      const next = items[(i + (fwd ? 1 : items.length - 1)) % items.length];
       next.focus();
       show(next.dataset.goto);
     });
@@ -7573,6 +7623,23 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     const arming = document.querySelector('#dbg-accounts .del.is-armed');
     if (!arming) renderAccountsPanel();
     renderAccountMenu();
+
+    /* B2 右栏摘要：当前账号 / 同步 / 数据源，一处看全 */
+    const sumName = $('sum-name');
+    if (sumName) {
+      const cur = (state.accounts || []).find((a) => String(a.playerId) === String(state.cfg.playerId));
+      const nm = (cur && cur.name) || '';
+      sumName.textContent = nm || '未登录';
+      const sumId = $('sum-id');
+      if (sumId) sumId.textContent = state.cfg.playerId ? String(state.cfg.playerId) : '—';
+      const sumAva = $('sum-ava');
+      if (sumAva) sumAva.textContent = nm ? nm.slice(0, 2).toUpperCase() : '—';
+      const t = (state.meta && state.meta.collectedAt) || (state.player && state.player.collectedAt);
+      const sumSync = $('sum-sync');
+      if (sumSync) sumSync.textContent = t ? '已同步 · ' + String(t).slice(0, 16).replace('T', ' ') : '尚未同步';
+      const sumSrc = $('sum-src');
+      if (sumSrc) sumSrc.textContent = '数据源：' + (state.api.note || '未连接');
+    }
 
     // 数字用键值对摊开，别再塞成一句长句
     const p = state.player;

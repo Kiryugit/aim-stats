@@ -1,0 +1,12 @@
+import { createRequire } from 'node:module';
+const require = createRequire('F:/Manus/aim/evxl-dashboard-rust/package.json');
+const { chromium } = require('playwright-core');
+const b = await chromium.launch({ executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe', headless:true });
+const p = await (await b.newContext({viewport:{width:390,height:844}})).newPage();
+const errs=[];
+p.on('pageerror', e=>errs.push('PAGEERROR: '+e.message+'\n'+(e.stack||'').split('\n').slice(0,3).join('\n')));
+p.on('console', m=>{ if(m.type()==='error') errs.push('CONSOLE: '+m.text().slice(0,300)); });
+await p.goto('http://127.0.0.1:8098/', {waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,1600));
+console.log(errs.join('\n---\n') || 'no errors');
+await b.close();

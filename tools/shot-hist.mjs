@@ -1,0 +1,15 @@
+import { createRequire } from 'node:module';
+const require = createRequire('F:/Manus/aim/evxl-dashboard-rust/package.json');
+const { chromium } = require('playwright-core');
+const b = await chromium.launch({ executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe', headless:true });
+const p = await (await b.newContext({viewport:{width:1440,height:900}})).newPage();
+await p.goto('http://127.0.0.1:8098/', {waitUntil:'domcontentloaded'});
+await p.evaluate(()=>{localStorage.setItem('evxl.accounts.v1',JSON.stringify([{playerId:'76561198204010675',name:'KiryuZ',vanity:'KiryuZ'}]));localStorage.setItem('evxl.cfg.v1',JSON.stringify({playerId:'76561198204010675'}));});
+await p.reload({waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,1500));
+await p.evaluate(()=>document.getElementById('tab-history')?.click());
+await new Promise(r=>setTimeout(r,800));
+const n = await p.evaluate(()=>({cards:document.querySelectorAll('#scr-history .hist-card').length, charts:document.querySelectorAll('#scr-history .hc-chart').length, svgs:document.querySelectorAll('#scr-history .hc-chart svg').length}));
+console.log('趋势页', JSON.stringify(n));
+await p.screenshot({path:'shots/hist-1440.png'});
+await b.close();
