@@ -2397,19 +2397,20 @@ body[data-theme="v2"] .side-acts .live {
   box-shadow: none !important;
   font-size: 9px !important;
   letter-spacing: .04em !important;
-  color: rgba(244, 247, 250, .30) !important;
+  color: rgba(244, 247, 250, .42) !important;
   white-space: nowrap;
   overflow: hidden;
   cursor: pointer;
 }
 body[data-theme="v2"] .side-acts .live:hover { background: rgba(255, 255, 255, .035) !important; }
+/* 灭灯画空心圈、亮灯做实心：黑底上一个 20% 白的小实心点等于没有 */
 body[data-theme="v2"] .side-acts .live i {
-  width: 6px !important;
-  height: 6px !important;
-  flex: 0 0 6px;
+  width: 7px !important;
+  height: 7px !important;
+  flex: 0 0 7px;
   border-radius: 50% !important;
-  background: rgba(244, 247, 250, .20) !important;
-  box-shadow: none !important;
+  background: transparent !important;
+  box-shadow: inset 0 0 0 1px rgba(244, 247, 250, .30) !important;
 }
 body[data-theme="v2"] .side-acts .live .live-t {
   flex: 0 0 auto;
