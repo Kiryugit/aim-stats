@@ -4217,3 +4217,67 @@ body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(2) { overflow: hid
   font-size: var(--fs-2xs); letter-spacing: .06em; color: var(--nx-label, var(--muted));
 }
 #scr-overview .ov-bottom { align-items: start !important; }
+
+/* NICHE 三视图：A 对数分布轴 / B 频谱 / C 三行+圆环，右上一个分段控件切换 */
+#scr-overview .niche-seg { display: inline-flex; align-items: center; gap: 2px; }
+#scr-overview .niche-seg button {
+  appearance: none; border: 1px solid var(--line); background: transparent;
+  color: var(--faint); font-family: var(--mono); font-size: var(--fs-2xs);
+  letter-spacing: .1em; padding: 3px 8px; border-radius: 4px; cursor: pointer;
+  transition: color .14s ease, border-color .14s ease, background-color .14s ease;
+}
+#scr-overview .niche-seg button:hover { color: var(--ink); border-color: var(--line-2, rgba(255,255,255,.22)); }
+#scr-overview .niche-seg button.is-on {
+  color: var(--accent); border-color: rgba(var(--accent-rgb), .42);
+  background: rgba(var(--accent-rgb), .08);
+}
+
+/* A：分布轴 */
+#scr-overview .niche-axis {
+  position: relative; height: 34px; margin: 6px 0 0;
+  border-left: 1px solid var(--line); border-right: 1px solid var(--line);
+}
+#scr-overview .niche-axis-line {
+  position: absolute; left: 0; right: 0; top: 50%; height: 1px;
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), .38), rgba(255,255,255,.10));
+}
+#scr-overview .niche-dot {
+  position: absolute; top: 50%; width: 3px; height: 11px; margin: -5.5px 0 0 -1.5px;
+  border-radius: 1px; background: rgba(255, 255, 255, .18);
+}
+#scr-overview .niche-dot:first-of-type { background: var(--pf-good-ink); height: 15px; margin-top: -7.5px; }
+#scr-overview .niche-axis-ends {
+  display: flex; justify-content: space-between; margin-top: 6px;
+  font-family: var(--mono); font-size: var(--fs-2xs); letter-spacing: .1em; color: var(--faint);
+}
+
+/* B：频谱 */
+#scr-overview .niche-bars {
+  display: flex; align-items: flex-end; gap: 2px; height: 46px; margin: 6px 0 0;
+}
+#scr-overview .niche-bars > i {
+  flex: 1 1 0; min-width: 1px; background: rgba(255, 255, 255, .16); border-radius: 1px 1px 0 0;
+}
+#scr-overview .niche-bars > i.is-best { background: var(--pf-good-ink); }
+#scr-overview .niche-bars > i.is-worst { background: var(--down); }
+
+/* C：行内圆环 */
+#scr-overview .nir-s { display: flex; align-items: center; gap: 9px; }
+#scr-overview .nir-tx { display: flex; flex-direction: column; align-items: flex-end; }
+#scr-overview .niche-ring {
+  position: relative; width: 15px; height: 15px; flex: 0 0 auto; border-radius: 50%;
+  background: conic-gradient(var(--accent) var(--p, 0deg), rgba(255, 255, 255, .1) 0);
+}
+#scr-overview .niche-ring::after {
+  content: ""; position: absolute; inset: 3px; border-radius: 50%; background: #080d14;
+}
+
+/* 三视图收口：轴压矮、点变细、圆环加大 */
+#scr-overview .niche-axis { height: 26px; margin-top: 4px; }
+#scr-overview .niche-dot { width: 2px; height: 9px; margin: -4.5px 0 0 -1px; background: rgba(255, 255, 255, .14); }
+#scr-overview .niche-dot:first-of-type { height: 13px; margin-top: -6.5px; }
+#scr-overview .niche-ring { width: 18px; height: 18px; }
+#scr-overview .niche-ring::after { inset: 3.5px; }
+
+/* 轴最右端 = 最弱，标红，和左端绿点成对 */
+#scr-overview .niche-dot:last-of-type { background: var(--down); height: 13px; margin-top: -6.5px; }

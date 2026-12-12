@@ -172,7 +172,8 @@ const LB_URL = 'data/leaderboard.js';
       planner: { target: 'top1', view: 'played' },
       bench: { name: 'Viscose Benchmarks S2', diff: 'Medium', mode: 'weak', q: '' },
       train: { view: 'skills', kind: '', label: '', q: '', list: 'played', sort: 'gain', dir: 'desc' },
-      rank: { q: '' }
+      rank: { q: '' },
+      niche: { mode: 'a' }
     },
     benchDefs: null,
     benchTree: null,
@@ -3834,31 +3835,63 @@ const LB_URL = 'data/leaderboard.js';
     const labels = C.labelRows(p, meta);
     const bestLabel = labels[0], worstLabel = labels[labels.length - 1];
     const family = p.highlights && p.highlights.bestFamily;
-    /* 2026-12-12（方案 A）：四格 key-value + 「最强 3 个细分」压成三行对照。
-       原来第一条「最强细分」和列表第一条是同一个东西，重复；
-       进度条在 0.11 / 0.13 / 0.16 这个量级下长度几乎一致，不表达信息；
-       标签总数对「该练什么」没有决策价值，收到标题右侧当注脚。 */
+    /* 2026-12-12：三种可视化可切换，选择存 ui.niche.mode。
+       A 对数分布轴（图二那种位置语言）/ B 频谱竖线（图三那种并列语言）/ C 三行对照。
+       数据全部来自 labels，不新造。 */
+    const mode = (state.ui.niche && state.ui.niche.mode) || 'a';
+    const labelsPct = labels.filter((l) => l && l.topPercent != null);
+    /* 0.01% → 100% 映射到 0 → 1，对数刻度：Top% 跨度三个数量级，线性会把强弱两端全挤在左边 */
+    const logPos = (pct) => {
+      const v = Math.min(1, Math.max(1e-4, Number(pct) || 1));
+      return (Math.log10(v) + 4) / 4;
+    };
+    const pctOf = (l) => (l && l.topPercent != null ? 'Top ' + C.fmtPct(l.topPercent) : '');
+    const rankOf = (l) => (l ? '#' + C.fmtInt(l.rank) : '');
     const moreStrong = labels
       .filter((l) => l !== bestLabel && l.topPercent != null && l.topPercent <= 0.01)
       .slice(0, 2);
     const cnOf = (l) => (l && l.parent ? (SKILL_CN[l.parent] || l.parent) : '');
-    const nicheRow = (k, cls, name, sub, right, rank) => `
+    const nicheRow = (k, cls, name, sub, right, rank, ringPct) => `
           <div class="niche-row">
             <span class="nir-k ${cls}">${esc(k)}</span>
             <span class="nir-v"><b>${esc(name || '—')}</b>${sub ? `<i>${esc(sub)}</i>` : ''}</span>
-            ${(right || rank) ? `<span class="nir-s"><b>${esc(right || '')}</b>${rank ? `<i>${esc(rank)}</i>` : ''}</span>` : '<span></span>'}
+            ${(right || rank || ringPct != null) ? `<span class="nir-s">${ringPct != null ? `<i class="niche-ring" style="--p:${Math.round(logPos(ringPct) * 360)}deg"></i>` : ''}<span class="nir-tx">${right ? `<b>${esc(right)}</b>` : ''}${rank ? `<i>${esc(rank)}</i>` : ''}</span></span>` : '<span></span>'}
           </div>`;
+    const rowsHtml = (withRing) => `
+        <div class="niche-rows">
+          ${nicheRow('最强', 'is-best', bestLabel && bestLabel.name, cnOf(bestLabel), pctOf(bestLabel), rankOf(bestLabel), withRing && bestLabel ? bestLabel.topPercent : null)}
+          ${nicheRow('最弱', 'is-worst', worstLabel && worstLabel.name, cnOf(worstLabel), pctOf(worstLabel), rankOf(worstLabel), withRing && worstLabel ? worstLabel.topPercent : null)}
+          ${nicheRow('家族', '', family && family.name, family ? `${family.played} 场景 · 最好 #${C.fmtInt(family.bestPosition)}` : '', '', '', null)}
+        </div>`;
+    const axisHtml = `
+        <div class="niche-axis" aria-hidden="true">
+          <span class="niche-axis-line"></span>
+          ${labelsPct.map((l) => `<i class="niche-dot" style="left:${(logPos(l.topPercent) * 100).toFixed(2)}%" title="${esc(l.name)} · Top ${C.fmtPct(l.topPercent)}"></i>`).join('')}
+        </div>
+        <div class="niche-axis-ends"><span>Top 0.01%</span><span>Top 100%</span></div>`;
+    const barsHtml = (() => {
+      const s = labelsPct.slice().sort((a, b) => a.topPercent - b.topPercent);
+      return `
+        <div class="niche-bars" aria-hidden="true">
+          ${s.map((l, i) => `<i class="${i === 0 ? 'is-best' : i === s.length - 1 ? 'is-worst' : ''}" style="height:${Math.max(10, (1 - logPos(l.topPercent)) * 100).toFixed(1)}%" title="${esc(l.name)} · Top ${C.fmtPct(l.topPercent)}"></i>`).join('')}
+        </div>`;
+    })();
+    const segBtn = (m, txt, tip) => `<button type="button" class="${mode === m ? 'is-on' : ''}" data-act="niche-mode" data-mode="${m}" title="${tip}">${txt}</button>`;
+    const bodyHtml = mode === 'b' ? barsHtml + rowsHtml(false) : mode === 'a' ? axisHtml + rowsHtml(false) : rowsHtml(true);
     const specPanel = `
       <div class="panel">
         <div class="panel-head">
           <div class="panel-title">强项与短板<span class="pt-en">NICHE</span></div>
-          <div class="panel-tools"><span class="hint">${labels.length} 个细分标签</span></div>
+          <div class="panel-tools">
+            <span class="hint">${labels.length} 个细分标签</span>
+            <div class="niche-seg">
+              ${segBtn('a', '轴', 'Top% 分布轴：看强弱都落在哪')}
+              ${segBtn('b', '谱', '全部标签的频谱：看整体形状')}
+              ${segBtn('c', '表', '三行对照：最强 / 最弱 / 家族')}
+            </div>
+          </div>
         </div>
-        <div class="niche-rows">
-          ${nicheRow('最强', 'is-best', bestLabel && bestLabel.name, cnOf(bestLabel), bestLabel ? 'Top ' + C.fmtPct(bestLabel.topPercent) : '', bestLabel ? '#' + C.fmtInt(bestLabel.rank) : '')}
-          ${nicheRow('最弱', 'is-worst', worstLabel && worstLabel.name, cnOf(worstLabel), worstLabel ? 'Top ' + C.fmtPct(worstLabel.topPercent) : '', worstLabel ? '#' + C.fmtInt(worstLabel.rank) : '')}
-          ${nicheRow('家族', '', family && family.name, family ? `${family.played} 场景 · 最好 #${C.fmtInt(family.bestPosition)}` : '', '', '')}
-        </div>
+        ${bodyHtml}
         ${moreStrong.length ? `<div class="niche-more">另有 ${moreStrong.length} 个 Top 1% 内的强项：${moreStrong.map((l) => esc(l.name)).join(' · ')}</div>` : ''}
       </div>`;
 
@@ -6603,6 +6636,14 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         return;
       }
       if (act === 'hero-delta') { toggleHeroPop(t, t.dataset.card); return; }
+      /* 强项与短板三种可视化切换（轴 / 谱 / 表） */
+      if (act === 'niche-mode') {
+        state.ui.niche = state.ui.niche || { mode: 'a' };
+        state.ui.niche.mode = t.dataset.mode || 'a';
+        saveUi();
+        renderOverview();
+        return;
+      }
       // 成绩表的「N/M · 清空」：一键把搜索和两个筛选都复位
       if (act === 'res-clear') {
         state.ui.results.q = '';

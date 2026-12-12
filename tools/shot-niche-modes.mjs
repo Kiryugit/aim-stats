@@ -1,0 +1,11 @@
+import { createRequire } from 'node:module';
+const require = createRequire('F:/Manus/aim/evxl-dashboard-rust/package.json');
+const { chromium } = require('playwright-core');
+const b = await chromium.launch({ executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe', headless:true });
+const p = await (await b.newContext({viewport:{width:760,height:900}})).newPage();
+await p.goto('file:///F:/Manus/aim/evxl-dashboard/shots/niche-modes.html');
+await new Promise(r=>setTimeout(r,600));
+const st = await p.evaluate(()=>[...document.querySelectorAll('.panel')].map(x=>({h:Math.round(x.getBoundingClientRect().height), axis: !!x.querySelector('.niche-axis'), bars: !!x.querySelector('.niche-bars'), ring: x.querySelectorAll('.niche-ring').length})));
+console.log(JSON.stringify(st));
+await p.screenshot({path:'shots/niche-modes.png', fullPage:true});
+await b.close();
