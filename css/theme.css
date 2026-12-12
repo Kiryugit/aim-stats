@@ -4449,20 +4449,80 @@ body[data-skin="next"] #scr-overview .tbl.is-top td.name { overflow: hidden; tex
 #scr-overview .nf-t-car { transition: transform .18s ease; }
 #scr-overview .niche-fam.is-open .nf-t-car { transform: rotate(180deg); }
 #scr-overview .nf-list {
-  margin-top: 6px; padding-top: 4px;
+  margin-top: 6px; padding-top: 8px;
   border-top: 1px solid rgba(255, 255, 255, .055);
-  display: flex; flex-direction: column;
+  display: block;
 }
-/* display:flex 的优先级压过了 UA 的 [hidden]{display:none}，
-   不补这条的话 hidden 属性形同虚设、清单永远摊开 */
+/* display:block 之后仍然要让 hidden 真正隐藏 */
 #scr-overview .nf-list[hidden] { display: none; }
+
+/* 展开后的第一眼不是 24 行字，而是一条 S/A/B/C/D 分布带。
+   它只做一次性的入场展开，不循环、不发光。 */
+#scr-overview .nf-dist { padding: 0 0 10px; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+#scr-overview .nf-dist-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  font-size: 10.5px; line-height: 1.5; color: rgba(244, 247, 250, .42);
+}
+#scr-overview .nf-dist-head span:last-child { font: 400 10px/1.5 var(--mono); color: rgba(244, 247, 250, .3); }
+#scr-overview .nf-dist-bar {
+  display: flex; gap: 2px; height: 7px; margin: 8px 0 7px;
+  border-radius: 2px; overflow: hidden; background: rgba(255, 255, 255, .04);
+  transform-origin: left center;
+}
+#scr-overview .nf-dist-seg { flex: var(--n) 1 0; min-width: 3px; }
+#scr-overview .nf-dist-seg.is-s { background: rgba(var(--accent-rgb), .82); }
+#scr-overview .nf-dist-seg.is-a { background: rgba(var(--accent-rgb), .48); }
+#scr-overview .nf-dist-seg.is-b { background: rgba(244, 247, 250, .28); }
+#scr-overview .nf-dist-seg.is-c { background: rgba(244, 247, 250, .18); }
+#scr-overview .nf-dist-seg.is-d { background: rgba(214, 92, 100, .58); }
+#scr-overview .nf-dist-seg.is-u { background: rgba(244, 247, 250, .12); }
+#scr-overview .nf-dist-key {
+  display: flex; flex-wrap: wrap; gap: 4px 14px;
+  font: 400 10px/1.5 var(--mono); color: rgba(244, 247, 250, .34);
+  font-variant-numeric: tabular-nums;
+}
+#scr-overview .nf-dist-key span { display: inline-flex; align-items: center; gap: 5px; }
+#scr-overview .nf-dist-key i { width: 5px; height: 5px; border-radius: 1px; flex: 0 0 auto; }
+#scr-overview .nf-dist-key i.is-s { background: rgba(var(--accent-rgb), .82); }
+#scr-overview .nf-dist-key i.is-a { background: rgba(var(--accent-rgb), .48); }
+#scr-overview .nf-dist-key i.is-b { background: rgba(244, 247, 250, .28); }
+#scr-overview .nf-dist-key i.is-c { background: rgba(244, 247, 250, .18); }
+#scr-overview .nf-dist-key i.is-d { background: rgba(214, 92, 100, .58); }
+#scr-overview .nf-dist-key i.is-u { background: rgba(244, 247, 250, .12); }
+#scr-overview .nf-dist-key b { font-weight: 500; color: rgba(244, 247, 250, .64); }
+
+#scr-overview .nf-band { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .055); }
+#scr-overview .nf-band:first-of-type { margin-top: 0; padding-top: 0; border-top: 0; }
+#scr-overview .nf-band-h { display: flex; align-items: baseline; gap: 7px; margin-bottom: 3px; }
+#scr-overview .nf-band-k {
+  width: 12px; flex: 0 0 auto;
+  font: 500 10px/1.4 var(--mono); color: rgba(244, 247, 250, .38);
+}
+#scr-overview .nf-band-r { font-size: 10px; line-height: 1.5; color: rgba(244, 247, 250, .3); }
+#scr-overview .nf-band-n { margin-left: auto; font: 400 10px/1.5 var(--mono); color: rgba(244, 247, 250, .28); }
+#scr-overview .nf-band.is-s .nf-band-k { color: var(--pf-good-ink); }
+#scr-overview .nf-band.is-a .nf-band-k { color: rgba(var(--accent-rgb), .72); }
+#scr-overview .nf-band.is-d .nf-band-k { color: var(--down); }
+#scr-overview .nf-band-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 18px;
+}
+
 #scr-overview .nf-i {
-  display: flex; align-items: baseline; gap: 8px;
-  width: 100%; padding: 4px 2px;
-  border: 0; border-radius: 4px; background: none; cursor: pointer;
+  display: flex; align-items: baseline; gap: 7px;
+  width: 100%; min-width: 0; padding: 6px 6px;
+  border: 0; border-bottom: 1px solid rgba(255, 255, 255, .045);
+  border-radius: 3px; background: none; cursor: pointer;
   text-align: left; font-family: inherit;
 }
 #scr-overview .nf-i:hover { background: rgba(var(--accent-rgb), .07); }
+#scr-overview .nf-i-k { flex: 0 0 auto; width: 2px; height: 12px; border-radius: 1px; align-self: center; opacity: .9; }
+#scr-overview .nf-i-k.is-s { background: rgba(var(--accent-rgb), .82); }
+#scr-overview .nf-i-k.is-a { background: rgba(var(--accent-rgb), .48); }
+#scr-overview .nf-i-k.is-b { background: rgba(244, 247, 250, .28); }
+#scr-overview .nf-i-k.is-c { background: rgba(244, 247, 250, .18); }
+#scr-overview .nf-i-k.is-d { background: rgba(214, 92, 100, .58); }
+#scr-overview .nf-i-k.is-u { background: rgba(244, 247, 250, .12); }
 #scr-overview .nf-i b {
   flex: 1 1 auto; min-width: 0; font-weight: 400; font-size: 11.5px; color: rgba(244, 247, 250, .84);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -4472,6 +4532,29 @@ body[data-skin="next"] #scr-overview .tbl.is-top td.name { overflow: hidden; tex
   font-variant-numeric: tabular-nums; color: var(--faint); letter-spacing: 0;
 }
 #scr-overview .nf-i i span { color: rgba(244, 247, 250, .26); }
+
+#scr-overview .nf-list:not([hidden]) .nf-dist-bar {
+  animation: nf-bar-in .5s cubic-bezier(.2, .7, .2, 1) both;
+}
+#scr-overview .nf-list:not([hidden]) .nf-i {
+  animation: nf-row-in .28s ease both;
+  animation-delay: calc(var(--i) * 12ms);
+}
+@keyframes nf-bar-in {
+  from { opacity: .3; transform: scaleX(0); }
+  to { opacity: 1; transform: scaleX(1); }
+}
+@keyframes nf-row-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #scr-overview .nf-list:not([hidden]) .nf-dist-bar,
+  #scr-overview .nf-list:not([hidden]) .nf-i { animation: none; }
+}
+@media (max-width: 760px) {
+  #scr-overview .nf-band-grid { grid-template-columns: 1fr; }
+}
 
 #scr-overview .niche-foot {
   display: grid; grid-template-columns: 1fr; row-gap: 9px;

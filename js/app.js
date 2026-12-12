@@ -4733,10 +4733,42 @@ const LB_URL = 'data/leaderboard.js';
       const total = family.scenarios != null ? family.scenarios : '—';
       const bestRank = family.bestPosition != null ? '#' + C.fmtInt(family.bestPosition) : '—';
       const bestTopTxt = bestTop == null ? '—' : 'Top ' + bestTop.toFixed(2) + '%';
-      const memHtml = members.map((r) => `<button type="button" class="nf-i" data-act="niche-scene" data-scene="${esc(r.name)}" title="${esc(r.name)} · #${C.fmtInt(r.position)} / ${C.fmtInt(r.players)} · 点一下看能做什么">
+      /* 变体不摊成一整列：先给分布条，再按 S/A/B/C/D 分组、双列排。
+         24 条时先看到的是结构，不是 24 行同名场景；单个变体仍然可点开动作菜单。 */
+      const famBands = TIERS.concat(members.some((r) => r.topPercent == null)
+        ? [{ k: '—', r: '未定级', max: Infinity, cls: 'is-u' }] : []);
+      const famBuckets = famBands.map(() => []);
+      members.forEach((r) => {
+        const v = r.topPercent == null ? null : Number(r.topPercent);
+        if (v == null) { famBuckets[famBands.length - 1].push(r); return; }
+        let i = 0;
+        while (i < TIERS.length - 1 && v > TIERS[i].max) i++;
+        famBuckets[i].push(r);
+      });
+      let rowIdx = 0;
+      const memRows = famBands.map((b, bi) => {
+        const arr = famBuckets[bi];
+        if (!arr.length) return '';
+        const buttons = arr.map((r) => {
+          const idx = rowIdx++;
+          return `<button type="button" class="nf-i" style="--i:${idx}" data-act="niche-scene" data-scene="${esc(r.name)}" title="${esc(r.name)} · #${C.fmtInt(r.position)} / ${C.fmtInt(r.players)} · 点一下看能做什么">
+            <span class="nf-i-k ${b.cls}"></span>
             <b>${esc(r.name)}</b>
             <i>Top ${C.fmtPct(r.topPercent)}<span> · #${C.fmtInt(r.position)}</span></i>
-          </button>`).join('');
+          </button>`;
+        }).join('');
+        return `<section class="nf-band ${b.cls}">
+          <div class="nf-band-h">
+            <span class="nf-band-k">${esc(b.k)}</span>
+            <span class="nf-band-r">${esc(b.r)}</span>
+            <span class="nf-band-n">${arr.length} 个</span>
+          </div>
+          <div class="nf-band-grid">${buttons}</div>
+        </section>`;
+      }).join('');
+      const dist = famBands.map((b, i) => ({ ...b, n: famBuckets[i].length })).filter((b) => b.n > 0);
+      const distBar = dist.map((b) => `<i class="nf-dist-seg ${b.cls}" style="--n:${b.n}" title="${esc(b.k)} ${esc(b.r)} · ${b.n} 个"></i>`).join('');
+      const distKey = dist.map((b) => `<span><i class="${b.cls}"></i>${esc(b.k)} <b>${b.n}</b></span>`).join('');
       return `<div class="niche-fam">
           <div class="nf-head">
             <span class="nf-kind" title="同一场景的不同难度与变体；这里显示你成绩最靠前的一组">最强场景组</span>
@@ -4748,7 +4780,14 @@ const LB_URL = 'data/leaderboard.js';
           ${members.length ? `<button type="button" class="nf-toggle" data-act="niche-fam" data-open-label="查看 ${members.length} 个变体" data-close-label="收起变体">
             <span class="nf-t-txt">查看 ${members.length} 个变体</span><span class="nf-t-car">▾</span>
           </button>
-          <div class="nf-list" hidden>${memHtml}</div>` : ''}
+          <div class="nf-list" hidden>
+            <div class="nf-dist">
+              <div class="nf-dist-head"><span>变体分布</span><span>${members.length} 个已练</span></div>
+              <div class="nf-dist-bar">${distBar}</div>
+              <div class="nf-dist-key">${distKey}</div>
+            </div>
+            ${memRows}
+          </div>` : ''}
         </div>`;
     })();
 
