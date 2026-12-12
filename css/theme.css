@@ -4150,3 +4150,34 @@ body[data-theme="v2"] .method-card p { font-size: var(--fs-base); }
   -webkit-mask-image: none !important;
 }
 .tr-row .nm .tags .tag { margin-right: 0; }
+
+/* 总览「训练清单」：3 条数据横铺 1180px，中间档位尺只有 2px 高，看着一片空。
+   改成三张卡并排（auto-fit，数据不足时不留空列），名字/档位/分数纵向堆叠。 */
+body[data-skin="next"] #scr-overview .rx .rx-body {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)) !important;
+  gap: 12px !important;
+  margin-top: 14px !important;
+}
+body[data-skin="next"] #scr-overview .rx .rx-body .rx-row {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 10px !important;
+  padding: 14px 16px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 10px !important;
+  grid-template-columns: none !important;
+  grid-template-rows: none !important;
+  background: rgba(255, 255, 255, .012) !important;
+}
+body[data-skin="next"] #scr-overview .rx .rx-body .rx-row:hover {
+  border-color: rgba(var(--accent-rgb), .34) !important;
+  background: rgba(var(--accent-rgb), .04) !important;
+}
+body[data-skin="next"] #scr-overview .rx .rx-body .rx-nm b {
+  display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+body[data-skin="next"] #scr-overview .rx .rx-body .rx-tiers { width: 100% !important; }
+body[data-skin="next"] #scr-overview .rx .rx-body .rx-nums { justify-content: flex-start !important; }
+body[data-skin="next"] #scr-overview .rx .rx-body .rx-empty { grid-column: 1 / -1; }
