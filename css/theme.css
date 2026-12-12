@@ -4194,3 +4194,26 @@ body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(4) { width: 84px; 
 body[data-skin="next"] #scr-overview .tbl.is-top th:nth-child(5),
 body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(5) { width: 84px; }
 body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* NICHE 三行对照（方案 A，2026-12-12）：最强 / 最弱 / 家族 各一行，
+   左固定标签、中名字+分类、右 Top%+名次。删掉无信息的进度条与重复段。 */
+#scr-overview .niche-rows { display: flex; flex-direction: column; }
+#scr-overview .niche-row {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: baseline; gap: 12px; padding: 11px 0;
+  border-top: 1px solid var(--line);
+}
+#scr-overview .niche-row:first-child { border-top: 0; padding-top: 0; }
+#scr-overview .nir-k { font: 600 var(--fs-2xs) var(--mono); letter-spacing: .2em; color: var(--faint); }
+#scr-overview .nir-k.is-best { color: var(--pf-good-ink); }
+#scr-overview .nir-k.is-worst { color: var(--down); }
+#scr-overview .nir-v b { display: block; font-size: var(--fs-sm); font-weight: 600; letter-spacing: .01em; }
+#scr-overview .nir-v i { display: block; margin-top: 3px; font-style: normal; font-size: var(--fs-2xs); letter-spacing: .1em; color: var(--nx-label, var(--muted)); }
+#scr-overview .nir-s { text-align: right; font-family: var(--mono); font-size: var(--fs-xs); white-space: nowrap; }
+#scr-overview .nir-s b { font-weight: 600; }
+#scr-overview .nir-s i { display: block; margin-top: 3px; font-style: normal; font-size: var(--fs-2xs); color: var(--faint); }
+#scr-overview .niche-more {
+  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line);
+  font-size: var(--fs-2xs); letter-spacing: .06em; color: var(--nx-label, var(--muted));
+}
+#scr-overview .ov-bottom { align-items: start !important; }

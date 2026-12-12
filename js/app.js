@@ -3834,40 +3834,32 @@ const LB_URL = 'data/leaderboard.js';
     const labels = C.labelRows(p, meta);
     const bestLabel = labels[0], worstLabel = labels[labels.length - 1];
     const family = p.highlights && p.highlights.bestFamily;
+    /* 2026-12-12（方案 A）：四格 key-value + 「最强 3 个细分」压成三行对照。
+       原来第一条「最强细分」和列表第一条是同一个东西，重复；
+       进度条在 0.11 / 0.13 / 0.16 这个量级下长度几乎一致，不表达信息；
+       标签总数对「该练什么」没有决策价值，收到标题右侧当注脚。 */
+    const moreStrong = labels
+      .filter((l) => l !== bestLabel && l.topPercent != null && l.topPercent <= 0.01)
+      .slice(0, 2);
+    const cnOf = (l) => (l && l.parent ? (SKILL_CN[l.parent] || l.parent) : '');
+    const nicheRow = (k, cls, name, sub, right, rank) => `
+          <div class="niche-row">
+            <span class="nir-k ${cls}">${esc(k)}</span>
+            <span class="nir-v"><b>${esc(name || '—')}</b>${sub ? `<i>${esc(sub)}</i>` : ''}</span>
+            ${(right || rank) ? `<span class="nir-s"><b>${esc(right || '')}</b>${rank ? `<i>${esc(rank)}</i>` : ''}</span>` : '<span></span>'}
+          </div>`;
     const specPanel = `
       <div class="panel">
         <div class="panel-head">
           <div class="panel-title">强项与短板<span class="pt-en">NICHE</span></div>
-          <div class="panel-tools"><button class="chip" data-act="goto" data-tab="skills">细分标签</button></div>
+          <div class="panel-tools"><span class="hint">${labels.length} 个细分标签</span></div>
         </div>
-        <div class="spec-grid">
-          <div class="spec-cell">
-            <span class="k">最强细分</span>
-            <span class="v">${esc(bestLabel ? bestLabel.name : '—')}</span>
-            <span class="sub">${bestLabel ? `Top ${C.fmtPct(bestLabel.topPercent)} · #${C.fmtInt(bestLabel.rank)}` : ''}</span>
-          </div>
-          <div class="spec-cell">
-            <span class="k">最弱细分</span>
-            <span class="v">${esc(worstLabel ? worstLabel.name : '—')}</span>
-            <span class="sub">${worstLabel ? `Top ${C.fmtPct(worstLabel.topPercent)} · #${C.fmtInt(worstLabel.rank)}` : ''}</span>
-          </div>
-          <div class="spec-cell">
-            <span class="k">最佳家族</span>
-            <span class="v">${esc(family ? family.name : '—')}</span>
-            <span class="sub">${family ? `${family.played} 场景 · 最好 #${C.fmtInt(family.bestPosition)}` : ''}</span>
-          </div>
-          <div class="spec-cell">
-            <span class="k">细分标签数</span>
-            <span class="v">${labels.length}<small>个</small></span>
-            <span class="sub">已建立排名</span>
-          </div>
+        <div class="niche-rows">
+          ${nicheRow('最强', 'is-best', bestLabel && bestLabel.name, cnOf(bestLabel), bestLabel ? 'Top ' + C.fmtPct(bestLabel.topPercent) : '', bestLabel ? '#' + C.fmtInt(bestLabel.rank) : '')}
+          ${nicheRow('最弱', 'is-worst', worstLabel && worstLabel.name, cnOf(worstLabel), worstLabel ? 'Top ' + C.fmtPct(worstLabel.topPercent) : '', worstLabel ? '#' + C.fmtInt(worstLabel.rank) : '')}
+          ${nicheRow('家族', '', family && family.name, family ? `${family.played} 场景 · 最好 #${C.fmtInt(family.bestPosition)}` : '', '', '')}
         </div>
-        <div style="margin-top:var(--sp-2)">
-          <div class="hint" style="margin-bottom:6px">最强 3 个细分（Top%）</div>
-          <div class="bars">
-            ${labels.slice(0, 3).map((l) => { const r = Math.max(6, Math.min(100, ((labels[0].topPercent || 1) / Math.max(l.topPercent, 1e-9)) * 100)); return barRow(l.name, `${l.parent ? SKILL_CN[l.parent] || l.parent : ''} · #${C.fmtInt(l.rank)}`, r, `Top ${C.fmtPct(l.topPercent)}`, ''); }).join('')}
-          </div>
-        </div>
+        ${moreStrong.length ? `<div class="niche-more">另有 ${moreStrong.length} 个 Top 1% 内的强项：${moreStrong.map((l) => esc(l.name)).join(' · ')}</div>` : ''}
       </div>`;
 
     host.innerHTML = `
