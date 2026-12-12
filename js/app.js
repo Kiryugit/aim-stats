@@ -260,8 +260,10 @@ const LB_URL = 'data/leaderboard.js';
     const on = ui.sort === key;
     const arrow = on ? (ui.dir === 'asc' ? '▲' : '▼') : '';
     const ariaSort = on ? (ui.dir === 'asc' ? 'ascending' : 'descending') : 'none';
-    /* 可拖的列：有列定义的表的非首列。首列（场景名）是锚点，不让拖，避免整张表左右乱跳 */
-    const drag = COL_DEFAULTS[tbl] && key !== 'name' ? ' draggable="true" data-drag="1"' : '';
+    /* 可拖的列：有列定义的表的非首列。首列（场景名）是锚点，不让拖，避免整张表左右乱跳。
+       v1.21.62：不再用 HTML5 draggable —— Tauri/WebView2 会把原生拖放接管成文件投放，
+       桌面版里 dragstart 根本不派发，表现就是"拖不动、鼠标变禁止符"。改走 pointer 事件。 */
+    const drag = COL_DEFAULTS[tbl] && key !== 'name' ? ' data-drag="1"' : '';
     const tip = drag ? '单击或按 Enter 排序 · 左右拖动换位置 · 双击恢复默认顺序' : '点击或按 Enter 切换正序 / 倒序';
     return `<th scope="col" data-act="sort" data-tbl="${tbl}" data-key="${key}"${drag} class="${on ? 'is-sorted' : ''}${drag ? ' is-draggable' : ''}" aria-sort="${ariaSort}" tabindex="0"${numeric ? ' style="text-align:right"' : ''} title="${tip}">${esc(label)}<span class="arrow" aria-hidden="true">${arrow}</span></th>`;
   }
@@ -7952,14 +7954,17 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
      只认带 data-drag 的 th（场景名锁死第一列，不当拖动对象）；拖完写 state.ui.cols
      并重渲染该表。拖动中源列 .is-dragging，目标列 .is-drop-l / .is-drop-r 画插入线。
      双击任意表头恢复默认顺序。
-     注意：这段必须留在 bindDesktopChrome 外面 —— 那个函数在网页版是直接 return 的，
-     放在里面会导致线上页面完全拖不动。 */
+
+     v1.21.62：整段从 HTML5 drag/drop 改成 pointer 事件。
+     原因：桌面版（Tauri / WebView2）默认把原生拖放接管为文件投放，网页里的 dragstart
+     和 drop 不按预期派发 —— 鼠标拖动只会得到禁止符，拖多少次都不动。pointer 事件不走
+     那套机制，网页版和桌面版同一份代码都能用。
+     拖动阈值 4px：小于它按单击处理（照常排序），超过才进入拖动态并抑制那次 click 的排序。 */
   function bindColDrag() {
-    let dragCol = null;
+    let src = null;
     const clearDropMark = () => document.querySelectorAll('th.is-drop-l, th.is-drop-r').forEach((x) => x.classList.remove('is-drop-l', 'is-drop-r'));
     /* 落点判定不看鼠标压着谁，而是看「离哪一列最近」——
-       用户按住表头往左拖，手一抖滑到表体行上，如果只认 th 就会弹出禁止符，
-       看起来像拖不动。改成按 x 坐标取最近的列，整张表范围都能落。 */
+       用户按住表头往左拖，手一抖滑到表体行上，如果只认 th 就会判成无落点。 */
     const pickCell = (tbl, x) => {
       const ths = [...document.querySelectorAll(`th[data-key][data-tbl="${tbl}"]`)];
       let best = null, bestD = Infinity;
@@ -7970,57 +7975,62 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       }
       return best;
     };
-    document.addEventListener('dragstart', (e) => {
-      const t = e.target;
-      const cell = t && t.closest ? t.closest('th[data-drag="1"]') : null;
-      if (!cell) return;
-      dragCol = { tbl: cell.dataset.tbl, key: cell.dataset.key, el: cell };
-      cell.classList.add('is-dragging');
-      document.body.classList.add('is-coldrag');
-      state.ui._noSortUntil = Date.now() + 500;
-      if (e.dataTransfer) {
-        e.dataTransfer.effectAllowed = 'move';
-        try { e.dataTransfer.setData('text/plain', cell.dataset.key); } catch (_) {}
+
+    const onMove = (e) => {
+      if (!src) return;
+      if (!src.moved) {
+        if (Math.abs(e.clientX - src.startX) < 4) return;
+        src.moved = true;
+        src.el.classList.add('is-dragging');
+        document.body.classList.add('is-coldrag');
+        /* 进入拖动态才抑制排序 —— 纯单击不能被误吞 */
+        state.ui._noSortUntil = Date.now() + 600;
       }
-    });
-    document.addEventListener('dragover', (e) => {
-      if (!dragCol) return;
-      /* 拖动期间整页都接受投放：不 preventDefault 的话浏览器画禁止符，drop 也不派发 */
-      e.preventDefault();
-      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-      const cell = pickCell(dragCol.tbl, e.clientX);
+      const cell = pickCell(src.tbl, e.clientX);
       if (!cell) return;
       const r = cell.getBoundingClientRect();
-      const before = e.clientX < r.left + r.width / 2;
       clearDropMark();
-      cell.classList.add(before ? 'is-drop-l' : 'is-drop-r');
-    });
-    document.addEventListener('drop', (e) => {
-      if (!dragCol) return;
-      const { tbl, key } = dragCol;
-      dragCol = null;
+      cell.classList.add(e.clientX < r.left + r.width / 2 ? 'is-drop-l' : 'is-drop-r');
+    };
+
+    const finish = (e) => {
+      if (!src) return;
+      const s = src;
+      src = null;
       document.body.classList.remove('is-coldrag');
       clearDropMark();
-      const cell = pickCell(tbl, e.clientX);
-      if (!cell || cell.dataset.key === key) return;
+      if (s.el) {
+        s.el.classList.remove('is-dragging');
+        try { s.el.releasePointerCapture(s.pid); } catch (_) {}
+      }
+      if (!s.moved || !e || e.type === 'pointercancel') return;
+      const cell = pickCell(s.tbl, e.clientX);
+      if (!cell || cell.dataset.key === s.key) return;
       const r = cell.getBoundingClientRect();
       const before = e.clientX < r.left + r.width / 2;
       /* 场景名是锚点：前面不许插，拖到它左半边就当「放到第一位后面」 */
-      const moves = colOrder(tbl).filter((k) => k !== 'name' && k !== key);
+      const moves = colOrder(s.tbl).filter((k) => k !== 'name' && k !== s.key);
       let at = moves.indexOf(cell.dataset.key);
       if (at < 0) at = moves.length;
       else if (!before) at += 1;
-      moves.splice(at, 0, key);
-      setColOrder(tbl, ['name', ...moves]);
-      renderTable(tbl);
+      moves.splice(at, 0, s.key);
+      setColOrder(s.tbl, ['name', ...moves]);
+      renderTable(s.tbl);
       toast('列顺序已保存', 'ok');
+    };
+
+    document.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.pointerType === 'touch') return;
+      const t = e.target;
+      const cell = t && t.closest ? t.closest('th[data-drag="1"]') : null;
+      if (!cell || src) return;
+      e.preventDefault();   /* 掐掉原生拖放与文本选区，后面的 click 交给 _noSortUntil 兜 */
+      src = { tbl: cell.dataset.tbl, key: cell.dataset.key, el: cell, startX: e.clientX, moved: false, pid: e.pointerId };
+      try { cell.setPointerCapture(e.pointerId); } catch (_) {}
     });
-    document.addEventListener('dragend', () => {
-      if (dragCol && dragCol.el) dragCol.el.classList.remove('is-dragging');
-      dragCol = null;
-      document.body.classList.remove('is-coldrag');
-      clearDropMark();
-    });
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', finish);
+    document.addEventListener('pointercancel', finish);
     /* 双击表头回到默认列顺序；双击产生的两次 click 只来回切一次排序，等于没变 */
     document.addEventListener('dblclick', (e) => {
       const t = e.target;
