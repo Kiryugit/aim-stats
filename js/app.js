@@ -2660,25 +2660,16 @@ const LB_URL = 'data/leaderboard.js';
   }
 
   /**
-   * 行内标签合并版：区域 + 排位板 + Benchmark 合成一串，统一只留前 2 个，
-   * 其余折成 +N。板子多的场景不再把行撑出横向滚动条，全名仍可通过 title 看到。
-   * 保留 areaTag/boardTags/benchTags 的原实现，别处若单独用到不受影响。
+   * 行内标签：区域 + 排位板 + Benchmark 全部平铺，不再折叠成 +N。
+   * 配合 .nm 改成上下两行（名字一行、标签一行），标签拿到整列宽；
+   * 极端多标签时靠 flex-wrap 自然换行，不做计数。
    */
   function sceneTags(area, boards, benchmarks) {
     const items = [];
     if (area) items.push({ cls: 'is-area', text: area.cn || area.short || area.name, tip: '属于 ' + (area.cn || area.name) });
     (boards || []).forEach((b) => { const n = labelName(b); items.push({ cls: 'is-ghost', text: n, tip: n }); });
     (benchmarks || []).forEach((b) => items.push({ cls: '', text: b, tip: b }));
-    /* 只留 1 个：.nm 是「名字 + 标签」并排布局，标签只分到剩余宽度，
-       放 2 个再带计数会在窄列掉行（实机截图验证过）。1 个 + 计数约 130px，
-       任何列宽都稳，完整清单仍在 title 里。 */
-    const HEAD = 1;
-    const head = items.slice(0, HEAD)
-      .map((t) => `<span class="tag ${t.cls}" title="${esc(t.tip || t.text)}">${esc(t.text)}</span>`).join('');
-    const rest = items.slice(HEAD);
-    if (!rest.length) return head;
-    const restTip = rest.map((t) => t.tip || t.text).join('\n');
-    return head + `<span class="tag is-more" title="${esc(restTip)}">+${rest.length}</span>`;
+    return items.map((t) => `<span class="tag ${t.cls}" title="${esc(t.tip || t.text)}">${esc(t.text)}</span>`).join('');
   }
 
   /** 跨领域搜索时在行首标出这个场景属于哪个领域（当前领域不标，避免噪音） */

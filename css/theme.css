@@ -4121,9 +4121,32 @@ body[data-theme="v2"] .method-card p { font-size: var(--fs-base); }
    强制单行 + 溢出交给滚动（滚动条已隐藏、渐隐兜底）；间距统一由 gap 管，
    去掉 .tag 自带的 margin-right，省出 12px 给标签用。 */
 .tr-row .nm .tags {
-  flex-wrap: nowrap !important;
-  overflow-x: auto !important;
-  overflow-y: hidden !important;
+  flex-wrap: wrap !important;
+  overflow: visible !important;
 }
 .tr-row .nm .tags .tag { margin-right: 0; }
 .tr-row .nm .tags .tag.is-more { margin-left: 2px; flex: 0 0 auto; }
+
+/* 训练清单：标签改成独占名字下面一整行、完整平铺（按用户要求去掉 +N）。
+   .nm 由横向并排改纵向，.n 仍单行省略，.tags 拿满整列宽并允许自然换行；
+   原来那套「标签自己横向滚动 + 左右渐隐」全部关掉，避免和换行打架。 */
+.tr-row .nm {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  white-space: normal;
+  padding: 1px 0;
+}
+.tr-row .nm .n { white-space: nowrap; max-width: 100%; }
+.tr-row .nm .tags {
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  margin-left: 0;
+  flex-wrap: wrap;
+  row-gap: 3px;
+  overflow: visible !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+.tr-row .nm .tags .tag { margin-right: 0; }
