@@ -7,11 +7,29 @@ mod stats;
 #[cfg(feature = "perf-monitor")]
 mod monitor;
 
-use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use tauri::menu::{MenuBuilder, MenuItemBuilder};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
 
 const PORT_FROM: u16 = 18321;
 const PORT_TO: u16 = 18340;
+
+/* 关闭主窗口默认不是退出，而是「问一下」：前端弹对话框，再由它决定隐藏还是退出。
+   真正退出时把这一位立起来，CloseRequested 才会放行。 */
+static REAL_EXIT: AtomicBool = AtomicBool::new(false);
+
+fn show_main(app: &tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+        // 回到前台：前端据此恢复正常刷新频率
+        let _ = w.emit("evxl:bg", false);
+    }
+}
 
 /// 把外链交给系统默认程序：http(s) 走浏览器，steam:// 走 Steam 客户端。
 /// 只放行这三种协议，别的直接拒绝，避免被当成任意命令执行器。
@@ -65,6 +83,22 @@ fn win_toggle_max(window: tauri::WebviewWindow) -> Result<(), String> {
 #[tauri::command]
 fn win_close(window: tauri::WebviewWindow) -> Result<(), String> {
     window.close().map_err(|e| e.to_string())
+}
+
+/* 关到托盘：窗口藏起来但进程留着，Rust 侧的本地服务继续跑，
+   前端把轮询降到低频（见 evxl:bg 事件），下次点托盘图标回来时立刻补一次。 */
+#[tauri::command]
+fn win_hide(window: tauri::WebviewWindow) -> Result<(), String> {
+    window.hide().map_err(|e| e.to_string())?;
+    let _ = window.emit("evxl:bg", true);
+    Ok(())
+}
+
+/* 真退出：先立旗再 exit，否则会被自己的 CloseRequested 拦下来。 */
+#[tauri::command]
+fn win_quit(app: tauri::AppHandle) {
+    REAL_EXIT.store(true, Ordering::SeqCst);
+    app.exit(0);
 }
 
 /* 让用户自己指 stats 文件夹。
@@ -301,6 +335,8 @@ fn main() {
             win_minimize,
             win_toggle_max,
             win_close,
+            win_hide,
+            win_quit,
             win_drag,
             pick_stats_dir,
             monitor::perf_ready,
@@ -313,11 +349,24 @@ fn main() {
         win_minimize,
         win_toggle_max,
         win_close,
+        win_hide,
+        win_quit,
         win_drag,
         pick_stats_dir
     ]);
 
     builder
+        /* 点右上角 X / Alt+F4 都不直接退出：拦下来问一句。
+           前端弹自己的对话框（不走系统 MessageBox，才不会跟暗色界面打架）。 */
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if window.label() == "main" && !REAL_EXIT.load(Ordering::SeqCst) {
+                    api.prevent_close();
+                    let _ = window.emit("evxl:close-ask", ());
+                    let _ = window.set_focus();
+                }
+            }
+        })
         .setup(move |app| {
             let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("EVXL · Kovaak's Player Ratings")
@@ -339,6 +388,50 @@ fn main() {
             let win = builder.build()?;
             // builder 上的 decorations(false) 在本机 Windows 上没被采纳，创建完再落一次才真正去掉标题栏
             let _ = win.set_decorations(false);
+
+            /* 托盘：关掉窗口之后还能从这儿回来。
+               菜单三项 + 图标左键 = 显示面板。图标沿用 32×32 那一版，
+               在 100%/125%/150% 缩放下都还算清楚。 */
+            let show_i = MenuItemBuilder::with_id("show", "打开面板").build(app)?;
+            let sync_i = MenuItemBuilder::with_id("sync", "立即同步").build(app)?;
+            let quit_i = MenuItemBuilder::with_id("quit", "退出 EVXL").build(app)?;
+            let menu = MenuBuilder::new(app)
+                .item(&show_i)
+                .item(&sync_i)
+                .separator()
+                .item(&quit_i)
+                .build()?;
+            let icon = tauri::image::Image::from_bytes(include_bytes!("../icons/32x32.png"))?;
+            let _tray = TrayIconBuilder::with_id("evxl-tray")
+                .icon(icon)
+                .tooltip("EVXL Dashboard · 后台采集中")
+                .menu(&menu)
+                .show_menu_on_left_click(false)
+                .on_menu_event(|app, ev| match ev.id().as_ref() {
+                    "show" => show_main(app),
+                    "sync" => {
+                        if let Some(w) = app.get_webview_window("main") {
+                            let _ = w.emit("evxl:sync-now", ());
+                        }
+                    }
+                    "quit" => {
+                        REAL_EXIT.store(true, Ordering::SeqCst);
+                        app.exit(0);
+                    }
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, ev| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = ev
+                    {
+                        show_main(tray.app_handle());
+                    }
+                })
+                .build(app)?;
+
             Ok(())
         })
         .run(tauri::generate_context!())

@@ -7,8 +7,8 @@
 <title>KiryuZ · EVXL 评分看板</title>
 <!-- 版本号与更新时间：底栏正中显示的那一串。
      改完代码跑 node tools/version.mjs 会自动 bump 并刷新时间，别手写别的格式。 -->
-<meta name="evxl-version" content="1.21.72">
-<meta name="evxl-built" content="2026-12-12T19:31+08:00">
+<meta name="evxl-version" content="1.21.73">
+<meta name="evxl-built" content="2026-12-12T20:32+08:00">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2305090f'/%3E%3Cpath d='M9 8v16M9 16l8-8M12 13l7 11' stroke='%239fdcff' stroke-width='2.4' fill='none' stroke-linecap='square'/%3E%3Ccircle cx='23' cy='10' r='2.6' fill='%235bf2dc'/%3E%3C/svg%3E">
 <meta name="description" content="把 evxl 的 KovaaK's 评分整理成可直接用于训练的参考：峰值实力、四项总评、名次门槛、场景强弱与技术短板，一屏阅毕。">
 <meta name="author" content="KiryuZ">
@@ -30,13 +30,13 @@
 <meta name="twitter:description" content="峰值实力、四项总评、名次门槛、场景强弱与技术短板，一屏看完。">
 <meta name="twitter:image" content="https://kiryugit.github.io/aim-stats/assets/og-cover.jpg">
 
-<link rel="stylesheet" href="css/style.css?v=1.21.72">
+<link rel="stylesheet" href="css/style.css?v=1.21.73">
 <!-- 新视觉方向（Halo 5 语言）：只作用于 body[data-skin="next"] 下的总览页。
      逐页接管期间与旧样式并存；全部接管完再删掉这一行和 body 上的 data-skin。 -->
-<link rel="stylesheet" href="css/next.css?v=1.21.72">
+<link rel="stylesheet" href="css/next.css?v=1.21.73">
 <!-- THEME v2（深空 HUD）：最后加载，负责把底色/字体/明暗分层全部换掉。
      删掉这一行 + body 上的 data-theme 即可完整回滚到 v1.20.0 的观感。 -->
-<link rel="stylesheet" href="css/theme.css?v=1.21.72">
+<link rel="stylesheet" href="css/theme.css?v=1.21.73">
 </head>
 <body data-accent="ice" data-density="compact" data-skin="next" data-theme="v2">
 
@@ -288,13 +288,37 @@
   </div>
 </div>
 
-<script src="js/core.js?v=1.21.72"></script>
-<script src="js/bench.js?v=1.21.72"></script>
-<script src="js/skills.js?v=1.21.72"></script>
-<script src="js/goals.js?v=1.21.72"></script>
-<script src="js/charts.js?v=1.21.72"></script>
-<script src="js/share.js?v=1.21.72"></script>
-<script src="js/local-web.js?v=1.21.72"></script>
-<script src="js/app.js?v=1.21.72"></script>
+<!-- 关窗询问：桌面端右上角 X / Alt+F4 都先到这里。
+     两个动作 + 一个「记住」；真正的进程控制在 Rust 侧（win_hide / win_quit）。 -->
+<div class="sheet" id="close-ask" hidden>
+  <div class="sheet-mask" id="close-mask"></div>
+  <div class="sheet-card is-close" role="dialog" aria-modal="true" aria-labelledby="close-title">
+    <button type="button" class="sheet-x" id="close-x" aria-label="取消">✕</button>
+    <p class="sheet-kicker">WINDOW · 关闭方式</p>
+    <h2 id="close-title">退出，还是留在后台？</h2>
+    <p class="sheet-lead">留在后台时窗口收进托盘，进程继续跑、采集降到低频，练完的局照样会记下来。</p>
+    <div class="close-opts">
+      <button type="button" class="close-opt is-rec" data-close="tray">
+        <b>收进托盘</b>
+        <i>后台低占用继续采集 · 点托盘图标回到面板</i>
+      </button>
+      <button type="button" class="close-opt" data-close="quit">
+        <b>退出程序</b>
+        <i>结束进程，本次不再采集</i>
+      </button>
+    </div>
+    <label class="close-remember"><input type="checkbox" id="close-remember"> 记住这个选择，下次不再询问</label>
+    <p class="sheet-foot">之后可在「设置 → 后台与声音」里改回每次询问。</p>
+  </div>
+</div>
+
+<script src="js/core.js?v=1.21.73"></script>
+<script src="js/bench.js?v=1.21.73"></script>
+<script src="js/skills.js?v=1.21.73"></script>
+<script src="js/goals.js?v=1.21.73"></script>
+<script src="js/charts.js?v=1.21.73"></script>
+<script src="js/share.js?v=1.21.73"></script>
+<script src="js/local-web.js?v=1.21.73"></script>
+<script src="js/app.js?v=1.21.73"></script>
 </body>
 </html>
