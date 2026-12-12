@@ -26,6 +26,7 @@ struct Scene {
     last: f64,
     last_at: String,
     plays: usize,
+    today: usize,
     sum10: f64,
     n10: usize,
     avg10: f64,
@@ -182,6 +183,46 @@ pub fn probe(dir: Option<&str>) -> (u16, String) {
     (200, body)
 }
 
+/// KovaaK's 在不在跑：给侧栏那盏采集灯用。
+/// 结果缓存 2.5 秒 —— 前端每 4 秒轮询一次，没必要每次都起一个 tasklist。
+static KOVA_CACHE: OnceLock<Mutex<(Instant, bool)>> = OnceLock::new();
+
+fn detect_kovaak() -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        use std::process::{Command, Stdio};
+        if let Ok(o) = Command::new("tasklist")
+            .args(["/FO", "/NH"])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .output()
+        {
+            let s = String::from_utf8_lossy(&o.stdout).to_ascii_lowercase();
+            return s.contains("fpsaimtrainer") || s.contains("kovaak");
+        }
+        false
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        false
+    }
+}
+
+fn kovaak_running() -> bool {
+    let slot = KOVA_CACHE
+        .get_or_init(|| Mutex::new((Instant::now() - std::time::Duration::from_secs(60), false)));
+    if let Ok(g) = slot.lock() {
+        if g.0.elapsed().as_millis() < 2500 {
+            return g.1;
+        }
+    }
+    let running = detect_kovaak();
+    if let Ok(mut g) = slot.lock() {
+        *g = (Instant::now(), running);
+    }
+    running
+}
+
 pub fn payload() -> (u16, String) {
     let Some(dir) = locate() else {
         return (
@@ -207,6 +248,9 @@ pub fn payload() -> (u16, String) {
     }
 
     let scanned = files.len();
+    /* 「今天打了几轮」只能按文件名里的日期前缀数 —— recent 只留最近若干局，
+       数 recent 会把一局打十遍的场景算少。 */
+    let day = chrono::Local::now().format("%Y.%m.%d").to_string();
     let mut map: Vec<Scene> = Vec::new();
     let mut newest: Option<String> = None;
     for (i, (name, path)) in files.iter().enumerate() {
@@ -217,7 +261,8 @@ pub fn payload() -> (u16, String) {
         if newest.is_none() {
             newest = Some(pretty_time(t));
         }
-        if let Some(s) = read_one(path, t) {
+        if let Some(mut s) = read_one(path, t) {
+            s.today = usize::from(name.contains(&day));
             merge(&mut map, s);
         }
         /* 进度每 32 个刷一次；同时主动让出 CPU —— 用户此刻多半正在练枪或看网页，
@@ -245,6 +290,7 @@ pub fn payload() -> (u16, String) {
                 "last": round3(s.last),
                 "lastAt": s.last_at,
                 "plays": s.plays,
+                "today": s.today,
                 "avg10": round3(s.avg10),
                 "accuracy": round1(s.accuracy),
                 "ttk": round3(s.ttk),
@@ -259,6 +305,7 @@ pub fn payload() -> (u16, String) {
         "scanned": scanned,
         "updatedAt": now_ms(),
         "newest": newest,
+        "kovaak": kovaak_running(),
         "scenes": scenes,
     })
     .to_string();
@@ -536,6 +583,7 @@ fn read_one(path: &Path, time: &str) -> Option<Scene> {
         last: score,
         last_at: pretty_time(time),
         plays: 1,
+        today: 0,
         sum10: score,
         n10: 1,
         avg10: score,
@@ -549,6 +597,7 @@ fn read_one(path: &Path, time: &str) -> Option<Scene> {
 fn merge(map: &mut Vec<Scene>, s: Scene) {
     if let Some(cur) = map.iter_mut().find(|x| x.name == s.name) {
         cur.plays += 1;
+        cur.today += s.today;
         if s.best > cur.best {
             cur.best = s.best;
             if !s.hash.is_empty() {
