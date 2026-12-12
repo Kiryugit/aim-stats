@@ -4187,30 +4187,19 @@ body[data-skin="next"] #scr-overview .rx .rx-body .rx-empty { grid-column: 1 / -
 body[data-skin="next"] #scr-overview .tbl.is-top { table-layout: fixed; width: 100%; }
 body[data-skin="next"] #scr-overview .tbl.is-top td.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* NICHE 三行对照（方案 A，2026-12-12）：最强 / 最弱 / 家族 各一行，
-   左固定标签、中名字+分类、右 Top%+名次。删掉无信息的进度条与重复段。 */
-#scr-overview .niche-rows { display: flex; flex-direction: column; }
-#scr-overview .niche-row {
-  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto;
-  align-items: baseline; gap: 12px; padding: 11px 0;
-  border-top: 1px solid var(--line);
-}
-#scr-overview .niche-row:first-child { border-top: 0; padding-top: 0; }
-#scr-overview .nir-k { font: 600 var(--fs-2xs) var(--mono); letter-spacing: .2em; color: var(--faint); }
-#scr-overview .nir-k.is-best { color: var(--pf-good-ink); }
-#scr-overview .nir-k.is-worst { color: var(--down); }
-#scr-overview .nir-v b { display: block; font-size: var(--fs-sm); font-weight: 600; letter-spacing: .01em; }
-#scr-overview .nir-v i { display: block; margin-top: 3px; font-style: normal; font-size: var(--fs-2xs); letter-spacing: .1em; color: var(--nx-label, var(--muted)); }
-#scr-overview .nir-s { text-align: right; font-family: var(--mono); font-size: var(--fs-xs); white-space: nowrap; }
-#scr-overview .nir-s b { font-weight: 600; }
-#scr-overview .nir-s i { display: block; margin-top: 3px; font-style: normal; font-size: var(--fs-2xs); color: var(--faint); }
-#scr-overview .niche-more {
-  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line);
-  font-size: var(--fs-2xs); letter-spacing: .06em; color: var(--nx-label, var(--muted));
-}
+/* ---------------------------------------------------------------- NICHE（v1.21.60 重建）
+   旧版三个模式各画各的：C 只有三行文字，切过去下面一片空。
+   新骨架固定为「顶部一条可视化带 + 三行对照」：
+     A 对数分布轴 / B 频谱 —— 带子在上面，三行在下面
+     C 无带子，改成每行一条行内强度条（宽度按对数差、以最强项归一化）
+   三行数据永远在，切换只换上面那条带子，面板高度稳定。 */
+#scr-overview .niche-panel { --nb-col: 0px; padding-bottom: 13px; }
+#scr-overview .niche-panel[data-mode="c"] { --nb-col: 92px; }
+#scr-overview .niche-panel .panel-head { margin-bottom: 9px; }
+/* next.css 里有一条 align-items:stretch !important 会把面板拉到和右侧表格等高，
+   NICHE 三行撑不满就出现大片空白。ID 选择器优先级更高，这里压回 start。 */
 #scr-overview .ov-bottom { align-items: start !important; }
 
-/* NICHE 三视图：A 对数分布轴 / B 频谱 / C 三行+圆环，右上一个分段控件切换 */
 #scr-overview .niche-seg { display: inline-flex; align-items: center; gap: 2px; }
 #scr-overview .niche-seg button {
   appearance: none; border: 1px solid var(--line); background: transparent;
@@ -4224,55 +4213,74 @@ body[data-skin="next"] #scr-overview .tbl.is-top td.name { overflow: hidden; tex
   background: rgba(var(--accent-rgb), .08);
 }
 
-/* A：分布轴 */
-#scr-overview .niche-axis {
-  position: relative; height: 34px; margin: 6px 0 0;
-  border-left: 1px solid var(--line); border-right: 1px solid var(--line);
+/* 顶部可视化带 */
+#scr-overview .niche-viz { display: flex; align-items: center; gap: 10px; height: 30px; margin: 0 0 11px; }
+#scr-overview .niche-viz .nv-end {
+  flex: 0 0 auto; font-family: var(--mono); font-size: 9px;
+  letter-spacing: .08em; color: var(--faint);
 }
+#scr-overview .niche-viz.is-axis .niche-axis { position: relative; flex: 1 1 auto; height: 24px; }
 #scr-overview .niche-axis-line {
   position: absolute; left: 0; right: 0; top: 50%; height: 1px;
-  background: linear-gradient(90deg, rgba(var(--accent-rgb), .38), rgba(255,255,255,.10));
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), .42), rgba(255,255,255,.12));
 }
 #scr-overview .niche-dot {
-  position: absolute; top: 50%; width: 3px; height: 11px; margin: -5.5px 0 0 -1.5px;
-  border-radius: 1px; background: rgba(255, 255, 255, .18);
+  position: absolute; top: 50%; width: 2px; height: 9px; margin: -4.5px 0 0 -1px;
+  border-radius: 1px; background: rgba(255, 255, 255, .16);
 }
-#scr-overview .niche-dot:first-of-type { background: var(--pf-good-ink); height: 15px; margin-top: -7.5px; }
-#scr-overview .niche-axis-ends {
-  display: flex; justify-content: space-between; margin-top: 6px;
-  font-family: var(--mono); font-size: var(--fs-2xs); letter-spacing: .1em; color: var(--faint);
-}
+#scr-overview .niche-dot:first-of-type { background: var(--pf-good-ink); height: 13px; margin-top: -6.5px; }
+#scr-overview .niche-dot:last-of-type { background: var(--down); height: 13px; margin-top: -6.5px; }
 
 /* B：频谱 */
-#scr-overview .niche-bars {
-  display: flex; align-items: flex-end; gap: 2px; height: 46px; margin: 6px 0 0;
+#scr-overview .niche-viz.is-bars { align-items: flex-end; gap: 2px; height: 30px; }
+#scr-overview .niche-viz.is-bars > i {
+  flex: 1 1 0; min-width: 1px; border-radius: 1px 1px 0 0;
+  background: rgba(255, 255, 255, .16);
 }
-#scr-overview .niche-bars > i {
-  flex: 1 1 0; min-width: 1px; background: rgba(255, 255, 255, .16); border-radius: 1px 1px 0 0;
-}
-#scr-overview .niche-bars > i.is-best { background: var(--pf-good-ink); }
-#scr-overview .niche-bars > i.is-worst { background: var(--down); }
+#scr-overview .niche-viz.is-bars > i.is-best { background: var(--pf-good-ink); }
+#scr-overview .niche-viz.is-bars > i.is-worst { background: var(--down); }
 
-/* C：行内圆环 */
-#scr-overview .nir-s { display: flex; align-items: center; gap: 9px; }
-#scr-overview .nir-tx { display: flex; flex-direction: column; align-items: flex-end; }
-#scr-overview .niche-ring {
-  position: relative; width: 15px; height: 15px; flex: 0 0 auto; border-radius: 50%;
-  background: conic-gradient(var(--accent) var(--p, 0deg), rgba(255, 255, 255, .1) 0);
+/* 三行对照：标签 / 名字+分类 / 强度条 / 数值 */
+#scr-overview .niche-rows { display: flex; flex-direction: column; }
+#scr-overview .niche-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) var(--nb-col) auto;
+  align-items: center; gap: 10px; padding: 7px 0;
+  border-top: 1px solid var(--line);
 }
-#scr-overview .niche-ring::after {
-  content: ""; position: absolute; inset: 3px; border-radius: 50%; background: #080d14;
+#scr-overview .niche-row:first-child { border-top: 0; padding-top: 2px; }
+#scr-overview .niche-panel[data-mode="c"] .niche-row { padding: 10px 0; }
+#scr-overview .nk {
+  font: 600 var(--fs-2xs) var(--mono); letter-spacing: .16em; color: var(--faint);
 }
+#scr-overview .is-best .nk { color: var(--pf-good-ink); }
+#scr-overview .is-worst .nk { color: var(--down); }
+#scr-overview .nv { min-width: 0; }
+#scr-overview .nv b {
+  display: block; font-size: var(--fs-sm); font-weight: 600; letter-spacing: .01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#scr-overview .nv i {
+  display: block; margin-top: 2px; font-style: normal;
+  font-size: var(--fs-2xs); letter-spacing: .09em; color: var(--nx-label, var(--muted));
+}
+#scr-overview .ns { text-align: right; font-family: var(--mono); white-space: nowrap; }
+#scr-overview .ns b { display: block; font-size: var(--fs-xs); font-weight: 600; }
+#scr-overview .ns i { display: block; margin-top: 2px; font-style: normal; font-size: var(--fs-2xs); color: var(--faint); }
 
-/* 三视图收口：轴压矮、点变细、圆环加大 */
-#scr-overview .niche-axis { height: 26px; margin-top: 4px; }
-#scr-overview .niche-dot { width: 2px; height: 9px; margin: -4.5px 0 0 -1px; background: rgba(255, 255, 255, .14); }
-#scr-overview .niche-dot:first-of-type { height: 13px; margin-top: -6.5px; }
-#scr-overview .niche-ring { width: 18px; height: 18px; }
-#scr-overview .niche-ring::after { inset: 3.5px; }
+/* C 模式的行内强度条 */
+#scr-overview .nb { display: none; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .09); overflow: hidden; }
+#scr-overview .niche-panel[data-mode="c"] .nb { display: block; }
+#scr-overview .nb > i { display: block; height: 100%; border-radius: 2px; background: rgba(var(--accent-rgb), .6); }
+#scr-overview .is-best .nb > i { background: var(--pf-good-ink); }
+#scr-overview .is-worst .nb > i { background: var(--down); }
+/* 家族没有 Top%，画一条空轨道会像没加载出来，直接留空位 */
+#scr-overview .niche-row.is-family .nb { visibility: hidden; }
 
-/* 轴最右端 = 最弱，标红，和左端绿点成对 */
-#scr-overview .niche-dot:last-of-type { background: var(--down); height: 13px; margin-top: -6.5px; }
+#scr-overview .niche-foot {
+  margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line);
+  font-size: var(--fs-2xs); letter-spacing: .05em; color: var(--nx-label, var(--muted));
+}
 
 /* v1.21.57：列宽改由 <colgroup> 按当前列顺序提供，nth-child 定宽已移除 ——
    表头可拖动换位，写死「第 3 列 96px」会在拖动后套到别的列上。
