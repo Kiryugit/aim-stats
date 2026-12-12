@@ -2382,40 +2382,39 @@ body[data-theme="v2"] .side-acts .status.is-live i {
 }
 
 /* 采集灯：只在桌面版露头。默认灰（没检测到 KovaaK），在跑变青色，
-   刚落袋一局闪一下，让"记没记上"这件事不用猜。 */
+   刚落袋一局闪一下，让"记没记上"这件事不用猜。
+   一行之内说完，标签不折行、不省略 —— 侧栏只有 118px，多写一个字就被截。 */
 body[data-theme="v2"] .side-acts .live {
   display: flex !important;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   width: 100% !important;
   height: auto !important;
-  padding: 5px 9px 8px !important;
+  padding: 4px 9px 9px !important;
   border: 0 !important;
   border-radius: 0 !important;
   background: none !important;
   box-shadow: none !important;
-  font-size: var(--fs-micro) !important;
-  letter-spacing: .06em !important;
+  font-size: 9px !important;
+  letter-spacing: .04em !important;
   color: rgba(244, 247, 250, .30) !important;
   white-space: nowrap;
   overflow: hidden;
-  cursor: default;
+  cursor: pointer;
 }
+body[data-theme="v2"] .side-acts .live:hover { background: rgba(255, 255, 255, .035) !important; }
 body[data-theme="v2"] .side-acts .live i {
-  width: 5px !important;
-  height: 5px !important;
-  flex: 0 0 5px;
+  width: 6px !important;
+  height: 6px !important;
+  flex: 0 0 6px;
   border-radius: 50% !important;
-  background: rgba(244, 247, 250, .18) !important;
+  background: rgba(244, 247, 250, .20) !important;
   box-shadow: none !important;
 }
-body[data-theme="v2"] .side-acts .live .live-t { flex: 0 0 auto; }
-body[data-theme="v2"] .side-acts .live .live-at {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: rgba(244, 247, 250, .22) !important;
+body[data-theme="v2"] .side-acts .live .live-t {
+  flex: 0 0 auto;
+  font-family: var(--mono);
+  font-weight: 500;
 }
 body[data-theme="v2"] .side-acts .live.is-run { color: rgba(77, 227, 255, .82) !important; }
 body[data-theme="v2"] .side-acts .live.is-run i {

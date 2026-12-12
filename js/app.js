@@ -3744,11 +3744,12 @@ const LB_URL = 'data/leaderboard.js';
       : '';
     el.classList.toggle('is-run', run);
     el.classList.toggle('is-fresh', fresh);
-    $('live-txt').textContent = fresh ? '记录中' : run ? 'KovaaK 运行中' : 'KovaaK 未运行';
-    $('live-at').textContent = hhmm ? (fresh ? '· 刚入库 ' + hhmm : '· 最近 ' + hhmm) : '';
+    /* 侧栏只有 118px：主文案最多五个字（含空格），时间一律塞进 title。
+       之前写「KovaaK 未运行 · 最近 18:21」直接被截成「最近 1…」，比不写还难看。 */
+    $('live-txt').textContent = `KovaaK · ${fresh ? '刚记录' : run ? '运行中' : '未运行'}`;
     el.title = run
-      ? `检测到 KovaaK's 进程${hhmm ? `，stats 里最近一局 ${hhmm}` : ''}。每 4 秒自动扫一次目录，打完就记上。`
-      : `没检测到 KovaaK's 进程。${hhmm ? `stats 里最近一局是 ${hhmm}。` : ''}启动游戏后这里会自己亮。`;
+      ? `KovaaK's 正在运行${hhmm ? `，stats 里最近一局 ${hhmm}` : ''}。每 4 秒自动扫一次目录，打完就记上；点一下立刻重读。`
+      : `没检测到 KovaaK's 进程${hhmm ? `，stats 里最近一局是 ${hhmm}` : ''}。启动游戏后这里会自己亮。`;
   }
 
   /* ------------------------------------------------------------- 渲染入口 */
