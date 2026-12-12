@@ -7,8 +7,8 @@
 <title>KiryuZ · EVXL 评分看板</title>
 <!-- 版本号与更新时间：底栏正中显示的那一串。
      改完代码跑 node tools/version.mjs 会自动 bump 并刷新时间，别手写别的格式。 -->
-<meta name="evxl-version" content="1.21.70">
-<meta name="evxl-built" content="2026-12-12T19:10+08:00">
+<meta name="evxl-version" content="1.21.71">
+<meta name="evxl-built" content="2026-12-12T19:22+08:00">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2305090f'/%3E%3Cpath d='M9 8v16M9 16l8-8M12 13l7 11' stroke='%239fdcff' stroke-width='2.4' fill='none' stroke-linecap='square'/%3E%3Ccircle cx='23' cy='10' r='2.6' fill='%235bf2dc'/%3E%3C/svg%3E">
 <meta name="description" content="把 evxl 的 KovaaK's 评分整理成可直接用于训练的参考：峰值实力、四项总评、名次门槛、场景强弱与技术短板，一屏阅毕。">
 <meta name="author" content="KiryuZ">
@@ -30,13 +30,13 @@
 <meta name="twitter:description" content="峰值实力、四项总评、名次门槛、场景强弱与技术短板，一屏看完。">
 <meta name="twitter:image" content="https://kiryugit.github.io/aim-stats/assets/og-cover.jpg">
 
-<link rel="stylesheet" href="css/style.css?v=1.21.70">
+<link rel="stylesheet" href="css/style.css?v=1.21.71">
 <!-- 新视觉方向（Halo 5 语言）：只作用于 body[data-skin="next"] 下的总览页。
      逐页接管期间与旧样式并存；全部接管完再删掉这一行和 body 上的 data-skin。 -->
-<link rel="stylesheet" href="css/next.css?v=1.21.70">
+<link rel="stylesheet" href="css/next.css?v=1.21.71">
 <!-- THEME v2（深空 HUD）：最后加载，负责把底色/字体/明暗分层全部换掉。
      删掉这一行 + body 上的 data-theme 即可完整回滚到 v1.20.0 的观感。 -->
-<link rel="stylesheet" href="css/theme.css?v=1.21.70">
+<link rel="stylesheet" href="css/theme.css?v=1.21.71">
 </head>
 <body data-accent="ice" data-density="compact" data-skin="next" data-theme="v2">
 
@@ -143,6 +143,8 @@
          侧栏只有 118px，这行只说三四个字，时间与细节全交给 title —— 写了就必然被省略号吃掉。 -->
     <button class="live" id="live" type="button" hidden aria-live="polite"><i aria-hidden="true"></i><span
         class="live-t" id="live-txt">待机</span></button>
+    <!-- 一键拉起游戏：steam://rungameid/824270（KovaaK's）。没在跑的时候单独提亮，跑起来就退成普通一行 -->
+    <a class="chip is-launch" id="btn-launch" href="steam://rungameid/824270" title="通过 Steam 启动 KovaaK's（会先拉起 Steam）"><span class="sa-ico" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M4.4 3.1l4.6 2.9-4.6 2.9z"/></svg></span>启动 KovaaK</a>
     <button class="chip" id="btn-share" title="生成分享图：预览后保存"><span class="sa-ico" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 5.4L7.8 3.4M4.2 6.6l3.6 2"/><circle cx="3" cy="6" r="1.5"/><circle cx="9" cy="2.6" r="1.5"/><circle cx="9" cy="9.4" r="1.5"/></svg></span>分享图</button>
     <button class="chip is-primary" id="btn-refresh" title="立即同步"><span class="sa-ico" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6a4 4 0 1 1-1.4-3"/><path d="M10 1.6V4h-2.4"/></svg></span>同步</button>
     <a class="chip" id="btn-download" href="https://github.com/Kiryugit/aim-stats/releases/latest/download/EVXL-Dashboard.exe" target="_blank" rel="noopener" title="Windows 桌面版：单个 exe，下载后双击即用，不用安装"><span class="sa-ico" aria-hidden="true"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v6M3.5 5.5L6 8l2.5-2.5M2 10h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>桌面版</a>
@@ -286,13 +288,13 @@
   </div>
 </div>
 
-<script src="js/core.js?v=1.21.70"></script>
-<script src="js/bench.js?v=1.21.70"></script>
-<script src="js/skills.js?v=1.21.70"></script>
-<script src="js/goals.js?v=1.21.70"></script>
-<script src="js/charts.js?v=1.21.70"></script>
-<script src="js/share.js?v=1.21.70"></script>
-<script src="js/local-web.js?v=1.21.70"></script>
-<script src="js/app.js?v=1.21.70"></script>
+<script src="js/core.js?v=1.21.71"></script>
+<script src="js/bench.js?v=1.21.71"></script>
+<script src="js/skills.js?v=1.21.71"></script>
+<script src="js/goals.js?v=1.21.71"></script>
+<script src="js/charts.js?v=1.21.71"></script>
+<script src="js/share.js?v=1.21.71"></script>
+<script src="js/local-web.js?v=1.21.71"></script>
+<script src="js/app.js?v=1.21.71"></script>
 </body>
 </html>

@@ -3744,6 +3744,9 @@ const LB_URL = 'data/leaderboard.js';
       : '';
     el.classList.toggle('is-run', run);
     el.classList.toggle('is-fresh', fresh);
+    /* 启动键：游戏没跑的时候亮着，跑起来就退成普通一行，别一直闪 */
+    const launch = $('btn-launch');
+    if (launch) launch.classList.toggle('is-quiet', run);
     /* 侧栏只有 118px：主文案最多五个字（含空格），时间一律塞进 title。
        之前写「KovaaK 未运行 · 最近 18:21」直接被截成「最近 1…」，比不写还难看。 */
     $('live-txt').textContent = `KovaaK · ${fresh ? '刚记录' : run ? '运行中' : '未运行'}`;
@@ -7014,6 +7017,13 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     $('live').addEventListener('click', () => {
       if (localAvailable()) loadLocalScores(true);
       else toast(`桌面版才读得到 KovaaK's 的 stats 目录`, 'warn');
+    });
+    /* steam:// 协议会直接拉起 Steam；游戏已经在跑的时候没必要再拉一次，改成一句提示 */
+    $('btn-launch').addEventListener('click', (ev) => {
+      if (state.local && state.local.ok && state.local.kovaak) {
+        ev.preventDefault();
+        toast('KovaaK\'s 已经在运行了');
+      }
     });
     $('btn-share').addEventListener('click', () => exportShare());
     $('btn-settings').addEventListener('click', toggleSettings);

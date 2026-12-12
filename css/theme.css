@@ -2347,11 +2347,14 @@ body[data-theme="v2"] .side-brand .brand-sub {
   body[data-theme="v2"] .side-brand .acct-menu::after { display: none !important; }
 }
 
-/* 21.2 侧栏底部：实时状态 + 分享图 / 同步 / 桌面版，竖排成一组 */
+/* 21.2 侧栏底部：把「状态 + 动作」收进一张卡，跟总览那批训练卡同一套语言 ——
+   发丝描边、10px 圆角、hover 时描边转青并带一圈很淡的外光。 */
 body[data-theme="v2"] .side-acts {
-  margin-top: auto;
-  padding: 10px 0 6px;
-  border-top: 1px solid rgba(255, 255, 255, .07);
+  margin: auto 8px 6px;
+  padding: 7px;
+  border: 1px solid rgba(255, 255, 255, .075);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .022), rgba(255, 255, 255, .005));
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -2359,9 +2362,11 @@ body[data-theme="v2"] .side-acts {
 body[data-theme="v2"] .side-acts .status {
   display: flex !important;
   align-items: center;
-  gap: 8px;
-  padding: 0 9px 9px !important;
-  font-size: var(--fs-micro) !important;
+  gap: 7px;
+  padding: 1px 7px 7px !important;
+  margin-bottom: 3px;
+  border-bottom: 1px solid rgba(255, 255, 255, .055);
+  font-size: 9px !important;
   letter-spacing: .06em !important;
   color: rgba(244, 247, 250, .34) !important;
   white-space: nowrap;
@@ -2390,9 +2395,9 @@ body[data-theme="v2"] .side-acts .live {
   gap: 6px;
   width: 100% !important;
   height: auto !important;
-  padding: 4px 9px 9px !important;
+  padding: 6px 7px !important;
   border: 0 !important;
-  border-radius: 0 !important;
+  border-radius: 6px !important;
   background: none !important;
   box-shadow: none !important;
   font-size: 9px !important;
@@ -2402,7 +2407,10 @@ body[data-theme="v2"] .side-acts .live {
   overflow: hidden;
   cursor: pointer;
 }
-body[data-theme="v2"] .side-acts .live:hover { background: rgba(255, 255, 255, .035) !important; }
+body[data-theme="v2"] .side-acts .live:hover {
+  background: rgba(77, 227, 255, .07) !important;
+  box-shadow: inset 0 0 0 1px rgba(77, 227, 255, .28), 0 0 14px -6px rgba(77, 227, 255, .55) !important;
+}
 /* 灭灯画空心圈、亮灯做实心：黑底上一个 20% 白的小实心点等于没有 */
 body[data-theme="v2"] .side-acts .live i {
   width: 7px !important;
@@ -2440,9 +2448,9 @@ body[data-theme="v2"] .side-acts .chip {
   align-items: center;
   justify-content: flex-start !important;
   gap: 9px;
-  padding: 7px 9px !important;
+  padding: 6px 7px !important;
   border: 0 !important;
-  border-radius: 0 !important;
+  border-radius: 6px !important;
   background: none !important;
   box-shadow: none !important;
   font-family: var(--nx-font-num) !important;
@@ -2451,12 +2459,14 @@ body[data-theme="v2"] .side-acts .chip {
   letter-spacing: .04em !important;
   color: rgba(244, 247, 250, .58) !important;
   text-align: left;
-  transition: background .15s ease, color .15s ease;
+  text-decoration: none !important;
+  transition: background .15s ease, color .15s ease, box-shadow .15s ease;
 }
 body[data-theme="v2"] .side-acts .chip::before,
 body[data-theme="v2"] .side-acts .chip::after { display: none !important; }
 body[data-theme="v2"] .side-acts .chip:hover {
-  background: rgba(255, 255, 255, .045) !important;
+  background: rgba(77, 227, 255, .07) !important;
+  box-shadow: inset 0 0 0 1px rgba(77, 227, 255, .28), 0 0 14px -6px rgba(77, 227, 255, .55) !important;
   color: var(--nx-text) !important;
 }
 body[data-theme="v2"] .side-acts .chip .sa-ico {
@@ -2469,29 +2479,70 @@ body[data-theme="v2"] .side-acts .chip .sa-ico {
 }
 body[data-theme="v2"] .side-acts .chip .sa-ico svg { width: 12px; height: 12px; display: block; }
 body[data-theme="v2"] .side-acts .chip:hover .sa-ico { color: var(--nx-hi); }
-/* 同步是全站唯一高频动作，给一档青色；其余三项保持中性 */
+/* 同步是全站唯一高频动作，给一档青色；其余三项保持中性。
+   启动键升成实心 CTA 之后，这里只保留青色图标，别跟它抢同一档强调。 */
 body[data-theme="v2"] .side-acts .chip.is-primary {
-  color: var(--nx-hi) !important;
+  color: rgba(244, 247, 250, .72) !important;
   font-weight: 500 !important;
 }
 body[data-theme="v2"] .side-acts .chip.is-primary .sa-ico { color: var(--nx-hi) !important; }
 body[data-theme="v2"] .side-acts .chip.is-primary:hover { background: rgba(77, 227, 255, .07) !important; }
 
-/* 21.3 设置仍在最底下，但不再独占 auto 上边距（空白现在由 side-acts 填） */
+/* 启动 KovaaK：卡里唯一的实心动作。没开游戏时描边发青、缓慢呼吸；
+   已经在跑就退成普通一行（is-quiet），不再抢注意力。 */
+body[data-theme="v2"] .side-acts .chip.is-launch {
+  margin: 3px 0 4px;
+  border: 1px solid rgba(77, 227, 255, .30) !important;
+  background: rgba(77, 227, 255, .07) !important;
+  color: var(--nx-hi) !important;
+  font-weight: 500 !important;
+  animation: launchBreath 3.2s ease-in-out infinite;
+}
+body[data-theme="v2"] .side-acts .chip.is-launch .sa-ico { color: var(--nx-hi) !important; }
+body[data-theme="v2"] .side-acts .chip.is-launch:hover {
+  border-color: rgba(77, 227, 255, .55) !important;
+  background: rgba(77, 227, 255, .13) !important;
+  box-shadow: inset 0 0 0 1px rgba(77, 227, 255, .20), 0 0 18px -6px rgba(77, 227, 255, .7) !important;
+}
+body[data-theme="v2"] .side-acts .chip.is-launch.is-quiet {
+  border-color: rgba(255, 255, 255, .07) !important;
+  background: none !important;
+  color: rgba(244, 247, 250, .58) !important;
+  animation: none;
+}
+body[data-theme="v2"] .side-acts .chip.is-launch.is-quiet .sa-ico { color: rgba(244, 247, 250, .34) !important; }
+body[data-theme="v2"] .side-acts .chip.is-launch.is-quiet:hover {
+  border-color: rgba(77, 227, 255, .28) !important;
+  background: rgba(77, 227, 255, .06) !important;
+  color: var(--nx-text) !important;
+}
+@keyframes launchBreath {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(77, 227, 255, 0); }
+  50% { box-shadow: 0 0 14px -5px rgba(77, 227, 255, .55); }
+}
+
+/* 21.3 设置：同样收进一张小卡，跟上面的动作卡对齐 */
 body[data-theme="v2"] .sidebar .side-foot {
-  margin-top: 0 !important;
-  padding: 6px 0 2px !important;
-  border-top: 1px solid rgba(255, 255, 255, .07) !important;
+  margin: 0 8px 8px !important;
+  padding: 4px 6px !important;
+  border: 1px solid rgba(255, 255, 255, .075) !important;
+  border-radius: 10px !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .018), rgba(255, 255, 255, .005));
 }
 body[data-theme="v2"] .sidebar .side-set {
   width: 100%;
-  padding: 7px 9px !important;
-  border-radius: 0 !important;
+  padding: 6px 7px !important;
+  border-radius: 6px !important;
   font-size: var(--fs-xs) !important;
   font-weight: 400 !important;
   color: rgba(244, 247, 250, .58) !important;
+  transition: background .15s ease, color .15s ease, box-shadow .15s ease;
 }
-body[data-theme="v2"] .sidebar .side-set:hover { background: rgba(255, 255, 255, .045) !important; color: var(--nx-text) !important; }
+body[data-theme="v2"] .sidebar .side-set:hover {
+  background: rgba(77, 227, 255, .07) !important;
+  box-shadow: inset 0 0 0 1px rgba(77, 227, 255, .24) !important;
+  color: var(--nx-text) !important;
+}
 body[data-theme="v2"] .sidebar .side-set .ss-ico { flex: 0 0 14px !important; width: 14px !important; }
 body[data-theme="v2"] .sidebar .side-set .ss-ico svg { width: 14px !important; height: 14px !important; }
 
@@ -2524,11 +2575,13 @@ body[data-theme="v2"] .win-ctrl {
     margin: 0 0 0 auto !important;
     padding: 0 6px !important;
     border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
     flex-direction: row !important;
     align-items: center !important;
     gap: 4px !important;
   }
-  body[data-theme="v2"] .side-acts .status { padding: 0 !important; }
+  body[data-theme="v2"] .side-acts .status { padding: 0 !important; margin: 0 !important; border: 0 !important; }
   body[data-theme="v2"] .side-acts .status .txt { display: none !important; }
   body[data-theme="v2"] .side-acts .chip {
     width: auto !important;
@@ -2537,11 +2590,14 @@ body[data-theme="v2"] .win-ctrl {
   }
   body[data-theme="v2"] .side-acts .chip .sa-ico { display: none !important; }
   body[data-theme="v2"] .side-acts #btn-share,
+  body[data-theme="v2"] .side-acts #btn-launch,
   body[data-theme="v2"] .side-acts #btn-download { display: none !important; }
   body[data-theme="v2"] .sidebar .side-foot {
     margin: 0 0 0 4px !important;
     padding: 0 !important;
     border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
   }
   body[data-theme="v2"] .sidebar .side-set { width: auto !important; padding: 4px 8px !important; }
   body[data-theme="v2"] .main { top: 46px !important; }
@@ -4430,3 +4486,18 @@ body.is-coldrag { user-select: none; }
 @media (prefers-reduced-motion: reduce) {
   th.is-dragging { opacity: 0.6; }
 }
+
+/* ==========================================================================
+   v1.21.71 全局 hover 统一：凡是「能点的卡片 / 行」，hover 一律是
+   描边转青 + 一圈很淡的外光，配合侧栏那张新卡形成同一套反馈语言。
+   ========================================================================== */
+body[data-theme="v2"] .rx-row:hover {
+  border-color: rgba(77, 227, 255, .40) !important;
+  background: rgba(77, 227, 255, .055) !important;
+  box-shadow: inset 0 0 0 1px rgba(77, 227, 255, .10), 0 0 20px -8px rgba(77, 227, 255, .70) !important;
+}
+body[data-theme="v2"] .dp-row:hover {
+  background: rgba(77, 227, 255, .05) !important;
+  box-shadow: inset 2px 0 0 rgba(77, 227, 255, .45) !important;
+}
+body[data-theme="v2"] .dp-row:hover .dp-nm { color: #fff !important; }
