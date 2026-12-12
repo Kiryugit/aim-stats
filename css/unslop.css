@@ -1134,6 +1134,127 @@ body[data-theme="v2"] #scr-settings .set-sub-t {
   color: rgba(255, 255, 255, .52) !important;
 }
 
+/* 右键菜单顺序编辑器 */
+body[data-theme="v2"] #scr-settings .ord-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 760px;
+  margin-top: 4px;
+}
+body[data-theme="v2"] #scr-settings .ord-pick .set-lb {
+  min-width: 42px;
+}
+body[data-theme="v2"] #scr-settings .ord-pick .set-inp {
+  width: min(460px, 100%);
+  max-width: 100%;
+}
+body[data-theme="v2"] #scr-settings .ord-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 760px;
+  margin-top: 12px;
+}
+body[data-theme="v2"] #scr-settings .ord-block {
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .075);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .018);
+}
+body[data-theme="v2"] #scr-settings .ord-block-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+  padding: 4px 8px 4px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, .055);
+}
+body[data-theme="v2"] #scr-settings .ord-block-h b {
+  font: 500 12px/1 var(--font);
+  letter-spacing: 0;
+  color: rgba(255, 255, 255, .44);
+}
+body[data-theme="v2"] #scr-settings .ord-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 30px;
+  padding: 3px 8px 3px 12px;
+  border-top: 1px solid rgba(255, 255, 255, .04);
+}
+body[data-theme="v2"] #scr-settings .ord-item:first-child {
+  border-top: 0;
+}
+body[data-theme="v2"] #scr-settings .ord-item-l {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, .66);
+}
+body[data-theme="v2"] #scr-settings .ord-move {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+body[data-theme="v2"] #scr-settings .ord-move button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(255, 255, 255, .56);
+  font: 500 13px/1 var(--font);
+  cursor: pointer;
+}
+body[data-theme="v2"] #scr-settings .ord-move button:hover {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, .055);
+  border-color: rgba(255, 255, 255, .10);
+}
+body[data-theme="v2"] #scr-settings .ord-move button:disabled {
+  opacity: .14;
+  cursor: default;
+  background: transparent;
+  border-color: transparent;
+}
+body[data-theme="v2"] #scr-settings .ord-move button:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+body[data-theme="v2"] #scr-settings .ord-ft {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 760px;
+  margin-top: 12px;
+}
+body[data-theme="v2"] #scr-settings .ord-hint {
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, .34);
+}
+body[data-theme="v2"] #scr-settings #dbg-ctx-reset:disabled {
+  opacity: .34;
+  cursor: default;
+}
+@media (max-width: 760px) {
+  body[data-theme="v2"] #scr-settings .ord-pick,
+  body[data-theme="v2"] #scr-settings .ord-ft {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  body[data-theme="v2"] #scr-settings .ord-pick .set-inp {
+    width: 100%;
+  }
+}
+
 /* ==================================================================
    17. 压掉高特异度残留：侧栏四角 L、lead 卡顶线通电、面板 64px 光段
    ================================================================== */

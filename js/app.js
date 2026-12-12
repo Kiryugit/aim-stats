@@ -59,6 +59,9 @@ const LB_URL = 'data/leaderboard.js';
          menu  —— 只要右键，点一下不再复制、按住也不再跳 B 站
        存的是使用习惯，不是排版，所以挂在 cfg 里跟账号一起走 */
     press: 'both',
+    /* 右键菜单顺序：{ 菜单id: { blocks:[块id...], items:{ 块id:[项id...] } } }
+       只存用户改过的菜单；空对象 = 全部按默认顺序 */
+    ctxOrder: {},
     fx: { grain: true, sweep: true, orbs: true, grid: true, scan: true, frame: true, vertical: true, letterbox: true }
   };
 
@@ -680,17 +683,211 @@ const LB_URL = 'data/leaderboard.js';
 
   let ctxEl = null;
 
+  /* 右键菜单的「结构表」：设置页拿它画顺序编辑器，openCtx 拿它把实际菜单重排。
+     只列可调整的块；块内的 fixed 项（例如「目标轮数」小标题）永远留在块首，不参与排序。 */
+  const CTX_MENUS = {
+    plan: {
+      name: '今日清单', desc: '训练页 · 清单行的右键',
+      blocks: [
+        { id: 'status', name: '状态', items: [{ id: 'done', label: '标记 / 取消今日完成' }] },
+        { id: 'roundTarget', name: '目标轮数', items: [
+          { id: 'r1', label: '1 轮' }, { id: 'r3', label: '3 轮' }, { id: 'r5', label: '5 轮' },
+          { id: 'r10', label: '10 轮' }, { id: 'custom', label: '自定义轮数…' }
+        ] },
+        { id: 'roundNow', name: '本轮计数', items: [
+          { id: 'bump', label: '+1 轮（手动记一次）' }, { id: 'reset', label: '重置本轮计数' }
+        ] },
+        { id: 'plan', name: '清单', items: [
+          { id: 'remove', label: '从今日清单移除' }, { id: 'add', label: '添加项目…' },
+          { id: 'regen', label: '重新生成清单' }
+        ] },
+        { id: 'copy', name: '复制与打开', items: [
+          { id: 'copyName', label: '复制场景名' }, { id: 'copyLink', label: '复制场景链接' },
+          { id: 'open', label: "在 KovaaK's 打开" }
+        ] }
+      ]
+    },
+    scene: {
+      name: '场景名', desc: '训练页 · 场景名右键',
+      blocks: [
+        { id: 'status', name: '完成与清单', items: [{ id: 'status', label: '完成 / 清单标记' }] },
+        { id: 'copy', name: '复制', items: [
+          { id: 'copyName', label: '复制场景名' }, { id: 'copyLink', label: '复制场景链接' }
+        ] },
+        { id: 'open', name: '打开', items: [
+          { id: 'bili', label: '在 B 站搜索此场景' }, { id: 'open', label: "在 KovaaK's 打开" }
+        ] }
+      ]
+    },
+    player: {
+      name: '玩家行', desc: '排行榜 / 场景榜 · 玩家行右键',
+      blocks: [
+        { id: 'who', name: '账号', items: [{ id: 'who', label: '切换 / 加入账号' }] },
+        { id: 'copy', name: '复制与打开', items: [
+          { id: 'copyId', label: '复制 SteamID64' }, { id: 'copyName', label: '复制名字' },
+          { id: 'copyProfile', label: '复制主页链接' }, { id: 'openProfile', label: '打开 Steam 主页' }
+        ] },
+        { id: 'manage', name: '账号列表', items: [{ id: 'remove', label: '从账号列表移除' }] }
+      ]
+    },
+    planItem: {
+      name: '训练建议', desc: '训练页 · 提升计划行右键',
+      blocks: [
+        { id: 'manage', name: '清单', items: [{ id: 'pick', label: '加入 / 移出训练清单' }] },
+        { id: 'copy', name: '复制与打开', items: [
+          { id: 'copyName', label: '复制场景名' }, { id: 'copyLink', label: '复制场景链接' },
+          { id: 'open', label: "在 KovaaK's 打开" }
+        ] }
+      ]
+    },
+    results: {
+      name: '成绩明细', desc: '成绩页 · 场景行右键',
+      blocks: [
+        { id: 'expand', name: '场景榜', items: [{ id: 'expand', label: '展开 / 收起场景榜' }] },
+        { id: 'copy', name: '复制与打开', items: [
+          { id: 'copyName', label: '复制场景名' }, { id: 'copyLink', label: '复制场景链接' },
+          { id: 'open', label: "在 KovaaK's 打开" }
+        ] },
+        { id: 'plan', name: '训练清单', items: [{ id: 'addPlan', label: '加入训练清单' }] }
+      ]
+    },
+    niche: {
+      name: '场景胶囊', desc: '总览 · NICHE 场景',
+      blocks: [
+        { id: 'acts', name: '动作', items: [
+          { id: 'addPlan', label: '加入今日训练清单' }, { id: 'gotoTrain', label: '在训练页查看' },
+          { id: 'copyName', label: '复制场景名' }, { id: 'open', label: "在 KovaaK's 打开" }
+        ] }
+      ]
+    },
+    planMode: {
+      name: '轮数口径', desc: '训练页 · 归零方式',
+      blocks: [
+        { id: 'acts', name: '选项', items: [
+          { id: 'daily', label: '每日 0 点归零' }, { id: 'manual', label: '不自动归零' }
+        ] }
+      ]
+    }
+  };
+
+  function ctxSpecOf(menu) { return CTX_MENUS[menu] || null; }
+  function ctxOrderOf(menu) {
+    const all = state.cfg && state.cfg.ctxOrder;
+    const one = all && all[menu];
+    return one && typeof one === 'object' && !Array.isArray(one) ? one : {};
+  }
+  function ctxBlockOrder(menu) {
+    const spec = ctxSpecOf(menu);
+    if (!spec) return [];
+    const saved = Array.isArray(ctxOrderOf(menu).blocks) ? ctxOrderOf(menu).blocks : [];
+    const valid = [];
+    saved.forEach((id) => {
+      if (spec.blocks.some((b) => b.id === id) && !valid.includes(id)) valid.push(id);
+    });
+    spec.blocks.forEach((b) => { if (!valid.includes(b.id)) valid.push(b.id); });
+    return valid;
+  }
+  function ctxItemOrder(menu, blockId) {
+    const spec = ctxSpecOf(menu);
+    const block = spec && spec.blocks.find((b) => b.id === blockId);
+    if (!block) return [];
+    const map = ctxOrderOf(menu).items;
+    const saved = map && Array.isArray(map[blockId]) ? map[blockId] : [];
+    const valid = [];
+    saved.forEach((id) => {
+      if (block.items.some((it) => it.id === id) && !valid.includes(id)) valid.push(id);
+    });
+    block.items.forEach((it) => { if (!valid.includes(it.id)) valid.push(it.id); });
+    return valid;
+  }
+  function ctxIsCustom(menu) {
+    const o = ctxOrderOf(menu);
+    if (Array.isArray(o.blocks) && o.blocks.length) return true;
+    return !!(o.items && Object.keys(o.items).some((k) => Array.isArray(o.items[k]) && o.items[k].length));
+  }
+  function saveCtxOrder(menu, mutate) {
+    const all = state.cfg.ctxOrder && typeof state.cfg.ctxOrder === 'object' ? state.cfg.ctxOrder : {};
+    const one = all[menu] && typeof all[menu] === 'object' ? all[menu] : {};
+    mutate(one);
+    all[menu] = one;
+    state.cfg.ctxOrder = all;
+    saveCfg();
+  }
+  function resetCtxOrder(menu) {
+    if (!state.cfg.ctxOrder || !state.cfg.ctxOrder[menu]) return false;
+    delete state.cfg.ctxOrder[menu];
+    saveCfg();
+    return true;
+  }
+  function moveCtxBlock(menu, blockId, dir) {
+    const order = ctxBlockOrder(menu);
+    const i = order.indexOf(blockId);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= order.length) return false;
+    [order[i], order[j]] = [order[j], order[i]];
+    saveCtxOrder(menu, (one) => { one.blocks = order; });
+    return true;
+  }
+  function moveCtxItem(menu, blockId, itemId, dir) {
+    const order = ctxItemOrder(menu, blockId);
+    const i = order.indexOf(itemId);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= order.length) return false;
+    [order[i], order[j]] = [order[j], order[i]];
+    saveCtxOrder(menu, (one) => {
+      const items = one.items && typeof one.items === 'object' && !Array.isArray(one.items) ? one.items : {};
+      one.items = Object.assign(items, { [blockId]: order });
+    });
+    return true;
+  }
+  /** 把实际拿到的块按保存的顺序排好，块之间自动补分隔线。
+      块内 fixed 项始终在块首；未在结构表里的块按传入顺序补在末尾。 */
+  function layoutCtx(menu, blocks) {
+    const spec = ctxSpecOf(menu);
+    const list = Array.isArray(blocks) ? blocks : [];
+    if (!spec) {
+      return list.reduce((out, b, i) => out.concat((i ? [{ sep: true }] : []), b.items || []), []);
+    }
+    const byId = new Map(list.map((b) => [b.id, b]));
+    const order = ctxBlockOrder(menu);
+    const out = [];
+    order.forEach((id) => {
+      const b = byId.get(id);
+      if (!b || !Array.isArray(b.items) || !b.items.length) return;
+      const rank = new Map(ctxItemOrder(menu, id).map((x, i) => [x, i]));
+      const fixed = b.items.filter((it) => it.fixed);
+      const movable = b.items.filter((it) => !it.fixed);
+      movable.sort((a, c) => {
+        const ra = rank.has(a.id) ? rank.get(a.id) : 9999;
+        const rc = rank.has(c.id) ? rank.get(c.id) : 9999;
+        return ra - rc;
+      });
+      if (out.length) out.push({ sep: true });
+      fixed.forEach((it) => out.push(it));
+      movable.forEach((it) => out.push(it));
+    });
+    list.forEach((b) => {
+      if (!b || !b.items || !b.items.length || order.includes(b.id)) return;
+      if (out.length) out.push({ sep: true });
+      b.items.forEach((it) => out.push(it));
+    });
+    return out;
+  }
+
   function closeCtx() {
     if (!ctxEl) return;
     ctxEl.remove();
     ctxEl = null;
   }
 
-  function openCtx(x, y, items, title) {
+  function openCtx(x, y, menu, blocks, title) {
+    const items = Array.isArray(menu) ? menu : layoutCtx(menu, blocks);
+    const ttl = Array.isArray(menu) ? blocks : title;
+    if (!items.length) return;
     closeCtx();
     const box = el('div', 'ctx');
     box.setAttribute('role', 'menu');
-    if (title) box.insertAdjacentHTML('beforeend', `<div class="ctx-t">${esc(title)}</div>`);
+    if (ttl) box.insertAdjacentHTML('beforeend', `<div class="ctx-t">${esc(ttl)}</div>`);
     box.insertAdjacentHTML('beforeend', items.map((it, i) => {
       if (it.sep) return '<div class="ctx-sep" role="separator"></div>';
       const cls = 'ctx-i' + (it.danger ? ' is-danger' : '');
@@ -748,35 +945,40 @@ const LB_URL = 'data/leaderboard.js';
     copyText(text).then((ok) => toast(ok ? '已复制' + (what || '') : '复制失败，请手动复制', ok ? '' : 'err'));
   }
 
-  /* 「这个人」能用的一组动作，排行榜行和场景榜里的玩家行共用 */
-  function playerCtxItems(id, nm) {
+  /* 「这个人」能用的一组动作，排行榜行和场景榜里的玩家行共用。
+     返回的是「块」结构：设置页按块调顺序，块之间自动补分隔线。 */
+  function playerCtxBlocks(id, nm) {
     const acc = (state.accounts || []).find((a) => String(a.playerId) === String(id));
     const isMe = String(id) === String(state.cfg.playerId);
-    const out = [];
-    if (isMe) out.push({ label: '这就是当前账号', disabled: true, hint: '在看的' });
-    else if (acc) out.push({ label: '切换到此账号', hint: nm || '', run: () => switchAccount(id) });
-    else out.push({
-      label: '加入账号列表并切换', hint: '',
+    let who;
+    if (isMe) who = { id: 'who', label: '这就是当前账号', disabled: true, hint: '在看的' };
+    else if (acc) who = { id: 'who', label: '切换到此账号', hint: nm || '', run: () => switchAccount(id) };
+    else who = {
+      id: 'who', label: '加入账号列表并切换', hint: '',
       run: () => addAndOpen(id, nm).then(() => toast('已加入 · ' + (nm || id), 'ok')).catch((err) => toast((err && err.message) || '无法添加此账号', 'err'))
-    });
-    out.push({ sep: true });
-    out.push({ label: '复制 SteamID64', run: () => copyToast(id, ' ID') });
-    if (nm) out.push({ label: '复制名字', run: () => copyToast(nm, '名字') });
-    out.push({ label: '复制主页链接', run: () => copyToast(steamUrl(id), '主页链接') });
-    out.push({ label: '打开 Steam 主页', href: steamUrl(id) });
+    };
+    const copy = [
+      { id: 'copyId', label: '复制 SteamID64', run: () => copyToast(id, ' ID') },
+      ...(nm ? [{ id: 'copyName', label: '复制名字', run: () => copyToast(nm, '名字') }] : []),
+      { id: 'copyProfile', label: '复制主页链接', run: () => copyToast(steamUrl(id), '主页链接') },
+      { id: 'openProfile', label: '打开 Steam 主页', href: steamUrl(id) }
+    ];
+    const out = [{ id: 'who', items: [who] }, { id: 'copy', items: copy }];
     if (acc && !isMe) {
-      out.push({ sep: true });
       out.push({
-        label: '从账号列表移除', danger: true,
-        run: () => {
-          const gone = state.accounts.find((a) => a.playerId === id);
-          state.accounts = state.accounts.filter((a) => a.playerId !== id);
-          saveAccounts();
-          toast('已移除 ' + ((gone && gone.name) || id), '');
-          if (!state.accounts.length) { resetToWelcome(); return; }
-          if (String(state.cfg.playerId) === String(id)) switchAccount(state.accounts[0].playerId);
-          else syncDebugPanel();
-        }
+        id: 'manage',
+        items: [{
+          id: 'remove', label: '从账号列表移除', danger: true,
+          run: () => {
+            const gone = state.accounts.find((a) => a.playerId === id);
+            state.accounts = state.accounts.filter((a) => a.playerId !== id);
+            saveAccounts();
+            toast('已移除 ' + ((gone && gone.name) || id), '');
+            if (!state.accounts.length) { resetToWelcome(); return; }
+            if (String(state.cfg.playerId) === String(id)) switchAccount(state.accounts[0].playerId);
+            else syncDebugPanel();
+          }
+        }]
       });
     }
     return out;
@@ -792,7 +994,7 @@ const LB_URL = 'data/leaderboard.js';
     const scenePlayer = t.closest('.rlb-i');
     if (scenePlayer && scenePlayer.dataset.id) {
       e.preventDefault();
-      openCtx(e.clientX, e.clientY, playerCtxItems(scenePlayer.dataset.id, scenePlayer.dataset.name || ''), scenePlayer.dataset.name || '');
+      openCtx(e.clientX, e.clientY, 'player', playerCtxBlocks(scenePlayer.dataset.id, scenePlayer.dataset.name || ''), scenePlayer.dataset.name || '');
       return;
     }
 
@@ -805,15 +1007,16 @@ const LB_URL = 'data/leaderboard.js';
       if ((state.cfg.press || 'both') === 'press') return;
       e.preventDefault();
       const nm = sceneName.dataset.copy || '';
-      const head = [];
+      const status = [];
       const doneBtn = t.closest('#scr-train [data-act="plan-done"]');
       const pItem = t.closest('#scr-train .plan-item');
       if (doneBtn) {
         const done = doneBtn.classList.contains('is-done');
-        head.push({ label: done ? '取消「已完成」标记' : '标记今日已完成', run: () => doneBtn.click() }, { sep: true });
+        status.push({ id: 'status', label: done ? '取消「已完成」标记' : '标记今日已完成', run: () => doneBtn.click() });
       } else if (pItem) {
         const inPlan = pItem.classList.contains('is-picked');
-        head.push({
+        status.push({
+          id: 'status',
           label: inPlan ? '从训练清单移除' : '加入训练清单',
           danger: inPlan,
           run: () => {
@@ -821,22 +1024,26 @@ const LB_URL = 'data/leaderboard.js';
             if (b2) b2.click();
             toast(inPlan ? '已移出训练清单 · ' + nm : '已加入训练清单 · ' + nm, '');
           }
-        }, { sep: true });
+        });
       }
-      openCtx(e.clientX, e.clientY, head.concat([
-        { label: '复制场景名', run: () => copyToast(nm, '场景名') },
-        { label: '复制场景链接', run: () => copyToast(B.scenarioUrl(nm), '链接') },
-        { sep: true },
-        { label: '在 B 站搜索此场景', href: biliSearchUrl(nm) },
-        { label: '在 KovaaK\'s 打开', href: B.scenarioUrl(nm) }
-      ]), nm);
+      const blocks = [];
+      if (status.length) blocks.push({ id: 'status', items: status });
+      blocks.push({ id: 'copy', items: [
+        { id: 'copyName', label: '复制场景名', run: () => copyToast(nm, '场景名') },
+        { id: 'copyLink', label: '复制场景链接', run: () => copyToast(B.scenarioUrl(nm), '链接') }
+      ] });
+      blocks.push({ id: 'open', items: [
+        { id: 'bili', label: '在 B 站搜索此场景', href: biliSearchUrl(nm) },
+        { id: 'open', label: '在 KovaaK\'s 打开', href: B.scenarioUrl(nm) }
+      ] });
+      openCtx(e.clientX, e.clientY, 'scene', blocks, nm);
       return;
     }
 
     const lbRow = t.closest('.lb-row');
     if (lbRow && lbRow.dataset.id) {
       e.preventDefault();
-      openCtx(e.clientX, e.clientY, playerCtxItems(lbRow.dataset.id, lbRow.dataset.name || ''), lbRow.dataset.name || '');
+      openCtx(e.clientX, e.clientY, 'player', playerCtxBlocks(lbRow.dataset.id, lbRow.dataset.name || ''), lbRow.dataset.name || '');
       return;
     }
 
@@ -847,40 +1054,47 @@ const LB_URL = 'data/leaderboard.js';
       const nm = doneRow.dataset.name;
       const done = doneRow.classList.contains('is-done');
       const rd = planRoundsOf(nm);
-      const day = planDay();
-      openCtx(e.clientX, e.clientY, [
-        { label: done ? '取消「已完成」标记' : '标记今日已完成', run: () => doneRow.click() },
-        { sep: true },
-        { label: '目标轮数', hint: rd.target + ' 轮', disabled: true },
-        { label: '1 轮', run: () => setPlanRounds(nm, 1) },
-        { label: '3 轮', run: () => setPlanRounds(nm, 3) },
-        { label: '5 轮', run: () => setPlanRounds(nm, 5) },
-        { label: '10 轮', run: () => setPlanRounds(nm, 10) },
-        { label: '自定义轮数…', run: () => promptPlanRounds(nm) },
-        { sep: true },
-        { label: '+1 轮（手动记一次）', hint: rd.done + '/' + rd.target, run: () => bumpPlanRound(nm) },
-        { label: '重置本轮计数', danger: true, run: () => resetPlanRound(nm) },
-        { sep: true },
-        { label: '从今日清单移除', danger: true, run: () => removeFromDailyPlan(nm) },
-        { label: '添加项目…', run: () => openPlanPicker() },
-        {
-          label: '重新生成清单',
-          hint: '按当前短板重挑',
-          run: () => {
-            const d = planDay();
-            d.locked = false;
-            d.list = [];
-            d.rounds = {};
-            savePlanMeta();
-            renderTrain();
-            toast('已按当前短板重新生成今天这份清单', 'ok');
+      const blocks = [
+        { id: 'status', items: [
+          { id: 'done', label: done ? '取消「已完成」标记' : '标记今日已完成', run: () => doneRow.click() }
+        ] },
+        { id: 'roundTarget', items: [
+          { id: 'roundsLabel', label: '目标轮数', hint: rd.target + ' 轮', disabled: true, fixed: true },
+          { id: 'r1', label: '1 轮', run: () => setPlanRounds(nm, 1) },
+          { id: 'r3', label: '3 轮', run: () => setPlanRounds(nm, 3) },
+          { id: 'r5', label: '5 轮', run: () => setPlanRounds(nm, 5) },
+          { id: 'r10', label: '10 轮', run: () => setPlanRounds(nm, 10) },
+          { id: 'custom', label: '自定义轮数…', run: () => promptPlanRounds(nm) }
+        ] },
+        { id: 'roundNow', items: [
+          { id: 'bump', label: '+1 轮（手动记一次）', hint: rd.done + '/' + rd.target, run: () => bumpPlanRound(nm) },
+          { id: 'reset', label: '重置本轮计数', danger: true, run: () => resetPlanRound(nm) }
+        ] },
+        { id: 'plan', items: [
+          { id: 'remove', label: '从今日清单移除', danger: true, run: () => removeFromDailyPlan(nm) },
+          { id: 'add', label: '添加项目…', run: () => openPlanPicker() },
+          {
+            id: 'regen',
+            label: '重新生成清单',
+            hint: '按当前短板重挑',
+            run: () => {
+              const d = planDay();
+              d.locked = false;
+              d.list = [];
+              d.rounds = {};
+              savePlanMeta();
+              renderTrain();
+              toast('已按当前短板重新生成今天这份清单', 'ok');
+            }
           }
-        },
-        { sep: true },
-        { label: '复制场景名', run: () => copyToast(nm, '场景名') },
-        { label: '复制场景链接', run: () => copyToast(B.scenarioUrl(nm), '链接') },
-        { label: '在 KovaaK\'s 打开', href: B.scenarioUrl(nm) }
-      ], nm);
+        ] },
+        { id: 'copy', items: [
+          { id: 'copyName', label: '复制场景名', run: () => copyToast(nm, '场景名') },
+          { id: 'copyLink', label: '复制场景链接', run: () => copyToast(B.scenarioUrl(nm), '链接') },
+          { id: 'open', label: '在 KovaaK\'s 打开', href: B.scenarioUrl(nm) }
+        ] }
+      ];
+      openCtx(e.clientX, e.clientY, 'plan', blocks, nm);
       return;
     }
 
@@ -890,21 +1104,26 @@ const LB_URL = 'data/leaderboard.js';
       e.preventDefault();
       const name = planRow.dataset.name;
       const inPlan = planRow.classList.contains('is-picked');
-      openCtx(e.clientX, e.clientY, [
-        {
-          label: inPlan ? '从训练清单移除' : '加入训练清单',
-          danger: inPlan,
-          run: () => {
-            const btn = planRow.querySelector('[data-act="pick"]');
-            if (btn) btn.click();
-            toast(inPlan ? '已移出训练清单 · ' + name : '已加入训练清单 · ' + name, '');
+      const blocks = [
+        { id: 'manage', items: [
+          {
+            id: 'pick',
+            label: inPlan ? '从训练清单移除' : '加入训练清单',
+            danger: inPlan,
+            run: () => {
+              const btn = planRow.querySelector('[data-act="pick"]');
+              if (btn) btn.click();
+              toast(inPlan ? '已移出训练清单 · ' + name : '已加入训练清单 · ' + name, '');
+            }
           }
-        },
-        { sep: true },
-        { label: '复制场景名', run: () => copyToast(name, '场景名') },
-        { label: '复制场景链接', run: () => copyToast(B.scenarioUrl(name), '链接') },
-        { label: '在 KovaaK\'s 打开', href: B.scenarioUrl(name) }
-      ], name);
+        ] },
+        { id: 'copy', items: [
+          { id: 'copyName', label: '复制场景名', run: () => copyToast(name, '场景名') },
+          { id: 'copyLink', label: '复制场景链接', run: () => copyToast(B.scenarioUrl(name), '链接') },
+          { id: 'open', label: '在 KovaaK\'s 打开', href: B.scenarioUrl(name) }
+        ] }
+      ];
+      openCtx(e.clientX, e.clientY, 'planItem', blocks, name);
       return;
     }
 
@@ -917,31 +1136,38 @@ const LB_URL = 'data/leaderboard.js';
       const score = resRow.dataset.score === '' ? null : Number(resRow.dataset.score);
       const opened = state.ui.results.lbOpen && state.ui.results.lbOpen.lid === lid;
       const inPlanSrc = (state.upside || []).some((u) => u.leaderboardId === lid) || (state.unplayed || []).some((u) => u.leaderboardId === lid);
-      openCtx(e.clientX, e.clientY, [
-        {
-          label: opened ? '收起场景榜' : '展开此场景的全球榜',
-          run: () => {
-            if (state.ui.results.lbOpen && state.ui.results.lbOpen.lid === lid) { closeResLb(); renderResults(); return; }
-            state.ui.results.lbOpen = { lid, name, pos, score };
-            renderResults();
+      const blocks = [
+        { id: 'expand', items: [
+          {
+            id: 'expand',
+            label: opened ? '收起场景榜' : '展开此场景的全球榜',
+            run: () => {
+              if (state.ui.results.lbOpen && state.ui.results.lbOpen.lid === lid) { closeResLb(); renderResults(); return; }
+              state.ui.results.lbOpen = { lid, name, pos, score };
+              renderResults();
+            }
           }
-        },
-        { sep: true },
-        { label: '复制场景名', run: () => copyToast(name, '场景名') },
-        { label: '复制场景链接', run: () => copyToast(B.scenarioUrl(name), '链接') },
-        { label: '在 KovaaK\'s 打开', href: B.scenarioUrl(name) },
-        { sep: true },
-        {
-          label: state.plan.indexOf(lid) >= 0 ? '已在训练清单' : '加入训练清单',
-          disabled: !inPlanSrc || state.plan.indexOf(lid) >= 0,
-          hint: !inPlanSrc ? '只收低于榜首的场景' : (state.plan.indexOf(lid) >= 0 ? '已加' : ''),
-          run: () => {
-            if (state.plan.indexOf(lid) >= 0) { toast('该场景已在训练清单中'); return; }
-            state.plan.push(lid); savePlan(); renderPlanner();
-            toast('已加入训练清单 · ' + name, 'ok');
+        ] },
+        { id: 'copy', items: [
+          { id: 'copyName', label: '复制场景名', run: () => copyToast(name, '场景名') },
+          { id: 'copyLink', label: '复制场景链接', run: () => copyToast(B.scenarioUrl(name), '链接') },
+          { id: 'open', label: '在 KovaaK\'s 打开', href: B.scenarioUrl(name) }
+        ] },
+        { id: 'plan', items: [
+          {
+            id: 'addPlan',
+            label: state.plan.indexOf(lid) >= 0 ? '已在训练清单' : '加入训练清单',
+            disabled: !inPlanSrc || state.plan.indexOf(lid) >= 0,
+            hint: !inPlanSrc ? '只收低于榜首的场景' : (state.plan.indexOf(lid) >= 0 ? '已加' : ''),
+            run: () => {
+              if (state.plan.indexOf(lid) >= 0) { toast('该场景已在训练清单中'); return; }
+              state.plan.push(lid); savePlan(); renderPlanner();
+              toast('已加入训练清单 · ' + name, 'ok');
+            }
           }
-        }
-      ], name);
+        ] }
+      ];
+      openCtx(e.clientX, e.clientY, 'results', blocks, name);
     }
   });
 
@@ -6552,6 +6778,89 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     if (now && window.__EVXL_DESKTOP__) now.hidden = m === 'quit';
   }
 
+  function ctxMenuOptions() {
+    const order = ['plan', 'scene', 'player', 'planItem', 'results', 'niche', 'planMode'];
+    return order.filter((k) => CTX_MENUS[k]).map((k) => {
+      const m = CTX_MENUS[k];
+      return `<option value="${k}">${esc(m.name)} · ${esc(m.desc)}</option>`;
+    }).join('');
+  }
+
+  /** 设置页的右键菜单顺序编辑器。只画块和块内的可移动项；
+      fixed 项（如「目标轮数」小标题）不属于用户排序对象，不出现。 */
+  function renderCtxOrder() {
+    const sel = $('dbg-ctx-menu');
+    const host = $('ctx-order');
+    if (!sel || !host) return;
+    let menu = sel.value;
+    if (!CTX_MENUS[menu]) { menu = 'plan'; sel.value = menu; }
+    const spec = CTX_MENUS[menu];
+    const blockOrder = ctxBlockOrder(menu);
+    host.innerHTML = blockOrder.map((bid, bi) => {
+      const block = spec.blocks.find((b) => b.id === bid);
+      if (!block) return '';
+      const itemOrder = ctxItemOrder(menu, bid);
+      const items = itemOrder.map((iid, ii) => {
+        const item = block.items.find((it) => it.id === iid);
+        if (!item) return '';
+        return `<div class="ord-item">
+          <span class="ord-item-l">${esc(item.label)}</span>
+          <span class="ord-move">
+            <button type="button" data-ctx-item="up" data-block="${esc(bid)}" data-item="${esc(iid)}"
+              ${ii === 0 ? 'disabled' : ''} aria-label="上移：${esc(item.label)}" title="上移">↑</button>
+            <button type="button" data-ctx-item="down" data-block="${esc(bid)}" data-item="${esc(iid)}"
+              ${ii === itemOrder.length - 1 ? 'disabled' : ''} aria-label="下移：${esc(item.label)}" title="下移">↓</button>
+          </span>
+        </div>`;
+      }).join('');
+      return `<div class="ord-block" data-block="${esc(bid)}">
+        <div class="ord-block-h">
+          <b>${esc(block.name)}</b>
+          <span class="ord-move">
+            <button type="button" data-ctx-block="up" data-block="${esc(bid)}"
+              ${bi === 0 ? 'disabled' : ''} aria-label="上移分组：${esc(block.name)}" title="上移分组">↑</button>
+            <button type="button" data-ctx-block="down" data-block="${esc(bid)}"
+              ${bi === blockOrder.length - 1 ? 'disabled' : ''} aria-label="下移分组：${esc(block.name)}" title="下移分组">↓</button>
+          </span>
+        </div>
+        <div class="ord-items">${items}</div>
+      </div>`;
+    }).join('');
+    const reset = $('dbg-ctx-reset');
+    const custom = ctxIsCustom(menu);
+    if (reset) reset.disabled = !custom;
+    const note = $('ctx-order-note');
+    if (note) note.textContent = custom
+      ? '已自定义 · 这个菜单会按上面的顺序弹出'
+      : '当前是默认顺序 · 用右侧箭头调整';
+  }
+
+  function bindCtxOrder() {
+    const sel = $('dbg-ctx-menu');
+    const host = $('ctx-order');
+    const reset = $('dbg-ctx-reset');
+    if (!sel || !host) return;
+    sel.addEventListener('change', renderCtxOrder);
+    host.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-ctx-block], button[data-ctx-item]');
+      if (!b) return;
+      const menu = sel.value;
+      let ok = false;
+      if (b.dataset.ctxBlock) {
+        ok = moveCtxBlock(menu, b.dataset.block, b.dataset.ctxBlock === 'up' ? -1 : 1);
+      } else {
+        ok = moveCtxItem(menu, b.dataset.block, b.dataset.item, b.dataset.ctxItem === 'up' ? -1 : 1);
+      }
+      if (ok) renderCtxOrder();
+    });
+    if (reset) reset.addEventListener('click', () => {
+      const menu = sel.value;
+      if (!resetCtxOrder(menu)) return;
+      renderCtxOrder();
+      toast('已恢复默认顺序', 'ok');
+    });
+  }
+
   function buildSettingsPanel() {
     const box = $('scr-settings');
     if (!box) return;
@@ -6577,6 +6886,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
           <button type="button" class="set-nav-i is-on" data-goto="acct">账号<i id="set-nav-n">—</i></button>
           <button type="button" class="set-nav-i" data-goto="export">导出</button>
           <button type="button" class="set-nav-i" data-goto="look">外观与操作</button>
+          <button type="button" class="set-nav-i" data-goto="ctx">右键菜单</button>
           <button type="button" class="set-nav-i" data-goto="bg">后台与托盘</button>
           <button type="button" class="set-nav-i" data-goto="data">数据</button>
           <button type="button" class="set-nav-i" data-goto="more">更多</button>
@@ -6637,6 +6947,20 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
               </select>
             </div>
             <p class="set-note">场景名的右键菜单：复制场景名 / 复制链接 / 在 B 站搜索 / 在 KovaaK's 打开</p>
+          </section>
+
+          <section class="set-grp" id="set-ctx" data-sec="ctx">
+            <h3 class="set-grp-t">右键菜单 <em>按菜单分别调整</em></h3>
+            <div class="ord-pick">
+              <span class="set-lb">菜单</span>
+              <select id="dbg-ctx-menu" class="set-inp" aria-label="选择要调整的右键菜单">${ctxMenuOptions()}</select>
+            </div>
+            <p class="set-note" id="ctx-order-note" role="status" aria-live="polite">默认顺序。</p>
+            <div class="ord-list" id="ctx-order"></div>
+            <div class="ord-ft">
+              <button type="button" class="set-btn" id="dbg-ctx-reset">恢复此菜单默认顺序</button>
+              <span class="ord-hint">只改顺序，不改功能 · 立即生效</span>
+            </div>
           </section>
 
           <section class="set-grp" id="set-bg" data-sec="bg">
@@ -6749,6 +7073,8 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       <div class="set-saved" id="dbg-saved" role="status" aria-live="polite">已保存</div>
     </div>`;
     bindSetNav();
+    bindCtxOrder();
+    renderCtxOrder();
     /* 「＋ 添加账号」走账号菜单里那条现成入口：openAcctAdd 是 bindAccountEvents
        内部的局部函数，设置页取不到，直接转发点击比把函数提到顶层更安全。 */
     const addBtn = $('dbg-acct-add');
@@ -7201,12 +7527,12 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         const name = t.dataset.scene;
         if (!name) return;
         const r = t.getBoundingClientRect();
-        openCtx(r.left, r.bottom + 6, [
-          { label: '加入今日训练清单', run: () => addToDailyPlan(name) },
-          { label: '在训练页查看', hint: '按名字搜', run: () => gotoTrainScene(name) },
-          { label: '复制场景名', run: () => copyText(name) },
-          { label: "在 KovaaK's 打开", href: B.scenarioUrl(name) }
-        ], name);
+        openCtx(r.left, r.bottom + 6, 'niche', [{ id: 'acts', items: [
+          { id: 'addPlan', label: '加入今日训练清单', run: () => addToDailyPlan(name) },
+          { id: 'gotoTrain', label: '在训练页查看', hint: '按名字搜', run: () => gotoTrainScene(name) },
+          { id: 'copyName', label: '复制场景名', run: () => copyText(name) },
+          { id: 'open', label: "在 KovaaK's 打开", href: B.scenarioUrl(name) }
+        ] }], name);
         return;
       }
       if (act === 'niche-fam') {
@@ -7276,10 +7602,10 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       /* 轮数归零口径：每日 0 点 / 不自动归零 */
       if (act === 'plan-mode') {
         const r = t.getBoundingClientRect();
-        openCtx(r.left - 120, r.bottom + 4, [
-          { label: '每日 0 点归零', hint: state.planMeta.mode === 'daily' ? '当前' : '', run: () => setPlanMode('daily') },
-          { label: '不自动归零', hint: state.planMeta.mode === 'manual' ? '当前' : '', run: () => setPlanMode('manual') }
-        ], '轮数归零口径');
+        openCtx(r.left - 120, r.bottom + 4, 'planMode', [{ id: 'acts', items: [
+          { id: 'daily', label: '每日 0 点归零', hint: state.planMeta.mode === 'daily' ? '当前' : '', run: () => setPlanMode('daily') },
+          { id: 'manual', label: '不自动归零', hint: state.planMeta.mode === 'manual' ? '当前' : '', run: () => setPlanMode('manual') }
+        ] }], '轮数归零口径');
         return;
       }
       if (act === 'matrix-all') { state.ui.hist.matrixAll = !state.ui.hist.matrixAll; renderHistory(); return; }
