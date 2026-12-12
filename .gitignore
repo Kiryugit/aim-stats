@@ -21,3 +21,6 @@ site-revamp/.chrome-*
 
 # 智能体工作区（本地记忆，不入公开仓库）
 .workbuddy/
+
+# 视觉审计截图（自动生成，约 10MB，不入库）
+shots/audit/
