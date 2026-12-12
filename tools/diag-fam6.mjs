@@ -1,0 +1,11 @@
+import fs from 'fs';
+const o = JSON.parse(fs.readFileSync('F:/Manus/aim/evxl-dashboard/data/snapshot.json', 'utf8'));
+const acc = (o.accounts || []).find((a) => String(a.playerId) === '76561198204010675') || o.accounts[0];
+console.log('account keys', Object.keys(acc));
+const p = acc.player || acc;
+console.log('player keys', Object.keys(p).slice(0, 30));
+console.log('scenarios?', Array.isArray(p.scenarios) ? p.scenarios.length : typeof p.scenarios);
+const arr = p.scenarios || [];
+const ang = arr.filter((s) => /angelic/i.test(s.name));
+console.log('angelic scenarios', ang.length);
+console.log(JSON.stringify(ang.slice(0, 3), null, 1).slice(0, 1200));

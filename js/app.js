@@ -2205,6 +2205,7 @@ const LB_URL = 'data/leaderboard.js';
       state.local = { ok: false, reason: (j && j.hint) || '读取失败' };
       paintLocalSettings();
       paintLocalPick();
+      paintRecLight();
       return;
     }
     if (!Array.isArray(j.scenes)) return;
@@ -2213,10 +2214,11 @@ const LB_URL = 'data/leaderboard.js';
       clearLocalOverlay();
       state.local = {
         ok: true, dir: j.dir, total: j.total, scanned: j.scanned,
-        scenes: 0, hit: 0, changed: 0, newest: j.newest, at: new Date().toISOString()
+        scenes: 0, hit: 0, changed: 0, newest: j.newest, kovaak: !!j.kovaak, at: new Date().toISOString()
       };
       paintLocalSettings();
       paintLocalPick();
+      paintRecLight();
       startLocalWatch();
       return;
     }
@@ -2265,10 +2267,11 @@ const LB_URL = 'data/leaderboard.js';
     state.localScenes = Array.isArray(j.scenes) ? j.scenes : [];
     state.local = {
       ok: true, dir: j.dir, total: j.total, scanned: j.scanned,
-      scenes: j.scenes.length, hit, changed, dayMerged, newest: j.newest, at: new Date().toISOString()
+      scenes: j.scenes.length, hit, changed, dayMerged, newest: j.newest, kovaak: !!j.kovaak, at: new Date().toISOString()
     };
     paintLocalSettings();
     paintLocalPick();
+    paintRecLight();
     if (changed > 0 || dayMerged > 0) {
       try { renderResults(); renderTrain(); } catch (e) {}
       if (dayMerged > 0 && state.tab === 'hist') { try { renderHistory(); } catch (e) {} }
@@ -2369,7 +2372,8 @@ const LB_URL = 'data/leaderboard.js';
     window.__EVXL_TEST__ = {
       state, applyLocalPayload, clearLocalOverlay, isOwnerAccount, setLocalOwner,
       localOwnerId, mergeLocalIntoToday, renderResults, renderTrain, renderHistory,
-      loadLocalScores, paintLocalSettings, paintPlanRounds, setPlanRounds, setPlanMode, planRoundsOf
+      loadLocalScores, paintLocalSettings, paintPlanRounds, setPlanRounds, setPlanMode, planRoundsOf,
+      paintRecLight, gotoTrainScene, addToDailyPlan
     };
   }
 
@@ -3719,6 +3723,34 @@ const LB_URL = 'data/leaderboard.js';
     if (bar) bar.classList.toggle('is-syncing', kind === 'loading');
   }
 
+  /* ------------------------------------------------------------- 采集灯 */
+  /* 侧栏那盏小灯：「KovaaK's 在不在跑」+「最近一局有没有落袋」。
+     跟上面 #status（数据来源通不通）是两件事，所以单独一行。
+     桌面版能问到进程；网页版拿不到，直接不显示，免得挂一颗永远灰的灯。
+     点一下 = 立刻重读一次 stats（比等 4 秒轮询快）。 */
+  function paintRecLight() {
+    const el = $('live');
+    if (!el) return;
+    const L = state.local;
+    const desktop = localBackend() === 'desktop';
+    if (!desktop || !L || !L.ok) { el.hidden = true; return; }
+    el.hidden = false;
+    const run = !!L.kovaak;
+    let ms = NaN;
+    if (L.newest) ms = new Date(String(L.newest).replace(' ', 'T')).getTime();
+    const fresh = run && Number.isFinite(ms) && Date.now() - ms < 4 * 60 * 1000;
+    const hhmm = Number.isFinite(ms)
+      ? String(L.newest).slice(11, 16)
+      : '';
+    el.classList.toggle('is-run', run);
+    el.classList.toggle('is-fresh', fresh);
+    $('live-txt').textContent = fresh ? '记录中' : run ? 'KovaaK 运行中' : 'KovaaK 未运行';
+    $('live-at').textContent = hhmm ? (fresh ? '· 刚入库 ' + hhmm : '· 最近 ' + hhmm) : '';
+    el.title = run
+      ? `检测到 KovaaK's 进程${hhmm ? `，stats 里最近一局 ${hhmm}` : ''}。每 4 秒自动扫一次目录，打完就记上。`
+      : `没检测到 KovaaK's 进程。${hhmm ? `stats 里最近一局是 ${hhmm}。` : ''}启动游戏后这里会自己亮。`;
+  }
+
   /* ------------------------------------------------------------- 渲染入口 */
   /** 重渲染时保留各滚动容器的位置（勾选、筛选、排序都不会跳回顶部） */
   /** 同步单个横向滚动区的遮罩类。
@@ -4276,7 +4308,9 @@ const LB_URL = 'data/leaderboard.js';
       buckets[i].push(l);
     });
     const strongCount = buckets[0].length + buckets[1].length;
-    const tierChip = (l) => `<span class="tier-chip" title="${esc(l.name)}${l.parent ? ' · ' + esc(SKILL_CN[l.parent] || l.parent) : ''} · Top ${C.fmtPct(l.topPercent)} · #${C.fmtInt(l.rank)}"><b>${esc(l.name)}</b><i>${C.fmtPct(l.topPercent)}</i></span>`;
+    /* chip 从 <span> 升成 <button>：每颗都能点开动作菜单（加清单 / 开游戏 / 复制），
+       不用再靠"记名字 → 去别的页搜"这一条路。 */
+    const tierChip = (l) => `<button type="button" class="tier-chip" data-act="niche-scene" data-scene="${esc(l.name)}" title="${esc(l.name)}${l.parent ? ' · ' + esc(SKILL_CN[l.parent] || l.parent) : ''} · Top ${C.fmtPct(l.topPercent)} · #${C.fmtInt(l.rank)} · 点一下看能做什么"><b>${esc(l.name)}</b><i>${C.fmtPct(l.topPercent)}</i></button>`;
     const tierRowsHtml = TIERS.map((t, i) => {
       const arr = buckets[i];
       if (!arr.length) return '';
@@ -4285,18 +4319,55 @@ const LB_URL = 'data/leaderboard.js';
             <span class="tier-r">${t.r}</span>
             <span class="tier-chips">${arr.map(tierChip).join('')}</span>
           </div>`;
-    }).join('') + (family ? `<div class="tier-row is-family">
-            <span class="tier-k">家族</span>
-            <span class="tier-r">场景集</span>
-            <span class="tier-chips"><span class="tier-chip"><b>${esc(family.name)}</b><i>${family.played} 场景 · 最好 #${C.fmtInt(family.bestPosition)}</i></span></span>
-          </div>` : '');
+    }).join('');
+
+    /* 家族块：原来是一行「家族 / 场景集 / Angelic / 8 场景 · 最好 #45」，
+       既没说 Angelic 是什么，也不能展开看是哪 8 个 —— 等于把内部字段直接漏到界面上。
+       现在给一句人话解释 + 四个数字 + 可展开的成员清单，每个成员都能点开同一套动作菜单。 */
+    const famBlock = (() => {
+      if (!family || !family.name) return '';
+      const rows = (state.results && state.results.rows) || [];
+      /* 不能用 rows[].family 分组：同属 Angelic 的场景在数据里分散在好几个 family id 上
+         （Air Angelic 4 Voltaic Easy 与 …Easy 90% 就不是一个 id），按 id 分组只会剩三两条。
+         按家族名做整词匹配反而稳，psalmTS angelic click 这类变体也能一起收进来。 */
+      const token = String(family.name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp('(^|[^A-Za-z])' + token + '($|[^A-Za-z])', 'i');
+      let members = rows.filter((r) => r.name && re.test(r.name));
+      members = members.slice().sort((a, b) => (a.topPercent == null ? 1e9 : a.topPercent) - (b.topPercent == null ? 1e9 : b.topPercent));
+      const bf = family.bestFinish || {};
+      const bestTop = bf.players ? (bf.position / bf.players) * 100 : null;      const memHtml = members.map((r) => `<button type="button" class="nf-i" data-act="niche-scene" data-scene="${esc(r.name)}" title="${esc(r.name)} · #${C.fmtInt(r.position)} / ${C.fmtInt(r.players)} · 点一下看能做什么">
+            <b>${esc(r.name)}</b>
+            <i>Top ${C.fmtPct(r.topPercent)}<span> · #${C.fmtInt(r.position)}</span></i>
+          </button>`).join('');
+      return `<div class="niche-fam">
+          <div class="nf-head">
+            <span class="nf-k">家族</span>
+            <span class="nf-name">${esc(family.name)}</span>
+            <span class="nf-tag">场景集</span>
+          </div>
+          <p class="nf-why"><b>家族</b>＝同一个动作的不同难度与变体（例：Air Angelic 4 的 70% / 80% / 90% 都算 Angelic）。盯着一个家族从易到难练，比散着换场景更容易把动作练成形。</p>
+          <div class="nf-stats">
+            <span><b>${family.played || members.length}</b><i>已练场景</i></span>
+            <span><b>${family.scenarios || '—'}</b><i>全站同族</i></span>
+            <span><b>#${C.fmtInt(family.bestPosition)}</b><i>最好名次</i></span>
+            <span><b>${bestTop == null ? '—' : 'Top ' + bestTop.toFixed(2) + '%'}</b><i>最好一局</i></span>
+          </div>
+          <div class="nf-bestline">最好那一局 <b>${esc(bf.name || '—')}</b>${bf.players ? `<span>#${C.fmtInt(bf.position)} / ${C.fmtInt(bf.players)}</span>` : ''}</div>
+          ${members.length ? `<button type="button" class="nf-toggle" data-act="niche-fam" data-open-label="展开同族场景" data-close-label="收起场景清单">
+            <span class="nf-t-txt">展开同族场景</span><span class="nf-t-car">▾</span>
+          </button>
+          <div class="nf-list" hidden>${memHtml}</div>` : ''}
+        </div>`;
+    })();
+
     const specPanel = `
       <div class="panel niche-panel">
         <div class="panel-head">
           <div class="panel-title">强项与短板<span class="pt-en">NICHE</span></div>
-          <div class="panel-tools"><span class="hint">${labels.length} 个细分 · 按 Top% 分五档 · 前两档 ${strongCount} 个</span></div>
+          <div class="panel-tools"><span class="hint">${labels.length} 个细分 · 按 Top% 分五档 · 点标签可操作</span></div>
         </div>
         <div class="tier-list">${tierRowsHtml}</div>
+        ${famBlock}
         <div class="niche-foot">最强 <b>${esc(bestLabel.name)}</b> Top ${C.fmtPct(bestLabel.topPercent)} · 最弱 <b>${esc(worstLabel.name)}</b> Top ${C.fmtPct(worstLabel.topPercent)}</div>
       </div>`;
 
@@ -4543,6 +4614,21 @@ const LB_URL = 'data/leaderboard.js';
   const CARD_METRIC_CN = { skill: 'Peak 峰值', versatility: '全面性', career: 'Experience 经验', consistency: '平均表现' };
 
   /** 「去练」：跳到训练页，把它定位并高亮出来 */
+  /** 从任意场景名跳训练页：只设搜索词就够 —— 训练页一旦有搜索词就跨全部领域找，
+      不用先猜它属于哪个领域（NICHE 里点一颗 chip 走这条路）。 */
+  function gotoTrainScene(name) {
+    if (!name) return;
+    const ui = state.ui.train;
+    ui.view = 'skills';
+    ui.label = '';
+    ui.q = name;
+    ui.list = 'played';
+    switchTab('train', { keepScroll: false });
+    renderTrain();
+    const box = document.querySelector('#scr-train .train-q input, #scr-train input[type="search"]');
+    if (box) { try { box.focus({ preventScroll: true }); box.select && box.select(); } catch (e) {} }
+  }
+
   function gotoBestScenario(cardId) {
     const p = state.player;
     if (!p) { toast('暂无领域数据', 'err'); return; }
@@ -6924,6 +7010,10 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     });
 
     $('btn-refresh').addEventListener('click', () => sync({ manual: true }));
+    $('live').addEventListener('click', () => {
+      if (localAvailable()) loadLocalScores(true);
+      else toast(`桌面版才读得到 KovaaK's 的 stats 目录`, 'warn');
+    });
     $('btn-share').addEventListener('click', () => exportShare());
     $('btn-settings').addEventListener('click', toggleSettings);
     bindSidPress();
@@ -7056,6 +7146,31 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       if (act === 'hero-goal') { hideHeroPopAll(); startGoalEdit(t, t.dataset.card); return; }
       if (act === 'hero-range') { hideHeroTip(); cycleHeroRange(); return; }
       if (act === 'train-weak') { hideHeroPopAll(); gotoBestScenario(t.dataset.card); return; }
+      /* NICHE 里每一颗 chip / 家族成员都是入口：不再只是"看一眼 Top%"。 */
+      if (act === 'niche-scene') {
+        hideHeroPopAll();
+        const name = t.dataset.scene;
+        if (!name) return;
+        const r = t.getBoundingClientRect();
+        openCtx(r.left, r.bottom + 6, [
+          { label: '加入今日训练清单', run: () => addToDailyPlan(name) },
+          { label: '在训练页查看', hint: '按名字搜', run: () => gotoTrainScene(name) },
+          { label: '复制场景名', run: () => copyText(name) },
+          { label: "在 KovaaK's 打开", href: B.scenarioUrl(name) }
+        ], name);
+        return;
+      }
+      if (act === 'niche-fam') {
+        const box = t.closest('.niche-fam');
+        const list = box && box.querySelector('.nf-list');
+        if (!list) return;
+        const open = list.hidden;
+        list.hidden = !open;
+        box.classList.toggle('is-open', open);
+        const lbl = t.querySelector('.nf-t-txt');
+        if (lbl) lbl.textContent = open ? (t.dataset.closeLabel || '收起场景清单') : (t.dataset.openLabel || '展开场景清单');
+        return;
+      }
       if (act === 'copy') {
         /* 复制只在 pointerup 里发生 —— click 这条路彻底关掉。
            原因：长按会把新标签页顶到前台，浏览器可能把这一下 click 拖到很晚才补派回来，
@@ -7518,6 +7633,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         clearLocalOverlay();
         state.local = { ok: false, reason: '已手动关闭本地读取' };
         paintLocalSettings();
+        paintRecLight();
         toast('本地成绩读取已关闭 · 分数已退回在线值', 'ok');
       }
     });

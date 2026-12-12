@@ -2380,6 +2380,59 @@ body[data-theme="v2"] .side-acts .status.is-live i {
   background: var(--nx-hi) !important;
   box-shadow: 0 0 8px rgba(77, 227, 255, .7) !important;
 }
+
+/* 采集灯：只在桌面版露头。默认灰（没检测到 KovaaK），在跑变青色，
+   刚落袋一局闪一下，让"记没记上"这件事不用猜。 */
+body[data-theme="v2"] .side-acts .live {
+  display: flex !important;
+  align-items: center;
+  gap: 7px;
+  width: 100% !important;
+  height: auto !important;
+  padding: 5px 9px 8px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  font-size: var(--fs-micro) !important;
+  letter-spacing: .06em !important;
+  color: rgba(244, 247, 250, .30) !important;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: default;
+}
+body[data-theme="v2"] .side-acts .live i {
+  width: 5px !important;
+  height: 5px !important;
+  flex: 0 0 5px;
+  border-radius: 50% !important;
+  background: rgba(244, 247, 250, .18) !important;
+  box-shadow: none !important;
+}
+body[data-theme="v2"] .side-acts .live .live-t { flex: 0 0 auto; }
+body[data-theme="v2"] .side-acts .live .live-at {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: rgba(244, 247, 250, .22) !important;
+}
+body[data-theme="v2"] .side-acts .live.is-run { color: rgba(77, 227, 255, .82) !important; }
+body[data-theme="v2"] .side-acts .live.is-run i {
+  background: var(--nx-hi) !important;
+  box-shadow: 0 0 9px rgba(77, 227, 255, .65) !important;
+  animation: liveBreath 2.4s ease-in-out infinite;
+}
+body[data-theme="v2"] .side-acts .live.is-fresh { color: var(--nx-hi) !important; }
+body[data-theme="v2"] .side-acts .live.is-fresh i {
+  background: #B8FFDA !important;
+  box-shadow: 0 0 12px rgba(184, 255, 218, .9) !important;
+}
+body[data-theme="v2"] .side-acts .live[hidden] { display: none !important; }
+@keyframes liveBreath {
+  0%, 100% { opacity: .45; }
+  50% { opacity: 1; }
+}
 body[data-theme="v2"] .side-acts .chip {
   width: 100% !important;
   height: auto !important;
@@ -4237,6 +4290,17 @@ body[data-skin="next"] #scr-overview .tbl.is-top td.name { overflow: hidden; tex
   font: 400 9px/1 var(--mono); font-style: normal;
   color: var(--faint); letter-spacing: .02em;
 }
+/* chip 现在是 button：清掉浏览器默认按钮外观，只留 hover 时的一点反馈 */
+#scr-overview .tier-chip {
+  font-family: inherit; text-align: left; color: inherit; cursor: pointer;
+  transition: border-color .14s ease, background .14s ease;
+}
+#scr-overview .tier-chip:hover {
+  border-color: rgba(var(--accent-rgb), .34);
+  background: rgba(var(--accent-rgb), .07);
+}
+#scr-overview .tier-chip:active { background: rgba(var(--accent-rgb), .12); }
+#scr-overview .tier-chip:focus-visible { outline: 1px solid rgba(var(--accent-rgb), .55); outline-offset: 1px; }
 
 /* 档位语义：只有首末两档给底色，中间三档保持中性，避免又变成彩虹 */
 #scr-overview .tier-row.is-s .tier-k { color: var(--pf-good-ink); }
@@ -4249,6 +4313,97 @@ body[data-skin="next"] #scr-overview .tbl.is-top td.name { overflow: hidden; tex
 #scr-overview .tier-row.is-d .tier-chip { border-color: rgba(214, 92, 100, .28); }
 #scr-overview .tier-row.is-family .tier-k { color: var(--muted); letter-spacing: 0; }
 #scr-overview .tier-row.is-family .tier-k::before { display: none; }
+
+/* ---------- 家族块（v1.21.64） ----------
+   原来这里是一行「家族 / 场景集 / Angelic / 8 场景 · 最好 #45」，
+   字段直接漏在界面上，既没解释 Angelic 是什么，也点不开看是哪 8 个。
+   现在是一个能读、能展开、每个成员都能点开动作菜单的小卡。 */
+#scr-overview .niche-fam {
+  margin-top: 9px; padding: 9px 11px 8px;
+  border: 1px solid rgba(255, 255, 255, .07);
+  border-radius: 7px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .024), rgba(255, 255, 255, .008));
+}
+#scr-overview .nf-head { display: flex; align-items: baseline; gap: 7px; }
+#scr-overview .nf-k {
+  position: relative; padding-left: 8px;
+  font: 700 9px/1.5 var(--mono); letter-spacing: .16em; color: var(--faint);
+}
+#scr-overview .nf-k::before {
+  content: ''; position: absolute; left: 0; top: 2px; bottom: 2px;
+  width: 3px; border-radius: 1px; background: rgba(var(--accent-rgb), .55);
+}
+#scr-overview .nf-name { font-size: 12.5px; font-weight: 600; color: var(--ink); letter-spacing: .02em; }
+#scr-overview .nf-tag {
+  margin-left: auto;
+  font: 400 8.5px/1 var(--mono); letter-spacing: .1em;
+  color: rgba(244, 247, 250, .26);
+}
+#scr-overview .nf-why {
+  margin: 5px 0 0; font-size: 9.5px; line-height: 1.8;
+  color: rgba(244, 247, 250, .38);
+}
+#scr-overview .nf-why b { color: rgba(244, 247, 250, .66); font-weight: 600; }
+#scr-overview .nf-stats {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 10px; margin-top: 8px;
+  padding-top: 7px; border-top: 1px solid rgba(255, 255, 255, .055);
+}
+#scr-overview .nf-stats > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#scr-overview .nf-stats b {
+  font: 600 12.5px/1.15 var(--mono); color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#scr-overview .nf-stats i {
+  font: 400 8.5px/1.25 var(--mono); font-style: normal;
+  letter-spacing: .06em; color: var(--faint);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#scr-overview .nf-bestline {
+  margin-top: 7px; font-size: 9.5px; color: var(--faint);
+  display: flex; align-items: baseline; gap: 6px; min-width: 0;
+}
+#scr-overview .nf-bestline b {
+  font-weight: 500; color: rgba(244, 247, 250, .72);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#scr-overview .nf-bestline span { flex: 0 0 auto; font-family: var(--mono); font-size: 9px; color: rgba(244, 247, 250, .3); }
+#scr-overview .nf-toggle {
+  display: flex; align-items: center; gap: 5px;
+  margin-top: 8px; padding: 3px 0 0;
+  border: 0; border-top: 1px solid rgba(255, 255, 255, .055);
+  background: none; cursor: pointer;
+  width: 100%;
+  font: 500 9.5px/1.6 var(--mono); letter-spacing: .04em;
+  color: rgba(var(--accent-rgb), .78);
+}
+#scr-overview .nf-toggle:hover { color: rgba(var(--accent-rgb), 1); }
+#scr-overview .nf-t-car { transition: transform .18s ease; }
+#scr-overview .niche-fam.is-open .nf-t-car { transform: rotate(180deg); }
+#scr-overview .nf-list {
+  margin-top: 6px; padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, .055);
+  display: flex; flex-direction: column;
+}
+/* display:flex 的优先级压过了 UA 的 [hidden]{display:none}，
+   不补这条的话 hidden 属性形同虚设、清单永远摊开 */
+#scr-overview .nf-list[hidden] { display: none; }
+#scr-overview .nf-i {
+  display: flex; align-items: baseline; gap: 8px;
+  width: 100%; padding: 4px 2px;
+  border: 0; border-radius: 4px; background: none; cursor: pointer;
+  text-align: left; font-family: inherit;
+}
+#scr-overview .nf-i:hover { background: rgba(var(--accent-rgb), .07); }
+#scr-overview .nf-i b {
+  flex: 1 1 auto; min-width: 0; font-weight: 400; font-size: 10.5px; color: rgba(244, 247, 250, .82);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#scr-overview .nf-i i {
+  flex: 0 0 auto; font: 400 9px/1 var(--mono); font-style: normal;
+  color: var(--faint); letter-spacing: .02em;
+}
+#scr-overview .nf-i i span { color: rgba(244, 247, 250, .26); }
 
 #scr-overview .niche-foot {
   margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line);
