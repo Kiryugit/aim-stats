@@ -59,29 +59,14 @@
 
   function drawBackground(ctx, accent, w, h) {
     const W2 = w || W, H2 = h || H;
-    ctx.fillStyle = '#06070A';
+    ctx.fillStyle = '#0A0A0C';
     ctx.fillRect(0, 0, W2, H2);
-    const g = ctx.createRadialGradient(W2 * 0.78, H2 * 0.36, 20, W2 * 0.78, H2 * 0.36, W2 * 0.62);
-    g.addColorStop(0, accent + '2e');
-    g.addColorStop(0.55, accent + '0c');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
+    // 中性顶光：一层几乎看不见的白，不引入第二个色相
+    const g = ctx.createLinearGradient(0, 0, 0, H2 * 0.55);
+    g.addColorStop(0, 'rgba(255,255,255,.035)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W2, H2);
-
-    ctx.strokeStyle = 'rgba(255,255,255,.035)';
-    ctx.lineWidth = 1;
-    for (let x = 0; x <= W2; x += 40) { ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H2); ctx.stroke(); }
-    for (let y = 0; y <= H2; y += 40) { ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W2, y + 0.5); ctx.stroke(); }
-
-    // 取景框角标
-    ctx.strokeStyle = accent + '88';
-    ctx.lineWidth = 2;
-    const m = 22, L = 26;
-    [[m, m, 1, 1], [W2 - m, m, -1, 1], [m, H2 - m, 1, -1], [W2 - m, H2 - m, -1, -1]].forEach(([x, y, dx, dy]) => {
-      ctx.beginPath();
-      ctx.moveTo(x + dx * L, y); ctx.lineTo(x, y); ctx.lineTo(x, y + dy * L);
-      ctx.stroke();
-    });
   }
 
   function drawRadar(ctx, axes, cx, cy, R, accent, scale) {
@@ -98,41 +83,35 @@
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
       ctx.closePath();
-      ctx.strokeStyle = 'rgba(255,255,255,.09)';
+      ctx.strokeStyle = 'rgba(255,255,255,.06)';
       ctx.lineWidth = 1;
       ctx.stroke();
-      if (rr === 1) { ctx.fillStyle = 'rgba(255,255,255,.015)'; ctx.fill(); }
+      if (rr === 1) { ctx.fillStyle = 'rgba(255,255,255,.018)'; ctx.fill(); }
     });
     // 辐条
     for (let i = 0; i < n; i++) {
       const [x, y] = pt(i, R);
       ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x, y);
-      ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.04)'; ctx.stroke();
     }
-    // 形状
+    // 形状：白色薄描边，无外发光
     const shape = axes.map((a, i) => pt(i, R * Math.max(0.05, a.score || 0)));
     ctx.beginPath();
     shape.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
     ctx.closePath();
-    const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, R);
-    g.addColorStop(0, accent + '10');
-    g.addColorStop(1, accent + '44');
-    ctx.fillStyle = g;
+    ctx.fillStyle = 'rgba(255,255,255,.045)';
     ctx.fill();
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 2.5;
-    ctx.shadowColor = accent;
-    ctx.shadowBlur = 14;
+    ctx.strokeStyle = 'rgba(255,255,255,.80)';
+    ctx.lineWidth = 1.6;
     ctx.stroke();
-    ctx.shadowBlur = 0;
 
     // 点 + 标签
     axes.forEach((a, i) => {
       const [x, y] = shape[i];
       const col = ACTION_COLOR[a.action] || accent;
-      ctx.beginPath(); ctx.arc(x, y, 5 * s, 0, Math.PI * 2);
-      ctx.fillStyle = '#06070A'; ctx.fill();
-      ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, 3.6 * s, 0, Math.PI * 2);
+      ctx.fillStyle = '#0A0A0C'; ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.stroke();
 
       let [lx, ly] = pt(i, R + 34 * s);
       const cos = Math.cos(ang(i));
@@ -140,9 +119,9 @@
       const short = a.cn || String(a.name || '').replace(/ (clicking|tracking|switching)$/i, '');
       const sub = a.played ? 'Top ' + fPct(a.topPercent) : '未涉及';
       // 量出文字宽度，把标签夹在画布内（左右各留 12px），防止贴边被裁
-      ctx.font = `700 ${17 * s}px ${FONT}`;
+      ctx.font = `500 ${15 * s}px ${FONT}`;
       const wMain = ctx.measureText(short).width;
-      ctx.font = `600 ${13 * s}px ${MONO}`;
+      ctx.font = `400 ${11.5 * s}px ${FONT}`;
       const wSub = ctx.measureText(sub).width;
       const half = Math.max(wMain, wSub) / 2;
       // 竖版画布更宽，边界跟着画布走
@@ -151,49 +130,41 @@
       if (ctx.textAlign === 'left') lx = Math.min(lx, cw - pad - half * 2);
       else if (ctx.textAlign === 'right') lx = Math.max(lx, pad + half * 2);
       else lx = clampX(lx, half, pad);
-      ctx.fillStyle = col;
-      fitText(ctx, short, lx, ly - 2 * s, 150 * s, FONT, 17 * s, 11, 700);
-      ctx.fillStyle = 'rgba(226,234,242,.62)';
-      fitText(ctx, sub, lx, ly + 16 * s, 150 * s, MONO, 13 * s, 9, 600);
+      ctx.fillStyle = 'rgba(255,255,255,.82)';
+      fitText(ctx, short, lx, ly - 2 * s, 150 * s, FONT, 15 * s, 11, 500);
+      ctx.fillStyle = 'rgba(255,255,255,.40)';
+      fitText(ctx, sub, lx, ly + 15 * s, 150 * s, FONT, 11.5 * s, 9, 400);
     });
   }
 
   function drawCard(ctx, c, x, y, w, h, accent, s) {
     const k = s || 1;
-    const pad = 16 * k;
-    roundRect(ctx, x, y, w, h, 5);
-    ctx.fillStyle = 'rgba(255,255,255,.035)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,.1)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
+    // 只留一条顶线，不再画“小卡片”
+    ctx.fillStyle = 'rgba(255,255,255,.075)';
+    ctx.fillRect(x, y, w, 1);
 
     ctx.textAlign = 'left';
-    const inner = w - pad * 2;   // 卡片内可用宽度
-    ctx.fillStyle = accent;
-    fitText(ctx, String(c.label || '').toUpperCase(), x + pad, y + 26 * k, inner, MONO, 12 * k, 9, 700);
-    ctx.fillStyle = 'rgba(226,234,242,.5)';
-    fitText(ctx, c.cn || '', x + pad, y + 44 * k, inner, MONO, 12 * k, 9, 600);
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    fitText(ctx, c.cn || '', x, y + 24 * k, w, FONT, 12.5 * k, 9, 500);
 
-    ctx.fillStyle = '#F4F7FA';
-    fitText(ctx, fNum(c.value), x + pad, y + 84 * k, inner, FONT, 34 * k, 20, 700);
+    ctx.fillStyle = '#F4F4F5';
+    fitText(ctx, fNum(c.value), x, y + 74 * k, w, FONT, 38 * k, 22, 400);
 
-    ctx.font = `600 ${13 * k}px ${MONO}`;
-    ctx.fillStyle = 'rgba(226,234,242,.72)';
+    ctx.font = `400 ${12.5 * k}px ${FONT}`;
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
     const rankTxt = '#' + f(c.rank);
-    ctx.fillText(rankTxt, x + pad, y + 108 * k);
+    ctx.fillText(rankTxt, x, y + 100 * k);
     const rw = ctx.measureText(rankTxt).width;
-    ctx.fillStyle = 'rgba(226,234,242,.42)';
-    // 剩余宽度不够就缩小字号，绝不让「/ 人数 · Top%」溢出卡片
-    fitText(ctx, ` / ${f(c.population)} 人 · Top ${fPct(c.topPercent)}`, x + pad + rw, y + 108 * k, inner - rw, MONO, 13 * k, 8.5, 600);
+    ctx.fillStyle = 'rgba(255,255,255,.38)';
+    fitText(ctx, ` / ${f(c.population)} · Top ${fPct(c.topPercent)}`, x + rw, y + 100 * k, w - rw, FONT, 12.5 * k, 8.5, 400);
 
-    // 进度条
-    const bw = w - pad * 2;
-    ctx.fillStyle = 'rgba(255,255,255,.07)';
-    ctx.fillRect(x + pad, y + h - 18 * k, bw, 3);
+    // 进度条：只有第一张（峰值）用青，其余白色
+    const bw = w;
+    ctx.fillStyle = 'rgba(255,255,255,.10)';
+    ctx.fillRect(x, y + h - 14 * k, bw, 2 * k);
     const p = c.progress == null ? 0.5 : Math.max(0.04, Math.min(1, c.progress));
-    ctx.fillStyle = accent;
-    ctx.fillRect(x + pad, y + h - 18 * k, bw * p, 3);
+    ctx.fillStyle = 'rgba(255,255,255,.42)';
+    ctx.fillRect(x, y + h - 14 * k, bw * p, 2 * k);
   }
 
   /**
@@ -214,62 +185,62 @@
 
     // 头部
     ctx.textAlign = 'left';
-    ctx.font = `700 12px ${MONO}`;
-    ctx.fillStyle = accent;
-    ctx.fillText('EVXL RATINGS · KOVAAK\'S', 48, 62);
+    ctx.font = `500 12px ${FONT}`;
+    ctx.fillStyle = 'rgba(255,255,255,.40)';
+    ctx.fillText('EVXL Ratings', 48, 60);
 
-    ctx.fillStyle = '#F4F7FA';
-    fitText(ctx, String(p.name || 'PLAYER').toUpperCase(), 48, 112, 520, FONT, 46, 24, 700);
+    ctx.fillStyle = '#F4F4F5';
+    fitText(ctx, String(p.name || 'PLAYER'), 48, 108, 520, FONT, 44, 24, 500);
 
-    ctx.font = `600 12px ${MONO}`;
-    ctx.fillStyle = 'rgba(226,234,242,.5)';
+    ctx.font = `400 12.5px ${FONT}`;
+    ctx.fillStyle = 'rgba(255,255,255,.40)';
     const meta = [
-      p.playerId ? 'STEAMID ' + p.playerId : null,
+      p.playerId ? 'SteamID ' + p.playerId : null,
       p.scenarios != null ? p.scenarios + ' 个场景' : null,
-      p.publication ? 'PUB ' + pubDate(p.publication) : null
+      p.publication ? pubDate(p.publication) : null
     ].filter(Boolean).join('  ·  ');
-    ctx.fillText(meta, 48, 136);
+    ctx.fillText(meta, 48, 134);
 
     // 四项总评
-    const cw = 248, chh = 132, gap = 14;
-    const x0 = 48, y0 = 166;
+    const cw = 266, chh = 126, gap = 28, gapY = 18;
+    const x0 = 48, y0 = 178;
     cards.slice(0, 4).forEach((c, i) => {
       const col = i % 2, row = Math.floor(i / 2);
-      drawCard(ctx, c, x0 + col * (cw + gap), y0 + row * (chh + gap), cw, chh, accent);
+      drawCard(ctx, c, x0 + col * (cw + gap), y0 + row * (chh + gapY), cw, chh, accent);
     });
 
     // 雷达
-    if (axes.length) drawRadar(ctx, axes, 880, 330, 150, accent);
+    if (axes.length) drawRadar(ctx, axes, 892, 330, 158, accent);
 
     // 图例
     const legend = [['clicking', '点击'], ['tracking', '追踪'], ['switching', '转火'], ['movement', '移动']];
     let lx = 48;
-    const ly = 470;
-    ctx.font = `600 12px ${MONO}`;
+    const ly = 474;
+    ctx.font = `400 12px ${FONT}`;
     legend.forEach(([k, label]) => {
-      ctx.beginPath(); ctx.arc(lx + 5, ly - 4, 5, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(lx + 4, ly - 4, 3.5, 0, Math.PI * 2);
       ctx.fillStyle = ACTION_COLOR[k]; ctx.fill();
-      ctx.fillStyle = 'rgba(226,234,242,.66)';
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
       ctx.textAlign = 'left';
-      ctx.fillText(label, lx + 16, ly);
-      lx += 74;
+      ctx.fillText(label, lx + 14, ly);
+      lx += 64;
     });
 
     // 领域强弱一句话
     if (data.summary) {
-      ctx.fillStyle = 'rgba(226,234,242,.72)';
+      ctx.fillStyle = 'rgba(255,255,255,.60)';
       ctx.textAlign = 'left';
       // 左侧内容区宽约 620px，超宽就缩小字号，别压到右侧雷达图
-      fitText(ctx, data.summary, 48, 506, 620, FONT, 13, 9.5, 600);
+      fitText(ctx, data.summary, 48, 508, 620, FONT, 12.5, 9.5, 400);
     }
 
     // 底部
-    ctx.strokeStyle = 'rgba(255,255,255,.09)';
+    ctx.strokeStyle = 'rgba(255,255,255,.075)';
     ctx.beginPath(); ctx.moveTo(48, H - 68); ctx.lineTo(W - 48, H - 68); ctx.stroke();
-    ctx.font = `600 12px ${MONO}`;
-    ctx.fillStyle = 'rgba(226,234,242,.5)';
+    ctx.font = `400 11.5px ${FONT}`;
+    ctx.fillStyle = 'rgba(255,255,255,.38)';
     ctx.textAlign = 'left';
-    ctx.fillText('数据来源 · evxl.app  ·  KovaaK\'s 全球排行榜', 48, H - 42);
+    ctx.fillText("数据来源 · evxl.app  ·  KovaaK's 全球排行榜", 48, H - 42);
     ctx.textAlign = 'right';
     ctx.fillText(data.stamp || new Date().toISOString().slice(0, 10), W - 48, H - 42);
 
@@ -295,27 +266,27 @@
 
     // 头部
     ctx.textAlign = 'left';
-    ctx.font = `700 22px ${MONO}`;
-    ctx.fillStyle = accent;
-    ctx.fillText('EVXL RATINGS · KOVAAK\'S', M, 120);
+    ctx.font = `500 20px ${FONT}`;
+    ctx.fillStyle = 'rgba(255,255,255,.40)';
+    ctx.fillText('EVXL Ratings', M, 120);
 
-    ctx.fillStyle = '#F4F7FA';
-    fitText(ctx, String(p.name || 'PLAYER').toUpperCase(), M, 232, PW - M * 2, FONT, 88, 44, 700);
+    ctx.fillStyle = '#F4F4F5';
+    fitText(ctx, String(p.name || 'PLAYER'), M, 222, PW - M * 2, FONT, 76, 40, 500);
 
-    ctx.font = `600 24px ${MONO}`;
-    ctx.fillStyle = 'rgba(226,234,242,.5)';
+    ctx.font = `400 22px ${FONT}`;
+    ctx.fillStyle = 'rgba(255,255,255,.40)';
     const meta = [
-      p.playerId ? 'STEAMID ' + p.playerId : null,
+      p.playerId ? 'SteamID ' + p.playerId : null,
       p.scenarios != null ? p.scenarios + ' 个场景' : null,
-      p.publication ? 'PUB ' + pubDate(p.publication) : null
+      p.publication ? pubDate(p.publication) : null
     ].filter(Boolean).join('  ·  ');
-    fitText(ctx, meta, M, 286, PW - M * 2, MONO, 24, 14, 600);
+    fitText(ctx, meta, M, 272, PW - M * 2, FONT, 22, 14, 400);
 
     // 四项总评 2×2
-    const gap = 24, cw = (PW - M * 2 - gap) / 2, chh = 205;
+    const gap = 32, cw = (PW - M * 2 - gap) / 2, chh = 196;
     cards.slice(0, 4).forEach((c, i) => {
       const col = i % 2, row = Math.floor(i / 2);
-      drawCard(ctx, c, M + col * (cw + gap), 330 + row * (chh + gap), cw, chh, accent, 1.2);
+      drawCard(ctx, c, M + col * (cw + gap), 330 + row * (chh + 24), cw, chh, accent, 1.15);
     });
 
     // 雷达（放大，标签跟着放大）—— 上边界要留出标签空间，别压到卡片上
@@ -324,11 +295,11 @@
     // 今日清单
     const top = 1436;
     ctx.textAlign = 'left';
-    ctx.font = `700 26px ${FONT}`;
-    ctx.fillStyle = '#F4F7FA';
+    ctx.font = `500 26px ${FONT}`;
+    ctx.fillStyle = '#F4F4F5';
     ctx.fillText('今日训练清单', M, top);
-    ctx.font = `600 20px ${MONO}`;
-    ctx.fillStyle = 'rgba(226,234,242,.45)';
+    ctx.font = `400 20px ${FONT}`;
+    ctx.fillStyle = 'rgba(255,255,255,.40)';
     ctx.textAlign = 'right';
     ctx.fillText(plan.length ? plan.length + ' 个' : '', PW - M, top);
 
@@ -338,47 +309,47 @@
       const nameY = y + 28;
       // 序号 / 勾选框
       roundRect(ctx, M, y + 4, 28, 28, 4);
-      ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.textAlign = 'left';
-      ctx.font = `700 24px ${FONT}`;
-      ctx.fillStyle = '#F4F7FA';
-      fitText(ctx, it.name || '', M + 44, nameY, 620, FONT, 24, 14, 700);
+      ctx.font = `500 24px ${FONT}`;
+      ctx.fillStyle = '#F4F4F5';
+      fitText(ctx, it.name || '', M + 44, nameY, 620, FONT, 24, 14, 500);
 
       // 右侧：现状 → 目标（没有分数就只写理由）
       ctx.textAlign = 'right';
       if (it.score != null && it.target != null) {
-        ctx.font = `600 19px ${MONO}`;
-        ctx.fillStyle = accent;
+        ctx.font = `400 19px ${FONT}`;
+        ctx.fillStyle = 'rgba(255,255,255,.82)';
         ctx.fillText(fNum(it.score) + ' → ' + fNum(it.target), PW - M, nameY - 2);
         const wv = ctx.measureText(fNum(it.score) + ' → ' + fNum(it.target)).width;
-        ctx.font = `600 16px ${MONO}`;
-        ctx.fillStyle = 'rgba(226,234,242,.42)';
+        ctx.font = `400 16px ${FONT}`;
+        ctx.fillStyle = 'rgba(255,255,255,.40)';
         ctx.fillText(it.reason || '', PW - M - wv - 18, nameY - 2);
       } else {
-        ctx.font = `600 18px ${MONO}`;
-        ctx.fillStyle = 'rgba(226,234,242,.5)';
+        ctx.font = `400 18px ${FONT}`;
+        ctx.fillStyle = 'rgba(255,255,255,.50)';
         ctx.fillText(it.reason || '', PW - M, nameY - 2);
       }
       if (i < plan.length - 1) {
         ctx.beginPath();
         ctx.moveTo(M, y + rowH - 12); ctx.lineTo(PW - M, y + rowH - 12);
-        ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.075)'; ctx.lineWidth = 1; ctx.stroke();
       }
     });
 
     // 底部
     ctx.beginPath(); ctx.moveTo(M, PH - 132); ctx.lineTo(PW - M, PH - 132);
-    ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.075)'; ctx.lineWidth = 1; ctx.stroke();
     ctx.textAlign = 'left';
-    ctx.font = `600 22px ${MONO}`;
-    ctx.fillStyle = 'rgba(226,234,242,.52)';
-    ctx.fillText('数据 · evxl.app  ·  KovaaK\'s 全球排行榜', M, PH - 82);
-    ctx.font = `600 19px ${MONO}`;
-    ctx.fillStyle = 'rgba(226,234,242,.38)';
+    ctx.font = `400 20px ${FONT}`;
+    ctx.fillStyle = 'rgba(255,255,255,.40)';
+    ctx.fillText("数据 · evxl.app  ·  KovaaK's 全球排行榜", M, PH - 82);
+    ctx.font = `400 18px ${FONT}`;
+    ctx.fillStyle = 'rgba(255,255,255,.30)';
     ctx.fillText(data.site || 'kiryugit.github.io/aim-stats', M, PH - 46);
     ctx.textAlign = 'right';
-    ctx.font = `600 19px ${MONO}`;
-    ctx.fillStyle = 'rgba(226,234,242,.38)';
+    ctx.font = `400 18px ${FONT}`;
+    ctx.fillStyle = 'rgba(255,255,255,.30)';
     ctx.fillText(data.stamp || new Date().toISOString().slice(0, 10), PW - M, PH - 46);
 
     return canvas;

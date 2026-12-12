@@ -1,0 +1,21 @@
+import { createRequire } from 'module';
+const require = createRequire('F:/Manus/aim/evxl-dashboard-rust/package.json');
+const { chromium } = require('playwright-core');
+const b = await chromium.launch({ channel:'chrome', headless:true });
+const ctx = await b.newContext({ viewport:{width:1600,height:1000} });
+const p = await ctx.newPage();
+await p.goto('http://127.0.0.1:8098/?v='+Date.now(),{waitUntil:'load'});
+await p.waitForSelector('#wl-owner',{timeout:15000}).catch(()=>{});
+await p.click('#wl-owner').catch(()=>{});
+await p.waitForSelector('.identity .name',{timeout:20000}).catch(()=>{});
+await p.waitForTimeout(2400);
+await p.evaluate(()=>document.getElementById('tab-rankings')?.click());
+await p.waitForTimeout(900);
+const s = await p.evaluate(() => {
+  const row = document.querySelector('#scr-rankings .lb-row');
+  const html = row ? row.outerHTML.slice(0,1200) : null;
+  const parts = row ? [...row.querySelectorAll('*')].map(e=>{const c=getComputedStyle(e);const r=e.getBoundingClientRect();return {tag:e.tagName,cls:String(e.className),bg:c.backgroundColor,img:c.backgroundImage.slice(0,50),w:Math.round(r.width),h:+r.height.toFixed(1)}}).filter(x=>x.w>100&&x.h<6) : [];
+  return { html, parts };
+});
+console.log(JSON.stringify(s,null,1));
+await b.close();

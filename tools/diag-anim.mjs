@@ -1,0 +1,10 @@
+import { createRequire } from 'module';
+const require = createRequire('F:/Manus/aim/evxl-dashboard-rust/package.json');
+const { chromium } = require('playwright-core');
+const b = await chromium.connectOverCDP('http://127.0.0.1:9229');
+const p = b.contexts()[0].pages()[0];
+await p.evaluate(() => document.getElementById('tab-overview')?.click());
+await p.waitForTimeout(500);
+const s = await p.evaluate(() => [...document.querySelectorAll('body *')].map(e => { const c=getComputedStyle(e); return c.animationName !== 'none' ? { cls: String(e.className).slice(0,40)||e.tagName, an:c.animationName, dur:c.animationDuration } : null; }).filter(Boolean).slice(0,30));
+console.log(JSON.stringify(s,null,1));
+await b.close().catch(()=>{});

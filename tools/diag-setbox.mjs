@@ -1,0 +1,22 @@
+import { createRequire } from 'module';
+const require = createRequire('F:/Manus/aim/evxl-dashboard-rust/package.json');
+const { chromium } = require('playwright-core');
+const b = await chromium.launch({ channel:'chrome', headless:true });
+const ctx = await b.newContext({ viewport:{width:1600,height:1000} });
+const p = await ctx.newPage();
+await p.goto('http://127.0.0.1:8098/?v='+Date.now(),{waitUntil:'load'});
+await p.waitForSelector('#wl-owner',{timeout:15000}).catch(()=>{});
+await p.click('#wl-owner').catch(()=>{});
+await p.waitForSelector('.identity .name',{timeout:20000}).catch(()=>{});
+await p.waitForTimeout(2400);
+await p.evaluate(()=>document.getElementById('btn-settings')?.click());
+await p.waitForTimeout(400);
+await p.evaluate(()=>{const el=[...document.querySelectorAll('#set-nav .set-nav-i')].find(x=>x.textContent.includes('外观'));el?.click();});
+await p.waitForTimeout(400);
+const s=await p.evaluate(()=>{
+ const g=document.querySelector('.set-grp.is-on'); const card=g?.querySelector('.set-card'); const main=document.querySelector('.set-main');
+ const box=e=>e?{h:Math.round(e.getBoundingClientRect().height),min:getComputedStyle(e).minHeight,pad:getComputedStyle(e).padding,disp:getComputedStyle(e).display,flex:getComputedStyle(e).flex}:null;
+ return {grp:box(g),card:box(card),main:box(main),html:g?.innerHTML.slice(0,600)};
+});
+console.log(JSON.stringify(s,null,1));
+await b.close();

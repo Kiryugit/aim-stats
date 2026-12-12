@@ -1,0 +1,17 @@
+import { createRequire } from 'module';
+const require = createRequire('F:/Manus/aim/evxl-dashboard-rust/package.json');
+const { chromium } = require('playwright-core');
+const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+const p = await b.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 2 });
+await p.goto('http://127.0.0.1:8098/', { waitUntil: 'load' });
+await p.waitForTimeout(500);
+await p.evaluate(() => new Promise((res) => { if (window.EVXL_SNAPSHOT) return res(1); const s = document.createElement('script'); s.src = 'data/snapshot.js'; s.onload = () => res(1); document.body.appendChild(s); }));
+await p.waitForTimeout(300);
+await p.evaluate(() => document.getElementById('wl-owner')?.click());
+await p.waitForTimeout(900);
+await p.evaluate(() => document.getElementById('btn-settings')?.click());
+await p.waitForTimeout(700);
+await p.evaluate(() => document.querySelector('#set-nav [data-goto="bg"]')?.click());
+await p.waitForTimeout(400);
+await p.screenshot({ path: 'shots/v176-settings-bg.png' });
+await b.close();

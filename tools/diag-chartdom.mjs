@@ -1,0 +1,20 @@
+import { createRequire } from 'module';
+const require = createRequire('F:/Manus/aim/evxl-dashboard-rust/package.json');
+const { chromium } = require('playwright-core');
+const b = await chromium.launch({ channel:'chrome', headless:true });
+const ctx = await b.newContext({ viewport:{width:1600,height:1000} });
+const p = await ctx.newPage();
+await p.goto('http://127.0.0.1:8098/?w='+Date.now(),{waitUntil:'load'});
+await p.waitForSelector('#wl-owner',{timeout:15000}).catch(()=>{});
+await p.click('#wl-owner').catch(()=>{});
+await p.waitForTimeout(6000);
+await p.evaluate(()=>{document.querySelector('.tab[data-screen="history"]')?.click()});
+await p.waitForTimeout(1500);
+const s=await p.evaluate(()=>{
+ const svg=document.querySelector('#scr-history .chart svg')||document.querySelector('.chart svg');
+ const kids=svg?[...svg.querySelectorAll('*')].map(e=>({tag:e.tagName,cls:e.getAttribute('class'),fill:e.getAttribute('fill')})).slice(0,40):[];
+ const dots=[...document.querySelectorAll('.chart .dot')].map(e=>({cls:e.getAttribute('class'),r:e.getAttribute('r'),fill:getComputedStyle(e).fill,stroke:getComputedStyle(e).stroke}));
+ return {kids,dots:dots.slice(0,12)};
+});
+console.log(JSON.stringify(s,null,1));
+await b.close();

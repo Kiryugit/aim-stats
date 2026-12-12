@@ -1,0 +1,16 @@
+import { createRequire } from 'module';
+const require = createRequire('F:/Manus/aim/evxl-dashboard-rust/package.json');
+const { chromium } = require('playwright-core');
+const b = await chromium.launch({ channel:'chrome', headless:true });
+const ctx = await b.newContext({ viewport:{width:1600,height:1000}, deviceScaleFactor:1.5, colorScheme:'dark' });
+const p = await ctx.newPage();
+await p.goto('http://127.0.0.1:8098/?m='+Date.now(),{waitUntil:'load'});
+await p.waitForSelector('#wl-owner',{timeout:15000}).catch(()=>{});
+await p.click('#wl-owner').catch(()=>{});
+await p.waitForTimeout(6000);
+await p.evaluate(()=>{const el=[...document.querySelectorAll('.side-acts .chip')].find(x=>x.textContent.includes('分享'));el?.click();});
+await p.waitForTimeout(1200);
+await p.screenshot({path:'shots/u3-share.png'});
+const title=await p.evaluate(()=>document.querySelector('.sheet, .modal, .dlg')?.className);
+console.log('modal',title);
+await b.close();

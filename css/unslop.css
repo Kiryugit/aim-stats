@@ -1,0 +1,1277 @@
+/* ==================================================================
+   unslop pass · 2026-12-12
+   ------------------------------------------------------------------
+   Direction — “夜间测量台 / Night Bench”
+
+   Product  一个人练 KovaaK's 时，用来读自己水平的单人面板。
+   Character 精确、克制、像一台校准过的仪器；不表演，不发光。
+   World    暗房里的一块屏幕：近黑底、发丝级分隔线、一个冷色指示。
+   Moments  Peak 卡的大数字、雷达图的白色轮廓；其余部分退后。
+   Signature 1px 刻度线 + 一个电光青，只标记“当前 / 最新 / 自身”。
+
+   Rules
+   - 颜色只做语义：青 = 当前/最新/本人；其余一律中性灰阶。
+   - 装饰层全部移除：光球、网格、扫描线、噪点、掠光、取景框、身份卡光斑。
+   - 大写宽字距只保留在真正的品牌行；标签改回正常大小写与字重。
+   - 全站只有一张真正的“卡片”：Peak 主卡；其余是带顶线的分区。
+   - 圆角：卡片 16、控件 8–10；不再把所有东西做成胶囊。
+   - 动效只保留入场 150–300ms；循环呼吸/脉冲/漂移全部关闭。
+   - 字重 400/500，最多 600；数字不再用 200 的细线。
+   ================================================================== */
+
+/* ---------------------------------------------------------------- 0. 令牌 */
+body[data-theme="v2"] {
+  --bg: #0A0A0C;
+  --bg-2: #0C0C0F;
+  --panel: #101013;
+  --panel-2: #16161A;
+  --panel-solid: #101013;
+  --raise: #1B1B20;
+
+  --ink: #F4F4F5;
+  --dim: rgba(255, 255, 255, .66);
+  --muted: #8C8C93;
+  --faint: rgba(255, 255, 255, .40);
+  --ghost: rgba(255, 255, 255, .24);
+
+  --accent: #4DE3FF;
+  --accent-rgb: 77, 227, 255;
+  --accent-2: #4DE3FF;
+  --ice: #4DE3FF;
+
+  --line: rgba(255, 255, 255, .075);
+  --line-2: rgba(255, 255, 255, .12);
+  --line-strong: rgba(255, 255, 255, .16);
+  --nx-line: rgba(255, 255, 255, .075);
+  --nx-line-strong: rgba(255, 255, 255, .16);
+  --nx-hi: #4DE3FF;
+  --nx-hi-rgb: 77, 227, 255;
+  --nx-text: #F4F4F5;
+  --nx-text-dim: rgba(255, 255, 255, .64);
+  --nx-text-faint: rgba(255, 255, 255, .40);
+  --nx-glow-on: inset 0 0 0 1px rgba(255, 255, 255, .22);
+
+  --glow: rgba(0, 0, 0, 0);
+  --radius: 10px;
+  --radius-lg: 12px;
+  --down: #E8798F;
+  --up: #6FD6C4;
+}
+
+/* ---------------------------------------------------------------- 1. 画布 */
+body[data-theme="v2"] .bg {
+  background: #0A0A0C !important;
+}
+body[data-theme="v2"] .bg > * {
+  display: none !important;
+}
+/* 只留一层极淡的中性顶光，给纯黑一点纵深，不带色相 */
+body[data-theme="v2"] .bg .bg-vignette {
+  display: block !important;
+  background: radial-gradient(120% 62% at 50% 0%, rgba(255, 255, 255, .030), rgba(255, 255, 255, 0) 62%) !important;
+}
+body[data-theme="v2"] .frame,
+body[data-theme="v2"] .vertical,
+body[data-theme="v2"] .bottombar {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------------- 2. 侧栏 */
+body[data-theme="v2"] .sidebar {
+  background: #0B0B0E !important;
+  border-right: 1px solid rgba(255, 255, 255, .06) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  padding: 14px 10px 10px !important;
+}
+body[data-theme="v2"] .brand-sub,
+body[data-theme="v2"] .side-brand .brand-sub {
+  font-family: var(--font) !important;
+  font-size: 9.5px !important;
+  font-weight: 400 !important;
+  letter-spacing: .06em !important;
+  text-transform: none !important;
+  color: rgba(255, 255, 255, .30) !important;
+}
+body[data-theme="v2"] .side-cap {
+  font-family: var(--font) !important;
+  font-size: 10px !important;
+  font-weight: 500 !important;
+  letter-spacing: .04em !important;
+  text-transform: none !important;
+  color: rgba(255, 255, 255, .32) !important;
+  padding: 4px 10px 8px !important;
+}
+body[data-theme="v2"] .side-cap span {
+  display: none !important;
+}
+
+body[data-theme="v2"] .sidebar .tabs {
+  gap: 2px !important;
+}
+body[data-theme="v2"] .sidebar .tab {
+  display: grid !important;
+  grid-template-columns: 18px minmax(0, 1fr) !important;
+  grid-template-rows: 1fr !important;
+  align-items: center !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  column-gap: 11px !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+body[data-theme="v2"] .sidebar .tab .tab-ico {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  color: rgba(255, 255, 255, .38) !important;
+}
+body[data-theme="v2"] .sidebar .tab .cn {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  font-family: var(--font) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: .01em !important;
+  color: rgba(255, 255, 255, .62) !important;
+  line-height: 1 !important;
+}
+body[data-theme="v2"] .sidebar .tab .en,
+body[data-theme="v2"] .sidebar .tab .tab-badge {
+  display: none !important;
+}
+body[data-theme="v2"] .sidebar .tab-ind {
+  display: none !important;
+}
+body[data-theme="v2"] .sidebar .tab:hover:not(.is-active) {
+  background: rgba(255, 255, 255, .028) !important;
+  background-image: none !important;
+}
+body[data-theme="v2"] .sidebar .tab:hover:not(.is-active) .tab-ico {
+  color: rgba(255, 255, 255, .62) !important;
+}
+body[data-theme="v2"] .sidebar .tab:hover:not(.is-active) .cn {
+  color: rgba(255, 255, 255, .88) !important;
+}
+body[data-theme="v2"] .sidebar .tab.is-active {
+  background: rgba(255, 255, 255, .055) !important;
+  background-image: none !important;
+  box-shadow: inset 2px 0 0 var(--accent) !important;
+}
+body[data-theme="v2"] .sidebar .tab.is-active::before {
+  display: none !important;
+}
+body[data-theme="v2"] .sidebar .tab.is-active .tab-ico {
+  color: var(--accent) !important;
+}
+body[data-theme="v2"] .sidebar .tab.is-active .cn {
+  color: #FFFFFF !important;
+}
+
+/* 启动 KovaaK：唯一带“动作”意味的描边，去掉呼吸与内发光 */
+body[data-theme="v2"] .side-acts .chip.is-launch {
+  animation: none !important;
+  border: 1px solid rgba(77, 227, 255, .32) !important;
+  background: rgba(77, 227, 255, .045) !important;
+  color: #CFEFFA !important;
+  font-weight: 500 !important;
+  border-radius: 9px !important;
+  box-shadow: none !important;
+}
+body[data-theme="v2"] .side-acts .chip.is-launch:hover {
+  border-color: rgba(77, 227, 255, .55) !important;
+  background: rgba(77, 227, 255, .08) !important;
+  box-shadow: none !important;
+}
+body[data-theme="v2"] .side-acts .chip.is-launch.is-quiet {
+  border-color: rgba(255, 255, 255, .09) !important;
+  background: transparent !important;
+  color: rgba(255, 255, 255, .52) !important;
+}
+body[data-theme="v2"] .side-acts .chip.is-launch.is-quiet .sa-ico {
+  color: rgba(255, 255, 255, .34) !important;
+}
+
+/* 状态灯：不再脉冲、不再投影 */
+body[data-theme="v2"] .status i {
+  width: 6px !important;
+  height: 6px !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+body[data-theme="v2"] .status {
+  font-family: var(--font) !important;
+  letter-spacing: .01em !important;
+}
+
+/* ---------------------------------------------------------------- 3. 字号 */
+body[data-theme="v2"] .section-title {
+  gap: 10px !important;
+}
+body[data-theme="v2"] .section-title h2 {
+  font-family: var(--font) !important;
+  font-size: 20px !important;
+  font-weight: 500 !important;
+  letter-spacing: -.012em !important;
+  text-transform: none !important;
+  color: #F4F4F5 !important;
+  line-height: 1.3 !important;
+}
+body[data-theme="v2"] .section-title .en {
+  display: none !important;
+}
+body[data-theme="v2"] .section-head {
+  margin: 2px 0 20px !important;
+  gap: 6px !important;
+  align-items: baseline !important;
+}
+body[data-theme="v2"] .section-note {
+  font-family: var(--font) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 1.6 !important;
+  letter-spacing: 0 !important;
+  color: rgba(255, 255, 255, .42) !important;
+  max-width: 78ch;
+}
+body[data-theme="v2"] .section-note b {
+  font-weight: 500 !important;
+  color: rgba(255, 255, 255, .66) !important;
+}
+
+body[data-theme="v2"] .panel-title {
+  font-family: var(--font) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: #E9E9EB !important;
+}
+body[data-theme="v2"] .panel-title .pt-en,
+body[data-theme="v2"] .panel-title .en,
+body[data-theme="v2"] .panel-title .pt-en::before {
+  display: none !important;
+}
+body[data-theme="v2"] .panel-head {
+  border-bottom: 1px solid rgba(255, 255, 255, .06) !important;
+  padding-bottom: 10px !important;
+  margin-bottom: 12px !important;
+}
+
+/* 所有英文微标：全部退出。中文已经是标签，不需要第二行注音 */
+body[data-theme="v2"] .hero-label .en,
+body[data-theme="v2"] .wl-kicker,
+body[data-theme="v2"] .set-kicker,
+body[data-theme="v2"] .kicker,
+body[data-theme="v2"] .tv-s,
+body[data-theme="v2"] .set-sub-t em,
+body[data-theme="v2"] .pt-en {
+  display: none !important;
+}
+body[data-theme="v2"] .hero-label .cn {
+  font-family: var(--font) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  color: rgba(255, 255, 255, .72) !important;
+}
+
+body[data-theme="v2"] .stat .k,
+body[data-theme="v2"] .fact .k,
+body[data-theme="v2"] .proj .k,
+body[data-theme="v2"] .hf-l,
+body[data-theme="v2"] .rx-k,
+body[data-theme="v2"] .set-line span,
+body[data-theme="v2"] .set-lb {
+  font-family: var(--font) !important;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  letter-spacing: .01em !important;
+  text-transform: none !important;
+  color: rgba(255, 255, 255, .42) !important;
+}
+body[data-theme="v2"] .stat .v,
+body[data-theme="v2"] .fact .v {
+  font-family: var(--font) !important;
+  font-weight: 400 !important;
+  letter-spacing: -.015em !important;
+}
+body[data-theme="v2"] .stat .v {
+  font-size: 24px !important;
+}
+body[data-theme="v2"] .fact .v {
+  font-size: 15px !important;
+  font-weight: 500 !important;
+}
+body[data-theme="v2"] .stat .sub,
+body[data-theme="v2"] .fact .v small {
+  font-family: var(--font) !important;
+  font-size: 10.5px !important;
+  letter-spacing: .01em !important;
+  color: rgba(255, 255, 255, .36) !important;
+}
+
+/* ---------------------------------------------------------------- 4. 分区 */
+/* next 皮肤本来就是“顶线分区”，这里只把彩色的线换成中性发丝线，
+   并删掉每条线左端那 64px 的青色渐变帽——重复出现时它读起来像污渍。 */
+body[data-theme="v2"] .panel {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-top: 1px solid rgba(255, 255, 255, .075) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  padding: 16px 0 10px !important;
+}
+body[data-theme="v2"] .panel::before,
+body[data-theme="v2"] .panel::after,
+body[data-theme="v2"] .identity::before,
+body[data-theme="v2"] .identity::after {
+  display: none !important;
+}
+body[data-theme="v2"] .panel.is-raised,
+body[data-theme="v2"] .panel.is-flush {
+  background: transparent !important;
+}
+
+/* 身份条 = 总览页的页头，不是一张卡 */
+body[data-theme="v2"] .identity {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, .08) !important;
+  border-radius: 0 !important;
+  padding: 4px 0 20px !important;
+  margin-bottom: 22px !important;
+  overflow: visible !important;
+  isolation: auto !important;
+}
+body[data-theme="v2"] .identity .avatar {
+  width: 44px !important;
+  height: 44px !important;
+  flex: 0 0 44px !important;
+  border-radius: 10px !important;
+  border-color: rgba(255, 255, 255, .12) !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+body[data-theme="v2"] .identity .avatar:hover {
+  box-shadow: none !important;
+}
+body[data-theme="v2"] .identity .name {
+  font-family: var(--font) !important;
+  font-size: 26px !important;
+  font-weight: 500 !important;
+  letter-spacing: -.015em !important;
+  text-transform: none !important;
+  line-height: 1.15 !important;
+}
+body[data-theme="v2"] .identity .sid-btn {
+  font-family: var(--mono) !important;
+  font-size: 11px !important;
+  letter-spacing: .01em !important;
+  color: rgba(255, 255, 255, .46) !important;
+}
+body[data-theme="v2"] .identity .sid-btn .k {
+  font-family: var(--font) !important;
+  font-size: 10px !important;
+  letter-spacing: .02em !important;
+  text-transform: none !important;
+  color: rgba(255, 255, 255, .30) !important;
+}
+body[data-theme="v2"] .identity .facts {
+  gap: 0 !important;
+}
+body[data-theme="v2"] .identity .fact {
+  border-left: 1px solid rgba(255, 255, 255, .07) !important;
+  padding: 1px 16px !important;
+}
+body[data-theme="v2"] .identity .fact:first-child {
+  border-left: 0 !important;
+  padding-left: 0 !important;
+}
+
+/* ---------------------------------------------------------------- 5. Peak 主卡 */
+/* 全站唯一一张“实体卡”：稍亮的表面、16px 圆角、大数字。
+   它承担“第一落点”，其余分区保持平面。 */
+body[data-theme="v2"] .hero-card {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 14px 0 4px !important;
+  box-shadow: none !important;
+}
+body[data-theme="v2"] .hero-card.is-lead {
+  background: #101014 !important;
+  border: 1px solid rgba(255, 255, 255, .075) !important;
+  border-radius: 16px !important;
+  padding: 24px 26px 16px !important;
+  margin-bottom: 26px !important;
+}
+body[data-theme="v2"] .hero-card.is-weak,
+body[data-theme="v2"] .hero-card.is-strong {
+  background: transparent !important;
+  border: 0 !important;
+}
+body[data-theme="v2"] .hero-card.is-weak::before,
+body[data-theme="v2"] .hero-card.is-strong::before {
+  display: none !important;
+}
+body[data-theme="v2"] .hero-card.is-weak .hero-value {
+  color: inherit !important;
+  text-shadow: none !important;
+}
+body[data-theme="v2"] .hero-focus {
+  border-radius: 6px !important;
+  font-family: var(--font) !important;
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: .02em !important;
+  padding: 2px 7px !important;
+}
+body[data-theme="v2"] .hero-focus.is-weak {
+  color: #E8798F !important;
+  border-color: rgba(232, 121, 143, .34) !important;
+  background: rgba(232, 121, 143, .08) !important;
+}
+body[data-theme="v2"] .hero-focus.is-strong {
+  color: #6FD6C4 !important;
+  border-color: rgba(111, 214, 196, .30) !important;
+  background: rgba(111, 214, 196, .07) !important;
+}
+
+body[data-theme="v2"] .hero-value {
+  font-family: var(--font) !important;
+  font-weight: 400 !important;
+  letter-spacing: -.03em !important;
+  text-shadow: none !important;
+}
+body[data-theme="v2"] .hero-card.is-lead .hero-value {
+  font-size: clamp(48px, 5.2vw, 72px) !important;
+  line-height: .95 !important;
+}
+body[data-theme="v2"] .hero-card:not(.is-lead) .hero-value {
+  font-size: 40px !important;
+  line-height: 1 !important;
+}
+body[data-theme="v2"] .hero-value small,
+body[data-theme="v2"] .hero-foot,
+body[data-theme="v2"] .hero-rank {
+  font-family: var(--font) !important;
+  letter-spacing: .01em !important;
+}
+body[data-theme="v2"] .hero-rank b {
+  font-weight: 500 !important;
+}
+body[data-theme="v2"] .hero-foot {
+  border-top-color: rgba(255, 255, 255, .07) !important;
+  color: rgba(255, 255, 255, .42) !important;
+}
+
+body[data-theme="v2"] .ring-track {
+  stroke: rgba(255, 255, 255, .08) !important;
+}
+body[data-theme="v2"] .ring-arc {
+  stroke: var(--accent) !important;
+  stroke-width: 2 !important;
+  filter: none !important;
+}
+body[data-theme="v2"] .ring-tick {
+  stroke: rgba(255, 255, 255, .14) !important;
+}
+
+/* 数字只承担数据，不再自带光晕 */
+body[data-theme="v2"] .progress {
+  height: 3px !important;
+  background: rgba(255, 255, 255, .08) !important;
+  border-radius: 2px !important;
+}
+body[data-theme="v2"] .progress > i {
+  background: rgba(255, 255, 255, .42) !important;
+  box-shadow: none !important;
+  border-radius: 2px !important;
+}
+body[data-theme="v2"] .hero-card.is-lead .progress > i {
+  background: var(--accent) !important;
+}
+body[data-theme="v2"] .hero-card.is-weak .progress > i {
+  background: rgba(232, 121, 143, .72) !important;
+}
+
+/* ---------------------------------------------------------------- 6. 统计块 */
+body[data-theme="v2"] .stat {
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 1px solid rgba(255, 255, 255, .065) !important;
+  border-radius: 0 !important;
+  padding: 9px 12px 2px !important;
+  gap: 3px !important;
+  min-height: 0 !important;
+}
+body[data-theme="v2"] .stat:first-child {
+  padding-left: 0 !important;
+}
+body[data-theme="v2"] .stat + .stat {
+  border-left: 0 !important;
+}
+body[data-theme="v2"] .stat-row,
+body[data-theme="v2"] .stat-row.is-compact {
+  gap: 8px 22px !important;
+}
+body[data-theme="v2"] .stat-row.is-compact .stat {
+  padding: 8px 0 2px !important;
+}
+
+/* ---------------------------------------------------------------- 7. 图表 */
+/* 折线是白色的一次测量，青色只留给“最新点”。 */
+body[data-theme="v2"] .chart .line {
+  stroke: rgba(255, 255, 255, .74) !important;
+  stroke-width: 1.4 !important;
+  filter: none !important;
+}
+body[data-theme="v2"] .chart .line.is-2 {
+  stroke: rgba(255, 255, 255, .42) !important;
+}
+body[data-theme="v2"] .chart .area {
+  fill: rgba(255, 255, 255, .045) !important;
+}
+body[data-theme="v2"] .chart .shape {
+  fill: rgba(255, 255, 255, .045) !important;
+  stroke: rgba(255, 255, 255, .78) !important;
+  stroke-width: 1.3 !important;
+  filter: none !important;
+}
+body[data-theme="v2"] .chart .dot {
+  fill: var(--accent) !important;
+  stroke: #0A0A0C !important;
+  stroke-width: 2 !important;
+  filter: none !important;
+}
+body[data-theme="v2"] .chart .dot.is-last,
+body[data-theme="v2"] .chart .cum-dot.is-strong {
+  filter: none !important;
+}
+body[data-theme="v2"] .chart .ring {
+  stroke: rgba(255, 255, 255, .075) !important;
+}
+body[data-theme="v2"] .chart .spoke {
+  stroke: rgba(255, 255, 255, .05) !important;
+}
+body[data-theme="v2"] .chart text,
+body[data-theme="v2"] .chart .tick,
+body[data-theme="v2"] .chart .label {
+  font-family: var(--font) !important;
+  letter-spacing: 0 !important;
+  fill: rgba(255, 255, 255, .40) !important;
+}
+body[data-theme="v2"] .chart .label-strong {
+  fill: rgba(255, 255, 255, .82) !important;
+  font-weight: 500 !important;
+}
+body[data-theme="v2"] .chart .label-strong.is-selected,
+body[data-theme="v2"] .chart .label-strong.is-hit {
+  filter: none !important;
+}
+body[data-theme="v2"] .chart .marker {
+  fill: var(--accent) !important;
+}
+
+/* ---------------------------------------------------------------- 8. 表格 */
+body[data-theme="v2"] table.tbl th {
+  font-family: var(--font) !important;
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: .02em !important;
+  text-transform: none !important;
+  color: rgba(255, 255, 255, .38) !important;
+  border-bottom-color: rgba(255, 255, 255, .08) !important;
+}
+body[data-theme="v2"] table.tbl th:hover,
+body[data-theme="v2"] table.tbl th.is-sorted {
+  color: var(--accent) !important;
+}
+body[data-theme="v2"] table.tbl td {
+  border-bottom-color: rgba(255, 255, 255, .05) !important;
+}
+body[data-theme="v2"] table.tbl tbody tr:hover {
+  background: rgba(255, 255, 255, .022) !important;
+}
+body[data-theme="v2"] table.tbl tbody tr.is-expandable.is-open {
+  background: rgba(255, 255, 255, .03) !important;
+}
+body[data-theme="v2"] table.tbl tbody tr.is-expandable.is-open td:first-child {
+  box-shadow: inset 2px 0 0 var(--accent) !important;
+}
+
+/* 热力行只保留左侧 2px 的语义刻度，去掉整行彩色洗底 */
+body[data-theme="v2"] #scr-results table.tbl tbody tr.heat-row.is-good,
+body[data-theme="v2"] #scr-results table.tbl tbody tr.heat-row.is-mid,
+body[data-theme="v2"] table.tbl tbody tr.prof-row.is-good,
+body[data-theme="v2"] table.tbl tbody tr.prof-row.is-mid,
+body[data-theme="v2"] table.tbl tbody tr.prof-row.is-low {
+  background: transparent !important;
+}
+body[data-theme="v2"] #scr-results table.tbl tbody tr.heat-row.is-good td:first-child {
+  box-shadow: inset 2px 0 0 rgba(111, 214, 196, .55) !important;
+}
+body[data-theme="v2"] #scr-results table.tbl tbody tr.heat-row.is-mid td:first-child {
+  box-shadow: inset 2px 0 0 rgba(255, 193, 90, .38) !important;
+}
+body[data-theme="v2"] #scr-results table.tbl tbody tr.heat-row:hover {
+  background: rgba(255, 255, 255, .028) !important;
+}
+
+/* ---------------------------------------------------------------- 9. 控件 */
+body[data-theme="v2"] .chip {
+  border-radius: 8px !important;
+  border-color: rgba(255, 255, 255, .10) !important;
+  background: #141418 !important;
+  font-family: var(--font) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: .01em !important;
+  transition: background .15s ease, border-color .15s ease, color .15s ease !important;
+}
+body[data-theme="v2"] .chip:hover {
+  background: #1A1A1F !important;
+  border-color: rgba(255, 255, 255, .18) !important;
+  color: #FFFFFF !important;
+}
+body[data-theme="v2"] .chip.is-primary {
+  background: var(--accent) !important;
+  border-color: transparent !important;
+  color: #04121A !important;
+  font-weight: 600 !important;
+}
+body[data-theme="v2"] .chip.is-primary:hover {
+  background: #7DEBFF !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+body[data-theme="v2"] .chip.is-mini {
+  background: transparent !important;
+  border-color: rgba(255, 255, 255, .12) !important;
+  color: rgba(255, 255, 255, .62) !important;
+}
+body[data-theme="v2"] .chip.is-mini:hover {
+  background: rgba(255, 255, 255, .05) !important;
+  color: #FFFFFF !important;
+}
+
+body[data-theme="v2"] .seg {
+  background: transparent !important;
+  border: 1px solid rgba(255, 255, 255, .09) !important;
+  border-radius: 9px !important;
+  padding: 2px !important;
+  gap: 2px !important;
+}
+body[data-theme="v2"] .seg button,
+body[data-theme="v2"] #scr-settings .seg button {
+  border: 0 !important;
+  border-radius: 7px !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: rgba(255, 255, 255, .48) !important;
+  font-family: var(--font) !important;
+  font-weight: 500 !important;
+}
+body[data-theme="v2"] .seg button:hover,
+body[data-theme="v2"] #scr-settings .seg button:hover {
+  background: rgba(255, 255, 255, .04) !important;
+  color: rgba(255, 255, 255, .86) !important;
+}
+body[data-theme="v2"] .seg button.is-on,
+body[data-theme="v2"] .seg button[aria-selected="true"],
+body[data-theme="v2"] #scr-settings .seg button.is-on {
+  background: rgba(255, 255, 255, .10) !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
+}
+
+/* 训练页三视图：不要青色方块，回到普通分段控件 */
+body[data-theme="v2"] .train-views .tv,
+body[data-theme="v2"] .train-views .tv.is-on {
+  box-shadow: none !important;
+}
+body[data-theme="v2"] .train-views .tv.is-on {
+  background: rgba(255, 255, 255, .09) !important;
+  border-color: rgba(255, 255, 255, .14) !important;
+}
+body[data-theme="v2"] .tv-k {
+  font-weight: 500 !important;
+  letter-spacing: .01em !important;
+}
+body[data-theme="v2"] .tier-chip {
+  background: transparent !important;
+  border: 1px solid rgba(255, 255, 255, .10) !important;
+  color: rgba(255, 255, 255, .52) !important;
+  border-radius: 6px !important;
+}
+body[data-theme="v2"] .rlb-tag {
+  color: rgba(255, 255, 255, .48) !important;
+  border-color: rgba(255, 255, 255, .12) !important;
+  border-radius: 5px !important;
+}
+
+/* ---------------------------------------------------------------- 10. 排行 */
+body[data-theme="v2"] .lb-head {
+  text-transform: none !important;
+  letter-spacing: .02em !important;
+  font-size: 10.5px !important;
+  color: rgba(255, 255, 255, .34) !important;
+}
+body[data-theme="v2"] .lb-meter {
+  height: 2px !important;
+  background: rgba(255, 255, 255, .06) !important;
+}
+body[data-theme="v2"] .lb-meter s {
+  background: rgba(255, 255, 255, .26) !important;
+  opacity: 1 !important;
+}
+body[data-theme="v2"] .lb-row.is-me {
+  background: rgba(77, 227, 255, .045) !important;
+}
+body[data-theme="v2"] .lb-row.is-me .lb-meter s {
+  background: var(--accent) !important;
+}
+body[data-theme="v2"] .lb-row:nth-child(-n+3) .lb-pos {
+  color: var(--accent) !important;
+  font-weight: 500 !important;
+}
+body[data-theme="v2"] .lb-live .lb-row {
+  background: transparent !important;
+  border-top-color: rgba(255, 255, 255, .10) !important;
+  border-bottom-color: rgba(255, 255, 255, .10) !important;
+}
+body[data-theme="v2"] .lb-live-head {
+  font-family: var(--font) !important;
+  letter-spacing: .02em !important;
+  text-transform: none !important;
+  color: var(--accent) !important;
+}
+
+/* ---------------------------------------------------------------- 11. 设置 */
+body[data-theme="v2"] #set-nav .set-nav-i {
+  border-radius: 8px !important;
+}
+body[data-theme="v2"] #set-nav .set-nav-i.is-on {
+  background: rgba(255, 255, 255, .05) !important;
+  background-image: none !important;
+  border-left-color: transparent !important;
+  box-shadow: inset 2px 0 0 var(--accent) !important;
+}
+body[data-theme="v2"] .set-card {
+  background: #101013 !important;
+  border: 1px solid rgba(255, 255, 255, .07) !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+}
+body[data-theme="v2"] .set-hd-t {
+  font-weight: 500 !important;
+  letter-spacing: -.01em !important;
+}
+body[data-theme="v2"] .set-grp-t {
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+}
+body[data-theme="v2"] .set-sub-t {
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+}
+body[data-theme="v2"] .set-note,
+body[data-theme="v2"] .set-card-h span,
+body[data-theme="v2"] .nx-sw-l i {
+  font-family: var(--font) !important;
+  letter-spacing: .01em !important;
+}
+body[data-theme="v2"] .sheet-card {
+  border-radius: 16px !important;
+}
+body[data-theme="v2"] .nx-sw input:checked + *,
+body[data-theme="v2"] .nx-sw input:checked ~ * {
+  box-shadow: none !important;
+}
+
+/* ---------------------------------------------------------------- 12. 欢迎页 */
+body[data-theme="v2"] .welcome {
+  background: #0A0A0C !important;
+}
+body[data-theme="v2"] .wl-title {
+  font-size: 30px !important;
+  font-weight: 500 !important;
+  letter-spacing: -.02em !important;
+  line-height: 1.2 !important;
+}
+body[data-theme="v2"] .wl-title span {
+  font-family: var(--font) !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  color: rgba(255, 255, 255, .42) !important;
+}
+body[data-theme="v2"] .wl-steps b {
+  font-family: var(--font) !important;
+  font-size: 10px !important;
+  font-weight: 500 !important;
+  letter-spacing: .02em !important;
+  color: rgba(255, 255, 255, .34) !important;
+}
+body[data-theme="v2"] .wl-steps span {
+  font-weight: 500 !important;
+}
+body[data-theme="v2"] .wl-owner:hover {
+  border-color: rgba(255, 255, 255, .2) !important;
+  background: rgba(255, 255, 255, .04) !important;
+}
+
+/* ---------------------------------------------------------------- 13. 动效 */
+/* 关闭所有装饰性循环：呼吸、脉冲、漂移、扫描、噪点。入场动画保留。 */
+body[data-theme="v2"] .bg *,
+body[data-theme="v2"] .frame,
+body[data-theme="v2"] .chip.is-launch,
+body[data-theme="v2"] .status i,
+body[data-theme="v2"] .identity .avatar,
+body[data-theme="v2"] .identity::after {
+  animation: none !important;
+}
+body[data-theme="v2"] *,
+body[data-theme="v2"] *::before,
+body[data-theme="v2"] *::after {
+  transition-timing-function: cubic-bezier(.2, .7, .3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-theme="v2"] * {
+    animation-duration: .01ms !important;
+  }
+}
+
+/* ==================================================================
+   14. 第二轮：把仍然成片出现的青色收回到“当前/最新”
+   ================================================================== */
+
+/* 侧栏「同步」退回普通按钮；侧栏里唯一需要跳出来的是启动游戏 */
+body[data-theme="v2"] .side-acts .chip.is-primary {
+  background: transparent !important;
+  border-color: rgba(255, 255, 255, .10) !important;
+  color: rgba(255, 255, 255, .60) !important;
+  font-weight: 500 !important;
+}
+body[data-theme="v2"] .side-acts .chip.is-primary .sa-ico {
+  color: rgba(255, 255, 255, .34) !important;
+}
+body[data-theme="v2"] .side-acts .chip.is-primary:hover {
+  background: rgba(255, 255, 255, .05) !important;
+  border-color: rgba(255, 255, 255, .18) !important;
+  color: #FFFFFF !important;
+}
+body[data-theme="v2"] .side-acts .chip.is-primary:hover .sa-ico {
+  color: rgba(255, 255, 255, .68) !important;
+}
+
+/* 排行评分条：一千行都发光就失去了“比较”的意义。中性灰条 + 本人一行青 */
+body[data-theme="v2"] .screen .lb-meter s {
+  background: rgba(255, 255, 255, .24) !important;
+  opacity: 1 !important;
+}
+body[data-theme="v2"] .screen .lb-row.is-me .lb-meter s {
+  background: var(--accent) !important;
+}
+
+/* 技能条：长度已经是信息，颜色只保留“不足”一档做提醒 */
+body[data-theme="v2"] .bar-track {
+  height: 4px !important;
+  border-radius: 1px !important;
+  background: rgba(255, 255, 255, .06) !important;
+}
+body[data-theme="v2"] .bar-track > i {
+  border-radius: 1px !important;
+  box-shadow: none !important;
+}
+body[data-theme="v2"] .bar-track > i.is-good {
+  background: rgba(255, 255, 255, .58) !important;
+}
+body[data-theme="v2"] .bar-track > i.is-mid {
+  background: rgba(255, 255, 255, .30) !important;
+}
+body[data-theme="v2"] .bar-track > i.is-warn {
+  background: rgba(255, 193, 90, .42) !important;
+}
+body[data-theme="v2"] .bar-track > i.is-low,
+body[data-theme="v2"] .bar-track > i.is-weak {
+  background: rgba(232, 121, 143, .55) !important;
+}
+
+/* 训练清单的档位刻度：已过档位白色，当前档更亮；不再让每张卡都拖一条青线 */
+body[data-skin="next"] #scr-overview .rx .rx-body .rx-tiers > i.on {
+  background: rgba(255, 255, 255, .26) !important;
+  box-shadow: none !important;
+}
+body[data-skin="next"] #scr-overview .rx .rx-body .rx-tiers > i.cur {
+  background: linear-gradient(90deg, rgba(255, 255, 255, .62) 0 var(--p, 40%), rgba(255, 255, 255, .08) var(--p, 40%) 100%) !important;
+  box-shadow: none !important;
+}
+body[data-theme="v2"] .rx-row {
+  border-color: rgba(255, 255, 255, .075) !important;
+  background: rgba(255, 255, 255, .012) !important;
+  border-radius: 12px !important;
+}
+body[data-theme="v2"] .rx-row:hover {
+  border-color: rgba(255, 255, 255, .16) !important;
+  background: rgba(255, 255, 255, .03) !important;
+  box-shadow: none !important;
+}
+
+/* 表格左端的状态刻度：保留语义，但压低到不会抢字的程度 */
+body[data-theme="v2"] #scr-skills table.tbl tr.prof-row td:first-child {
+  box-shadow: inset 2px 0 0 rgba(255, 255, 255, .26) !important;
+}
+body[data-theme="v2"] #scr-skills table.tbl tr.prof-row.is-good td:first-child {
+  box-shadow: inset 2px 0 0 rgba(111, 214, 196, .40) !important;
+}
+body[data-theme="v2"] #scr-skills table.tbl tr.prof-row.is-mid td:first-child {
+  box-shadow: inset 2px 0 0 rgba(255, 193, 90, .30) !important;
+}
+body[data-theme="v2"] #scr-skills table.tbl tr.prof-row.is-low td:first-child {
+  box-shadow: inset 2px 0 0 rgba(232, 121, 143, .38) !important;
+}
+body[data-theme="v2"] #scr-results table.tbl tbody tr.heat-row td:first-child {
+  box-shadow: inset 2px 0 0 rgba(255, 255, 255, .20) !important;
+}
+body[data-theme="v2"] #scr-results table.tbl tbody tr.heat-row.is-good td:first-child {
+  box-shadow: inset 2px 0 0 rgba(111, 214, 196, .40) !important;
+}
+body[data-theme="v2"] #scr-results table.tbl tbody tr.heat-row.is-mid td:first-child {
+  box-shadow: inset 2px 0 0 rgba(255, 193, 90, .30) !important;
+}
+body[data-theme="v2"] #scr-results table.tbl tbody tr.heat-row.is-low td:first-child {
+  box-shadow: inset 2px 0 0 rgba(232, 121, 143, .38) !important;
+}
+
+/* 面板标题里的 b 原本整段青；标题不该是强调色 */
+body[data-theme="v2"] .panel-title b {
+  color: inherit !important;
+  font-weight: 500 !important;
+}
+body[data-theme="v2"] #scr-history .hist-card .panel-title b {
+  font-size: 13px !important;
+}
+
+/* 趋势卡大数字：200 的细线像占位符，数据要能读 */
+body[data-theme="v2"] #scr-history .hc-val {
+  font-family: var(--font) !important;
+  font-size: 34px !important;
+  font-weight: 400 !important;
+  letter-spacing: -.03em !important;
+}
+
+/* 国家 / 账号标签不做成霓虹描边 */
+body[data-theme="v2"] .identity .name .tag {
+  color: rgba(255, 255, 255, .50) !important;
+  border-color: rgba(255, 255, 255, .12) !important;
+  background: transparent !important;
+  font-family: var(--font) !important;
+  font-size: 10px !important;
+  letter-spacing: .04em !important;
+  border-radius: 5px !important;
+  padding: 1px 5px !important;
+}
+
+/* 表单控件统一成中性表面 */
+body[data-theme="v2"] select,
+body[data-theme="v2"] .lb-search input,
+body[data-theme="v2"] .wl-form input {
+  background-color: #101013 !important;
+  border-color: rgba(255, 255, 255, .10) !important;
+  color: rgba(255, 255, 255, .80) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+body[data-theme="v2"] select:focus,
+body[data-theme="v2"] .lb-search input:focus,
+body[data-theme="v2"] .wl-form input:focus {
+  border-color: rgba(77, 227, 255, .42) !important;
+  box-shadow: none !important;
+}
+
+/* 设置页标题不必比正文大两倍 */
+body[data-theme="v2"] .set-hd-t {
+  font-size: 26px !important;
+}
+
+/* 训练页「今天怎么练」里的提示词：降一档饱和度，保留可读性 */
+body[data-theme="v2"] .today-card .is-warn,
+body[data-theme="v2"] .today-card em,
+body[data-theme="v2"] .today-card b em {
+  color: rgba(255, 210, 138, .82) !important;
+}
+
+/* ==================================================================
+   15. 第三轮：压过 next 皮肤里带 !important 的青色条
+   ------------------------------------------------------------------
+   next.css 用 `body[data-skin] :is(...) .bar-track > i` 这种高特异度
+   把所有条都刷成 accent，后加载的普通选择器赢不了。这里把皮肤与主题
+   两个属性写在同一具 body 上，特异度高于它，只保留“不足”一档的暖色。 */
+body[data-skin="next"][data-theme="v2"] :is(#scr-overview, .screen) .bar-track {
+  height: 3px !important;
+  border-radius: 1px !important;
+  background: rgba(255, 255, 255, .06) !important;
+}
+body[data-skin="next"][data-theme="v2"] :is(#scr-overview, .screen) .bar-track > i {
+  border-radius: 1px !important;
+  box-shadow: none !important;
+  background: rgba(255, 255, 255, .58) !important;
+  background-image: none !important;
+}
+body[data-skin="next"][data-theme="v2"] :is(#scr-overview, .screen) .bar-track > i.is-mid {
+  background: rgba(255, 255, 255, .30) !important;
+}
+body[data-skin="next"][data-theme="v2"] :is(#scr-overview, .screen) .bar-track > i.is-warn {
+  background: rgba(255, 193, 90, .42) !important;
+}
+body[data-skin="next"][data-theme="v2"] :is(#scr-overview, .screen) .bar-track > i.is-low,
+body[data-skin="next"][data-theme="v2"] :is(#scr-overview, .screen) .bar-track > i.is-weak {
+  background: rgba(232, 121, 143, .55) !important;
+}
+
+body[data-skin="next"][data-theme="v2"] #scr-skills table.tbl tr.prof-row td:first-child {
+  box-shadow: inset 2px 0 0 rgba(255, 255, 255, .26) !important;
+}
+body[data-skin="next"][data-theme="v2"] #scr-skills table.tbl tr.prof-row.is-good td:first-child {
+  box-shadow: inset 2px 0 0 rgba(111, 214, 196, .40) !important;
+}
+body[data-skin="next"][data-theme="v2"] #scr-skills table.tbl tr.prof-row.is-mid td:first-child {
+  box-shadow: inset 2px 0 0 rgba(255, 193, 90, .28) !important;
+}
+body[data-skin="next"][data-theme="v2"] #scr-skills table.tbl tr.prof-row.is-low td:first-child {
+  box-shadow: inset 2px 0 0 rgba(232, 121, 143, .38) !important;
+}
+body[data-skin="next"][data-theme="v2"] #scr-results table.tbl tbody tr.heat-row td:first-child {
+  box-shadow: inset 2px 0 0 rgba(255, 255, 255, .20) !important;
+}
+body[data-skin="next"][data-theme="v2"] #scr-results table.tbl tbody tr.heat-row.is-good td:first-child {
+  box-shadow: inset 2px 0 0 rgba(111, 214, 196, .40) !important;
+}
+body[data-skin="next"][data-theme="v2"] #scr-results table.tbl tbody tr.heat-row.is-mid td:first-child {
+  box-shadow: inset 2px 0 0 rgba(255, 193, 90, .28) !important;
+}
+body[data-skin="next"][data-theme="v2"] #scr-results table.tbl tbody tr.heat-row.is-low td:first-child {
+  box-shadow: inset 2px 0 0 rgba(232, 121, 143, .38) !important;
+}
+
+/* ==================================================================
+   16. 设置页：把胶囊导航改成下划线页签，分组从“卡中卡”改成带顶线的区
+   ================================================================== */
+body[data-theme="v2"] #scr-settings .set-nav {
+  display: flex !important;
+  width: 100% !important;
+  gap: 26px !important;
+  margin: 0 0 20px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, .075) !important;
+  border-radius: 0 !important;
+  background: none !important;
+}
+body[data-skin="next"][data-theme="v2"] #scr-settings #set-nav .set-nav-i {
+  height: 38px !important;
+  padding: 0 1px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: rgba(255, 255, 255, .44) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+body[data-skin="next"][data-theme="v2"] #scr-settings #set-nav .set-nav-i:hover {
+  background: none !important;
+  color: rgba(255, 255, 255, .82) !important;
+}
+body[data-skin="next"][data-theme="v2"] #scr-settings #set-nav .set-nav-i.is-on {
+  background: none !important;
+  color: #FFFFFF !important;
+  box-shadow: inset 0 -2px 0 var(--accent) !important;
+}
+body[data-skin="next"][data-theme="v2"] #scr-settings #set-nav .set-nav-i i {
+  color: rgba(255, 255, 255, .40) !important;
+  font-family: var(--font) !important;
+  font-size: 10px !important;
+  letter-spacing: .02em !important;
+}
+
+body[data-theme="v2"] #scr-settings .set-grp {
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 1px solid rgba(255, 255, 255, .075) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 18px 0 8px !important;
+}
+body[data-theme="v2"] #scr-settings .set-grp-t {
+  font-size: 16px !important;
+  font-weight: 500 !important;
+  letter-spacing: -.005em !important;
+}
+body[data-theme="v2"] #scr-settings .set-grp-t em,
+body[data-theme="v2"] #scr-settings .set-grp-t .set-fold-n {
+  color: rgba(255, 255, 255, .34) !important;
+  font-family: var(--font) !important;
+  font-size: 10.5px !important;
+  letter-spacing: .02em !important;
+}
+body[data-theme="v2"] #scr-settings .set-card {
+  background: #101013 !important;
+  border: 1px solid rgba(255, 255, 255, .065) !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+}
+body[data-theme="v2"] #scr-settings .set-sub-t {
+  font-size: 12px !important;
+  color: rgba(255, 255, 255, .52) !important;
+}
+
+/* ==================================================================
+   17. 压掉高特异度残留：侧栏四角 L、lead 卡顶线通电、面板 64px 光段
+   ================================================================== */
+body[data-skin="next"][data-theme="v2"] .sidebar .tabs .tab.is-active {
+  background-color: rgba(255, 255, 255, .055) !important;
+  background-image: none !important;
+  box-shadow: inset 2px 0 0 var(--accent) !important;
+}
+body[data-skin="next"][data-theme="v2"] .sidebar .tabs .tab:hover:not(.is-active) {
+  background-image: none !important;
+}
+body[data-skin="next"][data-theme="v2"] :is(#scr-overview) .hero-card.is-lead {
+  background: #101014 !important;
+  border: 1px solid rgba(255, 255, 255, .075) !important;
+  padding: 24px 26px 16px !important;
+  box-shadow: none !important;
+}
+body[data-skin="next"][data-theme="v2"] :is(#scr-overview) .hero-card.is-lead::before,
+body[data-skin="next"][data-theme="v2"] :is(#scr-overview) .hero-card.is-lead::after {
+  display: none !important;
+}
+body[data-skin="next"][data-theme="v2"] .panel::after {
+  display: none !important;
+}
+
+/* ==================================================================
+   18. 折线数据点：白环为主，只有“最新一点”用青实心
+   ================================================================== */
+body[data-theme="v2"] .chart .dot {
+  fill: #0A0A0C !important;
+  stroke: rgba(255, 255, 255, .55) !important;
+  stroke-width: 1.1 !important;
+  filter: none !important;
+}
+body[data-theme="v2"] .chart .dot.is-last,
+body[data-theme="v2"] .chart .dot.is-real-last {
+  fill: var(--accent) !important;
+  stroke: var(--accent) !important;
+}
+body[data-theme="v2"] .chart .dot-halo {
+  display: none !important;
+}
+body[data-theme="v2"] .sidebar .tabs .tab:hover:not(.is-active) .tab-ico {
+  filter: none !important;
+}
+body[data-theme="v2"] .sidebar .tabs .tab:hover:not(.is-active) .en {
+  text-shadow: none !important;
+}
+
+/* ==================================================================
+   19. 图表最终底色：压过 next.css 的 #id 级 !important
+   —— 线是白的，环是极淡的，只有最新一点与当前雷达顶点是青的
+   ================================================================== */
+body[data-skin="next"][data-theme="v2"] :is(#scr-overview,#scr-skills,#scr-results,#scr-train,#scr-history,#scr-rankings) .chart .line {
+  stroke: rgba(255, 255, 255, .82) !important;
+  stroke-width: 1.4 !important;
+  filter: none !important;
+}
+body[data-skin="next"][data-theme="v2"] :is(#scr-overview,#scr-skills,#scr-results,#scr-train,#scr-history,#scr-rankings) .chart .line.is-2 {
+  stroke: rgba(255, 255, 255, .42) !important;
+}
+body[data-skin="next"][data-theme="v2"] :is(#scr-overview,#scr-skills,#scr-results,#scr-train,#scr-history,#scr-rankings) .chart .area {
+  fill: rgba(255, 255, 255, .045) !important;
+}
+body[data-skin="next"][data-theme="v2"] :is(#scr-overview,#scr-skills,#scr-results,#scr-train,#scr-history,#scr-rankings) .chart .ring,
+body[data-skin="next"][data-theme="v2"] :is(#scr-overview,#scr-skills,#scr-results,#scr-train,#scr-history,#scr-rankings) .chart .grid {
+  stroke: rgba(255, 255, 255, .06) !important;
+  stroke-width: 1 !important;
+}
+body[data-skin="next"][data-theme="v2"] :is(#scr-overview,#scr-skills,#scr-results,#scr-train,#scr-history,#scr-rankings) .chart .spoke {
+  stroke: rgba(255, 255, 255, .04) !important;
+  stroke-width: 1 !important;
+}
+body[data-skin="next"][data-theme="v2"] :is(#scr-overview,#scr-skills,#scr-results,#scr-train,#scr-history,#scr-rankings) .chart .shape {
+  stroke: rgba(255, 255, 255, .78) !important;
+  stroke-width: 1.3 !important;
+  fill: rgba(255, 255, 255, .043) !important;
+  filter: none !important;
+}
+body[data-skin="next"][data-theme="v2"] :is(#scr-overview,#scr-skills,#scr-results,#scr-train,#scr-history,#scr-rankings) .chart:has(.area) .dot {
+  fill: #0A0A0C !important;
+  stroke: rgba(255, 255, 255, .55) !important;
+  stroke-width: 1.1 !important;
+  filter: none !important;
+}
+body[data-skin="next"][data-theme="v2"] :is(#scr-overview,#scr-skills,#scr-results,#scr-train,#scr-history,#scr-rankings) .chart:has(.area) .dot.is-last,
+body[data-skin="next"][data-theme="v2"] :is(#scr-overview,#scr-skills,#scr-results,#scr-train,#scr-history,#scr-rankings) .chart:has(.area) .dot.is-real-last {
+  fill: var(--accent) !important;
+  stroke: var(--accent) !important;
+  filter: none !important;
+}
+body[data-skin="next"][data-theme="v2"] :is(#scr-overview,#scr-skills,#scr-results,#scr-train,#scr-history,#scr-rankings) .chart .dot-halo {
+  display: none !important;
+}
+body[data-skin="next"][data-theme="v2"] :is(#scr-overview,#scr-skills,#scr-results,#scr-train,#scr-history,#scr-rankings) .radar-wrap .dot.is-selected {
+  fill: var(--accent) !important;
+}
+
+/* 1280 一带账号卡会掉到正文下方，别让它拉成整行宽 */
+@media (max-width: 1359px) {
+  body[data-theme="v2"] #scr-settings .set-sum {
+    max-width: 460px !important;
+  }
+}
+
+/* ==================================================================
+   20. 分享 / 导出弹层：中性表面，动作按钮只留一个实心青
+   ================================================================== */
+body[data-theme="v2"] .sheet {
+  background: #0E0E11 !important;
+  border: 1px solid rgba(255, 255, 255, .10) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .66) !important;
+}
+body[data-theme="v2"] .sheet-kicker {
+  display: none !important;
+}
+body[data-theme="v2"] #shot-title {
+  font-size: 24px !important;
+  font-weight: 500 !important;
+  letter-spacing: -.012em !important;
+}
+body[data-theme="v2"] .shot-actions button {
+  border: 1px solid rgba(255, 255, 255, .12) !important;
+  border-radius: 8px !important;
+  background: #141418 !important;
+  color: #F4F4F5 !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+}
+body[data-theme="v2"] .shot-actions button:hover {
+  background: rgba(255, 255, 255, .06) !important;
+}
+body[data-theme="v2"] .shot-actions #shot-save {
+  background: var(--accent) !important;
+  border-color: transparent !important;
+  color: #081013 !important;
+}
+
+
+

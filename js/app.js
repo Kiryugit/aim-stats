@@ -6104,7 +6104,7 @@ const LB_URL = 'data/leaderboard.js';
         </div>
         <div class="lb-live" hidden></div>
         <div class="lb-head">
-          <span>#</span><span>玩家</span><span>Rating</span><span class="lb-gap">差榜首</span><span class="lb-sc">场景</span><span></span>
+          <span>#</span><span>玩家</span><span>评分</span><span class="lb-gap">差榜首</span><span class="lb-sc">场景</span><span></span>
         </div>
         <div class="lb-list">${rows || lbEmptyHTML(q, all, d.total)}</div>
       </div>`;
@@ -6245,7 +6245,7 @@ const LB_URL = 'data/leaderboard.js';
         /* 五项数值全平持时，五格「持平」是纯占位：压成一行，只保留有名次变动的那几项 */
         const allFlat = rows.every((r) => r.d.dValue === 0) && delta.dScenarios === 0;
         if (allFlat) {
-          const nmOf = { skill: 'Peak', versatility: 'Versatility', career: 'Experience', consistency: 'Avg Perf' };
+          const nmOf = { skill: '峰值实力', versatility: '全面性', career: '经验总量', consistency: '平均表现' };
           const moved = rows.filter((r) => r.d.dRank !== 0)
             .map((r) => {
               const d = r.d;
@@ -6266,7 +6266,7 @@ const LB_URL = 'data/leaderboard.js';
           <div class="stat-row is-compact is-5">
             ${rows.map((r) => {
               const d = r.d;
-              const nm = { skill: 'Peak', versatility: 'Versatility', career: 'Experience', consistency: 'Avg Perf' }[r.k];
+              const nm = { skill: '峰值实力', versatility: '全面性', career: '经验总量', consistency: '平均表现' }[r.k];
               const flat = d.dValue === 0;
               return `<div class="stat"><span class="k">${nm}</span><span class="v${flat ? ' is-flat' : ''}">${flat ? '持平' : C.fmtSigned(d.dValue)}</span><span class="sub">名次 ${d.dRank === 0 ? '持平' : (d.dRank < 0 ? '▲ ' : '▼ ') + Math.abs(d.dRank)}</span></div>`;
             }).join('')}
@@ -6637,43 +6637,6 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
               </select>
             </div>
             <p class="set-note">场景名的右键菜单：复制场景名 / 复制链接 / 在 B 站搜索 / 在 KovaaK's 打开</p>
-
-            <h4 class="set-sub-t">背景动效 <em id="set-fx-n">8 项</em></h4>
-            <p class="set-note">逐项开关。关掉可省电、也可让截图干净；全部关掉不影响任何数据。</p>
-            <div class="nx-sw-list">
-              <label class="nx-sw">
-                <span class="nx-sw-l">胶片颗粒<i>全屏细噪点，消除深色渐变里的色带</i></span>
-                <input type="checkbox" id="fx-grain">
-              </label>
-              <label class="nx-sw">
-                <span class="nx-sw-l">掠光<i>每 12 秒横扫一次的冷光带</i></span>
-                <input type="checkbox" id="fx-sweep">
-              </label>
-              <label class="nx-sw">
-                <span class="nx-sw-l">光球<i>背景三团缓慢漂移的环境光</i></span>
-                <input type="checkbox" id="fx-orbs">
-              </label>
-              <label class="nx-sw">
-                <span class="nx-sw-l">网格漂移<i>45° 菱形网格的缓慢位移</i></span>
-                <input type="checkbox" id="fx-grid">
-              </label>
-              <label class="nx-sw">
-                <span class="nx-sw-l">扫描线<i>水平细线，CRT 质感</i></span>
-                <input type="checkbox" id="fx-scan">
-              </label>
-              <label class="nx-sw">
-                <span class="nx-sw-l">取景框<i>屏幕四角的取景标记</i></span>
-                <input type="checkbox" id="fx-frame">
-              </label>
-              <label class="nx-sw">
-                <span class="nx-sw-l">竖排标签<i>版面边缘的竖排小字</i></span>
-                <input type="checkbox" id="fx-vertical">
-              </label>
-              <label class="nx-sw">
-                <span class="nx-sw-l">状态栏<i>底部常驻状态条</i></span>
-                <input type="checkbox" id="fx-letterbox">
-              </label>
-            </div>
           </section>
 
           <section class="set-grp" id="set-bg" data-sec="bg">
@@ -6819,21 +6782,6 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       const n = $('set-bg-n');
       if (n) n.textContent = '网页版';
     }
-
-    /* 动效开关只列真正能关掉的层。实测（tools/probe-fx.mjs）：
-       sweep / orbs / letterbox 有效；grain / grid / scan / frame / vertical
-       在当前主题里要么层被永久 display:none，要么元素根本不存在 ——
-       留着能点但没反应，用户会判定「设置是坏的」。置灰并注明，比假装能关诚实。 */
-    ['grain', 'grid', 'scan', 'frame', 'vertical'].forEach((k) => {
-      const el = $('fx-' + k);
-      if (!el) return;
-      el.disabled = true;
-      const row = el.closest('.nx-sw');
-      if (row) {
-        row.classList.add('is-off');
-        row.title = '当前主题没有这一层，开关不生效';
-      }
-    });
   }
 
   /* 左栏分组导航：点一下滚到对应分组，滚动时反过来高亮当前那一段。
@@ -7552,11 +7500,6 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         renderAll();                 // 场景名的 title 要跟着换，不然还写着「单击复制」
         toast(state.cfg.press === 'both' ? '场景名：单击/长按与右键均已启用' : state.cfg.press === 'press' ? '场景名：仅保留单击与长按' : '场景名：仅保留右键', '');
       }
-      if (id.startsWith('fx-')) {
-        const k = id.slice(3);
-        state.cfg.fx[k] = e.target.checked;
-        saveCfg(); applyFx(); savedPing();
-      }
 
     });
     var armDelTimer = 0;
@@ -7924,7 +7867,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     shot.name = name;
     showShotBody('img');
     $('shot-img').src = shot.url;
-    $('shot-kicker').textContent = 'PREVIEW · 原图';
+    $('shot-kicker').textContent = '预览 · 原图';
     $('shot-title').textContent = label + '预览';
     $('shot-meta').textContent = `${label} · ${canvas.width}×${canvas.height} · ${name}`;
     $('shot-foot').innerHTML = '想要自己选位置：在图片上右键 →「图片另存为」。<b>在新标签打开</b> 拿到的是原图，地址栏里那条 blob 链接关掉页面就失效。';
@@ -7982,7 +7925,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       $('shot-meta').textContent = `${label} · ${all.length} 行 · ${size}${all.length > MAXL ? ` · 只显示前 ${MAXL} 行` : ''} · ${name}`;
       $('shot-foot').innerHTML = '这里只是预览。<b>在新标签打开</b> 看全文（浏览器里可直接 Ctrl+F），或点保存拿到完整文件。';
     }
-    $('shot-kicker').textContent = 'PREVIEW · 原文';
+    $('shot-kicker').textContent = '预览 · 原文';
     $('shot-title').textContent = label + '预览';
     openShot();
   }
@@ -8298,7 +8241,6 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     const prSeg = $('dbg-press-seg');
     if (prSeg) prSeg.querySelectorAll('button[data-press]').forEach((b) => b.classList.toggle('is-on', b.dataset.press === prCur));
     const note = $('dbg-api-note'); if (note) note.textContent = '当前：' + (state.api.note || '未连接');
-    for (const k in state.cfg.fx) { const elx = $('fx-' + k); if (elx) elx.checked = state.cfg.fx[k] !== false; }
 
     /* 主色切换已移除：主题锁死单色霓虹，cfg.accent 只作为旧存储兼容字段保留 */
     /* 有 ✕ 正处在「删除？」的待确认状态时别重画账号列表：

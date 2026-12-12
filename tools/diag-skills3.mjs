@@ -1,0 +1,20 @@
+import { createRequire } from 'module';
+const require = createRequire('F:/Manus/aim/evxl-dashboard-rust/package.json');
+const { chromium } = require('playwright-core');
+const b = await chromium.launch({ channel:'chrome', headless:true });
+const ctx = await b.newContext({ viewport:{width:1600,height:1000} });
+const p = await ctx.newPage();
+await p.goto('http://127.0.0.1:8098/?v='+Date.now(),{waitUntil:'load'});
+await p.waitForSelector('#wl-owner',{timeout:15000}).catch(()=>{});
+await p.click('#wl-owner').catch(()=>{});
+await p.waitForSelector('.identity .name',{timeout:20000}).catch(()=>{});
+await p.waitForTimeout(2400);
+await p.evaluate(()=>document.getElementById('tab-skills')?.click());
+await p.waitForTimeout(800);
+const s = await p.evaluate(() => [...document.querySelectorAll('#scr-skills tbody tr')].slice(0,6).map(tr => {
+  const td = tr.querySelector('td');
+  const c = td ? getComputedStyle(td) : null;
+  return { trCls: tr.className, tdCls: td?.className, shadow: c?.boxShadow, bg: c?.backgroundImage?.slice(0,50), bl: c?.borderLeft };
+}));
+console.log(JSON.stringify(s,null,1));
+await b.close();

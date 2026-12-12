@@ -1,0 +1,20 @@
+import { createRequire } from 'module';
+const require = createRequire('F:/Manus/aim/evxl-dashboard-rust/package.json');
+const { chromium } = require('playwright-core');
+const b = await chromium.launch({ channel:'chrome', headless:true });
+const ctx = await b.newContext({ viewport:{width:1600,height:1000} });
+const p = await ctx.newPage();
+await p.goto('http://127.0.0.1:8098/?t='+Date.now(),{waitUntil:'load'});
+await p.waitForSelector('#wl-owner',{timeout:15000}).catch(()=>{});
+await p.click('#wl-owner').catch(()=>{});
+await p.waitForTimeout(6000);
+await p.evaluate(()=>{const t=[...document.querySelectorAll('.tab')].find(e=>e.textContent.includes('排行'));t?.click()});
+await p.waitForTimeout(1500);
+const s=await p.evaluate(()=>{
+ const w=document.querySelector('.lb-who');
+ const r=document.querySelector('.lb-row');
+ const f=(el,ps)=>{const c=getComputedStyle(el,ps);return {content:c.content,pos:c.position,left:c.left,w:c.width,h:c.height,bgi:c.backgroundImage.slice(0,90),bg:c.backgroundColor,mask:c.maskImage?.slice(0,60),disp:c.display}};
+ return {whoBefore:f(w,'::before'),whoAfter:f(w,'::after'),rowBefore:f(r,'::before'),html:w.outerHTML.slice(0,300)};
+});
+console.log(JSON.stringify(s,null,1));
+await b.close();
