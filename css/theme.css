@@ -4405,35 +4405,24 @@ body[data-skin="next"] #scr-overview .tbl.is-top td.name { overflow: hidden; tex
   border-radius: 0;
   background: none;
 }
-#scr-overview .nf-head { display: flex; align-items: baseline; gap: 8px; }
+#scr-overview .nf-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 8px; }
 #scr-overview .nf-kind {
   font-family: var(--font);
   font-size: 10px; font-weight: 500; line-height: 1.5;
   letter-spacing: 0; color: rgba(244, 247, 250, .42);
 }
 #scr-overview .nf-name { font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: 0; }
+#scr-overview .nf-sum {
+  margin-left: 0;
+  font: 400 9.5px/1.5 var(--mono);
+  letter-spacing: .01em; color: rgba(244, 247, 250, .34);
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
 #scr-overview .nf-why {
   margin: 4px 0 0; max-width: 54em;
   font-size: 10.5px; line-height: 1.65;
   letter-spacing: 0; color: rgba(244, 247, 250, .42);
   text-wrap: pretty;
-}
-#scr-overview .nf-stats {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0 10px; margin-top: 10px;
-  padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, .055);
-}
-#scr-overview .nf-stats > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-#scr-overview .nf-stats b {
-  font: 600 13px/1.15 var(--mono); color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-#scr-overview .nf-stats i {
-  font-family: var(--font);
-  font-size: 10px; font-style: normal; line-height: 1.25;
-  letter-spacing: 0; color: var(--faint);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 #scr-overview .nf-bestline {
   margin-top: 8px; font-size: 10px; color: var(--faint);

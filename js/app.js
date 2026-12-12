@@ -4392,7 +4392,7 @@ const LB_URL = 'data/leaderboard.js';
     return picked;
   }
 
-  function recipePanelHtml() {
+  function recipePanelHtml(famBlock = '') {
     const p = state.player;
     if (!p) return '';
     const rows = recipeRows();
@@ -4442,6 +4442,7 @@ const LB_URL = 'data/leaderboard.js';
           </div>
         </div>
         <div class="rx-body">${body}</div>
+        ${famBlock}
       </div>`;
   }
 
@@ -4712,38 +4713,38 @@ const LB_URL = 'data/leaderboard.js';
           </div>`;
     }).join('');
 
-    /* 动作组块：原来是一行「家族 / 场景集 / Angelic / 8 场景 · 最好 #45」，
-       既没说 Angelic 是什么，也不能展开看是哪 8 个 —— 等于把内部字段直接漏到界面上。
-       现在统一叫「动作组」，去掉了重复的 家族 / 场景集 两个标签；
-       只留一句人话解释、三个数字和可展开的成员清单，每个成员都能点开同一套动作菜单。 */
+    /* 最强场景组：它回答的是“哪一组同源场景最值得继续练”，
+       不是“哪些细分强/弱”。所以不做成第二面板，只压成强弱面板底部的一条结论：
+       组名 + 已练/总组 + 最好名次 + 最好一局，展开才看变体。
+       选择依据写在 why 里：这一组的最好名次最靠前，不是随便挑一个英文名。 */
     const famBlock = (() => {
       if (!family || !family.name) return '';
       const rows = (state.results && state.results.rows) || [];
       /* 不能用 rows[].family 分组：同属 Angelic 的场景在数据里分散在好几个 family id 上
          （Air Angelic 4 Voltaic Easy 与 …Easy 90% 就不是一个 id），按 id 分组只会剩三两条。
-         按动作组名做整词匹配反而稳，psalmTS angelic click 这类变体也能一起收进来。 */
+         按场景组名做整词匹配反而稳，psalmTS angelic click 这类变体也能一起收进来。 */
       const token = String(family.name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const re = new RegExp('(^|[^A-Za-z])' + token + '($|[^A-Za-z])', 'i');
       let members = rows.filter((r) => r.name && re.test(r.name));
       members = members.slice().sort((a, b) => (a.topPercent == null ? 1e9 : a.topPercent) - (b.topPercent == null ? 1e9 : b.topPercent));
       const bf = family.bestFinish || {};
-      const bestTop = bf.players ? (bf.position / bf.players) * 100 : null;      const memHtml = members.map((r) => `<button type="button" class="nf-i" data-act="niche-scene" data-scene="${esc(r.name)}" title="${esc(r.name)} · #${C.fmtInt(r.position)} / ${C.fmtInt(r.players)} · 点一下看能做什么">
+      const bestTop = bf.players ? (bf.position / bf.players) * 100 : null;
+      const played = family.played != null ? family.played : members.length;
+      const total = family.scenarios != null ? family.scenarios : '—';
+      const bestRank = family.bestPosition != null ? '#' + C.fmtInt(family.bestPosition) : '—';
+      const bestTopTxt = bestTop == null ? '—' : 'Top ' + bestTop.toFixed(2) + '%';
+      const memHtml = members.map((r) => `<button type="button" class="nf-i" data-act="niche-scene" data-scene="${esc(r.name)}" title="${esc(r.name)} · #${C.fmtInt(r.position)} / ${C.fmtInt(r.players)} · 点一下看能做什么">
             <b>${esc(r.name)}</b>
             <i>Top ${C.fmtPct(r.topPercent)}<span> · #${C.fmtInt(r.position)}</span></i>
           </button>`).join('');
       return `<div class="niche-fam">
           <div class="nf-head">
-            <span class="nf-kind">动作组</span>
+            <span class="nf-kind" title="同一场景的不同难度与变体；这里显示你成绩最靠前的一组">最强场景组</span>
             <span class="nf-name">${esc(family.name)}</span>
+            <span class="nf-sum">${played} / ${total} 已练 · 最好 ${bestRank} · ${bestTopTxt}</span>
           </div>
-          <p class="nf-why">同一动作的不同难度与变体。从 Easy 70% 到 90% 逐级练，比散着换图更容易把动作练成形。</p>
-          <div class="nf-stats">
-            <span><b>${family.played || members.length}</b><i>已练场景</i></span>
-            <span><b>${family.scenarios || '—'}</b><i>全组场景</i></span>
-            <span><b>#${C.fmtInt(family.bestPosition)}</b><i>最好名次</i></span>
-            <span><b>${bestTop == null ? '—' : 'Top ' + bestTop.toFixed(2) + '%'}</b><i>最好一局</i></span>
-          </div>
-          <div class="nf-bestline">最佳场景 <b>${esc(bf.name || '—')}</b>${bf.players ? `<span>${C.fmtInt(bf.players)} 人</span>` : ''}</div>
+          <p class="nf-why">你在这一组的最好名次最靠前，适合按难度阶梯继续练。</p>
+          <div class="nf-bestline">最佳一局 <b>${esc(bf.name || '—')}</b>${bf.players ? `<span>${C.fmtInt(bf.players)} 人</span>` : ''}</div>
           ${members.length ? `<button type="button" class="nf-toggle" data-act="niche-fam" data-open-label="查看 ${members.length} 个变体" data-close-label="收起变体">
             <span class="nf-t-txt">查看 ${members.length} 个变体</span><span class="nf-t-car">▾</span>
           </button>
@@ -4758,8 +4759,7 @@ const LB_URL = 'data/leaderboard.js';
           <div class="panel-tools"><span class="hint">${labels.length} 个细分 · 按 Top% 分五档 · 点标签可操作</span></div>
         </div>
         <div class="tier-list">${tierRowsHtml}</div>
-        ${famBlock}
-        <div class="niche-foot">最强 <b>${esc(bestLabel.name)}</b> Top ${C.fmtPct(bestLabel.topPercent)} · 最弱 <b>${esc(worstLabel.name)}</b> Top ${C.fmtPct(worstLabel.topPercent)}</div>
+        <div class="niche-foot">最强细分 <b>${esc(bestLabel.name)}</b> Top ${C.fmtPct(bestLabel.topPercent)} · 最弱细分 <b>${esc(worstLabel.name)}</b> Top ${C.fmtPct(worstLabel.topPercent)}</div>
       </div>`;
 
     host.innerHTML = `
@@ -4767,7 +4767,7 @@ const LB_URL = 'data/leaderboard.js';
         ${identity}
         ${hero}
       </div>
-      ${recipePanelHtml()}
+      ${recipePanelHtml(famBlock)}
       <div class="section-head">
         <div class="section-title"><h2>能力分析</h2><span class="en">SKILLS</span></div>
         ${delta ? `<div class="section-note" title="本地快照时间：每次同步在这里存一条历史，用来算趋势和涨跌">本地快照 ${C.fmtDate(delta.since, true)}</div>` : ''}
@@ -6769,7 +6769,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     minScenarios: '评级最低场景数', lastPlaceEarns: '末位是否得分', subtractLastInIteration: '每轮减去末位影响',
     rescale: '最终统一缩放', tiesShare: '并列共享名次', nonPositiveScoresEarn: '非正分是否计分',
     consistencyMinScenarios: '平均表现最低场景数', consistencyScale: '平均表现缩放基准',
-    allRoundMinAreas: '全面性最少领域数', nicheFamilies: '专精动作组数', nicheMinFamilies: '专精最少动作组数',
+    allRoundMinAreas: '全面性最少领域数', nicheFamilies: '专精场景组数', nicheMinFamilies: '专精最少场景组数',
     nicheMinPlayers: '专精最少玩家数', bandEdges: '名次带边界', plays: '场景积分采样设置',
     subcategoryMultipliers: '子类别系数修正'
   };
@@ -7695,7 +7695,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       if (act === 'hero-goal') { hideHeroPopAll(); startGoalEdit(t, t.dataset.card); return; }
       if (act === 'hero-range') { hideHeroTip(); cycleHeroRange(); return; }
       if (act === 'train-weak') { hideHeroPopAll(); gotoBestScenario(t.dataset.card); return; }
-      /* NICHE 里每一颗 chip / 动作组成员都是入口：不再只是"看一眼 Top%"。 */
+      /* NICHE 里每一颗 chip / 场景组成员都是入口：不再只是"看一眼 Top%"。 */
       if (act === 'niche-scene') {
         hideHeroPopAll();
         const name = t.dataset.scene;
