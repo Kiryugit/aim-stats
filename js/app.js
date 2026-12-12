@@ -3877,81 +3877,50 @@ const LB_URL = 'data/leaderboard.js';
     const labels = C.labelRows(p, meta);
     const bestLabel = labels[0], worstLabel = labels[labels.length - 1];
     const family = p.highlights && p.highlights.bestFamily;
-    /* 2026-12-12：三种可视化可切换，选择存 ui.niche.mode。
-       A 对数分布轴（图二那种位置语言）/ B 频谱竖线（图三那种并列语言）/ C 三行对照。
-       数据全部来自 labels，不新造。 */
-    const mode = (state.ui.niche && state.ui.niche.mode) || 'a';
-    const labelsPct = labels.filter((l) => l && l.topPercent != null);
-    /* 0.01% → 100% 映射到 0 → 1。
-       注意量纲：labels[].topPercent 是「百分数」，0.11 就代表 Top 0.11%，不是 0.11 = 11%。
-       所以对数轴取 log10(pct)，范围 -2（0.01%）到 2（100%）。 */
-    const logPos = (pct) => {
-      const v = Math.min(100, Math.max(1e-4, Number(pct) || 100));
-      return (Math.log10(v) + 2) / 4;
-    };
-    const pctOf = (l) => (l && l.topPercent != null ? 'Top ' + C.fmtPct(l.topPercent) : '');
-    const rankOf = (l) => (l ? '#' + C.fmtInt(l.rank) : '');
-    const moreStrong = labels
-      .filter((l) => l !== bestLabel && l.topPercent != null && l.topPercent <= 1)
-      .slice(0, 2);
-    const strongCount = labels.filter((l) => l.topPercent != null && l.topPercent <= 1).length;
-    const cnOf = (l) => (l && l.parent ? (SKILL_CN[l.parent] || l.parent) : '');
-    /* 行内强度条：以最强项为 100%，按对数差缩放。
-       不归一化的话最强也只有 74%，顶上永远缺一块，看着像没画完。 */
-    const bestStrength = bestLabel && bestLabel.topPercent != null ? 1 - logPos(bestLabel.topPercent) : 1;
-    const barW = (l) => {
-      if (!l || l.topPercent == null || !bestStrength) return 0;
-      return Math.max(2, Math.min(100, ((1 - logPos(l.topPercent)) / bestStrength) * 100));
-    };
-    const nicheRow = (k, cls, l, sub, right) => `
-          <div class="niche-row ${cls}">
-            <span class="nk">${esc(k)}</span>
-            <span class="nv"><b>${esc((l && l.name) || (right && right.name) || '—')}</b><i>${esc(sub || '')}</i></span>
-            <span class="nb" aria-hidden="true"><i style="width:${l ? barW(l).toFixed(1) : 0}%"></i></span>
-            <span class="ns">${l && l.topPercent != null
-              ? `<b>Top ${C.fmtPct(l.topPercent)}</b><i>#${C.fmtInt(l.rank)}</i>`
-              : (right ? `<b>${esc(right.a)}</b><i>${esc(right.b)}</i>` : '')}</span>
+    /* v1.21.61：这块整体推翻重做，改成「能力分档带」。
+       旧版是「一条可视化带 + 三行对照」：三行只放最强/最弱/家族，中间 28 个标签全丢，
+       面板靠 padding 撑高（桌面版一拉就露出上百像素空白），A/B/C 切换也只是换上面那条带子，
+       骨架没变 —— 换皮不叫换设计。
+       新形态没有「行」这个单位：31 个细分按 Top% 数量级落进 S/A/B/C/D 五档，
+       每档一行 chip 流。强弱分布由 chip 的密度和档位直接读出来，不需要再画轴或频谱。 */
+    const TIERS = [
+      { k: 'S', r: '≤0.2%', max: 0.2, cls: 'is-s' },
+      { k: 'A', r: '0.2–1%', max: 1, cls: 'is-a' },
+      { k: 'B', r: '1–5%', max: 5, cls: 'is-b' },
+      { k: 'C', r: '5–20%', max: 20, cls: 'is-c' },
+      { k: 'D', r: '>20%', max: Infinity, cls: 'is-d' }
+    ];
+    const buckets = TIERS.map(() => []);
+    labels.forEach((l) => {
+      const v = l && l.topPercent != null ? Number(l.topPercent) : null;
+      if (v == null) return;
+      let i = 0;
+      while (i < TIERS.length - 1 && v > TIERS[i].max) i++;
+      buckets[i].push(l);
+    });
+    const strongCount = buckets[0].length + buckets[1].length;
+    const tierChip = (l) => `<span class="tier-chip" title="${esc(l.name)}${l.parent ? ' · ' + esc(SKILL_CN[l.parent] || l.parent) : ''} · Top ${C.fmtPct(l.topPercent)} · #${C.fmtInt(l.rank)}"><b>${esc(l.name)}</b><i>${C.fmtPct(l.topPercent)}</i></span>`;
+    const tierRowsHtml = TIERS.map((t, i) => {
+      const arr = buckets[i];
+      if (!arr.length) return '';
+      return `<div class="tier-row ${t.cls}">
+            <span class="tier-k">${t.k}</span>
+            <span class="tier-r">${t.r}</span>
+            <span class="tier-chips">${arr.map(tierChip).join('')}</span>
           </div>`;
-    const rowsHtml = `
-        <div class="niche-rows">
-          ${nicheRow('最强', 'is-best', bestLabel, cnOf(bestLabel))}
-          ${nicheRow('最弱', 'is-worst', worstLabel, cnOf(worstLabel))}
-          ${nicheRow('家族', 'is-family', null, family ? `${family.played} 场景` : '', family ? { name: family.name, a: `${family.played} 场景`, b: `最好 #${C.fmtInt(family.bestPosition)}` } : null)}
-        </div>`;
-    /* A 轴 / B 谱都做成「一条带子」，高度统一；C 不要带子，改成行内强度条 */
-    const vizHtml = mode === 'a'
-      ? `<div class="niche-viz is-axis" aria-hidden="true">
-          <span class="nv-end">0.01%</span>
-          <div class="niche-axis">
-            <span class="niche-axis-line"></span>
-            ${labelsPct.map((l) => `<i class="niche-dot" style="left:${(logPos(l.topPercent) * 100).toFixed(2)}%" title="${esc(l.name)} · Top ${C.fmtPct(l.topPercent)}"></i>`).join('')}
-          </div>
-          <span class="nv-end">100%</span>
-        </div>`
-      : mode === 'b'
-        ? `<div class="niche-viz is-bars" aria-hidden="true">
-            ${labelsPct.slice().sort((a, b) => a.topPercent - b.topPercent)
-              .map((l, i, arr) => `<i class="${i === 0 ? 'is-best' : i === arr.length - 1 ? 'is-worst' : ''}" style="height:${Math.max(8, (1 - logPos(l.topPercent)) * 100).toFixed(1)}%" title="${esc(l.name)} · Top ${C.fmtPct(l.topPercent)}"></i>`)
-              .join('')}
-          </div>`
-        : '';
-    const segBtn = (m, txt, tip) => `<button type="button" class="${mode === m ? 'is-on' : ''}" data-act="niche-mode" data-mode="${m}" title="${tip}">${txt}</button>`;
+    }).join('') + (family ? `<div class="tier-row is-family">
+            <span class="tier-k">家族</span>
+            <span class="tier-r">场景集</span>
+            <span class="tier-chips"><span class="tier-chip"><b>${esc(family.name)}</b><i>${family.played} 场景 · 最好 #${C.fmtInt(family.bestPosition)}</i></span></span>
+          </div>` : '');
     const specPanel = `
-      <div class="panel niche-panel" data-mode="${mode}">
+      <div class="panel niche-panel">
         <div class="panel-head">
           <div class="panel-title">强项与短板<span class="pt-en">NICHE</span></div>
-          <div class="panel-tools">
-            <span class="hint">${labels.length} 个细分 · Top 1% 内 ${strongCount} 个</span>
-            <div class="niche-seg">
-              ${segBtn('a', '轴', 'Top% 分布轴：看强弱都落在哪')}
-              ${segBtn('b', '谱', '全部标签的频谱：看整体形状')}
-              ${segBtn('c', '表', '三行对照 + 强度条')}
-            </div>
-          </div>
+          <div class="panel-tools"><span class="hint">${labels.length} 个细分 · 按 Top% 分五档 · 前两档 ${strongCount} 个</span></div>
         </div>
-        ${vizHtml}
-        ${rowsHtml}
-        ${moreStrong.length ? `<div class="niche-foot">另有 ${strongCount - 1} 个细分也在 Top 1% 内 · 例如 ${moreStrong.map((l) => esc(l.name)).join(' · ')}</div>` : ''}
+        <div class="tier-list">${tierRowsHtml}</div>
+        <div class="niche-foot">最强 <b>${esc(bestLabel.name)}</b> Top ${C.fmtPct(bestLabel.topPercent)} · 最弱 <b>${esc(worstLabel.name)}</b> Top ${C.fmtPct(worstLabel.topPercent)}</div>
       </div>`;
 
     host.innerHTML = `
@@ -6699,14 +6668,6 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         return;
       }
       if (act === 'hero-delta') { toggleHeroPop(t, t.dataset.card); return; }
-      /* 强项与短板三种可视化切换（轴 / 谱 / 表） */
-      if (act === 'niche-mode') {
-        state.ui.niche = state.ui.niche || { mode: 'a' };
-        state.ui.niche.mode = t.dataset.mode || 'a';
-        saveUi();
-        renderOverview();
-        return;
-      }
       // 成绩表的「N/M · 清空」：一键把搜索和两个筛选都复位
       if (act === 'res-clear') {
         state.ui.results.q = '';
