@@ -4395,68 +4395,66 @@ body[data-skin="next"] #scr-overview .tbl.is-top td.name { overflow: hidden; tex
 #scr-overview .tier-row.is-family .tier-k { color: var(--muted); letter-spacing: 0; }
 #scr-overview .tier-row.is-family .tier-k::before { display: none; }
 
-/* ---------- 家族块（v1.21.64） ----------
-   原来这里是一行「家族 / 场景集 / Angelic / 8 场景 · 最好 #45」，
-   字段直接漏在界面上，既没解释 Angelic 是什么，也点不开看是哪 8 个。
-   现在是一个能读、能展开、每个成员都能点开动作菜单的小卡。 */
+/* ---------- 动作组（v1.21.80） ----------
+   旧版是面板里的第二层卡：外框 + 渐变底 + 竖条 + 「家族 / 场景集」两个小标签，
+   同一块区域出现两次「家族」，还把内部字段直接漏到界面上。
+   现在只保留一个类别、三个数字和一条最好成绩；用发丝线分区，不再套卡。 */
 #scr-overview .niche-fam {
-  margin-top: 9px; padding: 9px 11px 8px;
-  border: 1px solid rgba(255, 255, 255, .07);
-  border-radius: 7px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .024), rgba(255, 255, 255, .008));
+  margin-top: 14px; padding-top: 12px;
+  border: 0; border-top: 1px solid rgba(255, 255, 255, .07);
+  border-radius: 0;
+  background: none;
 }
-#scr-overview .nf-head { display: flex; align-items: baseline; gap: 7px; }
-#scr-overview .nf-k {
-  position: relative; padding-left: 8px;
-  font: 700 9px/1.5 var(--mono); letter-spacing: .16em; color: var(--faint);
+#scr-overview .nf-head { display: flex; align-items: baseline; gap: 8px; }
+#scr-overview .nf-kind {
+  font-family: var(--font);
+  font-size: 10px; font-weight: 500; line-height: 1.5;
+  letter-spacing: 0; color: rgba(244, 247, 250, .42);
 }
-#scr-overview .nf-k::before {
-  content: ''; position: absolute; left: 0; top: 2px; bottom: 2px;
-  width: 3px; border-radius: 1px; background: rgba(var(--accent-rgb), .55);
-}
-#scr-overview .nf-name { font-size: 12.5px; font-weight: 600; color: var(--ink); letter-spacing: .02em; }
-#scr-overview .nf-tag {
-  margin-left: auto;
-  font: 400 8.5px/1 var(--mono); letter-spacing: .1em;
-  color: rgba(244, 247, 250, .26);
-}
+#scr-overview .nf-name { font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: 0; }
 #scr-overview .nf-why {
-  margin: 5px 0 0; font-size: 9.5px; line-height: 1.8;
-  color: rgba(244, 247, 250, .38);
+  margin: 4px 0 0; max-width: 54em;
+  font-size: 10.5px; line-height: 1.65;
+  letter-spacing: 0; color: rgba(244, 247, 250, .42);
+  text-wrap: pretty;
 }
-#scr-overview .nf-why b { color: rgba(244, 247, 250, .66); font-weight: 600; }
 #scr-overview .nf-stats {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0 10px; margin-top: 8px;
-  padding-top: 7px; border-top: 1px solid rgba(255, 255, 255, .055);
+  gap: 0 10px; margin-top: 10px;
+  padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, .055);
 }
 #scr-overview .nf-stats > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 #scr-overview .nf-stats b {
-  font: 600 12.5px/1.15 var(--mono); color: var(--ink);
+  font: 600 13px/1.15 var(--mono); color: var(--ink);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 #scr-overview .nf-stats i {
-  font: 400 8.5px/1.25 var(--mono); font-style: normal;
-  letter-spacing: .06em; color: var(--faint);
+  font-family: var(--font);
+  font-size: 10px; font-style: normal; line-height: 1.25;
+  letter-spacing: 0; color: var(--faint);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 #scr-overview .nf-bestline {
-  margin-top: 7px; font-size: 9.5px; color: var(--faint);
+  margin-top: 8px; font-size: 10px; color: var(--faint);
   display: flex; align-items: baseline; gap: 6px; min-width: 0;
 }
 #scr-overview .nf-bestline b {
   font-weight: 500; color: rgba(244, 247, 250, .72);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-#scr-overview .nf-bestline span { flex: 0 0 auto; font-family: var(--mono); font-size: 9px; color: rgba(244, 247, 250, .3); }
+#scr-overview .nf-bestline span {
+  flex: 0 0 auto; font-family: var(--mono); font-size: 9.5px;
+  font-variant-numeric: tabular-nums; color: rgba(244, 247, 250, .3);
+}
 #scr-overview .nf-toggle {
   display: flex; align-items: center; gap: 5px;
-  margin-top: 8px; padding: 3px 0 0;
+  margin-top: 9px; padding: 8px 0 0;
   border: 0; border-top: 1px solid rgba(255, 255, 255, .055);
   background: none; cursor: pointer;
   width: 100%;
-  font: 500 9.5px/1.6 var(--mono); letter-spacing: .04em;
-  color: rgba(var(--accent-rgb), .78);
+  font-family: var(--font); font-size: 10px; font-weight: 500; line-height: 1.6;
+  letter-spacing: 0; color: rgba(var(--accent-rgb), .78);
 }
 #scr-overview .nf-toggle:hover { color: rgba(var(--accent-rgb), 1); }
 #scr-overview .nf-t-car { transition: transform .18s ease; }
@@ -4481,8 +4479,8 @@ body[data-skin="next"] #scr-overview .tbl.is-top td.name { overflow: hidden; tex
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 #scr-overview .nf-i i {
-  flex: 0 0 auto; font: 400 9px/1 var(--mono); font-style: normal;
-  color: var(--faint); letter-spacing: .02em;
+  flex: 0 0 auto; font: 400 9.5px/1 var(--mono); font-style: normal;
+  font-variant-numeric: tabular-nums; color: var(--faint); letter-spacing: 0;
 }
 #scr-overview .nf-i i span { color: rgba(244, 247, 250, .26); }
 

@@ -4569,15 +4569,16 @@ const LB_URL = 'data/leaderboard.js';
           </div>`;
     }).join('');
 
-    /* 家族块：原来是一行「家族 / 场景集 / Angelic / 8 场景 · 最好 #45」，
+    /* 动作组块：原来是一行「家族 / 场景集 / Angelic / 8 场景 · 最好 #45」，
        既没说 Angelic 是什么，也不能展开看是哪 8 个 —— 等于把内部字段直接漏到界面上。
-       现在给一句人话解释 + 四个数字 + 可展开的成员清单，每个成员都能点开同一套动作菜单。 */
+       现在统一叫「动作组」，去掉了重复的 家族 / 场景集 两个标签；
+       只留一句人话解释、三个数字和可展开的成员清单，每个成员都能点开同一套动作菜单。 */
     const famBlock = (() => {
       if (!family || !family.name) return '';
       const rows = (state.results && state.results.rows) || [];
       /* 不能用 rows[].family 分组：同属 Angelic 的场景在数据里分散在好几个 family id 上
          （Air Angelic 4 Voltaic Easy 与 …Easy 90% 就不是一个 id），按 id 分组只会剩三两条。
-         按家族名做整词匹配反而稳，psalmTS angelic click 这类变体也能一起收进来。 */
+         按动作组名做整词匹配反而稳，psalmTS angelic click 这类变体也能一起收进来。 */
       const token = String(family.name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const re = new RegExp('(^|[^A-Za-z])' + token + '($|[^A-Za-z])', 'i');
       let members = rows.filter((r) => r.name && re.test(r.name));
@@ -4589,20 +4590,19 @@ const LB_URL = 'data/leaderboard.js';
           </button>`).join('');
       return `<div class="niche-fam">
           <div class="nf-head">
-            <span class="nf-k">家族</span>
+            <span class="nf-kind">动作组</span>
             <span class="nf-name">${esc(family.name)}</span>
-            <span class="nf-tag">场景集</span>
           </div>
-          <p class="nf-why"><b>家族</b>＝同一个动作的不同难度与变体（例：Air Angelic 4 的 70% / 80% / 90% 都算 Angelic）。盯着一个家族从易到难练，比散着换场景更容易把动作练成形。</p>
+          <p class="nf-why">同一动作的不同难度与变体。从 Easy 70% 到 90% 逐级练，比散着换图更容易把动作练成形。</p>
           <div class="nf-stats">
             <span><b>${family.played || members.length}</b><i>已练场景</i></span>
-            <span><b>${family.scenarios || '—'}</b><i>全站同族</i></span>
+            <span><b>${family.scenarios || '—'}</b><i>全组场景</i></span>
             <span><b>#${C.fmtInt(family.bestPosition)}</b><i>最好名次</i></span>
             <span><b>${bestTop == null ? '—' : 'Top ' + bestTop.toFixed(2) + '%'}</b><i>最好一局</i></span>
           </div>
-          <div class="nf-bestline">最好那一局 <b>${esc(bf.name || '—')}</b>${bf.players ? `<span>#${C.fmtInt(bf.position)} / ${C.fmtInt(bf.players)}</span>` : ''}</div>
-          ${members.length ? `<button type="button" class="nf-toggle" data-act="niche-fam" data-open-label="展开同族场景" data-close-label="收起场景清单">
-            <span class="nf-t-txt">展开同族场景</span><span class="nf-t-car">▾</span>
+          <div class="nf-bestline">最佳场景 <b>${esc(bf.name || '—')}</b>${bf.players ? `<span>${C.fmtInt(bf.players)} 人</span>` : ''}</div>
+          ${members.length ? `<button type="button" class="nf-toggle" data-act="niche-fam" data-open-label="查看 ${members.length} 个变体" data-close-label="收起变体">
+            <span class="nf-t-txt">查看 ${members.length} 个变体</span><span class="nf-t-car">▾</span>
           </button>
           <div class="nf-list" hidden>${memHtml}</div>` : ''}
         </div>`;
@@ -6626,7 +6626,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     minScenarios: '评级最低场景数', lastPlaceEarns: '末位是否得分', subtractLastInIteration: '每轮减去末位影响',
     rescale: '最终统一缩放', tiesShare: '并列共享名次', nonPositiveScoresEarn: '非正分是否计分',
     consistencyMinScenarios: '平均表现最低场景数', consistencyScale: '平均表现缩放基准',
-    allRoundMinAreas: '全面性最少领域数', nicheFamilies: '专精家族数', nicheMinFamilies: '专精最少家族数',
+    allRoundMinAreas: '全面性最少领域数', nicheFamilies: '专精动作组数', nicheMinFamilies: '专精最少动作组数',
     nicheMinPlayers: '专精最少玩家数', bandEdges: '名次带边界', plays: '场景积分采样设置',
     subcategoryMultipliers: '子类别系数修正'
   };
@@ -7537,7 +7537,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       if (act === 'hero-goal') { hideHeroPopAll(); startGoalEdit(t, t.dataset.card); return; }
       if (act === 'hero-range') { hideHeroTip(); cycleHeroRange(); return; }
       if (act === 'train-weak') { hideHeroPopAll(); gotoBestScenario(t.dataset.card); return; }
-      /* NICHE 里每一颗 chip / 家族成员都是入口：不再只是"看一眼 Top%"。 */
+      /* NICHE 里每一颗 chip / 动作组成员都是入口：不再只是"看一眼 Top%"。 */
       if (act === 'niche-scene') {
         hideHeroPopAll();
         const name = t.dataset.scene;
