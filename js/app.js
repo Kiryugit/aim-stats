@@ -2659,6 +2659,28 @@ const LB_URL = 'data/leaderboard.js';
     return (list || []).slice(0, 2).map((b) => `<span class="tag" title="${esc(b)}">${esc(b)}</span>`).join('');
   }
 
+  /**
+   * 行内标签合并版：区域 + 排位板 + Benchmark 合成一串，统一只留前 2 个，
+   * 其余折成 +N。板子多的场景不再把行撑出横向滚动条，全名仍可通过 title 看到。
+   * 保留 areaTag/boardTags/benchTags 的原实现，别处若单独用到不受影响。
+   */
+  function sceneTags(area, boards, benchmarks) {
+    const items = [];
+    if (area) items.push({ cls: 'is-area', text: area.cn || area.short || area.name, tip: '属于 ' + (area.cn || area.name) });
+    (boards || []).forEach((b) => { const n = labelName(b); items.push({ cls: 'is-ghost', text: n, tip: n }); });
+    (benchmarks || []).forEach((b) => items.push({ cls: '', text: b, tip: b }));
+    /* 只留 1 个：.nm 是「名字 + 标签」并排布局，标签只分到剩余宽度，
+       放 2 个再带计数会在窄列掉行（实机截图验证过）。1 个 + 计数约 130px，
+       任何列宽都稳，完整清单仍在 title 里。 */
+    const HEAD = 1;
+    const head = items.slice(0, HEAD)
+      .map((t) => `<span class="tag ${t.cls}" title="${esc(t.tip || t.text)}">${esc(t.text)}</span>`).join('');
+    const rest = items.slice(HEAD);
+    if (!rest.length) return head;
+    const restTip = rest.map((t) => t.tip || t.text).join('\n');
+    return head + `<span class="tag is-more" title="${esc(restTip)}">+${rest.length}</span>`;
+  }
+
   /** 跨领域搜索时在行首标出这个场景属于哪个领域（当前领域不标，避免噪音） */
   function areaTag(area) {
     if (!area) return '';
@@ -2728,7 +2750,7 @@ const LB_URL = 'data/leaderboard.js';
   function trainRowPlayed(r, area) {
     return `<div class="tr-row" data-lb="${esc(r.leaderboardId)}">
       ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
-      <div class="nm"><span class="n" data-act="copy" data-copy="${esc(r.name)}" title="${esc(nameTip(r.name))}">${esc(r.name)}</span><span class="tags">${areaTag(area)}${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
+      <div class="nm"><span class="n" data-act="copy" data-copy="${esc(r.name)}" title="${esc(nameTip(r.name))}">${esc(r.name)}</span><span class="tags">${sceneTags(area, r.boards, r.benchmarks)}</span></div>
       <div class="c">#${C.fmtInt(r.position)}<small>/ ${C.fmtInt(r.players)}</small></div>
       <div class="c">${r.score == null ? '—' : C.fmtNum(r.score)}</div>
       <div class="c">${C.fmtNum(r.careerPoints)}</div>
@@ -2739,7 +2761,7 @@ const LB_URL = 'data/leaderboard.js';
   function trainRowUnplayed(r, area) {
     return `<div class="tr-row is-unplayed" data-lb="${esc(r.leaderboardId)}">
       ${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}
-      <div class="nm"><span class="n" data-act="copy" data-copy="${esc(r.name)}" title="${esc(nameTip(r.name))}">${esc(r.name)}</span><span class="tags">${areaTag(area)}${boardTags(r.boards)}${benchTags(r.benchmarks)}</span></div>
+      <div class="nm"><span class="n" data-act="copy" data-copy="${esc(r.name)}" title="${esc(nameTip(r.name))}">${esc(r.name)}</span><span class="tags">${sceneTags(area, r.boards, r.benchmarks)}</span></div>
       <div class="c">${C.fmtInt(r.players)}<small>人完成</small></div>
       <div class="c">${C.fmtNum(r.pointsForFirst)}</div>
       ${gainCell(null, null, false, '打进 Top 1% 约得 +' + C.fmtNum(r.estPoints) + ' 分')}

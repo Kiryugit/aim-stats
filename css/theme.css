@@ -4104,3 +4104,26 @@ body[data-theme="v2"] .method-card p { font-size: var(--fs-base); }
     scroll-behavior: auto !important;
   }
 }
+
+/* B：场景标签折叠后，隐藏横向滚动条（渐隐遮罩由 syncHscroll 的 is-start/is-end 控制），
+      保留滚轮/拖拽能力。+N 用青色描边提示可悬停看全。 */
+.tr-row .nm .tags { scrollbar-width: none; -ms-overflow-style: none; }
+.tr-row .nm .tags::-webkit-scrollbar { display: none; }
+.tr-row .nm .tags .tag.is-more {
+  color: var(--accent);
+  border-color: rgba(var(--accent-rgb), .34);
+  background: rgba(var(--accent-rgb), .09);
+  font-variant-numeric: tabular-nums;
+  cursor: help;
+}
+
+/* 修复：场景名列偏窄时，标签行第 3 个节点（+N）会掉到第二行（截图实证）。
+   强制单行 + 溢出交给滚动（滚动条已隐藏、渐隐兜底）；间距统一由 gap 管，
+   去掉 .tag 自带的 margin-right，省出 12px 给标签用。 */
+.tr-row .nm .tags {
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+}
+.tr-row .nm .tags .tag { margin-right: 0; }
+.tr-row .nm .tags .tag.is-more { margin-left: 2px; flex: 0 0 auto; }
