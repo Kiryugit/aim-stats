@@ -1,19 +1,20 @@
-import { createRequire } from 'node:module';
+import { createRequire } from 'module';
 const require = createRequire('F:/Manus/aim/evxl-dashboard-rust/package.json');
 const { chromium } = require('playwright-core');
-const b = await chromium.launch({ executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe', headless:true });
-const p = await (await b.newContext({viewport:{width:1440,height:900}})).newPage();
-await p.goto('http://127.0.0.1:8098/', {waitUntil:'domcontentloaded'});
-await p.evaluate(()=>{localStorage.setItem('evxl.accounts.v1',JSON.stringify([{playerId:'76561198204010675',name:'KiryuZ',vanity:'KiryuZ'}]));localStorage.setItem('evxl.cfg.v1',JSON.stringify({playerId:'76561198204010675'}));});
-await p.reload({waitUntil:'domcontentloaded'});
-await new Promise(r=>setTimeout(r,1500));
-await p.evaluate(()=>document.getElementById('btn-settings')?.click());
-await new Promise(r=>setTimeout(r,600));
-const d = await p.evaluate(()=>{
-  const nav = document.getElementById('set-nav');
-  const cs = getComputedStyle(nav);
-  const items = [...nav.querySelectorAll('.set-nav-i')].map(b=>{const r=b.getBoundingClientRect();const c=getComputedStyle(b);return {t:b.textContent.trim().slice(0,8),disp:c.display,vis:c.visibility,w:Math.round(r.width),h:Math.round(r.height),x:Math.round(r.x),y:Math.round(r.y),op:c.opacity};});
-  return {navDisplay:cs.display, dir:cs.flexDirection, navW:Math.round(nav.getBoundingClientRect().width), navH:Math.round(nav.getBoundingClientRect().height), items};
+const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+const page = await browser.newPage({ viewport: { width: 1560, height: 980 } });
+await page.goto('http://127.0.0.1:8098/', { waitUntil: 'load' });
+await page.waitForTimeout(500);
+await page.evaluate(() => new Promise((res) => { if (window.EVXL_SNAPSHOT) return res(1); const s = document.createElement('script'); s.src = 'data/snapshot.js'; s.onload = () => res(1); document.body.appendChild(s); }));
+await page.waitForTimeout(200);
+await page.evaluate(() => document.getElementById('wl-owner')?.click());
+await page.waitForTimeout(900);
+await page.evaluate(() => document.getElementById('btn-settings')?.click());
+await page.waitForTimeout(700);
+const r = await page.evaluate(() => {
+  const g = (el) => el ? getComputedStyle(el).borderRadius : null;
+  return { navOn: g(document.querySelector('#set-nav .set-nav-i.is-on')) };
 });
-console.log(JSON.stringify(d,null,1));
-await b.close();
+console.log(JSON.stringify(r));
+await page.screenshot({ path: 'shots/web-settings-header.png', clip: { x: 200, y: 10, width: 1000, height: 130 } });
+await browser.close();

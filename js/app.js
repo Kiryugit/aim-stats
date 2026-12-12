@@ -6691,12 +6691,21 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
 
           <section class="set-grp" id="set-export" data-sec="export">
             <h3 class="set-grp-t">导出 <em>预览后保存</em></h3>
-            <div class="set-tools">
-              <button class="set-tool" id="dbg-share" type="button" title="预览原图后保存">分享图</button>
-              <button class="set-tool" id="dbg-share-portrait" type="button" title="预览原图后保存">竖版卡</button>
-              <button class="set-tool" id="dbg-export" type="button">JSON</button>
-              <button class="set-tool" id="dbg-export-csv" type="button">成绩CSV</button>
+            <div class="exp-grid">
+              <button class="exp" id="dbg-share" type="button" title="预览原图后保存">
+                <b>分享图</b><i>横版 16:9 · 带名次与训练清单</i>
+              </button>
+              <button class="exp" id="dbg-share-portrait" type="button" title="预览原图后保存">
+                <b>竖版卡</b><i>9:16 · 适合发群和动态</i>
+              </button>
+              <button class="exp" id="dbg-export" type="button">
+                <b>JSON</b><i>完整快照，备份与迁移</i>
+              </button>
+              <button class="exp" id="dbg-export-csv" type="button">
+                <b>成绩 CSV</b><i>场景 × 分数，可直接进表格</i>
+              </button>
             </div>
+            <p class="set-note">导出只包含当前账号的数据；分享图先在预览里确认，再决定保存。</p>
           </section>
 
           <section class="set-grp" id="set-look" data-sec="look">
