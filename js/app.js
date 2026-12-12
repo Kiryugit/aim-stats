@@ -6779,7 +6779,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
             <p class="set-note">关掉窗口不等于退出：进程留在托盘里，继续记录练完的局；界面本身停止重绘。</p>
 
             <div class="set-card">
-              <div class="set-card-h"><b>关闭窗口时</b><span>右上角 X 与 Alt+F4 都按这里走</span></div>
+              <div class="set-card-h"><b>关闭窗口时</b><span>右上角 X 与 Alt+F4 都走这一套</span></div>
               <div class="seg is-wide" id="dbg-close-seg" role="group" aria-label="关闭窗口时">
                 <button type="button" data-closemode="ask">每次询问</button>
                 <button type="button" data-closemode="tray">收进托盘</button>
@@ -6806,7 +6806,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
                 <b class="set-val" id="sfx-val">40</b>
                 <button type="button" class="set-btn is-mini" id="sfx-test">试听</button>
               </div>
-              <p class="set-note">音量按整机输出再乘一次，40 已经很小；调到 0 等于关闭。</p>
+              <p class="set-note">音量在系统音量上再乘一层；40 已经很轻，拖到 0 就是静音。</p>
             </div>
           </section>
 
@@ -6830,7 +6830,8 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
               <span class="nx-sw-l">读取本地成绩<i id="local-note-auto">只读 Kovaak 的 stats 文件夹，不改动游戏文件；练完一局约 4 秒内自动跳数</i></span>
               <input type="checkbox" id="local-on" checked>
             </label>
-            <p class="set-note">分数取「本地最高分」与「在线分数」的较大值：本地刷新了 PB 立刻生效，在线分更高时不会被压下去。名次与百分位仍来自在线，本地算不出来。本机 stats 只对齐你在账号列表里标了 ★ 的那个号，看别人的号时自动停读。</p>
+            <p class="set-note">分数取「本地最高分」与「在线分」的较大值：本地刷了 PB 立刻生效，在线分更高也不会被压下去。</p>
+            <p class="set-note">名次与百分位仍来自在线；本机 stats 只对齐你标了 ★ 的账号，看别人的号时自动停读。</p>
             <p class="set-line"><span>上次同步</span><b id="kv-at">—</b><i id="kv-data">—</i></p>
             <p class="set-note" id="dbg-api-note">—</p>
             <p class="set-note is-warn" id="dbg-note" hidden></p>

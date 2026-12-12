@@ -1,0 +1,18 @@
+import { createRequire } from 'module';
+const require = createRequire('F:/Manus/aim/evxl-dashboard-rust/package.json');
+const { chromium } = require('playwright-core');
+const browser = await chromium.connectOverCDP('http://127.0.0.1:9229');
+const page = browser.contexts()[0].pages()[0];
+await page.evaluate(() => document.getElementById('btn-settings').click());
+await page.waitForTimeout(900);
+await page.evaluate(() => document.querySelector('#set-nav [data-goto="bg"]').click());
+await page.waitForTimeout(500);
+await page.screenshot({ path: 'shots/app-settings-bg3.png' });
+await page.evaluate(() => document.querySelector('#set-nav [data-goto="more"]').click());
+await page.waitForTimeout(400);
+const d = await page.evaluate(() => { const b = document.getElementById('dbg-clear-cache'); const c = getComputedStyle(b); return { r: c.borderRadius, h: c.height, bc: c.borderColor }; });
+await page.evaluate(() => document.querySelector('#set-nav [data-goto="export"]').click());
+await page.waitForTimeout(400);
+await page.screenshot({ path: 'shots/app-settings-export.png' });
+console.log(JSON.stringify(d));
+await browser.close().catch(()=>{});
