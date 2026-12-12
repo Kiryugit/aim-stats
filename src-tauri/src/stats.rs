@@ -192,7 +192,7 @@ fn detect_kovaak() -> bool {
     {
         use std::process::{Command, Stdio};
         if let Ok(o) = Command::new("tasklist")
-            .args(["/FO", "/NH"])
+            .args(["/FO", "CSV", "/NH"])
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .output()
