@@ -181,6 +181,8 @@ const LB_URL = 'data/leaderboard.js';
       planner: { target: 'top1', view: 'played' },
       bench: { name: 'Viscose Benchmarks S2', diff: 'Medium', mode: 'weak', q: '' },
       train: { view: 'skills', kind: '', label: '', q: '', list: 'played', sort: 'gain', dir: 'desc' },
+      /* 设置页「右键菜单」当前正在编辑哪个菜单；只存在于本次会话 */
+      ctxMenu: 'plan',
       rank: { q: '' },
       niche: { mode: 'a' },
       /* 表头拖拽后的列顺序，按表名存；空对象 = 全部用默认顺序 */
@@ -687,7 +689,7 @@ const LB_URL = 'data/leaderboard.js';
      只列可调整的块；块内的 fixed 项（例如「目标轮数」小标题）永远留在块首，不参与排序。 */
   const CTX_MENUS = {
     plan: {
-      name: '今日清单', desc: '训练页 · 清单行的右键',
+      name: '今日清单', desc: '训练页 · 清单行',
       blocks: [
         { id: 'status', name: '状态', items: [{ id: 'done', label: '标记 / 取消今日完成' }] },
         { id: 'roundTarget', name: '目标轮数', items: [
@@ -708,7 +710,7 @@ const LB_URL = 'data/leaderboard.js';
       ]
     },
     scene: {
-      name: '场景名', desc: '训练页 · 场景名右键',
+      name: '场景名', desc: '训练页 · 场景名',
       blocks: [
         { id: 'status', name: '完成与清单', items: [{ id: 'status', label: '完成 / 清单标记' }] },
         { id: 'copy', name: '复制', items: [
@@ -720,7 +722,7 @@ const LB_URL = 'data/leaderboard.js';
       ]
     },
     player: {
-      name: '玩家行', desc: '排行榜 / 场景榜 · 玩家行右键',
+      name: '玩家行', desc: '排行榜 · 玩家行',
       blocks: [
         { id: 'who', name: '账号', items: [{ id: 'who', label: '切换 / 加入账号' }] },
         { id: 'copy', name: '复制与打开', items: [
@@ -731,7 +733,7 @@ const LB_URL = 'data/leaderboard.js';
       ]
     },
     planItem: {
-      name: '训练建议', desc: '训练页 · 提升计划行右键',
+      name: '训练建议', desc: '训练页 · 建议行',
       blocks: [
         { id: 'manage', name: '清单', items: [{ id: 'pick', label: '加入 / 移出训练清单' }] },
         { id: 'copy', name: '复制与打开', items: [
@@ -741,7 +743,7 @@ const LB_URL = 'data/leaderboard.js';
       ]
     },
     results: {
-      name: '成绩明细', desc: '成绩页 · 场景行右键',
+      name: '成绩明细', desc: '成绩页 · 场景行',
       blocks: [
         { id: 'expand', name: '场景榜', items: [{ id: 'expand', label: '展开 / 收起场景榜' }] },
         { id: 'copy', name: '复制与打开', items: [
@@ -3577,7 +3579,7 @@ const LB_URL = 'data/leaderboard.js';
           <div class="panel">
             <div class="panel-head">
               <div class="panel-title">七个领域排行<span class="pt-en">AREAS</span></div>
-              <div class="panel-tools"><span class="hint">条长 = 与最强领域的差距（对数）</span></div>
+              <div class="panel-tools"><span class="hint">条长 = 与最强领域的差距 · 色 = Top% 档位</span></div>
             </div>
             <div class="area-rank">
               ${(() => {
@@ -3589,12 +3591,12 @@ const LB_URL = 'data/leaderboard.js';
                   .sort((x, y) => y.w - x.w)
                   .map(({ a, w }, i) => {
                     const hit = hitAreas && hitAreas.get(a.id);
-                    const barCol = a.id === kindId ? 'var(--accent)' : hit ? 'var(--up)' : 'rgba(255,255,255,.28)';
+                    const pf = S.proficiency(a.topPercent, a.played);
                     return `
-                <button class="ar-row${a.id === kindId ? ' is-on' : ''}${hit ? ' is-hit' : ''}" data-act="train-kind" data-kind="${esc(a.id)}" title="${esc(a.name)}${hit ? ' · 搜索命中 ' + hit + ' 个' : ''}">
+                <button class="ar-row is-${pf.id}${a.id === kindId ? ' is-on' : ''}${hit ? ' is-hit' : ''}" data-act="train-kind" data-kind="${esc(a.id)}" title="${esc(a.name)}${hit ? ' · 搜索命中 ' + hit + ' 个' : ''}">
                   <span class="ix">${i + 1}</span>
                   <span class="nm">${esc(a.cn || a.short)}${hit ? `<em class="hitn">${hit}</em>` : ''}</span>
-                  <span class="bar"><i style="width:${(a.played ? Math.max(4, w * 100) : 0).toFixed(1)}%;background:${barCol}"></i></span>
+                  <span class="bar"><i style="width:${(a.played ? Math.max(4, w * 100) : 0).toFixed(1)}%"></i></span>
                   <span class="v">${a.played ? 'Top ' + C.fmtPct(a.topPercent) : '未打'}</span>
                 </button>`;
                   }).join('');
@@ -5336,11 +5338,11 @@ const LB_URL = 'data/leaderboard.js';
           <div class="panel">
             <div class="panel-head"><div class="panel-title">${skillKinds.length} 个技能</div><div class="panel-tools"><span class="hint">条长 = 相对最强领域的排名位置</span></div></div>
             <div class="bars">
-              ${skillKinds.map((k) => { const r = rankPct(k.topPercent, sBestTop); return barRow(SKILL_CN[k.id] || k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, Math.max(1, Math.min(100, r)), `${r.toFixed(0)}%<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-low' : k.topPercent > 0.5 ? 'is-mid' : 'is-good'); }).join('')}
+              ${skillKinds.map((k) => { const r = rankPct(k.topPercent, sBestTop); const pf = S.proficiency(k.topPercent, true); return barRow(SKILL_CN[k.id] || k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, Math.max(1, Math.min(100, r)), `${r.toFixed(0)}%<small>Top ${C.fmtPct(k.topPercent)}</small>`, `is-${pf.id}`); }).join('')}
             </div>
             <div class="panel-head" style="margin-top:var(--sp-3)"><div class="panel-title">${actionKinds.length} 个大类</div></div>
             <div class="bars">
-              ${actionKinds.map((k) => { const r = rankPct(k.topPercent, aBestTop); return barRow(SKILL_CN[k.id] || k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, Math.max(1, Math.min(100, r)), `${r.toFixed(0)}%<small>Top ${C.fmtPct(k.topPercent)}</small>`, k.topPercent > 1.5 ? 'is-low' : k.topPercent > 0.5 ? 'is-mid' : 'is-good'); }).join('')}
+              ${actionKinds.map((k) => { const r = rankPct(k.topPercent, aBestTop); const pf = S.proficiency(k.topPercent, true); return barRow(SKILL_CN[k.id] || k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}`, Math.max(1, Math.min(100, r)), `${r.toFixed(0)}%<small>Top ${C.fmtPct(k.topPercent)}</small>`, `is-${pf.id}`); }).join('')}
             </div>
             <div class="hint" style="margin-top:var(--sp-1)">颜色：青 = Top 0.5% 以内 · 琥珀 = 0.5–1.5% · 红 = 超过 1.5%</div>
           </div>
@@ -6780,20 +6782,32 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
 
   function ctxMenuOptions() {
     const order = ['plan', 'scene', 'player', 'planItem', 'results', 'niche', 'planMode'];
+    const cur = state.ui.ctxMenu || 'plan';
     return order.filter((k) => CTX_MENUS[k]).map((k) => {
       const m = CTX_MENUS[k];
-      return `<option value="${k}">${esc(m.name)} · ${esc(m.desc)}</option>`;
+      const on = k === cur;
+      return `<button type="button" class="ord-tile${on ? ' is-on' : ''}" data-menu="${k}" role="tab" aria-selected="${on}">
+        <span class="ord-tile-k">${esc(m.name)}</span>
+        <span class="ord-tile-s">${esc(m.desc)}</span>
+      </button>`;
     }).join('');
   }
 
   /** 设置页的右键菜单顺序编辑器。只画块和块内的可移动项；
       fixed 项（如「目标轮数」小标题）不属于用户排序对象，不出现。 */
   function renderCtxOrder() {
-    const sel = $('dbg-ctx-menu');
+    const grid = $('dbg-ctx-menu');
     const host = $('ctx-order');
-    if (!sel || !host) return;
-    let menu = sel.value;
-    if (!CTX_MENUS[menu]) { menu = 'plan'; sel.value = menu; }
+    if (!grid || !host) return;
+    let menu = state.ui.ctxMenu || 'plan';
+    if (!CTX_MENUS[menu]) menu = 'plan';
+    state.ui.ctxMenu = menu;
+    /* 方格必须跟着当前菜单走，而不是靠原生 select 的 value */
+    grid.querySelectorAll('.ord-tile').forEach((b) => {
+      const on = b.dataset.menu === menu;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
     const spec = CTX_MENUS[menu];
     const blockOrder = ctxBlockOrder(menu);
     host.innerHTML = blockOrder.map((bid, bi) => {
@@ -6836,15 +6850,20 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
   }
 
   function bindCtxOrder() {
-    const sel = $('dbg-ctx-menu');
+    const grid = $('dbg-ctx-menu');
     const host = $('ctx-order');
     const reset = $('dbg-ctx-reset');
-    if (!sel || !host) return;
-    sel.addEventListener('change', renderCtxOrder);
+    if (!grid || !host) return;
+    grid.addEventListener('click', (e) => {
+      const b = e.target.closest('.ord-tile');
+      if (!b || !b.dataset.menu) return;
+      state.ui.ctxMenu = b.dataset.menu;
+      renderCtxOrder();
+    });
     host.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-ctx-block], button[data-ctx-item]');
       if (!b) return;
-      const menu = sel.value;
+      const menu = state.ui.ctxMenu || 'plan';
       let ok = false;
       if (b.dataset.ctxBlock) {
         ok = moveCtxBlock(menu, b.dataset.block, b.dataset.ctxBlock === 'up' ? -1 : 1);
@@ -6854,7 +6873,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       if (ok) renderCtxOrder();
     });
     if (reset) reset.addEventListener('click', () => {
-      const menu = sel.value;
+      const menu = state.ui.ctxMenu || 'plan';
       if (!resetCtxOrder(menu)) return;
       renderCtxOrder();
       toast('已恢复默认顺序', 'ok');
@@ -6951,10 +6970,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
 
           <section class="set-grp" id="set-ctx" data-sec="ctx">
             <h3 class="set-grp-t">右键菜单 <em>按菜单分别调整</em></h3>
-            <div class="ord-pick">
-              <span class="set-lb">菜单</span>
-              <select id="dbg-ctx-menu" class="set-inp" aria-label="选择要调整的右键菜单">${ctxMenuOptions()}</select>
-            </div>
+            <div class="ord-grid" id="dbg-ctx-menu" role="tablist" aria-label="选择要调整的右键菜单">${ctxMenuOptions()}</div>
             <p class="set-note" id="ctx-order-note" role="status" aria-live="polite">默认顺序。</p>
             <div class="ord-list" id="ctx-order"></div>
             <div class="ord-ft">

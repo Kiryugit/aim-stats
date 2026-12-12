@@ -692,14 +692,25 @@ body[data-theme="v2"] #scr-settings .seg button.is-on {
   box-shadow: none !important;
 }
 
-/* 训练页三视图：不要青色方块，回到普通分段控件 */
-body[data-theme="v2"] .train-views .tv,
-body[data-theme="v2"] .train-views .tv.is-on {
+/* 训练页三视图：底线页签，不是灰色方块。next.css 已经把边框/圆角清零，
+   unslop 只保留底色和文字层级，active 用 2px 青底线，不再补背景块。 */
+body[data-theme="v2"] .train-views .tv {
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
   box-shadow: none !important;
+  color: rgba(255, 255, 255, .44) !important;
+}
+body[data-theme="v2"] .train-views .tv:hover {
+  background: none !important;
+  color: rgba(255, 255, 255, .80) !important;
 }
 body[data-theme="v2"] .train-views .tv.is-on {
-  background: rgba(255, 255, 255, .09) !important;
-  border-color: rgba(255, 255, 255, .14) !important;
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: #FFFFFF !important;
+  box-shadow: inset 0 -2px 0 var(--accent) !important;
 }
 body[data-theme="v2"] .tv-k {
   font-weight: 500 !important;
@@ -881,7 +892,8 @@ body[data-theme="v2"] .screen .lb-row.is-me .lb-meter s {
   background: var(--accent) !important;
 }
 
-/* 技能条：长度已经是信息，颜色只保留“不足”一档做提醒 */
+/* Top% 三色：青 ≤0.5% / 琥珀 0.5–1.5% / 玫红 >1.5%。
+   只给“质量”这条轴用；进度、当前项、涨跌另有自己的语义，不套这三色。 */
 body[data-theme="v2"] .bar-track {
   height: 4px !important;
   border-radius: 1px !important;
@@ -892,26 +904,41 @@ body[data-theme="v2"] .bar-track > i {
   box-shadow: none !important;
 }
 body[data-theme="v2"] .bar-track > i.is-good {
-  background: rgba(255, 255, 255, .58) !important;
+  background: rgba(77, 227, 255, .78) !important;
 }
 body[data-theme="v2"] .bar-track > i.is-mid {
-  background: rgba(255, 255, 255, .30) !important;
+  background: rgba(255, 193, 90, .66) !important;
 }
 body[data-theme="v2"] .bar-track > i.is-warn {
-  background: rgba(255, 193, 90, .42) !important;
+  background: rgba(255, 193, 90, .52) !important;
 }
 body[data-theme="v2"] .bar-track > i.is-low,
 body[data-theme="v2"] .bar-track > i.is-weak {
-  background: rgba(232, 121, 143, .55) !important;
+  background: rgba(232, 121, 143, .70) !important;
+}
+/* 表格里的强度条同一套；中档不再用白，否则图例和条色对不上 */
+body[data-theme="v2"] .mini-bar > i {
+  background: rgba(77, 227, 255, .78) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+body[data-theme="v2"] .mini-bar.is-good > i {
+  background: rgba(77, 227, 255, .78) !important;
+}
+body[data-theme="v2"] .mini-bar.is-mid > i {
+  background: rgba(255, 193, 90, .62) !important;
+}
+body[data-theme="v2"] .mini-bar.is-low > i {
+  background: rgba(232, 121, 143, .70) !important;
 }
 
-/* 训练清单的档位刻度：已过档位白色，当前档更亮；不再让每张卡都拖一条青线 */
+/* 训练清单的档位刻度：进度属于“当前/行动”，用青色；已过档位压暗，当前档亮 */
 body[data-skin="next"] #scr-overview .rx .rx-body .rx-tiers > i.on {
-  background: rgba(255, 255, 255, .26) !important;
+  background: rgba(77, 227, 255, .30) !important;
   box-shadow: none !important;
 }
 body[data-skin="next"] #scr-overview .rx .rx-body .rx-tiers > i.cur {
-  background: linear-gradient(90deg, rgba(255, 255, 255, .62) 0 var(--p, 40%), rgba(255, 255, 255, .08) var(--p, 40%) 100%) !important;
+  background: linear-gradient(90deg, rgba(77, 227, 255, .92) 0 var(--p, 40%), rgba(255, 255, 255, .10) var(--p, 40%) 100%) !important;
   box-shadow: none !important;
 }
 body[data-theme="v2"] .rx-row {
@@ -925,30 +952,39 @@ body[data-theme="v2"] .rx-row:hover {
   box-shadow: none !important;
 }
 
+/* 图例 / 圆点 / 徽标同一套：中档必须是琥珀，不能再是灰白 */
+body[data-theme="v2"] .prof.is-mid {
+  color: rgba(255, 193, 90, .92) !important;
+}
+body[data-theme="v2"] .prof-legend .sw.is-mid,
+body[data-theme="v2"] .pf-dot.is-mid {
+  background: rgba(255, 193, 90, .80) !important;
+}
+
 /* 表格左端的状态刻度：保留语义，但压低到不会抢字的程度 */
 body[data-theme="v2"] #scr-skills table.tbl tr.prof-row td:first-child {
   box-shadow: inset 2px 0 0 rgba(255, 255, 255, .26) !important;
 }
 body[data-theme="v2"] #scr-skills table.tbl tr.prof-row.is-good td:first-child {
-  box-shadow: inset 2px 0 0 rgba(111, 214, 196, .40) !important;
+  box-shadow: inset 2px 0 0 rgba(77, 227, 255, .42) !important;
 }
 body[data-theme="v2"] #scr-skills table.tbl tr.prof-row.is-mid td:first-child {
-  box-shadow: inset 2px 0 0 rgba(255, 193, 90, .30) !important;
+  box-shadow: inset 2px 0 0 rgba(255, 193, 90, .34) !important;
 }
 body[data-theme="v2"] #scr-skills table.tbl tr.prof-row.is-low td:first-child {
-  box-shadow: inset 2px 0 0 rgba(232, 121, 143, .38) !important;
+  box-shadow: inset 2px 0 0 rgba(232, 121, 143, .40) !important;
 }
 body[data-theme="v2"] #scr-results table.tbl tbody tr.heat-row td:first-child {
   box-shadow: inset 2px 0 0 rgba(255, 255, 255, .20) !important;
 }
 body[data-theme="v2"] #scr-results table.tbl tbody tr.heat-row.is-good td:first-child {
-  box-shadow: inset 2px 0 0 rgba(111, 214, 196, .40) !important;
+  box-shadow: inset 2px 0 0 rgba(77, 227, 255, .42) !important;
 }
 body[data-theme="v2"] #scr-results table.tbl tbody tr.heat-row.is-mid td:first-child {
-  box-shadow: inset 2px 0 0 rgba(255, 193, 90, .30) !important;
+  box-shadow: inset 2px 0 0 rgba(255, 193, 90, .34) !important;
 }
 body[data-theme="v2"] #scr-results table.tbl tbody tr.heat-row.is-low td:first-child {
-  box-shadow: inset 2px 0 0 rgba(232, 121, 143, .38) !important;
+  box-shadow: inset 2px 0 0 rgba(232, 121, 143, .40) !important;
 }
 
 /* 面板标题里的 b 原本整段青；标题不该是强调色 */
@@ -1023,43 +1059,102 @@ body[data-skin="next"][data-theme="v2"] :is(#scr-overview, .screen) .bar-track {
 body[data-skin="next"][data-theme="v2"] :is(#scr-overview, .screen) .bar-track > i {
   border-radius: 1px !important;
   box-shadow: none !important;
-  background: rgba(255, 255, 255, .58) !important;
+  background: rgba(77, 227, 255, .78) !important;
   background-image: none !important;
 }
 body[data-skin="next"][data-theme="v2"] :is(#scr-overview, .screen) .bar-track > i.is-mid {
-  background: rgba(255, 255, 255, .30) !important;
+  background: rgba(255, 193, 90, .66) !important;
 }
 body[data-skin="next"][data-theme="v2"] :is(#scr-overview, .screen) .bar-track > i.is-warn {
-  background: rgba(255, 193, 90, .42) !important;
+  background: rgba(255, 193, 90, .52) !important;
 }
 body[data-skin="next"][data-theme="v2"] :is(#scr-overview, .screen) .bar-track > i.is-low,
 body[data-skin="next"][data-theme="v2"] :is(#scr-overview, .screen) .bar-track > i.is-weak {
-  background: rgba(232, 121, 143, .55) !important;
+  background: rgba(232, 121, 143, .70) !important;
 }
 
 body[data-skin="next"][data-theme="v2"] #scr-skills table.tbl tr.prof-row td:first-child {
   box-shadow: inset 2px 0 0 rgba(255, 255, 255, .26) !important;
 }
 body[data-skin="next"][data-theme="v2"] #scr-skills table.tbl tr.prof-row.is-good td:first-child {
-  box-shadow: inset 2px 0 0 rgba(111, 214, 196, .40) !important;
+  box-shadow: inset 2px 0 0 rgba(77, 227, 255, .42) !important;
 }
 body[data-skin="next"][data-theme="v2"] #scr-skills table.tbl tr.prof-row.is-mid td:first-child {
-  box-shadow: inset 2px 0 0 rgba(255, 193, 90, .28) !important;
+  box-shadow: inset 2px 0 0 rgba(255, 193, 90, .34) !important;
 }
 body[data-skin="next"][data-theme="v2"] #scr-skills table.tbl tr.prof-row.is-low td:first-child {
-  box-shadow: inset 2px 0 0 rgba(232, 121, 143, .38) !important;
+  box-shadow: inset 2px 0 0 rgba(232, 121, 143, .40) !important;
 }
 body[data-skin="next"][data-theme="v2"] #scr-results table.tbl tbody tr.heat-row td:first-child {
   box-shadow: inset 2px 0 0 rgba(255, 255, 255, .20) !important;
 }
 body[data-skin="next"][data-theme="v2"] #scr-results table.tbl tbody tr.heat-row.is-good td:first-child {
-  box-shadow: inset 2px 0 0 rgba(111, 214, 196, .40) !important;
+  box-shadow: inset 2px 0 0 rgba(77, 227, 255, .42) !important;
 }
 body[data-skin="next"][data-theme="v2"] #scr-results table.tbl tbody tr.heat-row.is-mid td:first-child {
-  box-shadow: inset 2px 0 0 rgba(255, 193, 90, .28) !important;
+  box-shadow: inset 2px 0 0 rgba(255, 193, 90, .34) !important;
 }
 body[data-skin="next"][data-theme="v2"] #scr-results table.tbl tbody tr.heat-row.is-low td:first-child {
-  box-shadow: inset 2px 0 0 rgba(232, 121, 143, .38) !important;
+  box-shadow: inset 2px 0 0 rgba(232, 121, 143, .40) !important;
+}
+
+/* 技能页 32.x 曾把「较好/中等」压成白与灰；三色逻辑下要反覆盖回来。
+   注意这些选择器带 #scr-skills，必须同权重写在 unslop 末尾才压得住。 */
+body[data-theme="v2"] #scr-skills table.lab-tbl .prof.is-good {
+  color: rgba(77, 227, 255, .92) !important;
+}
+body[data-theme="v2"] #scr-skills table.lab-tbl .prof.is-mid {
+  color: rgba(255, 193, 90, .92) !important;
+}
+body[data-theme="v2"] #scr-skills .prof-legend .sw.is-good {
+  background: rgba(77, 227, 255, .82) !important;
+}
+body[data-theme="v2"] #scr-skills .prof-legend .sw.is-mid {
+  background: rgba(255, 193, 90, .78) !important;
+}
+body[data-theme="v2"] #scr-skills .prof-legend .sw.is-low {
+  background: rgba(232, 121, 143, .82) !important;
+}
+body[data-theme="v2"] #scr-skills table.lab-tbl tbody tr.is-good td:first-child {
+  box-shadow: inset 2px 0 0 rgba(77, 227, 255, .42) !important;
+}
+body[data-theme="v2"] #scr-skills table.lab-tbl tbody tr.is-mid td:first-child {
+  box-shadow: inset 2px 0 0 rgba(255, 193, 90, .34) !important;
+}
+body[data-theme="v2"] #scr-skills table.lab-tbl tbody tr.is-low td:first-child {
+  box-shadow: inset 2px 0 0 rgba(232, 121, 143, .40) !important;
+}
+body[data-theme="v2"] #scr-skills .mini-bar.is-good > i {
+  background: rgba(77, 227, 255, .78) !important;
+  opacity: 1 !important;
+}
+body[data-theme="v2"] #scr-skills .mini-bar.is-mid > i {
+  background: rgba(255, 193, 90, .62) !important;
+}
+body[data-theme="v2"] #scr-skills .mini-bar.is-low > i {
+  background: rgba(232, 121, 143, .70) !important;
+}
+
+/* 训练页「七个领域排行」也吃同一套 Top% 三色；选中态的青色只留在行边框，
+   不再把低质量条刷成青色 —— 条色永远说质量，边框说当前。 */
+body[data-theme="v2"] .ar-row.is-good .bar > i {
+  background: rgba(77, 227, 255, .78) !important;
+  box-shadow: none !important;
+}
+body[data-theme="v2"] .ar-row.is-mid .bar > i {
+  background: rgba(255, 193, 90, .66) !important;
+  box-shadow: none !important;
+}
+body[data-theme="v2"] .ar-row.is-low .bar > i {
+  background: rgba(232, 121, 143, .70) !important;
+  box-shadow: none !important;
+}
+body[data-theme="v2"] .ar-row.is-on .bar > i {
+  box-shadow: none !important;
+}
+body[data-theme="v2"] .ar-row.is-hit .bar > i {
+  background: var(--up) !important;
+  box-shadow: none !important;
 }
 
 /* ==================================================================
@@ -1134,20 +1229,53 @@ body[data-theme="v2"] #scr-settings .set-sub-t {
   color: rgba(255, 255, 255, .52) !important;
 }
 
-/* 右键菜单顺序编辑器 */
-body[data-theme="v2"] #scr-settings .ord-pick {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+/* 右键菜单顺序编辑器：7 个菜单平铺成方格，不用原生下拉 */
+body[data-theme="v2"] #scr-settings .ord-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
   max-width: 760px;
   margin-top: 4px;
 }
-body[data-theme="v2"] #scr-settings .ord-pick .set-lb {
-  min-width: 42px;
+body[data-theme="v2"] #scr-settings .ord-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  min-height: 58px;
+  padding: 9px 11px;
+  border: 1px solid rgba(255, 255, 255, .09);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .015);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease;
 }
-body[data-theme="v2"] #scr-settings .ord-pick .set-inp {
-  width: min(460px, 100%);
-  max-width: 100%;
+body[data-theme="v2"] #scr-settings .ord-tile:hover {
+  border-color: rgba(255, 255, 255, .18);
+  background: rgba(255, 255, 255, .035);
+}
+body[data-theme="v2"] #scr-settings .ord-tile.is-on {
+  border-color: rgba(var(--accent-rgb), .52);
+  background: rgba(var(--accent-rgb), .055);
+}
+body[data-theme="v2"] #scr-settings .ord-tile:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+body[data-theme="v2"] #scr-settings .ord-tile-k {
+  font: 500 12.5px/1.2 var(--font);
+  letter-spacing: 0;
+  color: rgba(255, 255, 255, .88);
+}
+body[data-theme="v2"] #scr-settings .ord-tile-s {
+  font: 400 10.5px/1.25 var(--font);
+  letter-spacing: .01em;
+  color: rgba(255, 255, 255, .38);
+}
+body[data-theme="v2"] #scr-settings .ord-tile.is-on .ord-tile-s {
+  color: rgba(255, 255, 255, .52);
 }
 body[data-theme="v2"] #scr-settings .ord-list {
   display: flex;
@@ -1244,14 +1372,13 @@ body[data-theme="v2"] #scr-settings #dbg-ctx-reset:disabled {
   cursor: default;
 }
 @media (max-width: 760px) {
-  body[data-theme="v2"] #scr-settings .ord-pick,
+  body[data-theme="v2"] #scr-settings .ord-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   body[data-theme="v2"] #scr-settings .ord-ft {
     align-items: flex-start;
     flex-direction: column;
     gap: 8px;
-  }
-  body[data-theme="v2"] #scr-settings .ord-pick .set-inp {
-    width: 100%;
   }
 }
 
