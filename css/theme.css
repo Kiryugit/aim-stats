@@ -4181,3 +4181,16 @@ body[data-skin="next"] #scr-overview .rx .rx-body .rx-nm b {
 body[data-skin="next"] #scr-overview .rx .rx-body .rx-tiers { width: 100% !important; }
 body[data-skin="next"] #scr-overview .rx .rx-body .rx-nums { justify-content: flex-start !important; }
 body[data-skin="next"] #scr-overview .rx .rx-body .rx-empty { grid-column: 1 / -1; }
+
+/* 积分最高成绩：场景列把剩余宽度全吃掉（截图里中间一大块空），
+   固定列宽后三列数字成列靠右，名字超长走省略，完整名在 title。 */
+body[data-skin="next"] #scr-overview .tbl.is-top { table-layout: fixed; width: 100%; }
+body[data-skin="next"] #scr-overview .tbl.is-top th:nth-child(1),
+body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(1) { width: 30px; }
+body[data-skin="next"] #scr-overview .tbl.is-top th:nth-child(3),
+body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(3) { width: 104px; }
+body[data-skin="next"] #scr-overview .tbl.is-top th:nth-child(4),
+body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(4) { width: 84px; }
+body[data-skin="next"] #scr-overview .tbl.is-top th:nth-child(5),
+body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(5) { width: 84px; }
+body[data-skin="next"] #scr-overview .tbl.is-top td:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

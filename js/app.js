@@ -3809,7 +3809,7 @@ const LB_URL = 'data/leaderboard.js';
             <button class="chip" data-act="goto" data-tab="results">全部成绩</button>
           </div>
         </div>
-        <table class="tbl">
+        <table class="tbl is-top">
           <thead><tr>
             <th scope="col" style="width:30px"></th>
             ${th('top', 'name', '场景')}
@@ -4238,7 +4238,12 @@ const LB_URL = 'data/leaderboard.js';
       ladderNote = `目标 #${C.fmtInt(goal)}`;
       hmKick = `目标 #${C.fmtInt(goal)}`;
     }
-    const badge = hd ? deltaBadge(hd.dRank, hd.dValue, c.lowerIsBetter) : deltaBadge(c.deltaRank, c.deltaValue, c.lowerIsBetter);
+    /* 只留名次变化：原始分数变化（-0.0209 那种）对一眼扫读没有增量，
+       想看完整明细点右上角徽标即可，那边仍是 deltaBadge 的完整版。 */
+    const dRankOnly = hd ? hd.dRank : c.deltaRank;
+    const badge = dRankOnly == null || dRankOnly === 0
+      ? '<span class="delta is-flat">持平</span>'
+      : `<span class="delta ${dRankOnly < 0 ? 'is-up' : 'is-down'}">${dRankOnly < 0 ? '▲' : '▼'} ${Math.abs(dRankOnly)}</span>`;
     /* 主次角标：原来挂在卡底、红底红框，和卡片自己的短文案贴在一起，
        被读成"这一项该优先练"；现在并进标题行，只作"四项里排第几"的注脚。 */
     const focusBadge = focus === 'weak'
@@ -4270,11 +4275,14 @@ const LB_URL = 'data/leaderboard.js';
        会被折成三行且折点不可控，不如直接按三段排。 */
     const rankRow = lead
       ? `<div class="hero-rank is-stack"><b>#${C.fmtInt(c.rank)}</b><span class="hr-meta">${C.fmtInt(c.population)} 人</span><span class="hr-top">Top ${C.fmtPct(c.topPercent)}</span></div>`
-      : `<div class="hero-rank"><b>#${C.fmtInt(c.rank)}</b><span>/ ${C.fmtInt(c.population)} 人 · Top ${C.fmtPct(c.topPercent)}</span></div>`;
+      : `<div class="hero-rank" title="${C.fmtInt(c.population)} 人参与这一项排名"><b>#${C.fmtInt(c.rank)}</b><span>Top ${C.fmtPct(c.topPercent)}</span></div>`;
     const progRow = `<div class="progress"><i style="width:${prog.toFixed(1)}%"></i></div>`;
     const noteRow = `<div class="progress-note"><span title="${esc(noteTip)}">${lead ? esc(leadNote) : esc(note)}</span>${spark}</div>`;
     const body = `${topRow}${valRow}${rankRow}${progRow}${noteRow}`;
-    const foot = `<div class="hero-foot"><span class="hf-l"><span>${esc(c.short || '')}</span></span><span class="hf-r"><span class="muted">${c.lowerIsBetter ? 'Top% 越低越强' : '分数越高越强'}</span><button class="chip is-mini" data-act="train-weak" data-card="${esc(c.id)}" title="跳到训练页，直接定位到最能涨这一项的那个场景">去练</button></span></div>`;
+    /* 卡底只留「去练」。指标口径（六领域 · TOP% 平均）和极性（Top% 越低越强）
+       都是一次性解释，塞进 title；每张卡重复一遍只会让眼睛多跳两次。 */
+    const shortHead = (c.short || '').split('·')[0].trim();
+    const foot = `<div class="hero-foot"><span class="hf-l" title="${esc(c.short || '')}">${esc(shortHead)}</span><span class="hf-r"><button class="chip is-mini" data-act="train-weak" data-card="${esc(c.id)}" title="跳到训练页，直接定位到最能涨这一项的那个场景 · ${c.lowerIsBetter ? 'Top% 越低越强' : '分数越高越强'}">去练</button></span></div>`;
     if (lead) {
       const ladder = c.rank > 0
         ? leadLadder({ row: c, goal, chip: goalChip, note: ladderNote })
