@@ -1,0 +1,2126 @@
+[
+  {
+    "f": "css/style.css",
+    "line": 3975,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": ".sidebar .tab .en { grid-column: 2; grid-row: 2; line-height: 1.2; font-size: 9px; letter-spacin"
+  },
+  {
+    "f": "css/style.css",
+    "line": 4566,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": ".set-page .acct .ava { width: var(--ava-md, 30px); height: var(--ava-md, 30px); font-size: 10px;"
+  },
+  {
+    "f": "css/style.css",
+    "line": 4616,
+    "from": 8,
+    "to": 9,
+    "token": "2xs",
+    "delta": 1,
+    "raw": ".set-fold > summary::before { content: \"▸\"; font-size: 8px; color: var(--faint); transition: tra"
+  },
+  {
+    "f": "css/style.css",
+    "line": 5209,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": ".local-prog em{flex:0 0 auto;font-style:normal;font-size:11px;line-height:1;opacity:.55;white-sp"
+  },
+  {
+    "f": "css/style.css",
+    "line": 5247,
+    "from": 13,
+    "to": 12.5,
+    "token": "sm",
+    "delta": -0.5,
+    "raw": "color: var(--dim); opacity: .42; cursor: pointer; font-size: 13px; line-height: 1;"
+  },
+  {
+    "f": "css/style.css",
+    "line": 5255,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-style: normal; font-family: var(--mono); font-size: 9px; letter-spacing: .08em;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 204,
+    "from": 13,
+    "to": 12.5,
+    "token": "sm",
+    "delta": -0.5,
+    "raw": "font-size: 13px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 214,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 235,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 242,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 261,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 286,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 306,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 343,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 356,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 363,
+    "from": 13,
+    "to": 12.5,
+    "token": "sm",
+    "delta": -0.5,
+    "raw": "font-size: 13px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 455,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 460,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 474,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 479,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 485,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 491,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 496,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 539,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 556,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "body[data-theme=\"v2\"] .prof-legend { color: var(--nx-text-faint) !important; font-size: 10px !im"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 561,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 593,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 601,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 627,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 633,
+    "from": 26,
+    "to": 26,
+    "token": "2xl",
+    "delta": 0,
+    "raw": "font-size: 26px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 640,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 647,
+    "from": 22,
+    "to": 22,
+    "token": "xl",
+    "delta": 0,
+    "raw": "font-size: 22px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 656,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 700,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 723,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 752,
+    "from": 15,
+    "to": 14,
+    "token": "md",
+    "delta": -1,
+    "raw": "font-size: 15px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 761,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 772,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 779,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 795,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 801,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 812,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 817,
+    "from": 13,
+    "to": 12.5,
+    "token": "sm",
+    "delta": -0.5,
+    "raw": "font-size: 13px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 824,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 845,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 851,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 897,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 914,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 922,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 939,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 947,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1045,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1048,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1055,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1059,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "body[data-theme=\"v2\"] .dp-arrow { color: var(--nx-text-faint) !important; font-size: 10px !impor"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1062,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1067,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1094,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1099,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1106,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1142,
+    "from": 13,
+    "to": 12.5,
+    "token": "sm",
+    "delta": -0.5,
+    "raw": "font-size: 13px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1147,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "body[data-theme=\"v2\"] .lb-name { color: var(--nx-text-dim) !important; font-size: 12px !importan"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1151,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "body[data-theme=\"v2\"] .tr-row .c.name { color: var(--nx-text) !important; font-size: 12px !impor"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1163,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1171,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1177,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1186,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1191,
+    "from": 13,
+    "to": 12.5,
+    "token": "sm",
+    "delta": -0.5,
+    "raw": "font-size: 13px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1196,
+    "from": 17,
+    "to": 17,
+    "token": "lg",
+    "delta": 0,
+    "raw": "font-size: 17px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1205,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1210,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1350,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1383,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1400,
+    "from": 13,
+    "to": 12.5,
+    "token": "sm",
+    "delta": -0.5,
+    "raw": "font-size: 13px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1418,
+    "from": 13,
+    "to": 12.5,
+    "token": "sm",
+    "delta": -0.5,
+    "raw": "font-size: 13px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1425,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1445,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1461,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1472,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1498,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1507,
+    "from": 13,
+    "to": 12.5,
+    "token": "sm",
+    "delta": -0.5,
+    "raw": "font-size: 13px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1515,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1525,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1536,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1582,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1623,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1630,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1638,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1682,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1704,
+    "from": 13,
+    "to": 12.5,
+    "token": "sm",
+    "delta": -0.5,
+    "raw": "font-size: 13px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1723,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1782,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1823,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1831,
+    "from": 13,
+    "to": 12.5,
+    "token": "sm",
+    "delta": -0.5,
+    "raw": "font-size: 13px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1840,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1848,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1855,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1862,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1869,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1876,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1905,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1914,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1928,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1935,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1942,
+    "from": 13,
+    "to": 12.5,
+    "token": "sm",
+    "delta": -0.5,
+    "raw": "font-size: 13px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1950,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1957,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1967,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1987,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 1995,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2003,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2023,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2029,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2037,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2043,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2050,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2140,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2170,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2175,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2182,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2192,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2196,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2203,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2209,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2245,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2249,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2317,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2330,
+    "from": 8,
+    "to": 9,
+    "token": "2xs",
+    "delta": 1,
+    "raw": "font-size: 8px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2333,
+    "from": 8,
+    "to": 9,
+    "token": "2xs",
+    "delta": 1,
+    "raw": "font-size: 8px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2364,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2396,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2437,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2483,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2634,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2904,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2957,
+    "from": 14,
+    "to": 14,
+    "token": "md",
+    "delta": 0,
+    "raw": "font-size: 14px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 2962,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 3002,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 3139,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px !important;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 3560,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 3592,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 3616,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 3648,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 3666,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 3749,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 3780,
+    "from": 13,
+    "to": 12.5,
+    "token": "sm",
+    "delta": -0.5,
+    "raw": "font-size: 13px;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 3837,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px;"
+  },
+  {
+    "f": "css/theme.css",
+    "line": 3848,
+    "from": 9.5,
+    "to": 9,
+    "token": "2xs",
+    "delta": -0.5,
+    "raw": "font-size: 9.5px;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 110,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-weight: 500; font-size: 11px; letter-spacing: .2em; color: var(--nx-dim);"
+  },
+  {
+    "f": "css/next.css",
+    "line": 113,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px; letter-spacing: .16em; color: var(--nx-label);"
+  },
+  {
+    "f": "css/next.css",
+    "line": 129,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-weight: 400; font-size: 9px; letter-spacing: .18em; color: var(--nx-label);"
+  },
+  {
+    "f": "css/next.css",
+    "line": 133,
+    "from": 8,
+    "to": 9,
+    "token": "2xs",
+    "delta": 1,
+    "raw": "display: inline; margin: 0 0 0 8px; vertical-align: 6px; font-size: 8px; letter-spacing: .16em;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 137,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px; letter-spacing: .12em; color: var(--nx-label); gap: 5px;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 140,
+    "from": 14,
+    "to": 14,
+    "token": "md",
+    "delta": 0,
+    "raw": "font-weight: 400; font-size: 14px; color: var(--dim); letter-spacing: 0;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 160,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px; letter-spacing: .14em; color: var(--nx-label);"
+  },
+  {
+    "f": "css/next.css",
+    "line": 172,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px; letter-spacing: .12em; font-weight: 500;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 177,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px; letter-spacing: .06em; color: var(--nx-label);"
+  },
+  {
+    "f": "css/next.css",
+    "line": 183,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px; letter-spacing: .08em; color: var(--nx-label);"
+  },
+  {
+    "f": "css/next.css",
+    "line": 186,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "border-radius: 0; border-width: 1px; font-size: 9px; letter-spacing: .14em;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 216,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px; font-weight: 600; letter-spacing: .2em; color: var(--nx-dim);"
+  },
+  {
+    "f": "css/next.css",
+    "line": 219,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px; letter-spacing: .24em; color: rgba(196, 214, 232, .4); font-weight: 400;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 243,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px; letter-spacing: .2em; color: var(--nx-label); font-weight: 500;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 246,
+    "from": 22,
+    "to": 22,
+    "token": "xl",
+    "delta": 0,
+    "raw": "font-weight: 300; font-size: 22px; letter-spacing: -.02em; color: var(--ink);"
+  },
+  {
+    "f": "css/next.css",
+    "line": 248,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "body[data-skin=\"next\"] :is(#scr-overview, .screen) .stat .v small { font-size: 10px; font-weight"
+  },
+  {
+    "f": "css/next.css",
+    "line": 249,
+    "from": 15,
+    "to": 14,
+    "token": "md",
+    "delta": -1,
+    "raw": "body[data-skin=\"next\"] :is(#scr-overview, .screen) .spec-cell .v { font-weight: 400; font-size: "
+  },
+  {
+    "f": "css/next.css",
+    "line": 250,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "body[data-skin=\"next\"] :is(#scr-overview, .screen) .spec-cell .sub { font-size: 10px; color: var"
+  },
+  {
+    "f": "css/next.css",
+    "line": 254,
+    "from": 17,
+    "to": 17,
+    "token": "lg",
+    "delta": 0,
+    "raw": "font-weight: 300; font-size: 17px; letter-spacing: -.005em; color: var(--ink);"
+  },
+  {
+    "f": "css/next.css",
+    "line": 257,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px; font-weight: 400; letter-spacing: .14em; color: var(--nx-label);"
+  },
+  {
+    "f": "css/next.css",
+    "line": 284,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "body[data-skin=\"next\"] :is(#scr-overview, .screen) .rx-nm b { font-weight: 400; font-size: 12px;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 285,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "body[data-skin=\"next\"] :is(#scr-overview, .screen) .rx-nm i { font-size: 9px; letter-spacing: .1"
+  },
+  {
+    "f": "css/next.css",
+    "line": 287,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "body[data-skin=\"next\"] :is(#scr-overview, .screen) .rx-src { font-size: 9px; letter-spacing: .14"
+  },
+  {
+    "f": "css/next.css",
+    "line": 304,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "color: var(--pf-good-ink); font-weight: 500; font-size: 10px; letter-spacing: .04em;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 306,
+    "from": 14,
+    "to": 14,
+    "token": "md",
+    "delta": 0,
+    "raw": "body[data-skin=\"next\"] :is(#scr-overview, .screen) .rx-score { font-weight: 300; font-size: 14px"
+  },
+  {
+    "f": "css/next.css",
+    "line": 307,
+    "from": 13,
+    "to": 12.5,
+    "token": "sm",
+    "delta": -0.5,
+    "raw": "body[data-skin=\"next\"] :is(#scr-overview, .screen) .rx-target { font-weight: 400; font-size: 13p"
+  },
+  {
+    "f": "css/next.css",
+    "line": 311,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px; letter-spacing: .2em; color: var(--nx-label); font-weight: 600;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 318,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "body[data-skin=\"next\"] :is(#scr-overview, .screen) .band-row em { font-size: 11px; letter-spacin"
+  },
+  {
+    "f": "css/next.css",
+    "line": 324,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px; letter-spacing: .12em;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 331,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "body[data-skin=\"next\"] :is(#scr-overview, .screen) .chip.is-mini { font-size: 9px; letter-spacin"
+  },
+  {
+    "f": "css/next.css",
+    "line": 339,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px; letter-spacing: .12em; color: rgba(226, 236, 246, .72);"
+  },
+  {
+    "f": "css/next.css",
+    "line": 355,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "border-radius: 2px; font-size: 10px; letter-spacing: .06em; background: none;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 411,
+    "from": 13,
+    "to": 12.5,
+    "token": "sm",
+    "delta": -0.5,
+    "raw": "font-size: 13px !important; letter-spacing: -.01em !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 430,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "padding: 8px 16px !important; font-size: 9px !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 509,
+    "from": 13,
+    "to": 12.5,
+    "token": "sm",
+    "delta": -0.5,
+    "raw": "font-size: 13px; font-weight: 400; letter-spacing: .06em;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 513,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px; opacity: .62; letter-spacing: .04em;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 531,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px !important; padding: 3px 8px !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 538,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px; vertical-align: 4px; margin-left: 3px;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 558,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px !important; letter-spacing: .24em !important; font-weight: 500 !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 578,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px !important; font-weight: 400 !important; letter-spacing: .04em !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 586,
+    "from": 12.5,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0,
+    "raw": "font-size: 12.5px !important; font-weight: 400 !important; letter-spacing: .04em;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 591,
+    "from": 8.5,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0.5,
+    "raw": "font-size: 8.5px !important; letter-spacing: .2em !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 613,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "font-size: 12px !important; font-weight: 400 !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 655,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "body[data-skin=\"next\"] .glow-inline .gi { font-size: 10px !important; letter-spacing: .04em; }"
+  },
+  {
+    "f": "css/next.css",
+    "line": 662,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "body[data-skin=\"next\"] .glow-inline .gi-hint { font-size: 9px !important; letter-spacing: .16em "
+  },
+  {
+    "f": "css/next.css",
+    "line": 717,
+    "from": 13,
+    "to": 12.5,
+    "token": "sm",
+    "delta": -0.5,
+    "raw": "display: block; font-weight: 400; font-size: 13px; line-height: 1.3;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 720,
+    "from": 9.5,
+    "to": 9,
+    "token": "2xs",
+    "delta": -0.5,
+    "raw": "display: block; font-size: 9.5px; letter-spacing: .02em; opacity: .45; margin-top: 2px; line-hei"
+  },
+  {
+    "f": "css/next.css",
+    "line": 723,
+    "from": 9.5,
+    "to": 9,
+    "token": "2xs",
+    "delta": -0.5,
+    "raw": "display: block; font-size: 9.5px; opacity: .45; margin-top: 2px; line-height: 1.2;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 731,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px; transform: translateY(1px);"
+  },
+  {
+    "f": "css/next.css",
+    "line": 739,
+    "from": 17,
+    "to": 17,
+    "token": "lg",
+    "delta": 0,
+    "raw": "font-size: 17px !important; font-weight: 500 !important; letter-spacing: .04em !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 742,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px !important; letter-spacing: .24em !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 746,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important; letter-spacing: .02em; color: var(--nx-label) !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 752,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px !important; letter-spacing: .1em !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 771,
+    "from": 9.5,
+    "to": 9,
+    "token": "2xs",
+    "delta": -0.5,
+    "raw": "font-size: 9.5px !important; font-weight: 400 !important; letter-spacing: .08em !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 809,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px !important; letter-spacing: .18em !important; font-weight: 400 !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 837,
+    "from": 9.5,
+    "to": 9,
+    "token": "2xs",
+    "delta": -0.5,
+    "raw": "font-size: 9.5px !important; letter-spacing: .06em !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 848,
+    "from": 9.5,
+    "to": 9,
+    "token": "2xs",
+    "delta": -0.5,
+    "raw": "font-size: 9.5px !important; letter-spacing: .04em !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 900,
+    "from": 12.5,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0,
+    "raw": "body[data-skin=\"next\"] .screen .tv-k { font-size: 12.5px !important; font-weight: 400 !important"
+  },
+  {
+    "f": "css/next.css",
+    "line": 901,
+    "from": 8,
+    "to": 9,
+    "token": "2xs",
+    "delta": 1,
+    "raw": "body[data-skin=\"next\"] .screen .tv-s { font-size: 8px !important; letter-spacing: .2em !importan"
+  },
+  {
+    "f": "css/next.css",
+    "line": 937,
+    "from": 9.5,
+    "to": 9,
+    "token": "2xs",
+    "delta": -0.5,
+    "raw": "font-size: 9.5px !important; font-weight: 400 !important; letter-spacing: .06em !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 969,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "body[data-skin=\"next\"] #scr-history .hist-delta { font-size: 9px !important; opacity: .55; }"
+  },
+  {
+    "f": "css/next.css",
+    "line": 987,
+    "from": 15,
+    "to": 14,
+    "token": "md",
+    "delta": -1,
+    "raw": "font-size: 15px !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1001,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-family: var(--mono); font-size: 11px; font-weight: 400; letter-spacing: .04em;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1007,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px; font-weight: 500; letter-spacing: .14em;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1012,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px !important; letter-spacing: .16em !important; color: rgba(196, 214, 232, .58) !im"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1017,
+    "from": 9.5,
+    "to": 9,
+    "token": "2xs",
+    "delta": -0.5,
+    "raw": "margin-top: 6px; font-size: 9.5px !important; line-height: 1.5;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1020,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "body[data-skin=\"next\"] #scr-history .hc-delta .d { font-size: 12px !important; }"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1021,
+    "from": 9.5,
+    "to": 9,
+    "token": "2xs",
+    "delta": -0.5,
+    "raw": "body[data-skin=\"next\"] #scr-history .hc-delta small { font-size: 9.5px !important; letter-spacin"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1035,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important; letter-spacing: .04em;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1060,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px !important; letter-spacing: .14em !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1064,
+    "from": 13,
+    "to": 12.5,
+    "token": "sm",
+    "delta": -0.5,
+    "raw": "font-size: 13px !important; font-weight: 400 !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1067,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "body[data-skin=\"next\"] :is(#scr-overview, .screen) .spec-cell .v small { font-size: 10px; opacit"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1069,
+    "from": 9.5,
+    "to": 9,
+    "token": "2xs",
+    "delta": -0.5,
+    "raw": "font-size: 9.5px !important; color: rgba(196, 214, 232, .58) !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1078,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px !important; letter-spacing: .16em !important; margin-bottom: 10px !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1094,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "body[data-skin=\"next\"] :is(#scr-overview, .screen) .bar-name .t { font-size: 12px !important; fo"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1097,
+    "from": 9.5,
+    "to": 9,
+    "token": "2xs",
+    "delta": -0.5,
+    "raw": "body[data-skin=\"next\"] :is(#scr-overview, .screen) .bar-name .s { font-size: 9.5px !important; l"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1116,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px !important; letter-spacing: .08em !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1136,
+    "from": 8.5,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0.5,
+    "raw": "body[data-skin=\"next\"] .debug .swatches em { font-size: 8.5px !important; letter-spacing: .1em; "
+  },
+  {
+    "f": "css/next.css",
+    "line": 1179,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "font-size: 11px; letter-spacing: .1em; color: rgba(196, 214, 232, .62);"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1235,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "font-size: 9px !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1253,
+    "from": 12,
+    "to": 12.5,
+    "token": "sm",
+    "delta": 0.5,
+    "raw": "body[data-skin=\"next\"] .screen .bar-row .bar-name .t { font-size: 12px !important; }"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1254,
+    "from": 9.5,
+    "to": 9,
+    "token": "2xs",
+    "delta": -0.5,
+    "raw": "body[data-skin=\"next\"] .screen .bar-row .bar-name .s { font-size: 9.5px !important; color: var(-"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1380,
+    "from": 11,
+    "to": 11,
+    "token": "xs",
+    "delta": 0,
+    "raw": "white-space: nowrap; font-size: 11px !important; line-height: 1.5;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1382,
+    "from": 9,
+    "to": 9,
+    "token": "2xs",
+    "delta": 0,
+    "raw": "body[data-skin=\"next\"] .bars .bar-val small { font-size: 9px !important; }"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1562,
+    "from": 15,
+    "to": 14,
+    "token": "md",
+    "delta": -1,
+    "raw": ".hist-flat-row .v { font-size: 15px; font-weight: 500; color: var(--nx-text); }"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1579,
+    "from": 11.5,
+    "to": 11,
+    "token": "xs",
+    "delta": -0.5,
+    "raw": "body[data-skin=\"next\"] .tbl-ladder td { font-size: 11.5px; padding-left: 7px; padding-right: 7px"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1602,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "font-size: 10px !important; letter-spacing: .22em !important;"
+  },
+  {
+    "f": "css/next.css",
+    "line": 1612,
+    "from": 10,
+    "to": 10,
+    "token": "micro",
+    "delta": 0,
+    "raw": "body[data-skin=\"next\"] .set-fold > summary::before { font-size: 10px !important; }"
+  }
+]

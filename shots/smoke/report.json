@@ -1,0 +1,170 @@
+[
+  {
+    "vp": "1440",
+    "tab": "overview",
+    "over": 0,
+    "active": "scr-overview",
+    "text": 13,
+    "errs": 0
+  },
+  {
+    "vp": "1440",
+    "tab": "skills",
+    "over": 0,
+    "active": "scr-skills",
+    "text": 13,
+    "errs": 0
+  },
+  {
+    "vp": "1440",
+    "tab": "results",
+    "over": 0,
+    "active": "scr-results",
+    "text": 13,
+    "errs": 0
+  },
+  {
+    "vp": "1440",
+    "tab": "train",
+    "over": 0,
+    "active": "scr-train",
+    "text": 1403,
+    "errs": 0
+  },
+  {
+    "vp": "1440",
+    "tab": "history",
+    "over": 0,
+    "active": "scr-history",
+    "text": 2235,
+    "errs": 0
+  },
+  {
+    "vp": "1440",
+    "tab": "rankings",
+    "over": 0,
+    "active": "scr-rankings",
+    "text": 2778,
+    "errs": 0
+  },
+  {
+    "vp": "1440",
+    "tab": "settings",
+    "over": 0,
+    "rows": 2,
+    "h": 818,
+    "errs": 0
+  },
+  {
+    "vp": "900",
+    "tab": "overview",
+    "over": 0,
+    "active": "scr-overview",
+    "text": 13,
+    "errs": 0
+  },
+  {
+    "vp": "900",
+    "tab": "skills",
+    "over": 0,
+    "active": "scr-skills",
+    "text": 13,
+    "errs": 0
+  },
+  {
+    "vp": "900",
+    "tab": "results",
+    "over": 0,
+    "active": "scr-results",
+    "text": 13,
+    "errs": 0
+  },
+  {
+    "vp": "900",
+    "tab": "train",
+    "over": 0,
+    "active": "scr-train",
+    "text": 1265,
+    "errs": 0
+  },
+  {
+    "vp": "900",
+    "tab": "history",
+    "over": 0,
+    "active": "scr-history",
+    "text": 2195,
+    "errs": 0
+  },
+  {
+    "vp": "900",
+    "tab": "rankings",
+    "over": 0,
+    "active": "scr-rankings",
+    "text": 1986,
+    "errs": 0
+  },
+  {
+    "vp": "900",
+    "tab": "settings",
+    "over": 0,
+    "rows": 2,
+    "h": 710,
+    "errs": 0
+  },
+  {
+    "vp": "390",
+    "tab": "overview",
+    "over": 0,
+    "active": "scr-overview",
+    "text": 13,
+    "errs": 0
+  },
+  {
+    "vp": "390",
+    "tab": "skills",
+    "over": 0,
+    "active": "scr-skills",
+    "text": 13,
+    "errs": 0
+  },
+  {
+    "vp": "390",
+    "tab": "results",
+    "over": 0,
+    "active": "scr-results",
+    "text": 13,
+    "errs": 0
+  },
+  {
+    "vp": "390",
+    "tab": "train",
+    "over": 0,
+    "active": "scr-train",
+    "text": 1112,
+    "errs": 0
+  },
+  {
+    "vp": "390",
+    "tab": "history",
+    "over": 0,
+    "active": "scr-history",
+    "text": 2195,
+    "errs": 0
+  },
+  {
+    "vp": "390",
+    "tab": "rankings",
+    "over": 0,
+    "active": "scr-rankings",
+    "text": 1814,
+    "errs": 0
+  },
+  {
+    "vp": "390",
+    "tab": "settings",
+    "over": 0,
+    "rows": 2,
+    "h": 754,
+    "errs": 0
+  }
+]

@@ -1,0 +1,1693 @@
+/* ============================================================================
+   EVXL NEXT · 视觉方向样板（只覆盖总览页）
+   ----------------------------------------------------------------------------
+   方向来源：pixelkings / Halo 5 Guardians 的界面语言。
+   三条硬规则：
+     1) 不用卡片底，只用 1px 线分区（标签在上、数值在下、比例 1:3.5）
+     2) 字重轻：数字 300、中文 400，把重量让给字号
+     3) 每屏只有一处发光，给 lead 卡
+   作用域：body[data-skin="next"] :is(#scr-overview, .screen)
+   回滚：把 index.html 里 body 的 data-skin 删掉即可，其余页面完全不受影响。
+   ========================================================================== */
+
+body[data-skin="next"] :is(#scr-overview, .screen) {
+  --nx-line: rgba(255, 255, 255, .115);
+  --nx-line-soft: rgba(255, 255, 255, .055);
+  --nx-label: rgba(196, 214, 232, .58);
+  --nx-dim: rgba(226, 236, 246, .64);
+  --nx-glow: rgba(var(--accent-rgb), .5);
+  /* 旧皮肤的 4px 圆角还挂在 --radius 上，probe-tokens 数出 1026 处 4px ——
+     覆盖层只改了看得见的那几个类，绝大多数 var(--radius) 仍是圆角。
+     新皮肤要方角，直接把变量归零，一处解决。 */
+  --radius: 0px;
+  background: radial-gradient(120% 44% at 76% -8%, rgba(var(--accent-rgb), .075), transparent 72%);
+}
+
+/* ---------------------------------------------------------------- 1. 面板 */
+/* 去掉实心底 + 圆角 + 玻璃高光，改为「一条顶线 + 零间距」的分区 */
+body[data-skin="next"] :is(#scr-overview, .screen) .panel {
+  background: none !important;
+  background-image: none !important;
+  border: 0;
+  border-top: 1px solid var(--nx-line);
+  border-radius: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  padding: 13px 0 8px;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .panel::before { display: none; }
+
+/* 每条分区线左端点一小段冷光，像 HUD 的数据段起点；
+   这是全页唯一重复出现的装饰，其余一律留白 */
+body[data-skin="next"] :is(#scr-overview, .screen) .panel::after {
+  content: "";
+  position: absolute; left: 0; top: -1px; width: 42px; height: 1px;
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), .85), rgba(var(--accent-rgb), 0));
+  pointer-events: none;
+}
+
+/* 身份条反过来：压在最上面，用底线收口，顶部不画线 */
+body[data-skin="next"] :is(#scr-overview, .screen) .identity {
+  border-top: 0;
+  border-bottom: 1px solid var(--nx-line);
+  padding: 0 0 14px;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .identity .avatar {
+  border-radius: 2px;
+  box-shadow: none;
+  border-color: var(--nx-line);
+}
+
+/* ---------------------------------------------------------------- 2. 总评卡 */
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card {
+  padding: 11px 0 0 !important;
+  gap: 5px;
+}
+/* 三张副卡之间补一条竖线，让它们读起来是一张数据表的三列，而不是三张散卡 */
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-subs .hero-card { padding-left: 0 !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-subs .hero-card + .hero-card {
+  border-left: 1px solid var(--nx-line);
+  padding-left: 20px !important;
+}
+/* 副卡里「数值 → 名次 → 进度」三层挨得太紧，名次那一行要给 12px 呼吸 */
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card:not(.is-lead) .hero-rank { margin-top: 13px; }
+/* 副卡不再画进度条与折线：note 文字已经说了「还差多少」，
+   再叠一条 1px 线和一段折线，就成了三套刻度各说各话（Halo 那套也是纯文字注脚） */
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card:not(.is-lead) .progress,
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card:not(.is-lead) .hero-spark { display: none; }
+
+/* lead 卡：数字独占一行。原来 val / rank 是同一行两列，读成「3,892 #1,457」一串 */
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-main {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "top" "val" "rank" "note";
+  align-items: start;
+  gap: 2px;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-valrow { align-items: flex-start; }
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-rank {
+  align-self: start; padding-bottom: 0; margin-top: 8px;
+}
+
+/* 唯一的发光：lead 卡顶线通电 */
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead {
+  border-top: 1px solid rgba(var(--accent-rgb), .46) !important;
+  box-shadow: 0 -16px 28px -24px var(--nx-glow);
+  padding-top: 15px !important;
+}
+/* 最弱项不再用整块描边，只留左侧 2px 色条 */
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-weak,
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-strong {
+  background: none;
+  border-top-color: var(--nx-line);
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-weak::before,
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-strong::before {
+  left: 0; top: 14px; bottom: 2px; width: 2px; border-radius: 0;
+}
+
+/* 标签：11px / 500 / 宽字距，透明度压低 */
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-label .en {
+  font-weight: 500; font-size: 11px; letter-spacing: .2em; color: var(--nx-dim);
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-label .cn {
+  font-size: 10px; letter-spacing: .16em; color: var(--nx-label);
+}
+
+/* 数值：300 字重 + 负字距 + 去光晕。Bahnschrift 有 Light 轴，能真正细下来 */
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-value {
+  font-weight: 300;
+  font-size: clamp(32px, 3.1vw, 40px);
+  letter-spacing: -.035em;
+  line-height: 1;
+  text-shadow: none;
+  color: var(--ink);
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-value {
+  font-size: clamp(56px, 5.6vw, 78px);
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-value small {
+  font-weight: 400; font-size: 9px; letter-spacing: .18em; color: var(--nx-label);
+}
+/* 副卡的「Top% 均值」挪到数字右侧同行：原来占一行，把三张卡的名次行顶得高低不一 */
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card:not(.is-lead) .hero-value small {
+  display: inline; margin: 0 0 0 8px; vertical-align: 6px; font-size: 8px; letter-spacing: .16em;
+}
+/* 名次行压回注释级：它不该和主数值同权重 —— 上一版 26px 让它读成第二个数值 */
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-rank {
+  font-size: 10px; letter-spacing: .12em; color: var(--nx-label); gap: 5px;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-rank b {
+  font-weight: 400; font-size: 14px; color: var(--dim); letter-spacing: 0;
+}
+
+/* 进度：从 4px 圆头条降到 1px 基线，去掉光晕 —— 这一版只做减法，光留一处给 lead 卡 */
+body[data-skin="next"] :is(#scr-overview, .screen) .progress {
+  height: 1px; border-radius: 0; background: rgba(255, 255, 255, .08); overflow: visible;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .progress > i {
+  border-radius: 0; background: var(--accent); opacity: .8; box-shadow: none;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-weak .progress > i { background: var(--down); box-shadow: none; }
+
+/* 趋势小折线缩到注释级，别和数值抢 */
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-spark { opacity: .55; }
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-spark svg { height: 14px; width: auto; }
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-spark { display: none; }
+
+/* 目标按钮：从虚线框降成一行小字；副卡里默认不占位，hover 才浮出来 */
+body[data-skin="next"] :is(#scr-overview, .screen) .goal-chip {
+  border: 0; border-radius: 0; background: none; padding: 0 0 1px;
+  font-size: 9px; letter-spacing: .14em; color: var(--nx-label);
+  border-bottom: 1px dotted rgba(196, 214, 232, .22);
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .goal-chip:hover { color: var(--ink); border-color: var(--nx-label); }
+body[data-skin="next"] :is(#scr-overview, .screen) .goal-chip.is-set { color: var(--accent); background: none; border-color: rgba(var(--accent-rgb), .38); }
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card:not(.is-lead) .goal-chip { opacity: 0; transition: opacity .18s ease; }
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card:not(.is-lead):hover .goal-chip,
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card:not(.is-lead) .goal-chip:focus-visible { opacity: 1; }
+
+/* 涨跌徽标：去掉色底与边框，只留符号和数字 */
+body[data-skin="next"] :is(#scr-overview, .screen) .delta {
+  border: 0; background: none; padding: 0;
+  font-size: 9px; letter-spacing: .12em; font-weight: 500;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .delta.is-up { color: var(--pf-good-ink); }
+body[data-skin="next"] :is(#scr-overview, .screen) .delta.is-down { color: var(--pf-low-ink); }
+body[data-skin="next"] :is(#scr-overview, .screen) .progress-note {
+  font-size: 10px; letter-spacing: .06em; color: var(--nx-label);
+}
+
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-foot {
+  border-top: 1px solid var(--nx-line-soft);
+  padding-top: 6px; margin-top: 6px;
+  font-size: 10px; letter-spacing: .08em; color: var(--nx-label);
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-focus {
+  border-radius: 0; border-width: 1px; font-size: 9px; letter-spacing: .14em;
+}
+
+/* 名次光环：轨道压细，弧线保留（它本来就是"单点发光"的一部分） */
+body[data-skin="next"] :is(#scr-overview, .screen) .ring-track { stroke: rgba(255, 255, 255, .06); stroke-width: 2; }
+body[data-skin="next"] :is(#scr-overview, .screen) .ring-arc { stroke-width: 2; }
+body[data-skin="next"] :is(#scr-overview, .screen) .ring-v { font-weight: 300; font-size: 20px; letter-spacing: -.02em; }
+body[data-skin="next"] :is(#scr-overview, .screen) .ring-k,
+body[data-skin="next"] :is(#scr-overview, .screen) .ring-r { letter-spacing: .2em; color: var(--nx-label); }
+
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-side { border-left-color: var(--nx-line); }
+/* ---------------------------------------------------------------- 3. 区块标题 */
+body[data-skin="next"] :is(#scr-overview, .screen) .section-head {
+  margin: 28px 0 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--nx-line);
+  align-items: baseline;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .section-title h2 {
+  font-weight: 300; font-size: 24px; letter-spacing: .16em; color: var(--ink);
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .section-title .en {
+  font-size: 9px; letter-spacing: .28em; color: var(--nx-label);
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .section-title .en::before {
+  content: "// "; opacity: .65;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .section-note { font-size: 10px; color: var(--nx-label); }
+
+/* 面板标题：小号大写标签 + // 后缀，跟在中文后面当注脚 */
+body[data-skin="next"] :is(#scr-overview, .screen) .panel-head {
+  border-bottom: 0; padding-bottom: 0; margin-bottom: 11px;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .panel-title {
+  font-size: 10px; font-weight: 600; letter-spacing: .2em; color: var(--nx-dim);
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .panel-title .pt-en {
+  font-size: 9px; letter-spacing: .24em; color: rgba(196, 214, 232, .4); font-weight: 400;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .panel-title .pt-en::before {
+  content: "// "; opacity: .8;
+}
+
+/* ---------------------------------------------------------------- 4. 数据块 */
+body[data-skin="next"] :is(#scr-overview, .screen) .stat,
+body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell,
+body[data-skin="next"] :is(#scr-overview, .screen) .goal-card,
+body[data-skin="next"] :is(#scr-overview, .screen) .drill-card {
+  border: 0 !important;
+  border-left: 1px solid var(--nx-line) !important;
+  border-radius: 0 !important;
+  background: none !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  padding: 0 0 0 11px !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .stat { gap: 3px; min-height: 34px; }
+body[data-skin="next"] :is(#scr-overview, .screen) .stat-row.is-compact { gap: 12px; padding: 3px 0 6px; }
+body[data-skin="next"] :is(#scr-overview, .screen) .stat .k,
+body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell .k,
+body[data-skin="next"] :is(#scr-overview, .screen) .fact .k {
+  font-size: 9px; letter-spacing: .2em; color: var(--nx-label); font-weight: 500;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .stat .v {
+  font-weight: 300; font-size: 22px; letter-spacing: -.02em; color: var(--ink);
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .stat .v small { font-size: 10px; font-weight: 400; }
+body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell .v { font-weight: 400; font-size: 15px; }
+body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell .sub { font-size: 10px; color: var(--nx-label); letter-spacing: .06em; }
+
+body[data-skin="next"] :is(#scr-overview, .screen) .fact { gap: 3px; }
+body[data-skin="next"] :is(#scr-overview, .screen) .fact .v {
+  font-weight: 300; font-size: 17px; letter-spacing: -.005em; color: var(--ink);
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .fact .v small {
+  font-size: 9px; font-weight: 400; letter-spacing: .14em; color: var(--nx-label);
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .identity .fact { border-left-color: var(--nx-line); }
+body[data-skin="next"] :is(#scr-overview, .screen) .identity .name {
+  font-weight: 400; font-size: 19px; letter-spacing: .14em;
+}
+
+/* 训练清单的三行：改成一条一条的列表行（名字 | 档位尺 | 分数→目标 | 分差），
+   三列并排时每格只有 200px，分数和分差会挤到隔壁列去 */
+body[data-skin="next"] :is(#scr-overview, .screen) .rx-body {
+  grid-template-columns: minmax(0, 1fr) !important; gap: 0; margin-top: 12px;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .rx-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 104px max-content !important;
+  grid-template-rows: auto !important;
+  align-items: center; gap: 14px !important;
+  border: 0 !important;
+  border-top: 1px solid var(--nx-line-soft) !important;
+  border-radius: 0 !important;
+  background: none !important;
+  padding: 9px 14px 9px 0 !important;
+  overflow: hidden;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .rx-body .rx-row:first-child { border-top: 0 !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .rx-row:hover { background: rgba(255, 255, 255, .028) !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .rx-nm { gap: 2px; }
+body[data-skin="next"] :is(#scr-overview, .screen) .rx-nm b { font-weight: 400; font-size: 12px; letter-spacing: .01em; }
+body[data-skin="next"] :is(#scr-overview, .screen) .rx-nm i { font-size: 9px; letter-spacing: .12em; color: var(--nx-label); }
+body[data-skin="next"] :is(#scr-overview, .screen) .rx-k,
+body[data-skin="next"] :is(#scr-overview, .screen) .rx-src { font-size: 9px; letter-spacing: .14em; color: var(--nx-label); }
+/* 档位从「八个圆角小方块」连成一条分段尺：用户明确说过讨厌网格小方块 */
+body[data-skin="next"] :is(#scr-overview, .screen) .rx-tiers { gap: 0; width: 104px; }
+body[data-skin="next"] :is(#scr-overview, .screen) .rx-tiers > i {
+  flex: 1 1 0; width: auto !important; height: 2px; border-radius: 0 !important;
+  margin-left: 1px; min-width: 0;
+  background: rgba(255, 255, 255, .09);
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .rx-tiers > i:first-child { margin-left: 0; }
+body[data-skin="next"] :is(#scr-overview, .screen) .rx-tiers > i.on {
+  background: rgba(var(--accent-rgb), .62); box-shadow: none;
+}
+/* 分差从绿色胶囊改成裸文字 */
+body[data-skin="next"] :is(#scr-overview, .screen) .rx-nums { gap: 7px; justify-content: flex-end; flex-shrink: 0; white-space: nowrap; min-width: max-content; }
+body[data-skin="next"] :is(#scr-overview, .screen) .rx-nums > * { flex: 0 0 auto; }
+body[data-skin="next"] :is(#scr-overview, .screen) .rx-gap {
+  margin-left: 6px; background: none; border-radius: 0; padding: 0;
+  color: var(--pf-good-ink); font-weight: 500; font-size: 10px; letter-spacing: .04em;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .rx-score { font-weight: 300; font-size: 14px; }
+body[data-skin="next"] :is(#scr-overview, .screen) .rx-target { font-weight: 400; font-size: 13px; }
+
+/* ---------------------------------------------------------------- 5. 表格 */
+body[data-skin="next"] :is(#scr-overview, .screen) .tbl th {
+  font-size: 9px; letter-spacing: .2em; color: var(--nx-label); font-weight: 600;
+  border-bottom: 1px solid var(--nx-line); background: none; padding: 7px 8px;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .tbl td {
+  border-bottom: 1px solid var(--nx-line-soft); padding: 7px 8px;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .tbl tbody tr:hover { background: rgba(255, 255, 255, .022); }
+body[data-skin="next"] :is(#scr-overview, .screen) .band-row em { font-size: 11px; letter-spacing: .04em; }
+body[data-skin="next"] :is(#scr-overview, .screen) .band-row b { font-weight: 400; }
+
+/* ---------------------------------------------------------------- 6. 控件 */
+body[data-skin="next"] :is(#scr-overview, .screen) .chip {
+  border-radius: 2px; background: none; border-color: rgba(255, 255, 255, .13);
+  font-size: 10px; letter-spacing: .12em;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .chip.is-primary {
+  background: rgba(var(--accent-rgb), .12);
+  border-color: rgba(var(--accent-rgb), .46);
+  box-shadow: 0 0 18px -10px rgba(var(--accent-rgb), .75);
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .chip.is-mini { font-size: 9px; letter-spacing: .1em; }
+
+/* 顶栏的 .chip 不在 .screen 作用域里，一直漏着旧样式：
+   圆角胶囊 + 实心渐变，在整片方角细边里最扎眼 */
+body[data-skin="next"] .topbar .chip {
+  height: 26px; padding: 0 11px; border-radius: 2px;
+  background: none; border: 1px solid rgba(255, 255, 255, .13);
+  box-shadow: none; transform: none;
+  font-size: 10px; letter-spacing: .12em; color: rgba(226, 236, 246, .72);
+}
+body[data-skin="next"] .topbar .chip:hover {
+  border-color: rgba(255, 255, 255, .26); color: var(--ink);
+  background: rgba(255, 255, 255, .03);
+}
+body[data-skin="next"] .topbar .chip.is-primary {
+  background: rgba(var(--accent-rgb), .13);
+  border-color: rgba(var(--accent-rgb), .5); color: #eaf6ff;
+  box-shadow: 0 0 20px -12px rgba(var(--accent-rgb), .9);
+}
+body[data-skin="next"] .topbar .chip.is-primary:hover { background: rgba(var(--accent-rgb), .2); }
+/* 实时数据那颗圆点：旧样式带外发光，改成 4px 实心 */
+body[data-skin="next"] .topbar .live-dot,
+body[data-skin="next"] .topbar .dot-live { box-shadow: none; }
+body[data-skin="next"] :is(#scr-overview, .screen) .delta {
+  border-radius: 2px; font-size: 10px; letter-spacing: .06em; background: none;
+}
+
+/* ---------------------------------------------------------------- 7. 窄屏 */
+@media (max-width: 900px) {
+  body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead { padding-top: 13px !important; }
+  body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-value { font-size: clamp(44px, 11vw, 64px); }
+  body[data-skin="next"] :is(#scr-overview, .screen) .section-head { margin-top: 20px; }
+  body[data-skin="next"] :is(#scr-overview, .screen) .hero-subs { gap: 14px; }
+  /* 单列时卡不再等高，底部说明别再被 margin-top:auto 推到卡底留出空洞 */
+  body[data-skin="next"] :is(#scr-overview, .screen) .hero-card:not(.is-lead) .hero-foot { margin-top: 12px; }
+  /* 窄屏放不下三列，档位尺让位，名字与分数各占一边 */
+  body[data-skin="next"] :is(#scr-overview, .screen) .rx-row {
+    grid-template-columns: minmax(0, 1fr) auto !important; gap: 10px !important;
+  }
+  body[data-skin="next"] :is(#scr-overview, .screen) .rx-tiers { display: none; }
+}
+
+/* ============================================================================
+   第七轮 · 窄屏（≤900px）
+   桌面是 126px + 1fr + 26% 三列；到 900 还按三列算，第三列被挤成隐式列，
+   圆环直接压在数字上，「＋ 目标」飞到最右边孤零零一个。
+   ========================================================================== */
+@media (max-width: 900px) {
+  body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead {
+    grid-template-columns: 92px minmax(0, 1fr) !important;
+    column-gap: 20px !important; row-gap: 10px !important;
+  }
+  body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .rank-ring-wrap,
+  body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-ring { grid-row: 1 / span 2 !important; }
+  body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-side { display: none !important; }
+  body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .goal-chip {
+    position: static !important; margin-left: auto !important; align-self: flex-start !important;
+  }
+  body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-foot { grid-column: 1 / -1; }
+  /* 身份条的四项在窄屏被排成 2×2 带框方格，像一张表单。改四列平铺，只留竖线 ——
+     2×2 时右半屏整块是空的，四项挤在左半。 */
+  body[data-skin="next"] :is(#scr-overview, .screen) .identity .facts {
+    display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    border: 0 !important; background: none !important; gap: 0 !important;
+  }
+  body[data-skin="next"] :is(#scr-overview, .screen) .identity .fact {
+    border: 0 !important; border-left: 1px solid var(--nx-line-soft) !important;
+    padding: 8px 12px !important; background: none !important; border-radius: 0 !important;
+  }
+  body[data-skin="next"] :is(#scr-overview, .screen) .identity .fact:first-child { border-left: 0 !important; padding-left: 0 !important; }
+  /* 雷达在窄屏按 460 宽画，容器只有 760 → 面板被顶到 400 高，图悬在正中 */
+  body[data-skin="next"] :is(#scr-overview, .screen) .radar-wrap svg {
+    max-width: 460px; display: block; margin: 0 auto;
+  }
+
+  /* 圆环在窄屏缩到 96px，环内三行叠在一起、`0.32%` 两边都顶到线。
+     只留百分比，TOP 与 #名次 在下方正文里已经写过一遍 */
+  body[data-skin="next"] :is(#scr-overview, .screen) .ring-k,
+  body[data-skin="next"] :is(#scr-overview, .screen) .ring-r { display: none !important; }
+  body[data-skin="next"] :is(#scr-overview, .screen) .ring-v {
+    font-size: 13px !important; letter-spacing: -.01em !important;
+  }
+  body[data-skin="next"] :is(#scr-overview, .screen) .ring-mid {
+    position: absolute !important; inset: 0 !important;
+    display: flex !important; flex-direction: column;
+    align-items: center !important; justify-content: center !important;
+    gap: 0 !important; white-space: nowrap;
+  }
+  /* 「+ 目标」按旧规则 margin-left:auto 会被顶到卡片最右，跟 3,892 同一水平线隔着一屏 */
+  body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .goal-chip { display: none !important; }
+
+  /* 三张副卡在单列下被拉满整行，数值和底线之间空出 80px，看着像没加载完 */
+  body[data-skin="next"] :is(#scr-overview, .screen) .hero-subs .hero-card { padding-bottom: 10px !important; }
+  body[data-skin="next"] :is(#scr-overview, .screen) .hero-subs .hero-foot { margin-top: 4px !important; }
+  body[data-skin="next"] :is(#scr-overview, .screen) .hero-subs .hero-side { min-height: 0 !important; }
+
+  /* 页脚六段在 900 下挤成一行，最左那段被切掉半个字 */
+  body[data-skin="next"] .bottombar {
+    flex-wrap: wrap !important; gap: 4px 14px !important;
+    padding: 8px 16px !important; font-size: 9px !important;
+  }
+}
+
+/* ============================================================================
+   第二轮 · 细节打磨（2026-12-10 夜）
+   依据：2 倍放大逐块审图，12 处问题。原则不变，只调数值。
+   ========================================================================== */
+
+/* 1) 标签与数值贴死：Bahnschrift 的字形上缘会顶到上一行标签，实测重叠 4px */
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-value { padding-top: 7px; }
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-value { padding-top: 10px; }
+
+/* 2)「Top% 均值」字距从 .16em 收到 .08em，并把基线抬到与数字中部对齐 */
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card:not(.is-lead) .hero-value small {
+  letter-spacing: .08em; vertical-align: 5px;
+}
+
+/* 3) 表格行高：一行 50px 太松，压到 34px；播放键从 24 降到 18 */
+body[data-skin="next"] :is(#scr-overview, .screen) .tbl th { padding: 6px 8px !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .tbl td { padding: 5px 8px !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .play {
+  width: 18px !important; height: 18px !important; border-radius: 2px !important;
+  border-color: rgba(255, 255, 255, .10) !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .play svg { width: 7px !important; height: 7px !important; }
+
+/* 4) 分布条：6px 圆头彩虹 → 2px 直角单色梯度。
+     六段用同一个主色的明度差区分，最强段最亮，弱段退到几乎透明 */
+body[data-skin="next"] :is(#scr-overview, .screen) .stack { height: 4px !important; border-radius: 0 !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .stack > i { border-radius: 0 !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .band-list { gap: 0 !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .band-row {
+  padding: 4px 0 !important; border-top: 1px solid var(--nx-line-soft);
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .band-row:first-child { border-top: 0; }
+body[data-skin="next"] :is(#scr-overview, .screen) .band-row .sw {
+  width: 3px !important; height: 10px !important; border-radius: 0 !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .band-row .bar,
+body[data-skin="next"] :is(#scr-overview, .screen) .bars .bar {
+  height: 2px !important; border-radius: 0 !important; background: rgba(255, 255, 255, .07) !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .band-row .bar > i,
+body[data-skin="next"] :is(#scr-overview, .screen) .bars .bar > i { border-radius: 0 !important; }
+
+body[data-skin="next"] :is(#scr-overview, .screen) .band-row:nth-child(1) .sw,
+body[data-skin="next"] :is(#scr-overview, .screen) .band-row:nth-child(1) .bar > i { background: rgba(var(--accent-rgb), .95) !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .band-row:nth-child(2) .sw,
+body[data-skin="next"] :is(#scr-overview, .screen) .band-row:nth-child(2) .bar > i { background: rgba(var(--accent-rgb), .68) !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .band-row:nth-child(3) .sw,
+body[data-skin="next"] :is(#scr-overview, .screen) .band-row:nth-child(3) .bar > i { background: rgba(var(--accent-rgb), .50) !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .band-row:nth-child(4) .sw,
+body[data-skin="next"] :is(#scr-overview, .screen) .band-row:nth-child(4) .bar > i { background: rgba(var(--accent-rgb), .36) !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .band-row:nth-child(5) .sw,
+body[data-skin="next"] :is(#scr-overview, .screen) .band-row:nth-child(5) .bar > i { background: rgba(var(--accent-rgb), .24) !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .band-row:nth-child(6) .sw,
+body[data-skin="next"] :is(#scr-overview, .screen) .band-row:nth-child(6) .bar > i { background: rgba(var(--accent-rgb), .14) !important; }
+
+body[data-skin="next"] :is(#scr-overview, .screen) .stack > i:nth-child(1) { background: rgba(var(--accent-rgb), .95) !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .stack > i:nth-child(2) { background: rgba(var(--accent-rgb), .68) !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .stack > i:nth-child(3) { background: rgba(var(--accent-rgb), .50) !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .stack > i:nth-child(4) { background: rgba(var(--accent-rgb), .36) !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .stack > i:nth-child(5) { background: rgba(var(--accent-rgb), .24) !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .stack > i:nth-child(6) { background: rgba(var(--accent-rgb), .14) !important; }
+
+/* 5) 雷达：标签从 700 降到 500、字号 11；网格与辐条退到几乎看不见；
+     图本身限宽 560 并居中，原来它铺满 1fr 列、四周留出大片空地 */
+body[data-skin="next"] :is(#scr-overview, .screen) .radar-wrap {
+  max-width: none; margin: 0;
+  display: block;
+  text-align: center;
+  overflow: hidden;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .radar-wrap svg {
+  width: 100% !important; height: auto !important; max-width: 500px;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .chart .label-strong {
+  font-family: var(--font) !important;
+  font-size: 13px; font-weight: 400; letter-spacing: .06em;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .chart .label {
+  font-family: var(--mono) !important;
+  font-size: 10px; opacity: .62; letter-spacing: .04em;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .chart .dot { stroke-width: 2 !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .chart .ring { stroke: rgba(255, 255, 255, .075); }
+body[data-skin="next"] :is(#scr-overview, .screen) .chart .spoke { stroke: rgba(255, 255, 255, .06); }
+
+/* 6) 集中度曲线：把 300 多像素的高度收回 210，让它是一条注释性曲线而不是主图。
+   注意只挑 `.cum-chart` —— 雷达 svg 同样带 `.chart` 类，早先这条把雷达一起压成
+   500×210，六轴图形只剩 126px 高，四周全是空。 */
+body[data-skin="next"] :is(#scr-overview, .screen) .ov-col .cum-chart { max-height: 210px; }
+body[data-skin="next"] :is(#scr-overview, .screen) .stat-row { margin-top: 12px; }
+
+/* 7)「还差」列的箭头与数字之间补 3px，原来贴着读成一个符号 */
+body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder .gap i {
+  margin-right: 4px; font-style: normal;
+}
+
+/* 8) 面板右上工具按钮降到注释级（去练 / 全部成绩 / 细分标签 / 去练这个领域） */
+body[data-skin="next"] :is(#scr-overview, .screen) .panel-tools .chip {
+  font-size: 9px !important; padding: 3px 8px !important;
+  border-color: rgba(255, 255, 255, .10) !important; color: var(--nx-label);
+}
+
+body[data-skin="next"] :is(#scr-overview, .screen) .ov-col .stat-row .stat:first-child { border-left: 0 !important; padding-left: 0 !important; }
+/* % 字号只有数字的四成，落在基线上像掉了下去 */
+body[data-skin="next"] :is(#scr-overview, .screen) .ov-col .stat-row .stat .v small {
+  font-size: 11px; vertical-align: 4px; margin-left: 3px;
+}
+
+/* 12) TOP SCORES 行间补 1px 底线：现在只有 2% 的斑马纹，六行读起来在飘 */
+body[data-skin="next"] :is(#scr-overview, .screen) .tbl tbody td { border-bottom: 1px solid rgba(255, 255, 255, .045) !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .tbl tbody tr:hover td { border-bottom-color: rgba(var(--accent-rgb), .22) !important; }
+
+/* ============================================================================
+   第三轮 · 外壳（侧栏 / 顶栏 / 身份条 / 页尾）
+   前两轮只管主区，外壳还是旧的玻璃＋发光，一眼就不是同一套东西。
+   ========================================================================== */
+
+/* 侧栏：渐变 + 毛玻璃 + 圆角选中块 → 平涂 + 一条竖线 */
+body[data-skin="next"] .sidebar {
+  background: #08080A !important;
+  border-right: 1px solid rgba(255, 255, 255, .07) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  padding: 14px 0 0 !important;
+}
+body[data-skin="next"] .side-cap {
+  font-size: 9px !important; letter-spacing: .24em !important; font-weight: 500 !important;
+  color: rgba(196, 214, 232, .5) !important; padding: 0 0 10px 16px !important;
+}
+body[data-skin="next"] .sidebar .tabs { gap: 0 !important; }
+body[data-skin="next"] .sidebar .tab {
+  border-radius: 0 !important;
+  padding: var(--nx-tab-pad, 9px 12px 9px 16px) !important;
+  background: none !important;
+  transition: color .18s ease;
+}
+/* 侧栏「总览」徽章：导航只回答"我在哪"，徽章回答"这一页要解决什么"（最弱领域）。
+   172px 侧栏里 18 + 中文 + 徽章 三项并排，1280 以下中文列会被压到 40px 以内，
+   所以只在 ≥1280 开第三列 —— 窄屏（含 561-900 折成顶栏）保持原两列。
+   内容由 app.js 的 renderOverview 写入，无数据时是空串，:not(:empty) 负责不占位。 */
+body[data-skin="next"] .sidebar .tab .tab-badge {
+  grid-column: 3; grid-row: 1 / span 2;
+  align-self: center;
+  display: none;
+  max-width: 56px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 9px !important; font-weight: 400 !important; letter-spacing: .04em !important;
+  color: var(--nx-text-faint, rgba(226, 234, 242, .52)) !important;
+}
+@media (min-width: 1280px) {
+  body[data-skin="next"] .sidebar .tab { grid-template-columns: 18px minmax(0, 1fr) auto; }
+  body[data-skin="next"] .sidebar .tab .tab-badge:not(:empty) { display: block; }
+}
+body[data-skin="next"] .sidebar .tab .cn {
+  font-size: 12.5px !important; font-weight: 400 !important; letter-spacing: .04em;
+  color: rgba(226, 236, 246, .66);
+  transition: color .18s ease;
+}
+body[data-skin="next"] .sidebar .tab .en {
+  font-size: 8.5px !important; letter-spacing: .2em !important;
+  color: rgba(196, 214, 232, .4) !important;
+}
+body[data-skin="next"] .sidebar .tab .tab-ico { color: rgba(196, 214, 232, .5) !important; }
+body[data-skin="next"] .sidebar .tab:hover .cn { color: rgba(226, 236, 246, .85); }
+body[data-skin="next"] .sidebar .tab:hover .tab-ico { color: rgba(196, 214, 232, .62) !important; }
+
+/* 选中 = 一条 2px 冷光竖线 + 4% 白底，没有渐变、没有外发光、没有圆角 */
+body[data-skin="next"] .sidebar .tab-ind {
+  border-radius: 0 !important;
+  background: rgba(255, 255, 255, .04) !important;
+  box-shadow: inset 2px 0 0 0 rgba(var(--accent-rgb), .92) !important;
+  transition: transform .28s cubic-bezier(.22, .8, .24, 1), height .28s cubic-bezier(.22, .8, .24, 1) !important;
+}
+body[data-skin="next"] .sidebar .tab.is-active::before { display: none !important; }
+body[data-skin="next"] .sidebar .tab.is-active .cn { color: #EAF2FA !important; }
+body[data-skin="next"] .sidebar .tab.is-active .en { color: rgba(var(--accent-rgb), .72) !important; }
+body[data-skin="next"] .sidebar .tab.is-active .tab-ico { color: rgba(var(--accent-rgb), .92) !important; }
+
+body[data-skin="next"] .side-foot {
+  border-top: 1px solid rgba(255, 255, 255, .07) !important;
+  padding: 12px 0 14px !important; margin: 0 16px !important;
+}
+body[data-skin="next"] .side-set {
+  border-radius: 0 !important; padding: 7px 0 !important;
+  font-size: 12px !important; font-weight: 400 !important;
+  color: rgba(196, 214, 232, .58) !important; background: none !important;
+}
+body[data-skin="next"] .side-set:hover { color: #EAF2FA !important; background: none !important; }
+body[data-skin="next"] .side-set .ss-ico { color: rgba(196, 214, 232, .5) !important; }
+
+/* 顶栏：渐变底 + 毛玻璃 → 纯色一夜色，底边一条线 */
+body[data-skin="next"] .topbar {
+  background: #08080A !important;
+  border-bottom: 1px solid rgba(255, 255, 255, .07) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+body[data-skin="next"] .brand-mark { border-radius: 0 !important; }
+body[data-skin="next"] .brand-name { font-weight: 400 !important; letter-spacing: .16em !important; }
+body[data-skin="next"] .brand-tag { color: rgba(var(--accent-rgb), .7) !important; letter-spacing: .2em !important; }
+
+/* 身份条：原来四周一圈圆角框 + 顶栏阴影，与主区的开通式分区打架 */
+body[data-skin="next"] .identity,
+body[data-skin="next"] :is(#scr-overview, .screen) .identity {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  border-bottom: 1px solid var(--nx-line) !important;
+  box-shadow: none !important;
+  padding: 0 0 16px !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .identity .avatar { border-radius: 0 !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .identity .fact {
+  border-left: 1px solid var(--nx-line-soft) !important;
+}
+
+/* 页尾：把最后一行图例从面板边线上摘下来，给 18px 呼吸 */
+body[data-skin="next"] .glow-inline {
+  border-top: 1px solid rgba(255, 255, 255, .055) !important;
+  margin: 22px 0 0 !important;
+  padding: 14px 0 4px !important;
+  width: auto !important;
+  justify-content: flex-start !important;
+  flex-wrap: wrap !important;
+  gap: 6px 16px !important;
+  overflow: visible !important;
+}
+body[data-skin="next"] .glow-inline .gi { font-size: 10px !important; letter-spacing: .04em; }
+body[data-skin="next"] .glow-inline .gi i {
+  width: 4px !important; height: 4px !important;
+  background: var(--glow) !important;
+  box-shadow: none !important; border-radius: 50%;
+  margin-right: 7px;
+}
+body[data-skin="next"] .glow-inline .gi-hint { font-size: 9px !important; letter-spacing: .16em !important; }
+/* 播放键里的三角原来几乎和底色同深，点得到但看不出来 */
+body[data-skin="next"] :is(#scr-overview, .screen) .play svg path,
+body[data-skin="next"] :is(#scr-overview, .screen) .play svg polygon {
+  fill: rgba(226, 236, 246, .82) !important;
+  stroke: none !important;
+}
+
+/* 主区不再被 flex 拉伸：`ov-main: flex 1.02` / `ov-bottom: flex 1` 会把两块往下撑，
+   内容只到 1660 却把滚动高度拉到 1978，页面底部空出三百多像素 */
+body[data-skin="next"] :is(#scr-overview, .screen) > .ov-main,
+body[data-skin="next"] :is(#scr-overview, .screen) > .ov-bottom {
+  flex: 0 0 auto !important; min-height: 0 !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .ov-col { grid-auto-rows: auto !important; align-content: start !important; }
+/* 两块之间的间距原来靠 flex 分配，现在留下一条明确的 28px */
+body[data-skin="next"] :is(#scr-overview, .screen) > .ov-bottom { margin-top: 28px !important; }
+
+/* ============================================================================
+   第四轮 · 面板内部
+   ========================================================================== */
+
+/* 分布明细被 `align-content: space-between` + flex:1 拉成 39px 一行，
+   六行撑满 240px，读起来像一张没写完的清单。改成贴顶紧凑排列 */
+body[data-skin="next"] :is(#scr-overview, .screen) .band-list {
+  flex: 0 0 auto !important;
+  align-content: start !important;
+  gap: 0 !important;
+  margin-top: 14px;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .band-row { min-height: 42px; }
+
+/* 雷达：四层环线全部显形，网格比数据还抢眼；点直径 13px 像灯珠。
+   环线压到 2.5%，点收到 4.5，选中点反向（实心冷光 + 白描边） */
+body[data-skin="next"] :is(#scr-overview, .screen) .radar-wrap .ring,
+body[data-skin="next"] :is(#scr-overview, .screen) .radar-wrap .grid,
+body[data-skin="next"] :is(#scr-overview, .screen) .chart .ring,
+body[data-skin="next"] :is(#scr-overview, .screen) .chart .grid { stroke: rgba(255, 255, 255, .028) !important; stroke-width: 1 !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .radar-wrap .spoke,
+body[data-skin="next"] :is(#scr-overview, .screen) .chart .spoke { stroke: rgba(255, 255, 255, .028) !important; stroke-width: 1 !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .chart .dot {
+  r: 4.5; stroke-width: 1.5 !important;
+  fill: #0B0B0D !important; stroke: rgba(var(--accent-rgb), .78) !important;
+  filter: none !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .chart .dot.is-selected {
+  fill: rgba(var(--accent-rgb), .95) !important; stroke: #EAF2FA !important;
+}
+
+/* 名次门槛：一行 55px，四行拉出 220px；箭头被字形顶到数字左上角。
+   箭头改 inline-block 同基线，行高压到 38px，还差列统一中性色（蓝色读不出好坏） */
+body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder td {
+  padding: 6px 8px !important; vertical-align: baseline !important; line-height: 1.3 !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder td.name b {
+  display: block; font-weight: 400; font-size: 13px; line-height: 1.3;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder td.name small {
+  display: block; font-size: 9.5px; letter-spacing: .02em; opacity: .45; margin-top: 2px; line-height: 1.2;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder td.n small {
+  display: block; font-size: 9.5px; opacity: .45; margin-top: 2px; line-height: 1.2;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder td.is-strong {
+  color: rgba(226, 236, 246, .92) !important; font-weight: 400 !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder .gap { display: inline-flex; align-items: baseline; gap: 5px; }
+body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder .gap i {
+  display: inline-block; margin: 0 !important;
+  font-size: 9px; transform: translateY(1px);
+  color: rgba(var(--accent-rgb), .8); letter-spacing: 0;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder .gap b { font-weight: 400; font-variant-numeric: tabular-nums; }
+
+/* 区块标题「结构分析」32px，跟下面的面板标题差一整级还带发光描边，
+   把整页切成两半。降到 20px、字距收到 .02em，与大标题一起归为一套 */
+body[data-skin="next"] :is(#scr-overview, .screen) .section-title h2 {
+  font-size: 17px !important; font-weight: 500 !important; letter-spacing: .04em !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .section-title .en {
+  font-size: 9px !important; letter-spacing: .24em !important;
+  color: var(--nx-label) !important; margin-left: 12px;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .section-note {
+  font-size: 10px !important; letter-spacing: .02em; color: var(--nx-label) !important;
+}
+
+/* 副卡右上角的「▼ 2 名」贴着裁切边缘。角标退到距边 2px，并去掉红绿 */
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card:not(.is-lead) .hero-focus,
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card .hero-delta {
+  font-size: 9px !important; letter-spacing: .1em !important;
+  border: 0 !important; background: none !important; padding: 0 !important;
+  color: rgba(196, 214, 232, .58) !important;
+}
+
+/* ============================================================================
+   第八轮 · 其余五页（结构 / 成绩 / 训练 / 趋势 / 排行）
+   面板、表格、控件已在第七轮扩到 .screen；这里补两样总览没有的：
+   技能胶囊（.tag）与技能名发光。
+   ========================================================================== */
+
+/* 技能胶囊：圆角 + 半透明色底 + 描边，一行里能出现三四个，像贴纸。
+   改成 2px 色条 + 无底文字，颜色语义保留、面积收到最小 */
+body[data-skin="next"] .screen .tag {
+  border-radius: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  border-left: 2px solid currentColor !important;
+  padding: 0 0 0 7px !important;
+  font-size: 9.5px !important; font-weight: 400 !important; letter-spacing: .08em !important;
+  line-height: 1.35; opacity: .92;
+}
+/* 「基线 / 未排名」这类幽灵标签：原 .58 挂在偏蓝的 --nx-label 基准上，
+   实测 4.33:1，差一点点。换 L2（更白的基准，同 .58）后 5.1:1。 */
+body[data-skin="next"] .screen .tag.is-ghost { border-left-color: rgba(196, 214, 232, .3) !important; color: var(--nx-text-dim, rgba(226, 234, 242, .58)) !important; }
+body[data-skin="next"] .screen .tag.is-flat,
+body[data-skin="next"] .screen .tag.is-up,
+body[data-skin="next"] .screen .tag.is-down { border-left-width: 2px !important; }
+
+/* 技能名：原来带一圈 text-shadow 光晕，四个字糊成一团；名字本身该是白字 */
+body[data-skin="next"] .screen .rc-name,
+body[data-skin="next"] .screen .glow-name,
+body[data-skin="next"] .screen .tbl td .name-glow {
+  text-shadow: none !important;
+  filter: none !important;
+}
+
+/* 通用兜底：圆角与投影统一收掉，只留 1px 线。作用于所有 .screen 里的既有组件 */
+body[data-skin="next"] .screen :is(.chip, .btn, .input, .search, .seg, .seg-btn, .card, .stat, .kv, .mini, .toast, .sheet, .modal, .drop, .tile) {
+  border-radius: 2px !important;
+  box-shadow: none !important;
+}
+body[data-skin="next"] .screen :is(.panel, .card, .tile, .stat, .sec) {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+
+/* 技能名与表格首列：等宽字体把「Static clicking」写成代码，字重也压到 500。
+   名字是内容，不是数据，换回界面字体 + 400 */
+body[data-skin="next"] .screen .bar-name .t,
+body[data-skin="next"] .screen .tbl td .t,
+body[data-skin="next"] .screen .tbl td.name b,
+body[data-skin="next"] .screen .tbl td:first-child {
+  font-family: var(--font) !important;
+  font-weight: 400 !important;
+  letter-spacing: .01em !important;
+}
+body[data-skin="next"] .screen .tbl th {
+  font-size: 9px !important; letter-spacing: .18em !important; font-weight: 400 !important;
+  color: rgba(196, 214, 232, .58) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, .1) !important;
+  background: none !important;
+}
+
+/* 行级分档色底：Top≤0.5% 整行青绿、>1.5% 整行暗红，七八行叠起来像表格出故障。
+   颜色语义挪到首列左侧 2px 竖线，行本身回到无色 */
+body[data-skin="next"] .screen tbody tr,
+body[data-skin="next"] .screen tbody tr.is-good,
+body[data-skin="next"] .screen tbody tr.is-mid,
+body[data-skin="next"] .screen tbody tr.is-low,
+body[data-skin="next"] .screen tbody tr td {
+  background: none !important;
+  box-shadow: none !important;
+}
+body[data-skin="next"] .screen tbody tr:hover td { background: rgba(255, 255, 255, .022) !important; }
+body[data-skin="next"] .screen tbody tr.is-good td:first-child { box-shadow: inset 2px 0 0 rgba(var(--pf-good-rgb, 91, 242, 220), .7) !important; }
+body[data-skin="next"] .screen tbody tr.is-mid td:first-child { box-shadow: inset 2px 0 0 rgba(var(--pf-mid-rgb, 255, 193, 90), .62) !important; }
+body[data-skin="next"] .screen tbody tr.is-low td:first-child { box-shadow: inset 2px 0 0 rgba(var(--pf-low-rgb, 255, 125, 158), .55) !important; }
+
+/* 分档徽章：三色底块 → 无色小字 */
+body[data-skin="next"] .screen .tag.is-good,
+body[data-skin="next"] .screen .tag.is-mid,
+body[data-skin="next"] .screen .tag.is-low,
+body[data-skin="next"] .screen .tag.is-up,
+body[data-skin="next"] .screen .tag.is-down {
+  background: none !important;
+  border: 0 !important;
+  padding: 0 !important;
+  font-size: 9.5px !important; letter-spacing: .06em !important;
+}
+body[data-skin="next"] .screen .tag.is-good { color: rgba(120, 235, 214, .9) !important; }
+
+/* 「所属技能」那一列：动作类型 chip 每行一块彩色底，十三行叠成糖果纸。
+   同上，语义挪到左侧 2px 竖条，字回到中性 */
+body[data-skin="next"] .screen :is(.kind-chip, .skill-chip) {
+  background: none !important; background-image: none !important;
+  border: 0 !important; border-radius: 0 !important;
+  padding: 0 0 0 9px !important;
+  box-shadow: inset 2px 0 0 var(--c, rgba(255, 255, 255, .3)) !important;
+  font-size: 9.5px !important; letter-spacing: .04em !important;
+  color: rgba(226, 236, 246, .7) !important;
+}
+
+/* 结构页「3 个大类」小标题紧贴在「Movement」行下面，读起来像第 8 个技能 */
+body[data-skin="next"] .screen .bars + .panel-head {
+  margin-top: 20px !important; padding-top: 13px;
+  border-top: 1px solid rgba(255, 255, 255, .06);
+}
+body[data-skin="next"] .screen .tag.is-mid { color: rgba(255, 200, 110, .9) !important; }
+
+/* 熟练度判定（较好 / 中等 / 不足）：旧版是带底色的圆角胶囊，
+   一列七行全是彩块，比数据还抢眼。行首已经有一条同色细线，这里只留色字 */
+body[data-skin="next"] .screen .prof,
+body[data-skin="next"] .screen .prof.is-good,
+body[data-skin="next"] .screen .prof.is-mid,
+body[data-skin="next"] .screen .prof.is-bad,
+body[data-skin="next"] .screen .prof.is-weak {
+  background: none !important; box-shadow: none !important;
+  border: 0 !important; border-radius: 0 !important;
+  padding: 0 !important; font-weight: 500;
+  letter-spacing: .04em; text-align: right;
+}
+/* 行首那条领域色：原来的 .7 / .62 透明度在深底上偏亮，压到 .5 一带 */
+body[data-skin="next"] .screen tbody tr.is-good td:first-child { box-shadow: inset 2px 0 0 rgba(91, 242, 220, .5) !important; }
+body[data-skin="next"] .screen tbody tr.is-mid td:first-child { box-shadow: inset 2px 0 0 rgba(255, 193, 90, .46) !important; }
+body[data-skin="next"] .screen .tag.is-low { color: rgba(255, 140, 165, .85) !important; }
+
+/* ---------------------------------------------------------------------------
+   训练页：三种视图切换器原本是整条冰蓝实心胶囊组，选中项还在发光。
+   改成一条底线：选中项由 2px 下划线标记，文字提亮
+   ------------------------------------------------------------------------- */
+body[data-skin="next"] .screen .train-views {
+  background: none !important; box-shadow: none !important; border: 0 !important;
+  border-radius: 0 !important; padding: 0 !important; gap: 0 !important;
+}
+body[data-skin="next"] .screen .tv {
+  background: none !important; box-shadow: none !important;
+  border: 0 !important; border-radius: 0 !important;
+  outline: 0 !important; -webkit-tap-highlight-color: transparent;
+  padding: 9px 16px 9px 0 !important; margin-right: 26px;
+  color: rgba(226, 236, 246, .58) !important;
+  transition: color .18s ease;
+}
+body[data-skin="next"] .screen .tv:focus,
+body[data-skin="next"] .screen .tv:focus-visible,
+body[data-skin="next"] .screen .tv:active { outline: 0 !important; }
+body[data-skin="next"] .screen .tv:hover { color: rgba(226, 236, 246, .8) !important; }
+body[data-skin="next"] .screen .tv.is-on {
+  color: #EAF2FA !important;
+  box-shadow: inset 0 -2px 0 rgba(var(--accent-rgb), .92) !important;
+}
+body[data-skin="next"] .screen .tv-k { font-size: 12.5px !important; font-weight: 400 !important; letter-spacing: .04em !important; }
+body[data-skin="next"] .screen .tv-s { font-size: 8px !important; letter-spacing: .2em !important; opacity: .55; margin-left: 8px; }
+
+/* 训练页左侧「七个领域」列表：选中行整条冰蓝底，把一列数字切成两半。
+   改成左侧竖线 + 极淡底，条与数字同色 */
+body[data-skin="next"] .screen .area-rank .is-on,
+body[data-skin="next"] .screen .ar-row.is-on,
+body[data-skin="next"] .screen .ar-row.is-on:focus,
+body[data-skin="next"] .screen .ar-row.is-on:focus-visible,
+body[data-skin="next"] .screen .ar-row.is-on:hover {
+  background: rgba(255, 255, 255, .022) !important;
+  box-shadow: inset 2px 0 0 rgba(var(--accent-rgb), .85) !important;
+  border-color: transparent !important;
+  outline: 0 !important;
+}
+body[data-skin="next"] .screen .ar-row { border-radius: 0 !important; }
+
+/* 排行页：每行 RATING 下面一条长渐变条，15 行叠成一片，颜色还带发光。
+   条压到 2px，只留冷光靠左的半截 */
+body[data-skin="next"] .screen .lb-meter { height: 2px !important; background: rgba(255, 255, 255, .05) !important; }
+body[data-skin="next"] .screen .lb-meter s {
+  border-radius: 0 !important; box-shadow: none !important;
+  background: rgba(var(--accent-rgb), .62) !important;
+}
+body[data-skin="next"] .screen .lb-row,
+body[data-skin="next"] .screen .rc-name {
+  font-family: var(--font) !important; font-weight: 400 !important;
+}
+
+/* ---------------------------------------------------------------------------
+   最后一轮 · 清尾
+   ------------------------------------------------------------------------- */
+
+/* 细分标签胶囊：999px 胶囊 + 内发光，像一排药丸 */
+body[data-skin="next"] .screen .lab-chip {
+  border-radius: 2px !important; background: none !important;
+  border: 1px solid rgba(255, 255, 255, .12) !important;
+  font-size: 9.5px !important; font-weight: 400 !important; letter-spacing: .06em !important;
+  padding: 3px 8px !important; box-shadow: none !important;
+  color: rgba(226, 236, 246, .72) !important;
+}
+body[data-skin="next"] .screen .lab-chip.is-on {
+  border-color: rgba(var(--accent-rgb), .5) !important;
+  color: rgba(var(--accent-rgb), .95) !important;
+  background: none !important; box-shadow: none !important;
+}
+/* 选中按钮统一 2px 角 + 1px 蓝边。`.tv` 是训练页顶部那排「按技能领域 / Benchmark / 计划」，
+   它靠 2px 底线表示选中，再套一圈边框就成了盒子套盒子，单独排除。 */
+body[data-skin="next"] .screen button.is-on:not(.tv):not(.ar-row) {
+  border-radius: 2px !important; box-shadow: none !important;
+  background: none !important;
+  border: 1px solid rgba(var(--accent-rgb), .42) !important;
+  color: rgba(var(--accent-rgb), .95) !important;
+}
+
+/* 训练清单的头部与「展开」块有实心地 rgb(20,22,23)，在纯黑上是一块补丁 */
+body[data-skin="next"] .screen .tr-head,
+body[data-skin="next"] .screen .tr-more { background: none !important; }
+body[data-skin="next"] .screen .tr-head { border-bottom: 1px solid rgba(255, 255, 255, .08) !important; }
+
+/* 趋势页每个图左上角一个冰蓝胶囊当标题；改成左侧色条的小字 */
+body[data-skin="next"] #scr-history b {
+  border-radius: 0 !important; background: none !important;
+  border-left: 2px solid rgba(var(--accent-rgb), .72) !important;
+  padding: 0 0 0 7px !important;
+  font-weight: 400 !important; letter-spacing: .1em !important;
+}
+/* 名次变化的「0」单独飘在右上角，跟「名次 ▼1」挤成两行 */
+body[data-skin="next"] #scr-history .hd-delta,
+body[data-skin="next"] #scr-history .hist-delta { font-size: 9px !important; opacity: .55; }
+
+/* 趋势页四张卡：每张 400px 高、只有 7 个点，两张 118px 的图把一屏占满。
+   压掉脚注与卡片内边距，让四张卡一屏内看得全 */
+body[data-skin="next"] #scr-history .hist-card { padding: 12px 0 16px !important; }
+body[data-skin="next"] #scr-history .hist-card .panel-head { margin-bottom: 4px; }
+body[data-skin="next"] #scr-history .hc-row { margin: 0 0 10px; align-items: flex-end; }
+body[data-skin="next"] #scr-history .hc-val {
+  font-family: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif !important;
+  font-size: 32px !important;
+  font-weight: 200 !important;
+  letter-spacing: -.028em;
+  line-height: 1;
+}
+/* 「持平」是二十来个中文大字，22px 下比旁边的数字还重，压到 15px 并退成灰 */
+body[data-skin="next"] #scr-history .hc-val.is-flat,
+body[data-skin="next"] #scr-history .hc-val.flat {
+  font-family: var(--font) !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  letter-spacing: .04em;
+  color: rgba(226, 236, 246, .62) !important;
+}
+body[data-skin="next"] #scr-history .hc-delta { gap: 1px !important; }
+body[data-skin="next"] #scr-history .hc-chart { margin-top: 14px; }
+body[data-skin="next"] #scr-history .hc-fig {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  width: 100%; box-sizing: border-box; padding-bottom: 3px;
+  border-bottom: 1px solid rgba(255, 255, 255, .05);
+}
+body[data-skin="next"] #scr-history .hc-fig .hint { margin-bottom: 0; }
+body[data-skin="next"] #scr-history .hc-end {
+  font-family: var(--mono); font-size: 11px; font-weight: 400; letter-spacing: .04em;
+  color: rgba(226, 236, 246, .72); font-variant-numeric: tabular-nums;
+}
+/* 交叉值加个前置说明：分数图右侧那个 `#1,457` 是名次，名次图右侧那个是分数 */
+body[data-skin="next"] #scr-history .hc-end .k {
+  font-family: var(--font);
+  font-size: 9px; font-weight: 500; letter-spacing: .14em;
+  color: rgba(196, 214, 232, .5);
+  margin-right: 6px;
+}
+body[data-skin="next"] #scr-history .hc-chart .hint {
+  font-size: 9px !important; letter-spacing: .16em !important; color: rgba(196, 214, 232, .58) !important;
+  margin-bottom: 2px;
+}
+body[data-skin="next"] #scr-history .hc-chart .chart { max-height: 96px; }
+body[data-skin="next"] #scr-history .hc-what {
+  margin-top: 6px; font-size: 9.5px !important; line-height: 1.5;
+  color: rgba(196, 214, 232, .5) !important; letter-spacing: .02em;
+}
+body[data-skin="next"] #scr-history .hc-delta .d { font-size: 12px !important; }
+body[data-skin="next"] #scr-history .hc-delta small { font-size: 9.5px !important; letter-spacing: .06em; }
+
+/* lead 卡的脚注「刷新 PB 即可涨分」孤零零落在卡与副卡之间，被读成副卡的说明。
+   它不是独立信息（上面「距 #1,000 还差 404 分」已经说了同一件事），压成贴底的小字 */
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-foot {
+  margin-top: 2px !important; padding-top: 6px !important;
+  border-top: 1px solid rgba(255, 255, 255, .05);
+  /* 原 opacity: .5 把 --nx-label(.58) 折成有效 .29 —— 实测 2.01:1，等于不可读，
+     而且连带把「去练」按钮一起打折。压暗要靠色阶，不要用 opacity。
+     这里直接给 L3；兜底值防止 data-theme 未切到 v2 时变量为空。 */
+  color: var(--nx-text-faint, rgba(226, 234, 242, .52));
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-foot .hf-l span,
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-foot .muted {
+  font-size: 10px !important; letter-spacing: .04em;
+}
+
+/* ============================================================================
+   第五轮 · 强项与短板
+   2×2 四格在 330px 宽里，「Predetermined spawns」被挤到换行，
+   右格与左格基线不齐，读起来像四块随手摆的便签。
+   改成四行一条竖表：标签定宽 82px，值占中，注脚靠右，四行一条线到底。
+   ========================================================================== */
+body[data-skin="next"] :is(#scr-overview, .screen) .spec-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 0 !important;
+  margin-top: 12px;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell {
+  display: grid !important;
+  grid-template-columns: 72px minmax(0, 1fr) minmax(0, 160px);
+  align-items: baseline; column-gap: 10px;
+  padding: 7px 0 !important;
+  border-top: 1px solid var(--nx-line-soft);
+  background: none !important; border-radius: 0 !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell:first-child { border-top: 0; }
+body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell .k {
+  font-size: 9px !important; letter-spacing: .14em !important;
+  color: var(--nx-label) !important; font-weight: 400 !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell .v {
+  font-size: 13px !important; font-weight: 400 !important;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell .v small { font-size: 10px; opacity: .55; margin-left: 3px; }
+body[data-skin="next"] :is(#scr-overview, .screen) .spec-cell .sub {
+  font-size: 9.5px !important; color: rgba(196, 214, 232, .58) !important;
+  font-family: var(--mono); font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right;
+}
+
+/* 「最强 3 个细分」上方那句小标题与第一行条贴在一起，补 10px */
+body[data-skin="next"] :is(#scr-overview, .screen) .spec-panel-foot,
+body[data-skin="next"] :is(#scr-overview, .screen) .panel > div[style*="margin-top"] { margin-top: 20px !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .panel > div[style*="margin-top"] .hint {
+  font-size: 9px !important; letter-spacing: .16em !important; margin-bottom: 10px !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .bars { gap: 0 !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .bars > * { padding: 7px 0; border-top: 1px solid var(--nx-line-soft); }
+body[data-skin="next"] :is(#scr-overview, .screen) .bars > *:first-child { border-top: 0; }
+
+/* 条形：8px 圆角 + 10px 外发光，光晕已经糊出面板边线；
+   全页只有 lead 卡允许发光，这里退回 2px 直角实条 */
+body[data-skin="next"] :is(#scr-overview, .screen) .bar-track {
+  height: 2px !important; border-radius: 0 !important;
+  background: rgba(255, 255, 255, .06) !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .bar-track > i {
+  border-radius: 0 !important; box-shadow: none !important;
+  background: rgba(var(--accent-rgb), .66) !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .bar-name .t { font-size: 12px !important; font-weight: 400 !important; }
+/* 「3,344 分 · #594」原来靠 opacity: .6 压暗，实测 2.95:1。
+   opacity 会连整行一起折，改成色阶 —— 副行该弱，但不该读不出。 */
+body[data-skin="next"] :is(#scr-overview, .screen) .bar-name .s { font-size: 9.5px !important; letter-spacing: .04em !important; color: var(--nx-text-faint, rgba(226, 234, 242, .52)) !important; }
+
+/* ---- lead 卡重排 ----------------------------------------------------------
+   「最强项 ▼1 名」与「名次阶梯」原本并排在同一水平线上，读成一句话；
+   「＋ 目标」被挤到数字右下 48px 处悬空。lead 卡是四项里第一名，最强项标签本身
+   就是废话，直接拿掉；目标挪到数字行右端。 */
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-focus,
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .delta-btn { display: none !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-top { justify-content: flex-start !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-valrow { align-items: flex-end !important; position: relative; }
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .goal-chip {
+  position: absolute !important; right: 0; bottom: 0;
+  margin: 0 !important;
+}
+/* 副卡的涨跌徽标：红绿两色与整体单色冲突，且没说跟什么时候比。压成中性小字 */
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-subs .delta-btn .delta,
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-subs .delta {
+  color: rgba(196, 214, 232, .58) !important;
+  background: none !important; border: 0 !important;
+  font-size: 9px !important; letter-spacing: .08em !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-subs .delta-btn { pointer-events: auto; }
+
+/* ================================================================ 第十三轮 · 设置页
+   设置面板落在 .debug 容器里，全套旧控件（圆形色板、圆形滑钮、圆角分段器）都没被
+   新皮肤覆盖过 —— 这一页是全站唯一还带"圆"的地方。 */
+
+/* 五个预设色：22px 圆点 → 13px 方角，选中不再套光环，改在下方压一条短线 */
+body[data-skin="next"] .debug .swatches { gap: 4px; }
+body[data-skin="next"] .debug .swatches button { gap: 4px; padding: 2px 4px 3px; }
+body[data-skin="next"] .debug .swatches i {
+  width: 13px; height: 13px; border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .4);
+  transition: box-shadow var(--dur-fast) ease;
+}
+body[data-skin="next"] .debug .swatches button:hover i { transform: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4); }
+body[data-skin="next"] .debug .swatches button.is-on i {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .4), 0 0 0 1px rgba(255, 255, 255, .55);
+}
+body[data-skin="next"] .debug .swatches em { font-size: 8.5px !important; letter-spacing: .1em; }
+
+/* 色相滑杆右侧那五颗预设：DOM 是 `<button data-hue style="--c:#38BDF8">`，
+   没有内层 i，所以上面那组 `.swatches i` 一直没命中，五颗仍是 16px 正圆 ——
+   这是全站最后一处"圆"。改成 14px 方角，选中靠一圈外描边。 */
+body[data-skin="next"] #set-hue-picks button,
+body[data-skin="next"] .debug .hue-picks button {
+  width: 14px !important; height: 14px !important;
+  min-width: 14px; border-radius: 2px !important;
+  border: 0 !important;
+  background: var(--c) !important;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .35) !important;
+}
+body[data-skin="next"] #set-hue-picks button.is-on,
+body[data-skin="next"] .debug .hue-picks button.is-on {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .3), 0 0 0 1px rgba(255, 255, 255, .68) !important;
+}
+
+/* 色相滑杆：轨道 6px 圆头 → 4px 直角，白色圆钮 → 8×16 竖条 */
+body[data-skin="next"] #set-hue::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1);
+}
+body[data-skin="next"] #set-hue::-webkit-slider-thumb {
+  width: 8px; height: 16px; margin-top: -6px; border-radius: 1px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 0 10px -2px rgba(var(--accent-rgb), .8);
+}
+body[data-skin="next"] #set-hue:active::-webkit-slider-thumb,
+body[data-skin="next"] #set-hue:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 0 14px -1px rgba(var(--accent-rgb), .95);
+}
+body[data-skin="next"] #set-hue::-moz-range-track { height: 4px; border-radius: 0; }
+body[data-skin="next"] #set-hue::-moz-range-thumb {
+  width: 8px; height: 16px; border-radius: 1px; background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .6);
+}
+
+/* 设置页正文限宽：1440 下右半边 400px 全空，一眼看着像没加载完 */
+body[data-skin="next"] .debug { --dbg-w: 720px; }
+body[data-skin="next"] .debug :is(.row, .group, .dbg-head, .lead, .saved) { max-width: 720px; }
+
+/* 折叠行（背景动效 / 数据明细）：旧的 ▸ 只是个小三角，行本身没有可点感 */
+body[data-skin="next"] .debug .fold,
+body[data-skin="next"] .debug summary {
+  font-size: 11px; letter-spacing: .1em; color: rgba(196, 214, 232, .62);
+  padding: 7px 0; border-top: 1px solid rgba(255, 255, 255, .06);
+}
+body[data-skin="next"] .debug .fold:hover,
+body[data-skin="next"] .debug summary:hover { color: var(--ink); }
+
+/* ================================================================ 第十四轮 · 数字排版
+   hero 大数字带 tabular-nums，每个字符都吃满一个数字宽；逗号、小数点字形却窄，
+   于是 `3,892` 看起来像 `3 , 892`，「0 . 721」更散。号码牌式对齐在这里没意义
+   （没人和它上下对），一律回到比例数字。 */
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-value,
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-card .hero-value,
+body[data-skin="next"] :is(#scr-overview, .screen) .stat .v,
+body[data-skin="next"] :is(#scr-overview, .screen) .ring-v,
+body[data-skin="next"] #scr-history .hc-val {
+  font-variant-numeric: proportional-nums !important;
+  font-feature-settings: "pnum" 1, "tnum" 0, "lnum" 1 !important;
+  font-kerning: normal;
+}
+/* 表格里的数字要保持列对齐，tabular 留下 */
+body[data-skin="next"] .screen :is(td, th, .hc-end, .v) { font-variant-numeric: tabular-nums; }
+
+/* 但大数字光去掉逗号不够：Bahnschrift 的小数点也吃满一个数字格，
+   `0.721` 在 68px 下读成「0 . 721」，副卡三张全中。
+   数字改回比例宽度的人文字体，标题仍用 Bahnschrift，两者同属窄体无衬线，不打架。 */
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-value,
+body[data-skin="next"] :is(#scr-overview, .screen) .hero-value .num {
+  font-family: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif !important;
+  font-weight: 200 !important;
+  letter-spacing: -.028em !important;
+  font-variant-numeric: proportional-nums !important;
+  font-feature-settings: "pnum" 1 !important;
+}
+
+/* 第十五轮 · 成绩页六格 KPI
+   ① 数字仍吃 Bahnschrift 的等宽格，`3,892` 在 20px 下读成「3 , 892」，与 hero 换掉的是同一个病；
+   ② 六格之间只有空隙、没有分隔，六列数据读不出是一条横轴。 */
+body[data-skin="next"] .stat-row .stat .v {
+  font-family: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif !important;
+  font-weight: 300 !important;
+  letter-spacing: -.026em !important;
+  font-variant-numeric: proportional-nums !important;
+  font-feature-settings: "pnum" 1 !important;
+}
+body[data-skin="next"] .stat-row .stat + .stat {
+  padding-left: 18px !important;
+}
+
+/* 训练页「提升空间」列：`大` 原来是红框 + 渐变胶囊，和旁边 `Top 25%` 撞成两块红。
+   分档是属性不是按钮，退成同色文字，条压到 2px 直角。 */
+body[data-skin="next"] .tr-row .c.gain em {
+  border: 0 !important;
+  background: none !important; background-image: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 0 0 0 5px !important;
+  font-size: 9px !important;
+  letter-spacing: .06em !important;
+  font-weight: 500 !important;
+}
+body[data-skin="next"] .tr-row .c.gain .gbar {
+  width: 20px !important; flex: 0 0 20px !important;
+  height: 2px !important; border-radius: 0 !important;
+  background: rgba(255, 255, 255, .07) !important;
+}
+body[data-skin="next"] .tr-row .c.gain .gbar i { border-radius: 0 !important; }
+body[data-skin="next"] .tr-row .c.gain b { font-weight: 400 !important; }
+
+/* 结构页左栏「7 个技能 / 3 个大类」：名字列吃掉大半宽度，条形只剩 127px，
+   归一化之后最强的也才半格。名字列收到 160 上限，条形吃掉剩余。 */
+body[data-skin="next"] .screen .bar-row {
+  grid-template-columns: minmax(96px, 158px) minmax(0, 1fr) 96px !important;
+  gap: 12px !important;
+}
+body[data-skin="next"] .screen .bar-row .bar-name .t { font-size: 12px !important; }
+body[data-skin="next"] .screen .bar-row .bar-name .s { font-size: 9.5px !important; color: var(--nx-text-faint, rgba(226, 234, 242, .52)) !important; }
+
+/* `短板` 与 `躲避切换` 两个 tag 之间只有 0 间距，读成一个词「短板躲避切换」 */
+body[data-skin="next"] .screen .tag + .tag { margin-left: 7px !important; }
+/* === 第十七轮 · 布局压缩根因 ===
+   style.css:3316 给 .ov-main > .ov-col:first-child 设了
+   grid-template-rows: auto minmax(0, 1fr) + align-self: stretch
+   导致总览第二块面板（名次分布）被压到 1fr，内容溢出，
+   叠到右列积分集中度图上。改为按内容高度、顶部对齐。 */
+body[data-skin="next"] .ov-main > .ov-col:first-child {
+  grid-template-rows: auto auto !important;
+  align-self: start !important;
+  align-content: start !important;
+}
+body[data-skin="next"] .ov-main > .ov-col:first-child > .panel:last-child {
+  display: block !important;
+}
+
+/* 第十七轮 b · 两列第二块错位
+   左列 雷达(386)+分布(221)，右列 门槛表(249)+集中度(313)。
+   两列各自排版，第二块起点相差 137px，视觉上互相穿插。
+   改为把 .ov-col 拆壳（display:contents），四块直接进 .ov-main，
+   grid-auto-flow:column 按列填充 → 雷达|门槛 第一行，分布|集中度 第二行，
+   行起点强制对齐。 */
+@media (min-width: 901px) {
+  body[data-skin="next"] #scr-overview .ov-main {
+    grid-auto-flow: column;
+    grid-template-rows: auto auto;
+    align-items: start;
+  }
+  body[data-skin="next"] #scr-overview .ov-main > .ov-col { display: contents; }
+}
+
+/* 第十七轮 c · 第一行右侧留白
+   雷达面板 386，门槛表 249，顶部对齐后底部空 137。
+   门槛表改为在行内垂直居中，上下各 68，读作"两栏呼吸"而非"内容塌了"。 */
+@media (min-width: 901px) {
+  body[data-skin="next"] #scr-overview .ov-main > .panel:nth-child(3) { align-self: center; }
+}
+
+/* 第十七轮 d · 两列贴太近
+   拆壳后 column-gap 沿用 --gap-grid(11px)，左侧分布的数量/百分比
+   与右侧集中度的 Y 轴刻度只隔 15px，读成同一张表。放宽到 34。
+   行间距同步 11→18，避免上下两块标题贴住上一块内容。 */
+@media (min-width: 901px) {
+  body[data-skin="next"] #scr-overview .ov-main { column-gap: 34px !important; row-gap: 18px !important; }
+}
+
+/* 窄屏两列等宽
+   1320 以下沿用的列模板是 1fr:1.15fr，实际量出来左列只剩 163px，
+   雷达与横条都没地方站。这里强制两列均分；四块仍是列填充
+   （左：雷达 + 名次分布，右：门槛表 + 集中度），行的起点不变。 */
+@media (max-width: 1320px) {
+  body[data-skin="next"] #scr-overview .ov-main {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  /* 窄屏两列本来就不齐高，第三块再垂直居中会掉到两列之间的缝里 */
+  body[data-skin="next"] #scr-overview .ov-main > .panel:nth-child(3) { align-self: start; }
+}
+
+/* 第十七轮 e · 结构页左栏条形太短
+   .bar-row 三列 158/1fr/96，名字与数值把中间挤压到剩 122px，
+   7 项差异（95.6% vs 29.9%）在全宽里只差 86px，几乎看不出强弱。
+   名字列收到 132，数值列收到 78，轨道拿到 ~270。 */
+body[data-skin="next"] :is(#scr-overview, .screen) .bars .bar-row {
+  grid-template-columns: minmax(84px, 132px) minmax(0, 1fr) 78px !important;
+}
+
+/* 第十七轮 f · 训练页选中行
+   左侧竖线 + 极淡底已经做了，但条本身仍被 .is-on 染成 accent，
+   第 7 行（Movement，Top 4.0%，条最短）反而最亮，读成"最强"。
+   条一律中性灰，选中只靠竖线。 */
+body[data-skin="next"] .screen .ar-row.is-on i,
+body[data-skin="next"] .screen .ar-row.is-on .gbar i,
+body[data-skin="next"] .screen .area-rank .is-on i {
+  background: rgba(255, 255, 255, .38) !important;
+  box-shadow: none !important;
+}
+
+/* 第十七轮 g · 趋势页卡片互相压
+   CH.lineChart 固定 width:620，而 1440 下每张卡只有 ~580 宽，
+   SVG 直接溢出 40px 压进右列，右卡的「经验总量 / 619」和左卡曲线叠在一起。
+   让 SVG 跟容器走：宽 100%，高按 viewBox 等比。 */
+body[data-skin="next"] .screen .hc-chart svg {
+  width: 100% !important;
+  height: auto !important;
+  display: block;
+}
+
+/* 第十七轮 h · 趋势页卡片列间距只有 11px
+   左卡的右对齐值（名次 #1,457）与右卡的左对齐标题之间只剩 33px，
+   620 宽的曲线缩到 583 后仍贴边，读成一整片。
+   四张卡的行距是 30、列距 11，本身也不对称。统一 26/24。 */
+body[data-skin="next"] #scr-history :has(> .hist-card) {
+  column-gap: 24px !important;
+  row-gap: 26px !important;
+}
+
+/* 第十七轮 i · 排行页 RATING 条穿过数字
+   .lb-meter 绝对定位贴单元格底，而单元格只有 40 高、数字行高 40，
+   条正好压在 17,052 的下半行。给 RATING 单元格留出底部 9px，
+   条落到数字下方，数字不再被横线穿过。 */
+body[data-skin="next"] .screen .lb-row .lb-rating,
+body[data-skin="next"] .screen .lb-row td.rating,
+body[data-skin="next"] .screen .lb-row .lb-meter { position: relative; }
+body[data-skin="next"] .screen .lb-row .lb-meter {
+  bottom: 0 !important; height: 2px !important; margin-top: 5px;
+}
+body[data-skin="next"] .screen .lb-row { padding-bottom: 9px !important; }
+
+/* 第十七轮 j · 三处贴边
+   1) 排行页 RATING 数字与 2px 条只隔 3px，像给数字加了下划线，拉到 7px；
+   2) 成绩页最后一列「分数」右缘压在主区边界上，留 10px；
+   3) 侧栏图标未选中态 34% 白，在 1440 上几乎看不见，抬到 44%。 */
+body[data-skin="next"] .screen .lb-val { gap: 7px !important; }
+body[data-skin="next"] #scr-results .res-table td:last-child,
+body[data-skin="next"] #scr-results .res-table th:last-child { padding-right: 10px !important; }
+body[data-skin="next"] .sidebar .tab .tab-ico { color: rgba(196, 214, 232, .58) !important; }
+
+/* 第十七轮 k · 900 宽结构页条穿透数值
+   窄屏下 .bars .bar-row 的第三列（数值）被压到 20px，
+   「100% / Top 0.13%」直接叠到条上。窄屏锁死三列宽度。 */
+@media (max-width: 1180px) {
+  body[data-skin="next"] .bars .bar-row {
+    grid-template-columns: 128px minmax(0, 1fr) 86px !important;
+  }
+  body[data-skin="next"] .bars .bar-val {
+    white-space: nowrap; font-size: 11px !important; line-height: 1.5;
+  }
+  body[data-skin="next"] .bars .bar-val small { font-size: 9px !important; }
+}
+
+/* 第十七轮 l · 窄屏条与数值互相压（真实根因未定位到单条规则）
+   900 宽下 track 与 bar-val 第一行完全重合，100% 被 2px 条横穿。
+   窄屏直接去掉条，只留「名字 + 数值」两列 —— 信息优先，不再猜网格。 */
+@media (max-width: 1180px) {
+  body[data-skin="next"] .bars .bar-track { display: none !important; }
+  body[data-skin="next"] .bars .bar-row {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: baseline !important;
+    padding: 7px 0 !important;
+    border-top: 1px solid rgba(255, 255, 255, .045);
+  }
+  body[data-skin="next"] .bars .bar-val { text-align: right; }
+  body[data-skin="next"] .bars .bar-val small { display: block; }
+}
+
+/* 第十七轮 m · 两处「看不见的表头/方框」
+   1) 排行页表头第 5 格「场景」在 1440 下被上一条规则的 display:none 带走，
+      数据列有 923/188 而标题位空着；
+   2) 设置页左导航选中项是 1px 方框，和侧栏「左竖线」两套语言。 */
+body[data-skin="next"] .lb-head .lb-sc {
+  display: inline !important;
+  color: rgba(255, 255, 255, .5) !important;
+}
+body[data-skin="next"] #set-nav .set-nav-i {
+  border-radius: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  padding-left: 12px !important;
+  color: rgba(226, 236, 246, .66) !important;
+}
+body[data-skin="next"] #set-nav .set-nav-i.is-on {
+  color: #EAF2FA !important;
+  background: rgba(255, 255, 255, .03) !important;
+  border: 0 !important;
+  box-shadow: inset 2px 0 0 rgba(var(--accent-rgb), .9) !important;
+}
+body[data-skin="next"] #set-nav .set-nav-i.is-on i { color: rgba(var(--accent-rgb), .8) !important; font-style: normal; }
+
+/* 第十九轮 · 门槛表面板与雷达等高
+   之前 align-self:center 把整块浮在行中，标题比「领域雷达」低 68px。
+   改成面板拉伸到 386，标题贴顶，表体在剩余空间里垂直居中 —— 空的是表体上下，不是整块。 */
+@media (min-width: 901px) {
+  body[data-skin="next"] #scr-overview .ov-main > .panel:nth-child(3) {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+  }
+  body[data-skin="next"] #scr-overview .ov-main > .panel:nth-child(3) > table { margin: auto 0; }
+}
+
+/* 第二十轮 · 旧皮肤的滚动条
+   全站重做时漏了两处系统级样式：滚动条还是 --radius(4px) 的紫色滑块，
+   选中文字没有自定义色（默认系统蓝）。两条都在“始终可见”的位置。 */
+body[data-skin="next"] ::-webkit-scrollbar { width: 10px; height: 10px; }
+body[data-skin="next"] ::-webkit-scrollbar-track { background: transparent; }
+body[data-skin="next"] ::-webkit-scrollbar-corner { background: transparent; }
+body[data-skin="next"] ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, .11);
+  border-radius: 0;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+body[data-skin="next"] ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, .2); background-clip: padding-box; }
+body[data-skin="next"] ::selection {
+  background: rgba(var(--accent-rgb), .26);
+  color: #EAF2FA;
+}
+
+/* 第二十二轮 · 小字层级校准
+   probe-contrast 量出 100+ 处文本低于 WCAG（9px 标签 cr 只有 3.5，.en 副标 1.84）。
+   信息不该靠「灰到看不见」来分层——统一把中性小字抬到 .56-.58，
+   装饰性英文副标（.en / .pt-en）留在 .4，仍明显弱于正文。 */
+body[data-skin="next"] :is(#scr-overview, .screen) :is(.k, .hint, .section-note, .sub, .cn, .hc-what, .ss-txt, .ring-k, .ring-r) {
+  color: rgba(196, 214, 232, .58) !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) :is(th, th.n) {
+  color: rgba(196, 214, 232, .56) !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) small {
+  color: rgba(196, 214, 232, .6) !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) button.chip {
+  color: rgba(196, 214, 232, .58) !important;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) button.chip:hover {
+  color: rgba(234, 242, 250, .92) !important;
+}
+
+/* 第二十二轮 · 窄屏条形改两行
+   第十八轮为了不让 100% 压住 Top 0.13%，在 ≤1180 直接把条删了，
+   结果名字在左、数字贴在 800px 之外的右缘，中间一片空。
+   改成「名字 + 数字」一行、「条」独占下一行，信息与视觉连接都保住。 */
+@media (max-width: 1180px) {
+  body[data-skin="next"] :is(#scr-overview, .screen) .bars .bar-row {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    grid-template-areas: "name val" "track track" !important;
+    row-gap: 7px !important;
+    align-items: baseline !important;
+    padding: 9px 0 !important;
+    border-top: 1px solid rgba(255, 255, 255, .045);
+  }
+  body[data-skin="next"] :is(#scr-overview, .screen) .bars .bar-name { grid-area: name; min-width: 0; }
+  body[data-skin="next"] :is(#scr-overview, .screen) .bars .bar-val { grid-area: val; text-align: right; white-space: nowrap; }
+  body[data-skin="next"] :is(#scr-overview, .screen) .bars .bar-track { grid-area: track; display: block !important; }
+  body[data-skin="next"] :is(#scr-overview, .screen) .bars .bar-val small { display: block; }
+}
+
+/* 第二十二轮 · 排行页名次列右对齐
+   1-9 与 10-14 左对齐，个位/十位在同一条竖线上跳来跳去。 */
+body[data-skin="next"] :is(#scr-overview, .screen) :is(.lb-row, .lb-head) > :first-child {
+  text-align: right !important;
+  padding-right: 6px !important;
+}
+/* RATING 条与行分隔线原来只隔 3px，两条横线并排像双下划线 */
+body[data-skin="next"] :is(#scr-overview, .screen) .lb-row { padding-bottom: 9px !important; }
+
+/* 第二十三轮 · 圆角收口
+   probe-tokens 显示 --radius 归零后还剩三处旧值：移动端 nav.tabs 8px、
+   toast 4px、某个按钮 999px 胶囊。统一到 2px，与全站方角一致。 */
+body[data-skin="next"] nav.tabs { border-radius: 2px !important; }
+body[data-skin="next"] .toast { border-radius: 2px !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) button:not(.avatar) { border-radius: 2px !important; }
+/* 圆点类保持圆：状态点、头像点。图例色块 i.sw 是 18×8 的矩形，不能圆 */
+body[data-skin="next"] :is(i.pf-dot, .sw-ava) { border-radius: 50% !important; }
+body[data-skin="next"] .prof-legend i.sw { border-radius: 2px !important; }
+/* 雷达节点可点，但光标一直是箭头。容器是 .radar-wrap 不是 .radar —— 第二十三轮写错过一次 */
+body[data-skin="next"] :is(#scr-overview, .screen) .radar-wrap svg :is(circle, text) { cursor: pointer; }
+
+/* 第二十四轮 · 两处收口
+   1) 结构页分类标签表最后一列「熟练度」贴到容器右缘，只剩 5px；
+   2) 后端给的全大写技能名（SWITCHING / TRACKING）在 skillTags 里统一转小写查表。 */
+body[data-skin="next"] :is(#scr-overview, .screen) .lab-tbl td:last-child,
+body[data-skin="next"] :is(#scr-overview, .screen) .lab-tbl th:last-child { padding-right: 10px !important; }
+
+/* 第二十四轮 · 账号切换浮层（此前从未进入新皮肤）
+   next.css 里一条 acct-menu / am-row 的规则都没有，浮层还是旧的毛玻璃 +
+   26px 外投影 + accent-soft 底块。它挂在侧栏 brand 上，不在 .screen 作用域，
+   所以只能用 body[data-skin] 直接限定。 */
+body[data-skin="next"] .acct-menu {
+  background: #070e15 !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  border: 1px solid rgba(255, 255, 255, .115) !important;
+  box-shadow: none !important;
+  padding: 6px !important;
+}
+body[data-skin="next"] .am-head {
+  border-bottom: 1px solid rgba(255, 255, 255, .06) !important;
+  color: rgba(196, 214, 232, .5) !important;
+  font-weight: 500 !important;
+  letter-spacing: .18em !important;
+}
+body[data-skin="next"] .am-head em { color: rgba(196, 214, 232, .42) !important; }
+body[data-skin="next"] .am-row {
+  border-radius: 0 !important;
+  color: rgba(226, 236, 246, .68) !important;
+}
+body[data-skin="next"] .am-row:hover { background: rgba(255, 255, 255, .045) !important; color: #EAF2FA !important; }
+body[data-skin="next"] .am-row.is-on {
+  background: rgba(255, 255, 255, .035) !important;
+  color: #EAF2FA !important;
+  box-shadow: inset 2px 0 0 rgba(var(--accent-rgb), .9) !important;
+}
+body[data-skin="next"] .am-row.is-on::before { background: transparent !important; }
+body[data-skin="next"] .am-row .ava { border-radius: 0 !important; }
+body[data-skin="next"] .am-row .ava.has-img { box-shadow: none !important; }
+body[data-skin="next"] .am-tx b { font-weight: 500 !important; }
+body[data-skin="next"] .am-cur {
+  border-radius: 2px !important;
+  font-weight: 500 !important;
+  letter-spacing: .08em !important;
+  padding: 3px 7px !important;
+}
+/* 第 25 轮：全平持「最近一次变化」压成一行摘要，不再占五格 */
+.hist-flat { padding: 0 !important; border-left: 2px solid rgba(255, 255, 255, .12) !important; }
+.hist-flat-row { display: flex; align-items: baseline; gap: 16px; padding: 13px 16px; }
+.hist-flat-row .k { font: 500 11px/1 var(--mono, ui-monospace); letter-spacing: .06em; color: var(--nx-label); }
+.hist-flat-row .v { font-size: 15px; font-weight: 500; color: var(--nx-text); }
+.hist-flat-row .hint { margin-left: auto; }
+/* 第 25 轮：总览底部两栏等高 —— 右栏只有 6 条，行高均分撑满，消掉右下大片空白 */
+body[data-skin="next"] .ov-bottom { align-items: stretch !important; }
+body[data-skin="next"] .ov-bottom > .panel:last-child {
+  display: flex !important; flex-direction: column;
+}
+body[data-skin="next"] .ov-bottom > .panel:last-child > .tbl,
+body[data-skin="next"] .ov-bottom > .panel:last-child > .tbl-wrap {
+  flex: 1 1 auto;
+}
+body[data-skin="next"] .ov-bottom > .panel:last-child table { height: 100%; }
+body[data-skin="next"] .ov-bottom > .panel:last-child tbody tr { height: auto; }
+body[data-skin="next"] .ov-bottom > .panel:last-child tbody tr > td { vertical-align: middle; }
+/* 第 25 轮：门槛表在窄屏下收字号与列距，避免「下一档门槛」与「还差」贴在一起 */
+@media (max-width: 1080px) {
+  body[data-skin="next"] .tbl-ladder th,
+  body[data-skin="next"] .tbl-ladder td { font-size: 11.5px; padding-left: 7px; padding-right: 7px; }
+  body[data-skin="next"] .tbl-ladder td:last-child,
+  body[data-skin="next"] .tbl-ladder th:last-child { padding-left: 14px; }
+}
+/* 第 26 轮：排行前 3 名次提亮加粗，让「榜首」在视觉上真的站住 */
+body[data-skin="next"] .lb-row:nth-child(1) .lb-pos,
+body[data-skin="next"] .lb-row:nth-child(2) .lb-pos,
+body[data-skin="next"] .lb-row:nth-child(3) .lb-pos {
+  color: #F4F9FF; font-weight: 700;
+}
+body[data-skin="next"] .lb-row:nth-child(1) .lb-pos { color: #FFD479; }
+/* 第 26 轮：RATING 数值与下方条拉开距离，避免读成下划线 */
+body[data-skin="next"] .lb-val { gap: 6px !important; }
+/* 第 27 轮：设置页标题统一成「中文大字 + 右侧 // 英文」，与其他页一致 */
+body[data-skin="next"] .set-hd-l {
+  display: grid !important;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  column-gap: 16px;
+}
+body[data-skin="next"] .set-hd-t { grid-column: 1; grid-row: 1; }
+body[data-skin="next"] .set-kicker {
+  grid-column: 2; grid-row: 1;
+  font-size: 10px !important; letter-spacing: .22em !important;
+  /* --nx-label 是偏蓝的 (196,214,232) 基准，10px 下实测 3.52:1；换 L3 的 (226,234,242) 基准。
+     style.css 的 .set-kicker 还带 opacity: .8，一并收回 —— 两处叠加会把 L3 再折到 3.4:1。 */
+  color: var(--nx-text-faint, rgba(226, 234, 242, .52)) !important; font-weight: 400 !important;
+  opacity: 1 !important;
+}
+body[data-skin="next"] .set-kicker::before { content: "// "; opacity: .75; }
+body[data-skin="next"] .set-sub { grid-column: 1 / -1; grid-row: 2; margin-top: 6px !important; }
+
+/* 第 27 轮：折叠头箭头 8px 太小，2x 下看着像个点 */
+body[data-skin="next"] .set-fold > summary::before { font-size: 10px !important; }
+/* 第 28 轮：900 宽三副卡保持三列（见上文 377 行，第 18 轮已论证放得下）——本不该再写规则，留此说明避免重复尝试 */
+/* 第 28 轮：新皮肤把所有 box-shadow 都拆了，键盘用户因此完全没有焦点指示。
+   补一条全局细描边焦点环，用 accent 的 72% 透明度，不发光、不位移。 */
+body[data-skin="next"] :focus-visible {
+  outline: 1px solid rgba(var(--accent-rgb), .72);
+  outline-offset: 2px;
+}
+body[data-skin="next"] .lb-row:focus-visible,
+body[data-skin="next"] .ar-row:focus-visible {
+  outline: 1px solid rgba(var(--accent-rgb), .72);
+  outline-offset: -1px;
+}
+/* 第 30 轮：侧栏 hover 只变中文颜色，英文标签纹丝不动，鼠标扫过去像没反应。
+   把中文提到 .92、英文提到 .58、图标提到 .72，三处一起动，仍不引入底色。 */
+body[data-skin="next"] .sidebar .tab:hover .cn { color: rgba(234, 242, 250, .92) !important; }
+body[data-skin="next"] .sidebar .tab:hover .en { color: rgba(196, 214, 232, .58) !important; }
+body[data-skin="next"] .sidebar .tab:hover .tab-ico { color: rgba(196, 214, 232, .72) !important; }
+
+/* 第 32 轮：名次光环还挂着旧版的 drop-shadow 发光，与「全站去发光」冲突，且 WebView2 下拖帧 */
+body[data-skin="next"] :is(#scr-overview, .screen) .ring-arc { filter: none !important; }
+/* 第 33 轮：底栏与 toast 还留着 12px 毛玻璃。底栏是常驻元素，WebView2 里每帧都要重算背景模糊 ——
+   这正是第十七轮决定「全站去毛玻璃」时最该先拆的一个。改成纯色叠加。 */
+body[data-skin="next"] .bottombar,
+body[data-skin="next"] .toast {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body[data-skin="next"] .bottombar { background: #070D14 !important; }
+body[data-skin="next"] .toast { background: #101820 !important; }
+/* 底栏原来的毛玻璃自带一层偏蓝的叠加色，去掉模糊后 #070D14 与页面底色 #0B0D0E 有色差，会看出分界 */
+body[data-skin="next"] .bottombar { background: #0B0D0E !important; }
+/* 同色后底栏会和内容糊在一起，用一条 1px 上边线交代它是独立层 */
+body[data-skin="next"] .bottombar { border-top: 1px solid rgba(255, 255, 255, .06) !important; }
+/* 第 34 轮：结构页「分类标签」表 9 列，1280 以下开始压字。分两级退让：
+   <1280 先撤「场景」列（标签行上点开就能看到场景数，冗余度最高），
+   <1120 再撤「人数」和榜首占比的短条（89px 列宽里 30px 的条读不出比例）。 */
+@media (max-width: 1280px) {
+  body[data-skin="next"] .lab-tbl th:nth-child(8),
+  body[data-skin="next"] .lab-tbl td:nth-child(8) { display: none; }
+}
+@media (max-width: 1120px) {
+  body[data-skin="next"] .lab-tbl th:nth-child(6),
+  body[data-skin="next"] .lab-tbl td:nth-child(6) { display: none; }
+  body[data-skin="next"] .lab-tbl .mini-bar { display: none !important; }
+}
+/* 第 35 轮：趋势卡标题「峰值实力」带了一圈 1px 青框 + 2px 左粗边，成了标签块。
+   其余五页的 panel-title 都是纯文字（领域概览 / 实力雷达 / 名次分布…），这里只有它长框，反而突兀。
+   按 Halo 案例页的写法（COMMENDATIONS // ENEMIES 是纯文字），框整个去掉。 */
+body[data-skin="next"] #scr-history .hist-card .panel-title b {
+  border: 0 !important;
+  padding-left: 0 !important;
+  background: none !important;
+}
+
+/* ============================================================
+   v1.21.47 · 手机上的身份条四格：360 宽每格只有 76px，
+   「已打场景 239 / 评级需 111 场」被 ellipsis 切成「239 / 评…」。
+   480 以下回到 2×2，每格 152，数字和单位都放得下。 */
+@media (max-width: 480px) {
+  body[data-skin="next"] :is(#scr-overview, .screen) .identity .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  body[data-skin="next"] :is(#scr-overview, .screen) .identity .fact {
+    padding: 6px 10px !important;
+  }
+  body[data-skin="next"] :is(#scr-overview, .screen) .identity .fact:nth-child(3) {
+    border-left: 0 !important;
+  }
+}

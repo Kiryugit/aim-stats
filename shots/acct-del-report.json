@@ -1,0 +1,128 @@
+{
+  "390": {
+    "before": {
+      "text": "✕",
+      "cls": "del",
+      "del": {
+        "w": 26,
+        "h": 26,
+        "top": 248.6,
+        "right": 368
+      },
+      "row": {
+        "h": 44.5,
+        "top": 239.4,
+        "right": 378
+      },
+      "cols": "30px 206px 22px 22px 26px",
+      "rowsCount": 1,
+      "delOutsideRow": false,
+      "lines": 2,
+      "noWrap": "normal"
+    },
+    "armed": {
+      "text": "删除？",
+      "cls": "del is-armed",
+      "del": {
+        "w": 52,
+        "h": 26,
+        "top": 248.6,
+        "right": 368
+      },
+      "row": {
+        "h": 44.5,
+        "top": 239.4,
+        "right": 378
+      },
+      "cols": "30px 180px 22px 22px 52px",
+      "rowsCount": 1,
+      "delOutsideRow": false,
+      "lines": 3,
+      "noWrap": "nowrap"
+    }
+  },
+  "900": {
+    "before": {
+      "text": "✕",
+      "cls": "del",
+      "del": {
+        "w": 26,
+        "h": 26,
+        "top": 252.6,
+        "right": 564
+      },
+      "row": {
+        "h": 44.5,
+        "top": 243.4,
+        "right": 574
+      },
+      "cols": "30px 400px 22px 22px 26px",
+      "rowsCount": 1,
+      "delOutsideRow": false,
+      "lines": 2,
+      "noWrap": "normal"
+    },
+    "armed": {
+      "text": "删除？",
+      "cls": "del is-armed",
+      "del": {
+        "w": 52,
+        "h": 26,
+        "top": 252.6,
+        "right": 564
+      },
+      "row": {
+        "h": 44.5,
+        "top": 243.4,
+        "right": 574
+      },
+      "cols": "30px 374px 22px 22px 52px",
+      "rowsCount": 1,
+      "delOutsideRow": false,
+      "lines": 3,
+      "noWrap": "nowrap"
+    }
+  },
+  "1440": {
+    "before": {
+      "text": "✕",
+      "cls": "del",
+      "del": {
+        "w": 20,
+        "h": 26,
+        "top": 159.6,
+        "right": 982
+      },
+      "row": {
+        "h": 44.5,
+        "top": 150.4,
+        "right": 992
+      },
+      "cols": "30px 406px 22px 22px 20px",
+      "rowsCount": 1,
+      "delOutsideRow": false,
+      "lines": 2,
+      "noWrap": "normal"
+    },
+    "armed": {
+      "text": "删除？",
+      "cls": "del is-armed",
+      "del": {
+        "w": 52,
+        "h": 26,
+        "top": 159.6,
+        "right": 982
+      },
+      "row": {
+        "h": 44.5,
+        "top": 150.4,
+        "right": 992
+      },
+      "cols": "30px 374px 22px 22px 52px",
+      "rowsCount": 1,
+      "delOutsideRow": false,
+      "lines": 3,
+      "noWrap": "nowrap"
+    }
+  }
+}
