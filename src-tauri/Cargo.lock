@@ -957,7 +957,7 @@ dependencies = [
 
 [[package]]
 name = "evxl-dashboard"
-version = "1.21.75"
+version = "1.21.76"
 dependencies = [
  "chrono",
  "serde",

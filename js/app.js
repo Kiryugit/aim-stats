@@ -32,71 +32,6 @@ const LB_URL = 'data/leaderboard.js';
   const KVK_DIRECT = 'https://kovaaks.com/webapp-backend/benchmarks';
   const GAMES = [{ id: 'kovaaks', name: "KovaaK's" }];
 
-  /* ── 音效 ────────────────────────────────────────────────────────────
-     全部现场合成（WebAudio 振荡器 + 指数衰减），不带任何音频文件，exe 体积不涨。
-     默认开、音量 40%；关掉后连 AudioContext 都不建。
-     音色统一「短、低、只给一点提示」：最长 0.22s，峰值增益 ≤ .06，不像系统提示音。 */
-  const SFX_KEY = 'evxl.sfx.v1';
-  const SFX = (function () {
-    let ctx = null, master = null;
-    function pref() {
-      let j = {};
-      try { j = JSON.parse(localStorage.getItem(SFX_KEY) || '{}') || {}; } catch (e) { j = {}; }
-      const vol = Number(j.vol == null ? 40 : j.vol);
-      return { on: j.on !== false, vol: Math.max(0, Math.min(100, isFinite(vol) ? vol : 40)) };
-    }
-    function save(p) {
-      const n = Object.assign(pref(), p);
-      try { localStorage.setItem(SFX_KEY, JSON.stringify(n)); } catch (e) {}
-      if (master) master.gain.value = n.vol / 100;
-      return n;
-    }
-    function ensure() {
-      if (ctx) return ctx;
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      try { ctx = new AC(); } catch (e) { return null; }
-      master = ctx.createGain();
-      master.gain.value = pref().vol / 100;
-      master.connect(ctx.destination);
-      return ctx;
-    }
-    function blip(freq, at, dur, o) {
-      const opt = o || {};
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = opt.type || 'sine';
-      osc.frequency.setValueAtTime(freq, at);
-      if (opt.to) osc.frequency.exponentialRampToValueAtTime(opt.to, at + dur);
-      const peak = opt.gain == null ? .05 : opt.gain;
-      g.gain.setValueAtTime(.0001, at);
-      g.gain.exponentialRampToValueAtTime(peak, at + .008);
-      g.gain.exponentialRampToValueAtTime(.0001, at + dur);
-      osc.connect(g); g.connect(master);
-      osc.start(at); osc.stop(at + dur + .03);
-    }
-    function play(kind) {
-      const p = pref();
-      if (!p.on || p.vol <= 0) return;
-      if (!ensure()) return;
-      if (ctx.state === 'suspended') { ctx.resume().catch(() => {}); }
-      const t = ctx.currentTime + .012;
-      switch (kind) {
-        case 'tick': blip(1180, t, .045, { gain: .016 }); break;
-        case 'tap': blip(720, t, .06, { type: 'triangle', gain: .028 }); break;
-        case 'ok': blip(587.33, t, .09, { gain: .042 }); blip(880, t + .075, .13, { gain: .038 }); break;
-        case 'pb': blip(783.99, t, .08, { type: 'triangle', gain: .05 }); blip(1046.5, t + .07, .09, { type: 'triangle', gain: .045 }); blip(1318.5, t + .14, .16, { type: 'triangle', gain: .04 }); break;
-        case 'round': blip(523.25, t, .14, { gain: .04 }); blip(659.25, t, .14, { gain: .022 }); break;
-        case 'err': blip(220, t, .18, { type: 'sawtooth', to: 165, gain: .03 }); break;
-        default: break;
-      }
-    }
-    function unlock() { if (ensure() && ctx.state === 'suspended') ctx.resume().catch(() => {}); }
-    // 浏览器要求首次手势后才能出声：先静默解锁，别在第一次点击时补一声
-    document.addEventListener('pointerdown', unlock, { once: true, capture: true });
-    return { play, pref, save, unlock };
-  })();
-
   /* 站长自己的 SteamID64：只给「关于」里的专属按钮和快照兜底用，绝不写进默认配置。
      默认 playerId 留空 —— 第一次打开站的人看到的是引导页，而不是站长的数据。 */
   const OWNER_ID = '76561198204010675';
@@ -1713,7 +1648,6 @@ const LB_URL = 'data/leaderboard.js';
       if (prevPub && nowPub && prevPub !== nowPub) toast('数据版本已更新到 ' + C.fmtBuild(nowPub), 'ok');
       if (recorded && state.history.length > 1 && !quiet) toast('已记录新快照 · 趋势已更新', 'ok');
       if (manual && !quiet) toast('同步完成 · ' + C.fmtDate(state.lastSync, true), 'ok');
-      if (!quiet) SFX.play(recorded ? 'pb' : 'ok');
 
       // 后台补齐：场景表（提升计划要用）+ 实际分数
       ensureScenarios();
@@ -1726,7 +1660,6 @@ const LB_URL = 'data/leaderboard.js';
          后台同步（切号 / 定时 / 点排行榜行触发的）失败上百次也只该安静地改状态灯 ——
          否则点一下行会收到「已加入列表·数据没拉到」+「同步失败」两条，定时重试还要再弹一遍。 */
       if (!quiet || !state.player) toast('同步失败：' + (e && e.message ? e.message : e), 'err');
-      if (!quiet) SFX.play('err');
       if (!state.player) renderAll();
       /* 在线挂了更该用本地兜底：把 stats 目录扫一遍，至少设置页和分数覆盖有东西可用 */
       loadLocalScores();
@@ -2356,27 +2289,10 @@ const LB_URL = 'data/leaderboard.js';
     }
     /* 打了一局没破 PB 也算一轮，所以轮数必须无条件刷，不能跟着 changed 走 */
     try { paintPlanRounds(); } catch (e) {}
-    /* 声音：破纪录给三连音，只打了局数给一声短的。只在读盘真的带回新东西时才响，
-       4 秒一次的空轮询不会变成节拍器。 */
-    const fresh = countNewPlays();
-    if (changed > 0 || dayMerged > 0) SFX.play('pb');
-    else if (fresh > 0) SFX.play('round');
     startLocalWatch();
   }
 
   /** 这一轮读盘里「plays 比上次多的总局数」，用来决定要不要提示一声 */
-  function countNewPlays() {
-    const seen = state._todaySeen || (state._todaySeen = {});
-    let n = 0;
-    for (const sc of state.localScenes || []) {
-      if (!sc || !sc.name) continue;
-      const v = Number(sc.plays) || 0;
-      if (seen[sc.name] != null && v > seen[sc.name]) n += v - seen[sc.name];
-      seen[sc.name] = v;
-    }
-    return n;
-  }
-
   /** 把本地场景分数并进「今天」那条历史快照（只并 perScenario，不碰评分与名次）。
       没有今天的条目就跳过 —— 硬造一条 ratings 全空的记录会把趋势线打断。 */
   function mergeLocalIntoToday(j) {
@@ -2470,7 +2386,7 @@ const LB_URL = 'data/leaderboard.js';
       localOwnerId, mergeLocalIntoToday, renderResults, renderTrain, renderHistory,
       loadLocalScores, paintLocalSettings, paintPlanRounds, setPlanRounds, setPlanMode, planRoundsOf,
       paintRecLight, gotoTrainScene, addToDailyPlan,
-      closeMode, setCloseMode, paintCloseMode, paintSfx, SFX, setBgMode
+      closeMode, setCloseMode, paintCloseMode, setBgMode
     };
   }
 
@@ -2826,7 +2742,6 @@ const LB_URL = 'data/leaderboard.js';
     state.planManual[k] = (Number(state.planManual[k]) || 0) + 1;
     savePlanManual();
     paintPlanRounds();
-    SFX.play('round');
     toast('+1 轮 · ' + name, 'ok');
   }
   function resetPlanRound(name) {
@@ -6530,7 +6445,6 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     if (!tab || TAB_IDS.indexOf(tab) < 0) return;
     hideHeroPopAll();
     const changed = state.tab !== tab;
-    if (changed) SFX.play('tick');
     // 同一页签再点一次：回到顶部（长页上滚到底再点页签，不动会让人以为点坏了）
     if (!changed) {
       if (opts && (opts.fromHash || opts.keepScroll)) return;
@@ -6617,7 +6531,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
      以前是右下角 372px 的滑出浮层，压着内容、还要自己管 Esc / 点外面 / 焦点锁。
      现在它就是主区里的一个 screen：外面这层只管排版，左边一列分组导航、右边内容。
      所有 id 与 data-act 原样沿用 —— bindEvents 里那些直接绑定的监听一行都不用改。 */
-  /* 设置页「后台与声音」两组的回填。设置页没渲染时元素不存在，直接跳过。 */
+  /* 设置页「后台与托盘」的回填。设置页没渲染时元素不存在，直接跳过。 */
   function paintCloseMode() {
     const seg = $('dbg-close-seg');
     if (!seg) return;
@@ -6637,17 +6551,6 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     const now = $('bg-now');
     if (now && window.__EVXL_DESKTOP__) now.hidden = m === 'quit';
   }
-  function paintSfx() {
-    const p = SFX.pref();
-    const on = $('sfx-on');
-    if (on) on.checked = p.on;
-    const vol = $('sfx-vol');
-    if (vol) vol.value = String(p.vol);
-    const val = $('sfx-val');
-    if (val) val.textContent = String(p.vol);
-    const test = $('sfx-test');
-    if (test) test.disabled = !p.on;
-  }
 
   function buildSettingsPanel() {
     const box = $('scr-settings');
@@ -6661,7 +6564,6 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     box.innerHTML = `<div class="set-page">
       <header class="set-hd">
         <div class="set-hd-l">
-          <span class="set-kicker">PREFERENCES</span>
           <h1 class="set-hd-t">设置</h1>
           <p class="set-sub">改动即时生效并自动保存 · 按 <b>Esc</b> 回到上一页</p>
         </div>
@@ -6675,7 +6577,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
           <button type="button" class="set-nav-i is-on" data-goto="acct">账号<i id="set-nav-n">—</i></button>
           <button type="button" class="set-nav-i" data-goto="export">导出</button>
           <button type="button" class="set-nav-i" data-goto="look">外观与操作</button>
-          <button type="button" class="set-nav-i" data-goto="bg">后台与声音</button>
+          <button type="button" class="set-nav-i" data-goto="bg">后台与托盘</button>
           <button type="button" class="set-nav-i" data-goto="data">数据</button>
           <button type="button" class="set-nav-i" data-goto="more">更多</button>
         </nav>
@@ -6775,7 +6677,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
           </section>
 
           <section class="set-grp" id="set-bg" data-sec="bg">
-            <h3 class="set-grp-t">后台与声音 <em id="set-bg-n">桌面端</em></h3>
+            <h3 class="set-grp-t">后台与托盘 <em id="set-bg-n">桌面端</em></h3>
             <p class="set-note">关掉窗口不等于退出：进程留在托盘里，继续记录练完的局；界面本身停止重绘。</p>
 
             <div class="set-card">
@@ -6792,21 +6694,6 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
             <div class="set-card">
               <div class="set-card-h"><b>后台采集</b><span id="bg-rate">前台 4s · 后台 60s</span></div>
               <p class="set-note">在托盘里时只保留低频读盘与轨迹记录，界面一行都不重绘；回到面板会立刻补一次，中止的那几秒不会丢数据。</p>
-            </div>
-
-            <div class="set-card">
-              <div class="set-card-h"><b>音效</b><span>现场合成 · 不带音频文件</span></div>
-              <label class="nx-sw">
-                <span class="nx-sw-l">启用提示音<i>切页 / 同步完成 / 破纪录 / 轮次完成 / 出错</i></span>
-                <input type="checkbox" id="sfx-on" checked>
-              </label>
-              <div class="set-row is-vol">
-                <span class="set-lb">音量</span>
-                <input type="range" id="sfx-vol" min="0" max="100" step="5" aria-label="音效音量">
-                <b class="set-val" id="sfx-val">40</b>
-                <button type="button" class="set-btn is-mini" id="sfx-test">试听</button>
-              </div>
-              <p class="set-note">音量在系统音量上再乘一层；40 已经很轻，拖到 0 就是静音。</p>
             </div>
           </section>
 
@@ -6911,16 +6798,14 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     const sumShare = $('sum-share');
     if (sumShare) sumShare.addEventListener('click', () => { const b = $('btn-share'); if (b) b.click(); });
 
-    /* 后台与声音：三个动作 + 一组音效偏好。网页版没有托盘，整组降级成说明。 */
+    /* 后台与托盘：关闭行为 + 采集频率。网页版没有托盘，整组降级成说明。 */
     paintCloseMode();
-    paintSfx();
     const closeSeg = $('dbg-close-seg');
     if (closeSeg) {
       closeSeg.addEventListener('click', (e) => {
         const b = e.target.closest('[data-closemode]');
         if (!b) return;
         const v = setCloseMode(b.dataset.closemode);
-        SFX.play('tap');
         toast(v === 'ask' ? '关闭窗口时会先问一句' : v === 'tray' ? '关闭窗口时收进托盘' : '关闭窗口时直接退出', 'ok');
       });
     }
@@ -6934,20 +6819,6 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       const n = $('set-bg-n');
       if (n) n.textContent = '网页版';
     }
-    const sfxOn = $('sfx-on');
-    if (sfxOn) sfxOn.addEventListener('change', () => { SFX.save({ on: sfxOn.checked }); paintSfx(); if (sfxOn.checked) SFX.play('ok'); });
-    const sfxVol = $('sfx-vol');
-    if (sfxVol) {
-      sfxVol.addEventListener('input', () => {
-        const v = Math.max(0, Math.min(100, Math.round(Number(sfxVol.value) || 0)));
-        SFX.save({ vol: v });
-        const el = $('sfx-val');
-        if (el) el.textContent = String(v);
-      });
-      sfxVol.addEventListener('change', () => SFX.play('tick'));
-    }
-    const sfxTest = $('sfx-test');
-    if (sfxTest) sfxTest.addEventListener('click', () => SFX.play('pb'));
 
     /* 动效开关只列真正能关掉的层。实测（tools/probe-fx.mjs）：
        sweep / orbs / letterbox 有效；grain / grid / scan / frame / vertical

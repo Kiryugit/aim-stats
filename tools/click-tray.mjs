@@ -1,0 +1,10 @@
+import { createRequire } from 'module';
+const require = createRequire('F:/Manus/aim/evxl-dashboard-rust/package.json');
+const { chromium } = require('playwright-core');
+const browser = await chromium.connectOverCDP('http://127.0.0.1:9229');
+const page = browser.contexts()[0].pages()[0];
+await page.evaluate(() => document.querySelector('#close-ask [data-close="tray"]').click());
+await page.waitForTimeout(1200);
+const st = await page.evaluate(() => ({ bg: document.body.classList.contains('is-bg'), sheet: document.getElementById('close-ask').hidden }));
+console.log(JSON.stringify(st));
+await browser.close().catch(()=>{});

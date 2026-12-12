@@ -4531,7 +4531,7 @@ body[data-theme="v2"] .dp-row:hover .dp-nm { color: #fff !important; }
    v1.23 · 设置页 v3（2026-12-12）
    旧版是「一整片分隔线 + 方角按钮」，跟总览那批训练卡完全两套语言。
    这一版把设置页拉进同一套：14px 圆角卡、发丝描边、胶囊页签、真拨片开关、
-   分段控件做成内嵌胶囊；新增「后台与声音」组（托盘 / 关闭行为 / 音效）。
+   分段控件做成内嵌胶囊；新增「后台与托盘」组（托盘 / 关闭行为）。
    ========================================================================== */
 body[data-theme="v2"] #scr-settings .set-page { max-width: 1360px; }
 
@@ -5054,4 +5054,22 @@ body[data-theme="v2"] #scr-settings .set-danger .set-dbtn:hover {
 body[data-theme="v2"] #scr-settings .set-danger .set-dbtn.is-armed {
   color: #fff !important; border-color: rgba(255, 92, 122, .8) !important;
   background: rgba(255, 92, 122, .28) !important;
+}
+
+/* —— 关窗卡：自定义勾选框，别用系统深色方块 —— */
+body[data-theme="v2"] .close-remember input {
+  appearance: none; -webkit-appearance: none;
+  width: 14px; height: 14px; margin: 0; flex: none;
+  border: 1px solid rgba(255, 255, 255, .22); border-radius: 3px;
+  background: transparent; cursor: pointer; position: relative;
+  transition: border-color .15s, background .15s;
+}
+body[data-theme="v2"] .close-remember input:hover { border-color: rgba(255, 255, 255, .36); }
+body[data-theme="v2"] .close-remember input:checked {
+  border-color: rgba(77, 227, 255, .58); background: rgba(77, 227, 255, .12);
+}
+body[data-theme="v2"] .close-remember input:checked::after {
+  content: ""; position: absolute; left: 4px; top: 1.5px;
+  width: 4px; height: 7px; border-right: 1.5px solid #4DE3FF; border-bottom: 1.5px solid #4DE3FF;
+  transform: rotate(42deg);
 }

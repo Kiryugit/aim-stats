@@ -1,0 +1,12 @@
+import { createRequire } from 'module';
+import fs from 'fs';
+const require = createRequire('F:/Manus/aim/evxl-dashboard-rust/package.json');
+const { chromium } = require('playwright-core');
+const browser = await chromium.connectOverCDP('http://127.0.0.1:9229');
+const page = browser.contexts()[0].pages()[0];
+const st = await page.evaluate(() => { const s = document.getElementById('close-ask'); return { shown: s ? !s.hidden : null, mode: localStorage.getItem('evxl.closeMode.v1'), desktop: !!window.__EVXL_DESKTOP__ }; });
+console.log('SHEET ' + JSON.stringify(st));
+const cdp = await page.context().newCDPSession(page);
+const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' });
+fs.writeFileSync('shots/app-close-final.png', Buffer.from(data, 'base64'));
+await browser.close().catch(()=>{});

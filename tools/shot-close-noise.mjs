@@ -1,0 +1,13 @@
+import { createRequire } from 'module';
+const require = createRequire('F:/Manus/aim/evxl-dashboard-rust/package.json');
+const { chromium } = require('playwright-core');
+const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+const p = await b.newPage({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 2 });
+await p.goto('http://127.0.0.1:8098/', { waitUntil: 'load' });
+await p.waitForTimeout(500);
+await p.evaluate(() => new Promise((res) => { if (window.EVXL_SNAPSHOT) return res(1); const s = document.createElement('script'); s.src = 'data/snapshot.js'; s.onload = () => res(1); document.body.appendChild(s); }));
+await p.waitForTimeout(400);
+await p.evaluate(() => { document.getElementById('close-ask').hidden = false; });
+await p.waitForTimeout(300);
+await p.locator('#close-ask .sheet-card').screenshot({ path: 'shots/close-noise.png' });
+await b.close();
