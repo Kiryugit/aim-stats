@@ -3392,26 +3392,19 @@ const LB_URL = 'data/leaderboard.js';
           </div>
           <aside class="dp-side">
             <div class="dp-side-h">今天怎么练</div>
-            <p class="dp-side-lead">先补最弱的领域，再处理久没变化的平台期，最后收掉只差一点就能破 PB 的项目。</p>
+            <p class="dp-side-lead">先补短板，再清平台期，最后收 PB</p>
             <dl class="dp-kv">
               <div class="dp-kv-row">
                 <dt>最弱领域</dt>
-                <dd><b class="is-weak">${esc(wkCn || '—')}</b>${wkTop ? `<i>Top ${esc(wkTop)}</i>` : ''}</dd>
+                <dd><b>${esc(wkCn || '—')}</b>${wkTop ? `<i>Top ${esc(wkTop)}</i>` : ''}</dd>
               </div>
               <div class="dp-kv-row">
-                <dt>清单构成</dt>
-                <dd class="dp-mix">
-                  <span class="is-weak">短板 ${cnt.weak}</span>
-                  <span class="is-flat">平台期 ${cnt.flat}</span>
-                  <span class="is-pb">破 PB ${cnt.pb}</span>
-                </dd>
-              </div>
-              <div class="dp-kv-row">
-                <dt>目标分</dt>
-                <dd>破个人最好后 +3%</dd>
+                <dt>目标</dt>
+                <dd>个人最好 +3%</dd>
               </div>
             </dl>
-            <p class="dp-side-foot">轮数从 KovaaK's 的 stats 目录数，不读游戏内存；右键可改轮数、增删项目。</p>
+            <p class="dp-mix-line"><span>短板 <b>${cnt.weak}</b></span><span>平台期 <b>${cnt.flat}</b></span><span>破 PB <b>${cnt.pb}</b></span></p>
+            <p class="dp-side-foot">轮数按 stats 目录计数；右键改轮数、增删项目</p>
           </aside>
         </div>
       </div>`;
