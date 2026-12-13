@@ -101,6 +101,14 @@ fn win_quit(app: tauri::AppHandle) {
     app.exit(0);
 }
 
+/* 重新启动：先立旗跳过关闭确认，再走 Tauri 的 restart 流程。
+   只重建进程，不碰 localStorage / stats 目录，界面偏好和采集记录会保留。 */
+#[tauri::command]
+fn app_restart(app: tauri::AppHandle) {
+    REAL_EXIT.store(true, Ordering::SeqCst);
+    app.request_restart();
+}
+
 /* 让用户自己指 stats 文件夹。
    只在 Rust 侧调系统对话框，不给 JS 开 dialog 权限 —— 前端永远只能拿到字符串路径。
    spawn_blocking：对话框是阻塞的模态循环，放 IPC 线程上会把整个窗口的调用一起卡住。 */
@@ -337,6 +345,7 @@ fn main() {
             win_close,
             win_hide,
             win_quit,
+            app_restart,
             win_drag,
             pick_stats_dir,
             monitor::perf_ready,
@@ -351,6 +360,7 @@ fn main() {
         win_close,
         win_hide,
         win_quit,
+        app_restart,
         win_drag,
         pick_stats_dir
     ]);
@@ -390,14 +400,16 @@ fn main() {
             let _ = win.set_decorations(false);
 
             /* 托盘：关掉窗口之后还能从这儿回来。
-               菜单三项 + 图标左键 = 显示面板。图标沿用 32×32 那一版，
+               菜单四项 + 图标左键 = 显示面板。图标沿用 32×32 那一版，
                在 100%/125%/150% 缩放下都还算清楚。 */
             let show_i = MenuItemBuilder::with_id("show", "打开面板").build(app)?;
             let sync_i = MenuItemBuilder::with_id("sync", "立即同步").build(app)?;
+            let restart_i = MenuItemBuilder::with_id("restart", "重新启动").build(app)?;
             let quit_i = MenuItemBuilder::with_id("quit", "退出 EVXL").build(app)?;
             let menu = MenuBuilder::new(app)
                 .item(&show_i)
                 .item(&sync_i)
+                .item(&restart_i)
                 .separator()
                 .item(&quit_i)
                 .build()?;
@@ -412,6 +424,14 @@ fn main() {
                     "sync" => {
                         if let Some(w) = app.get_webview_window("main") {
                             let _ = w.emit("evxl:sync-now", ());
+                        }
+                    }
+                    "restart" => {
+                        /* 窗口藏在托盘里时先把面板叫回来，让用户在界面里确认；
+                           真正的重启由前端 invoke app_restart 执行。 */
+                        show_main(app);
+                        if let Some(w) = app.get_webview_window("main") {
+                            let _ = w.emit("evxl:restart-ask", ());
                         }
                     }
                     "quit" => {

@@ -7194,6 +7194,12 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
             </div>
 
             <div class="set-card">
+              <div class="set-card-h"><b>重新启动</b><span>清掉旧状态</span></div>
+              <p class="set-note">切换端口、更新本地服务或界面状态异常时，重启一次比重开窗口更干净；界面偏好和采集记录都会保留。</p>
+              <button type="button" class="set-btn" id="bg-restart" hidden>重新启动 EVXL</button>
+            </div>
+
+            <div class="set-card">
               <div class="set-card-h"><b>后台采集</b><span id="bg-rate">前台 4s · 后台 60s</span></div>
               <p class="set-note">在托盘里时只保留低频读盘与轨迹记录，界面一行都不重绘；回到面板会立刻补一次，中止的那几秒不会丢数据。</p>
             </div>
@@ -9099,9 +9105,20 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
 
     const sheet = $('close-ask');
     const rem = $('close-remember');
+    const restartSheet = $('restart-ask');
     const hide = () => invoke('win_hide');
     const quit = () => invoke('win_quit');
     const dismiss = () => { if (sheet) sheet.hidden = true; };
+    const dismissRestart = () => { if (restartSheet) restartSheet.hidden = true; };
+
+    const askRestart = () => {
+      if (!restartSheet) { invoke('app_restart'); return; }
+      restartSheet.hidden = false;
+      setTimeout(() => {
+        const b = restartSheet.querySelector('[data-restart="now"]');
+        if (b) { try { b.focus(); } catch (e) {} }
+      }, 50);
+    };
 
     const ask = () => {
       const m = closeMode();
@@ -9115,6 +9132,26 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         if (b) { try { b.focus(); } catch (e) {} }
       }, 50);
     };
+
+    if (restartSheet) {
+      restartSheet.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-restart]');
+        if (b) {
+          const act = b.dataset.restart;
+          dismissRestart();
+          if (act === 'now') invoke('app_restart');
+          return;
+        }
+        if (e.target.id === 'restart-mask' || e.target.closest('#restart-x')) dismissRestart();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !restartSheet.hidden) {
+          e.stopPropagation();
+          e.preventDefault();
+          dismissRestart();
+        }
+      }, true);
+    }
 
     if (sheet) {
       sheet.addEventListener('click', (e) => {
@@ -9136,6 +9173,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     const ev = T.event;
     if (ev && ev.listen) {
       ev.listen('evxl:close-ask', ask).catch(() => {});
+      ev.listen('evxl:restart-ask', askRestart).catch(() => {});
       ev.listen('evxl:bg', (e) => setBgMode(e && e.payload)).catch(() => {});
       ev.listen('evxl:sync-now', () => { sync({ manual: true }).catch(() => {}); }).catch(() => {});
     }
@@ -9144,7 +9182,14 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     const now = $('bg-now');
     if (now) now.addEventListener('click', () => { toast('已收进托盘 · 点托盘图标回来', 'ok'); hide(); });
 
-    window.EVXL_TRAY = { closeMode, setCloseMode, hide, quit };
+    /* 设置页里的重新启动入口：桌面端才显示，点击后先开确认层。 */
+    const restartBtn = $('bg-restart');
+    if (restartBtn) {
+      restartBtn.hidden = false;
+      restartBtn.addEventListener('click', askRestart);
+    }
+
+    window.EVXL_TRAY = { closeMode, setCloseMode, hide, quit, restart: askRestart };
   }
 
   /* ------------------------------------------------------------------ 表头拖拽换列序
