@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <radialGradient id="bg-a" cx="50%" cy="38%" r="78%">
+      <stop offset="0" stop-color="#111A22"/>
+      <stop offset="1" stop-color="#07090D"/>
+    </radialGradient>
+    <linearGradient id="ring-a" x1="260" y1="260" x2="764" y2="764" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#A9F2FF"/>
+      <stop offset="1" stop-color="#38C8F2"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#bg-a)"/>
+  <rect x="1.5" y="1.5" width="1021" height="1021" rx="222.5" fill="none" stroke="#20313D" stroke-width="3"/>
+
+  <circle cx="512" cy="512" r="250" fill="none" stroke="url(#ring-a)" stroke-width="44"
+          pathLength="360" stroke-dasharray="66 24" stroke-linecap="round"
+          transform="rotate(-45 512 512)"/>
+
+  <g stroke="#E9F6FF" stroke-width="24" stroke-linecap="round" opacity=".92">
+    <path d="M512 146v84"/>
+    <path d="M512 794v84"/>
+    <path d="M146 512h84"/>
+    <path d="M794 512h84"/>
+  </g>
+
+  <circle cx="512" cy="512" r="88" fill="none" stroke="#5BF2DC" stroke-width="8" opacity=".28"/>
+  <circle cx="512" cy="512" r="46" fill="#5BF2DC"/>
+</svg>

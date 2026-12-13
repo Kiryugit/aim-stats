@@ -204,6 +204,125 @@ const LB_URL = 'data/leaderboard.js';
     localOverlay: null
   };
 
+  /* ------------------------------------------------------------------ 托盘状态
+     原生菜单不做双行/灰色小标题：把「同步状态」并进第一项，训练进度并进第二项；
+     详细数字走 tooltip。这里只负责拼文案和把状态推给 Rust，不碰菜单布局。 */
+  const TRAY_MON_KEY = 'evxl.tray.monitor.v1';
+  let trayLastPayload = '';
+  let trayNotifyAt = 0;
+
+  function trayAgo(iso) {
+    const t = Date.parse(iso);
+    if (!Number.isFinite(t)) return '';
+    const s = Math.max(0, (Date.now() - t) / 1000);
+    if (s < 45) return '刚刚';
+    if (s < 3600) return Math.max(1, Math.round(s / 60)) + ' 分钟前';
+    if (s < 86400) return Math.round(s / 3600) + ' 小时前';
+    return Math.round(s / 86400) + ' 天前';
+  }
+
+  function traySyncText() {
+    if (state.loading) return '同步中…';
+    if (state.error) return '同步失败';
+    if (state.ui.bg) return '后台采集中';
+    if (state.lastSync) return '已同步 ' + trayAgo(state.lastSync);
+    return '尚未同步';
+  }
+
+  function trayTodayStats() {
+    const list = Array.isArray(state.localScenes) ? state.localScenes : [];
+    let plays = 0, best = 0;
+    for (const s of list) {
+      const n = Number(s && s.today) || 0;
+      if (n <= 0) continue;
+      plays += n;
+      const v = Number(s.last) || 0;
+      if (v > best) best = v;
+    }
+    return { plays, best };
+  }
+
+  function trayPlanLabel() {
+    if (!state.player) return '今日训练';
+    const list = (state.planItems && state.planItems.length)
+      ? state.planItems
+      : (typeof planCurrentList === 'function' ? planCurrentList() : []);
+    if (!list.length) return '今日训练';
+    const doneList = planDoneList();
+    let done = 0;
+    for (const name of list) {
+      const rd = planRoundsOf(name);
+      if (doneList.indexOf(name) >= 0 || (rd && rd.done >= rd.target)) done++;
+    }
+    return `今日训练 · ${done} / ${list.length}`;
+  }
+
+  function trayTooltip() {
+    const bits = ['EVXL'];
+    const st = traySyncText();
+    if (st) bits.push(st);
+    const { plays, best } = trayTodayStats();
+    if (plays) bits.push('今日 ' + plays + ' 局');
+    if (best) bits.push('最佳 ' + C.fmtNum(best));
+    return bits.join(' · ');
+  }
+
+  function trayInvoke(cmd, args) {
+    if (!window.__EVXL_DESKTOP__) return null;
+    const core = window.__TAURI__ && window.__TAURI__.core;
+    if (!core || !core.invoke) return null;
+    try { return core.invoke(cmd, args || {}); } catch (e) { return null; }
+  }
+
+  function trayMonitorEnabled() {
+    /* 默认关：托盘通知是主动打扰，尤其玩无畏契约时。
+       想收 PB 提醒再去右键「监视」里勾上，勾选状态会记住。 */
+    try { return localStorage.getItem(TRAY_MON_KEY) === '1'; } catch (e) { return false; }
+  }
+
+  function trayUpdate() {
+    if (!window.__EVXL_DESKTOP__) return;
+    const payload = {
+      open: '打开面板 · ' + traySyncText(),
+      today: trayPlanLabel(),
+      tooltip: trayTooltip(),
+      syncing: !!state.loading
+    };
+    const key = JSON.stringify(payload);
+    if (key === trayLastPayload) return;
+    trayLastPayload = key;
+    const p = trayInvoke('tray_update', payload);
+    if (p && p.catch) p.catch(() => { trayLastPayload = ''; });
+  }
+
+  /* 只在后台/托盘里提示；窗口就在眼前时页面已经跳数，不再叠一条系统通知。
+     也只在同一场景真的刷新 PB 时提示，普通局不吵。 */
+  function trayNotifyNewLocal(prevScenes, nextScenes, hadLocal) {
+    if (!hadLocal || !trayMonitorEnabled()) return;
+    if (!state.ui.bg && !document.hidden) return;
+    const prev = new Map();
+    for (const s of prevScenes || []) {
+      if (s && s.name) prev.set(normSceneName(s.name), s);
+    }
+    const hits = [];
+    for (const s of nextScenes || []) {
+      if (!s || !s.name) continue;
+      const p = prev.get(normSceneName(s.name));
+      if (!p) continue;
+      const before = Number(p.best) || 0;
+      const now = Number(s.best) || 0;
+      if (now > before + 0.0005) hits.push({ name: s.name, best: now });
+    }
+    if (!hits.length) return;
+    const now = Date.now();
+    if (now - trayNotifyAt < 10000) return;
+    trayNotifyAt = now;
+    const title = hits.length === 1 ? 'EVXL · 新 PB' : `EVXL · ${hits.length} 个新 PB`;
+    const body = hits.slice(0, 2).map((h) => `${h.name} · ${C.fmtNum(h.best)}`).join('；');
+    const p = trayInvoke('tray_notify', { title, body });
+    if (p && p.catch) p.catch(() => {});
+  }
+
   /* ------------------------------------------------------------------ 工具 */
   function loadCfg() {
     try {
@@ -1975,6 +2094,7 @@ const LB_URL = 'data/leaderboard.js';
     state.error = null;
     setStatus('loading', '同步中');
     $('loadingbar').classList.add('is-on');
+    trayUpdate();
 
     try {
       if (!state.api.base && state.api.mode === 'unknown') await resolveApi();
@@ -1992,6 +2112,7 @@ const LB_URL = 'data/leaderboard.js';
       applyPayload({ meta: metaRaw, player: playerRaw, results: resultsRaw });
       state.lastSync = new Date().toISOString();
       saveCache();
+      trayUpdate();
 
       // 有目标档位时，先把 benchmark 分类拉下来，这样快照里能带上目标进度
       if (Object.keys(goalsForPlayer()).length) { try { await loadBench(false); } catch (e) {} }
@@ -2025,6 +2146,7 @@ const LB_URL = 'data/leaderboard.js';
       state.error = e;
       try { console.warn('[sync] ' + ((e && e.stack) || e)); } catch (e0) {}
       setStatus('error', '同步失败');
+      trayUpdate();
       /* 只有手动同步、或者首屏一个字都没有的时候才弹错误条。
          后台同步（切号 / 定时 / 点排行榜行触发的）失败上百次也只该安静地改状态灯 ——
          否则点一下行会收到「已加入列表·数据没拉到」+「同步失败」两条，定时重试还要再弹一遍。 */
@@ -2035,6 +2157,7 @@ const LB_URL = 'data/leaderboard.js';
     } finally {
       state.loading = false;
       $('loadingbar').classList.remove('is-on');
+      trayUpdate();
       scheduleNext();
       /* 期间被挤掉的那次同步（通常是切号）在这里补上，保证最终显示的是当前号 */
       const q = state.syncQueued;
@@ -2589,17 +2712,23 @@ const LB_URL = 'data/leaderboard.js';
       return;
     }
     if (!Array.isArray(j.scenes)) return;
+    const prevScenes = Array.isArray(state.localScenes) ? state.localScenes : [];
+    const ownerId = localOwnerId();
+    const hadLocal = !!(state.local && state.local.ok && state.local.ownerId === ownerId);
     if (!j.scenes.length) {
       /* 目录里一局都没有（刚清过 stats）：把上一轮盖上去的本地分也退掉 */
       clearLocalOverlay();
+      state.localScenes = [];
       state.local = {
         ok: true, dir: j.dir, total: j.total, scanned: j.scanned,
-        scenes: 0, hit: 0, changed: 0, newest: j.newest, kovaak: !!j.kovaak, at: new Date().toISOString()
+        scenes: 0, hit: 0, changed: 0, newest: j.newest, kovaak: !!j.kovaak, at: new Date().toISOString(),
+        ownerId
       };
       paintLocalSettings();
       paintLocalPick();
       paintRecLight();
       startLocalWatch();
+      trayUpdate();
       return;
     }
     if (!state.scenarios || !state.scenarios.length) { try { await ensureScenarios(); } catch (e) {} }
@@ -2647,8 +2776,11 @@ const LB_URL = 'data/leaderboard.js';
     state.localScenes = Array.isArray(j.scenes) ? j.scenes : [];
     state.local = {
       ok: true, dir: j.dir, total: j.total, scanned: j.scanned,
-      scenes: j.scenes.length, hit, changed, dayMerged, newest: j.newest, kovaak: !!j.kovaak, at: new Date().toISOString()
+      scenes: j.scenes.length, hit, changed, dayMerged, newest: j.newest, kovaak: !!j.kovaak, at: new Date().toISOString(),
+      ownerId
     };
+    trayNotifyNewLocal(prevScenes, state.localScenes, hadLocal);
+    trayUpdate();
     paintLocalSettings();
     paintLocalPick();
     paintRecLight();
@@ -3167,6 +3299,7 @@ const LB_URL = 'data/leaderboard.js';
 
   /** 只改轮数那几个格子，不整页重渲染 —— 本地 stats 每 4 秒来一次，不能把滚动位置和点选打断 */
   function paintPlanRounds() {
+    trayUpdate();
     const rows = document.querySelectorAll('#scr-train .dp-row[data-name]');
     if (!rows.length) return;
     rows.forEach((row) => {
@@ -3411,11 +3544,13 @@ const LB_URL = 'data/leaderboard.js';
   }
 
   function renderTrain() {
+    trayUpdate();
     const host = $('scr-train');
     if (!host) return;
     if (state.ui.train.view === 'bench') { renderBenchView(); return; }
     if (state.ui.train.view === 'plan') { renderPlanner(); return; }
     preserveScroll(() => { host.innerHTML = skillsTrainHtml(); });
+    trayUpdate();
   }
 
   /** 雷达轴：Top% 越小越强，用 log10(100/Top%) 归一化 */
@@ -6518,7 +6653,7 @@ const LB_URL = 'data/leaderboard.js';
         </div>
         <div class="lb-live" hidden></div>
         <div class="lb-head">
-          <span>#</span><span>玩家</span><span>评分</span><span class="lb-gap">差榜首</span><span class="lb-sc">场景</span><span></span>
+          <span>#</span><span>玩家</span><span>评分</span><span class="lb-gap">差榜首</span><span class="lb-sc">场景</span><span class="lb-act-h">操作</span>
         </div>
         <div class="lb-list">${rows || lbEmptyHTML(q, all, d.total)}</div>
       </div>`;
@@ -9092,6 +9227,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     state.ui.bg = on;
     document.body.classList.toggle('is-bg', on);
     try { paintRecLight(); } catch (e) {}
+    trayUpdate();
     /* 回到前台先补一次读盘，别让人盯着 60 秒前的分数 */
     if (!on) { try { loadLocalScores(); } catch (e) {} }
   }
@@ -9176,7 +9312,18 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       ev.listen('evxl:restart-ask', askRestart).catch(() => {});
       ev.listen('evxl:bg', (e) => setBgMode(e && e.payload)).catch(() => {});
       ev.listen('evxl:sync-now', () => { sync({ manual: true }).catch(() => {}); }).catch(() => {});
+      ev.listen('evxl:goto', (e) => { const tab = e && e.payload; if (tab) switchTab(tab); }).catch(() => {});
+      ev.listen('evxl:tray-monitor', (e) => {
+        try { localStorage.setItem(TRAY_MON_KEY, e && e.payload ? '1' : '0'); } catch (e0) {}
+      }).catch(() => {});
     }
+
+    /* 托盘菜单的勾选状态跟着 localStorage 走；启动时回填一次，
+       否则上次关掉提醒，重启后原生菜单又显示为开。 */
+    const mp = trayInvoke('tray_monitor_set', { checked: trayMonitorEnabled() });
+    if (mp && mp.catch) mp.catch(() => {});
+    trayUpdate();
+    setInterval(trayUpdate, 30000);
 
     /* 设置页里「现在收进托盘」用；网页版没有这些元素，直接不绑 */
     const now = $('bg-now');

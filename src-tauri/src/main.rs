@@ -9,7 +9,7 @@ mod monitor;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use tauri::menu::{MenuBuilder, MenuItemBuilder};
+use tauri::menu::{CheckMenuItem, CheckMenuItemBuilder, MenuBuilder, MenuItem, MenuItemBuilder, SubmenuBuilder};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
@@ -29,6 +29,62 @@ fn show_main(app: &tauri::AppHandle) {
         // 回到前台：前端据此恢复正常刷新频率
         let _ = w.emit("evxl:bg", false);
     }
+}
+
+/* 托盘菜单里需要动态改字的几个句柄。
+   状态不走灰色小字/双行标题：原生菜单没有可靠的双行布局，直接并进「打开面板」这一行，
+   前端每次同步、读盘、训练清单变化时把文案推过来。 */
+struct TrayHandles {
+    open: MenuItem<tauri::Wry>,
+    sync: MenuItem<tauri::Wry>,
+    today: MenuItem<tauri::Wry>,
+    monitor_local: CheckMenuItem<tauri::Wry>,
+}
+
+#[tauri::command]
+fn tray_update(
+    app: tauri::AppHandle,
+    handles: tauri::State<'_, TrayHandles>,
+    open: Option<String>,
+    today: Option<String>,
+    tooltip: Option<String>,
+    syncing: Option<bool>,
+) -> Result<(), String> {
+    if let Some(v) = open {
+        handles.open.set_text(v).map_err(|e| e.to_string())?;
+    }
+    if let Some(v) = today {
+        handles.today.set_text(v).map_err(|e| e.to_string())?;
+    }
+    if let Some(v) = syncing {
+        handles
+            .sync
+            .set_text(if v { "正在同步…" } else { "立即同步" })
+            .map_err(|e| e.to_string())?;
+        handles.sync.set_enabled(!v).map_err(|e| e.to_string())?;
+    }
+    if let Some(v) = tooltip {
+        if let Some(tray) = app.tray_by_id("evxl-tray") {
+            let _ = tray.set_tooltip(Some(v.as_str()));
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn tray_monitor_set(handles: tauri::State<'_, TrayHandles>, checked: bool) -> Result<(), String> {
+    handles.monitor_local.set_checked(checked).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn tray_notify(app: tauri::AppHandle, title: String, body: String) -> Result<(), String> {
+    use tauri_plugin_notification::NotificationExt;
+    app.notification()
+        .builder()
+        .title(title)
+        .body(body)
+        .show()
+        .map_err(|e| e.to_string())
 }
 
 /// 把外链交给系统默认程序：http(s) 走浏览器，steam:// 走 Steam 客户端。
@@ -331,7 +387,8 @@ fn main() {
             }
         }))
         .plugin(tauri_plugin_window_state::Builder::default().build())
-        .plugin(tauri_plugin_dialog::init());
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init());
 
     // 两条 handler 二选一，不是运行时判空：没开 feature 时前端根本不存在这几个命令，
     // 也就没有任何性能采集代码进入二进制。
@@ -348,6 +405,9 @@ fn main() {
             app_restart,
             win_drag,
             pick_stats_dir,
+            tray_update,
+            tray_monitor_set,
+            tray_notify,
             monitor::perf_ready,
             monitor::perf_start,
             monitor::perf_stop
@@ -362,7 +422,10 @@ fn main() {
         win_quit,
         app_restart,
         win_drag,
-        pick_stats_dir
+        pick_stats_dir,
+        tray_update,
+        tray_monitor_set,
+        tray_notify
     ]);
 
     builder
@@ -395,35 +458,69 @@ fn main() {
                     builder = builder.additional_browser_args(args);
                 }
             }
-            let win = builder.build()?;
-            // builder 上的 decorations(false) 在本机 Windows 上没被采纳，创建完再落一次才真正去掉标题栏
-            let _ = win.set_decorations(false);
+            // 窗口先不 build：托盘菜单和 TrayHandles 要先准备好，
+            // 否则 WebView 里的前端可能抢在 manage 之前调用 tray_monitor_set/tray_update。
 
             /* 托盘：关掉窗口之后还能从这儿回来。
-               菜单四项 + 图标左键 = 显示面板。图标沿用 32×32 那一版，
-               在 100%/125%/150% 缩放下都还算清楚。 */
-            let show_i = MenuItemBuilder::with_id("show", "打开面板").build(app)?;
+               首层只放 6 项：状态并进「打开面板」，训练进度并进「今日训练」，
+               唯一的二级菜单是「监视」，重启/退出沉底。
+               原生菜单不做双行状态头，也不自绘颜色 —— 详细数字走 tooltip。 */
+            let open_i = MenuItemBuilder::with_id("open", "打开面板 · 启动中").build(app)?;
             let sync_i = MenuItemBuilder::with_id("sync", "立即同步").build(app)?;
+            let today_i = MenuItemBuilder::with_id("today", "今日训练").build(app)?;
             let restart_i = MenuItemBuilder::with_id("restart", "重新启动").build(app)?;
             let quit_i = MenuItemBuilder::with_id("quit", "退出 EVXL").build(app)?;
+            let monitor_local_i =
+                CheckMenuItemBuilder::with_id("monitor-local", "本地 Stats 新 PB")
+                    .checked(false)
+                    .build(app)?;
+            let monitor_sub = SubmenuBuilder::with_id(app, "monitor", "监视")
+                .item(&monitor_local_i)
+                .build()?;
             let menu = MenuBuilder::new(app)
-                .item(&show_i)
+                .item(&open_i)
                 .item(&sync_i)
-                .item(&restart_i)
+                .item(&today_i)
                 .separator()
+                .item(&monitor_sub)
+                .separator()
+                .item(&restart_i)
                 .item(&quit_i)
                 .build()?;
+            // 动态改字需要句柄；先交给 state，命令和菜单事件共用同一份
+            app.manage(TrayHandles {
+                open: open_i.clone(),
+                sync: sync_i.clone(),
+                today: today_i.clone(),
+                monitor_local: monitor_local_i.clone(),
+            });
             let icon = tauri::image::Image::from_bytes(include_bytes!("../icons/32x32.png"))?;
             let _tray = TrayIconBuilder::with_id("evxl-tray")
                 .icon(icon)
-                .tooltip("EVXL Dashboard · 后台采集中")
+                .tooltip("EVXL Dashboard · 启动中")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, ev| match ev.id().as_ref() {
-                    "show" => show_main(app),
+                    "open" => show_main(app),
                     "sync" => {
                         if let Some(w) = app.get_webview_window("main") {
                             let _ = w.emit("evxl:sync-now", ());
+                        }
+                    }
+                    "today" => {
+                        show_main(app);
+                        if let Some(w) = app.get_webview_window("main") {
+                            let _ = w.emit("evxl:goto", "train");
+                        }
+                    }
+                    "monitor-local" => {
+                        let checked = app
+                            .state::<TrayHandles>()
+                            .monitor_local
+                            .is_checked()
+                            .unwrap_or(true);
+                        if let Some(w) = app.get_webview_window("main") {
+                            let _ = w.emit("evxl:tray-monitor", checked);
                         }
                     }
                     "restart" => {
@@ -452,6 +549,10 @@ fn main() {
                 })
                 .build(app)?;
 
+            // 托盘和 TrayHandles 已就绪，再创建 WebView；前端首轮 invoke 不会抢跑。
+            let win = builder.build()?;
+            // builder 上的 decorations(false) 在本机 Windows 上没被采纳，创建完再落一次才真正去掉标题栏
+            let _ = win.set_decorations(false);
             Ok(())
         })
         .run(tauri::generate_context!())

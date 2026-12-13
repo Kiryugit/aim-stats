@@ -1602,5 +1602,51 @@ body[data-theme="v2"] .shot-actions #shot-save {
   color: #081013 !important;
 }
 
+/* ============================================================ 2026-12-13 全站位置巡检
+   1) 页头说明在 720 以下被 flex-end + nowrap + 52% 最大宽裁掉左半句。
+      窄屏改成标题下一行、左对齐、可换行，说明不再被容器裁切。
+   2) 排行表头第 5 格「场景」在 <=900 本应隐藏，但 next.css 的
+      display:inline!important 压过了基础规则，导致 768 下表头是「场景」，
+      行里实际是「复制 ID」；375 下更被挤到第二行。这里按同一断点收回。
+   3) 行尾操作列在 768 仍常显，表头补「操作」；375 连按钮一起隐藏，
+      表头也同步隐藏，保证表头与数据列一一对应。 */
+@media (max-width: 720px) {
+  body[data-theme="v2"] .section-head {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+  }
+  body[data-theme="v2"] .section-head > .section-note {
+    display: block !important;
+    justify-content: flex-start !important;
+    align-items: flex-start !important;
+    margin-left: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-align: left !important;
+    line-height: 1.55 !important;
+  }
+}
+@media (max-width: 900px) {
+  body[data-skin="next"] .lb-head .lb-sc {
+    display: none !important;
+  }
+}
+@media (max-width: 560px) {
+  body[data-skin="next"] .lb-head .lb-act-h {
+    display: none !important;
+  }
+}
+
+/* 设置页副标题在 <=1180 被左侧列的 flex 高度裁掉下半行（375 / 768 实测只剩字头）。
+   给标题列留出 8px 的下内边距，字形不再贴到列底；桌面宽屏不受影响。 */
+@media (max-width: 1180px) {
+  body[data-theme="v2"] #scr-settings .set-hd-l {
+    padding-bottom: 8px;
+  }
+}
+
 
 

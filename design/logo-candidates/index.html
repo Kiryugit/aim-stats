@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --bg:#07090C; --card:#0B0E12; --line:#1B2831; --ink:#EAF6FF; --dim:#8FA6B2; --cyan:#5BF2DC; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Microsoft YaHei UI","Segoe UI",sans-serif; }
+  .wrap { width:1560px; padding:42px 44px 38px; }
+  .top { display:flex; align-items:flex-end; justify-content:space-between; border-bottom:1px solid var(--line); padding-bottom:18px; margin-bottom:22px; }
+  .kicker { font:600 12px/1 "Cascadia Mono",Consolas,monospace; letter-spacing:.26em; color:var(--cyan); opacity:.85; }
+  h1 { margin:9px 0 0; font-size:34px; font-weight:600; letter-spacing:.01em; }
+  .sub { margin:7px 0 0; color:var(--dim); font-size:13px; line-height:1.6; }
+  .legend { text-align:right; color:#667C88; font-size:11px; line-height:1.8; }
+  .legend b { color:#AFC6D2; font-weight:500; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .card { display:flex; gap:22px; padding:20px; background:var(--card); border:1px solid var(--line); border-radius:14px; min-height:354px; }
+  .icon { flex:0 0 286px; height:286px; border-radius:12px; overflow:hidden; background:#07090D; }
+  .icon img { width:286px; height:286px; display:block; }
+  .meta { min-width:0; padding:4px 0 0; }
+  .tag { font:600 10px/1 "Cascadia Mono",Consolas,monospace; letter-spacing:.2em; color:var(--cyan); }
+  .meta h2 { margin:8px 0 0; font-size:24px; font-weight:600; letter-spacing:.01em; }
+  .en { margin:3px 0 0; font:500 11px/1.4 "Cascadia Mono",Consolas,monospace; letter-spacing:.13em; color:#617886; text-transform:uppercase; }
+  .desc { margin:14px 0 0; color:#9FB4BF; font-size:12px; line-height:1.7; }
+  .sizes { display:flex; align-items:flex-end; gap:14px; margin-top:18px; padding-top:14px; border-top:1px solid #17242C; }
+  .sz { display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .sz img { display:block; border-radius:4px; }
+  .sz span { font:500 9px/1 "Cascadia Mono",Consolas,monospace; color:#5F7581; letter-spacing:.08em; }
+  .note { display:flex; justify-content:space-between; gap:24px; margin-top:20px; padding:14px 18px; border:1px solid var(--line); border-radius:10px; color:#8399A5; font-size:11px; line-height:1.6; }
+  .note b { color:#C9DEE8; font-weight:500; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="kicker">EVXL / ICON DIRECTION 01</div>
+      <h1>图标方向 · 四版候选</h1>
+      <p class="sub">统一深色圆角底、冷白与青色两级信息；每一版都以 32px 仍能辨认作为第一约束。</p>
+    </div>
+    <div class="legend"><b>预览尺寸</b><br>286 / 96 / 48 / 32 px</div>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <div class="icon"><img src="a-reticle.svg" alt="准星环"></div>
+      <div class="meta">
+        <div class="tag">A / RETICLE</div>
+        <h2>准星环</h2>
+        <p class="en">Aim Ring · System Mark</p>
+        <p class="desc">和侧栏现有的圆环刻度同源，把“看板”变成一枚瞄准镜。最稳、最不挑场景，也最适合和侧栏、favicon 共用一套语言。</p>
+        <div class="sizes">
+          <div class="sz"><img src="a-reticle.svg" width="96" height="96" alt=""><span>96</span></div>
+          <div class="sz"><img src="a-reticle.svg" width="48" height="48" alt=""><span>48</span></div>
+          <div class="sz"><img src="a-reticle.svg" width="32" height="32" alt=""><span>32</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="icon"><img src="b-e-bar.svg" alt="E 字标"></div>
+      <div class="meta">
+        <div class="tag">B / E-BAR</div>
+        <h2>E 字标</h2>
+        <p class="en">Monogram · 45° Cut</p>
+        <p class="desc">保留原图标的 E，但把细笔画改成三段粗横臂，右端统一 45° 切角；中臂青色。32px 下轮廓最清楚，品牌延续性最好。</p>
+        <div class="sizes">
+          <div class="sz"><img src="b-e-bar.svg" width="96" height="96" alt=""><span>96</span></div>
+          <div class="sz"><img src="b-e-bar.svg" width="48" height="48" alt=""><span>48</span></div>
+          <div class="sz"><img src="b-e-bar.svg" width="32" height="32" alt=""><span>32</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="icon"><img src="c-ballistic-x.svg" alt="弹道 X"></div>
+      <div class="meta">
+        <div class="tag">C / BALLISTIC</div>
+        <h2>弹道 X</h2>
+        <p class="en">Crosshair · Two Vectors</p>
+        <p class="desc">两条弹道交叉成 X，中心留暗色菱形准星孔。最像 FPS/瞄准训练工具，货架辨识度最高；代价是更“游戏”，更少“数据产品”。</p>
+        <div class="sizes">
+          <div class="sz"><img src="c-ballistic-x.svg" width="96" height="96" alt=""><span>96</span></div>
+          <div class="sz"><img src="c-ballistic-x.svg" width="48" height="48" alt=""><span>48</span></div>
+          <div class="sz"><img src="c-ballistic-x.svg" width="32" height="32" alt=""><span>32</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="icon"><img src="d-signal-bars.svg" alt="数据脉冲"></div>
+      <div class="meta">
+        <div class="tag">D / SIGNAL</div>
+        <h2>数据脉冲</h2>
+        <p class="en">Four Bars · Peak Cyan</p>
+        <p class="desc">四根底部对齐的评分柱，只有“当前峰值”是青色。它不像准星，更像一块数据仪表；适合把 EVXL 往“统计工具”而不是“游戏外设”推。</p>
+        <div class="sizes">
+          <div class="sz"><img src="d-signal-bars.svg" width="96" height="96" alt=""><span>96</span></div>
+          <div class="sz"><img src="d-signal-bars.svg" width="48" height="48" alt=""><span>48</span></div>
+          <div class="sz"><img src="d-signal-bars.svg" width="32" height="32" alt=""><span>32</span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="note">
+    <div><b>当前问题</b>　原图标 32px 下 C 弧还在、E 几乎消失，且图标 / 侧栏准星 / favicon 三套语言。</div>
+    <div><b>建议组合</b>　B 作为应用图标，A 作为侧栏与 favicon 的单色标记；或者全站只用 A。</div>
+  </div>
+</div>
+</body>
+</html>
