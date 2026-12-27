@@ -969,3 +969,587 @@ body[data-theme="v2"] #scr-train .wb-main .tr-row .nm .tags .tag:not(:last-child
   }
   body[data-theme="v2"] #main .screen.is-active { animation: none !important; }
 }
+
+/* ============================================================================
+   排行榜改版 · 定位 + 追分 + 探索
+   ----------------------------------------------------------------------------
+   结构：我的位置 / 门槛 / 分布  →  搜索 + 筛选  →  默认 Top 10，可展开完整榜。
+   全部使用 rk-* 新类名，避免和旧 .lb-row 的历史覆盖规则互相打架；
+   弹层玩家卡用 pc-*。字号下限 12px，悬停不做位移（防边缘抖动）。
+   ============================================================================ */
+body[data-theme="v2"] #main #scr-rankings .rk-hero {
+  margin-bottom: 12px;
+  padding: 18px 20px 16px;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+  gap: 18px 36px;
+  align-items: start;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-me { min-width: 0; }
+body[data-theme="v2"] #main #scr-rankings .rk-me-k {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px;
+  font-family: var(--mono); font-size: 12px; font-weight: 500;
+  letter-spacing: .1em; color: var(--nx-text-dim);
+}
+body[data-theme="v2"] #main #scr-rankings .rk-me-src {
+  font-family: var(--font); font-size: 12px; letter-spacing: 0;
+  color: var(--nx-text-faint);
+}
+body[data-theme="v2"] #main #scr-rankings .rk-me-line {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 12px;
+  margin-top: 4px;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-me-rank {
+  font-family: var(--nx-font-num); font-size: clamp(32px, 3.2vw, 42px);
+  font-weight: 300; line-height: 1; letter-spacing: .01em;
+  color: var(--nx-text); font-variant-numeric: tabular-nums;
+  text-shadow: var(--nx-glow-rank);
+}
+body[data-theme="v2"] #main #scr-rankings .rk-me-chip {
+  display: inline-flex; align-items: center; height: 24px; padding: 0 8px;
+  font-family: var(--mono); font-size: 12px; font-weight: 600;
+  color: #DFFBFF; background: rgba(77, 227, 255, .10);
+  border: 1px solid rgba(77, 227, 255, .32); border-radius: 4px;
+  white-space: nowrap;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-me-score {
+  font-family: var(--nx-font-num); font-size: 19px; font-weight: 400;
+  color: var(--nx-text); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-me-score small {
+  font-family: var(--font); font-size: 12px; color: var(--nx-text-faint); font-weight: 400;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-gap {
+  margin-top: 8px; font-size: 14px; line-height: 1.55; color: var(--nx-text-dim);
+}
+body[data-theme="v2"] #main #scr-rankings .rk-gap b { color: var(--nx-text); font-weight: 600; }
+body[data-theme="v2"] #main #scr-rankings .rk-gap b.rk-gap-n {
+  color: var(--nx-hi); font-family: var(--nx-font-num); font-size: 18px;
+  font-weight: 600; font-variant-numeric: tabular-nums; margin: 0 2px;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-gap-sub {
+  margin-left: 8px; font-family: var(--mono); font-size: 12px; color: var(--nx-text-faint);
+  white-space: nowrap;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-me-empty {
+  margin-top: 10px; font-size: 13px; line-height: 1.7; color: var(--nx-text-faint);
+}
+body[data-theme="v2"] #main #scr-rankings .rk-progress {
+  position: relative; height: 4px; margin-top: 11px; border-radius: 2px;
+  background: rgba(255, 255, 255, .08); overflow: hidden;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-progress i {
+  display: block; height: 100%; border-radius: 2px;
+  background: linear-gradient(90deg, rgba(77, 227, 255, .42), #4DE3FF);
+  box-shadow: 0 0 10px rgba(77, 227, 255, .45);
+}
+body[data-theme="v2"] #main #scr-rankings .rk-progress-leg {
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 10px;
+  margin-top: 4px; font-family: var(--mono); font-size: 12px; color: var(--nx-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-cut {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px;
+  width: 100%; margin-top: 10px; padding: 6px 10px 6px 9px;
+  background: rgba(255, 255, 255, .024) !important; color: var(--nx-text-dim) !important;
+  border: 0 !important; border-left: 2px solid rgba(77, 227, 255, .6) !important;
+  border-radius: 0 !important; box-shadow: none !important;
+  font-family: var(--font); font-size: 12px; line-height: 1.5; text-align: left;
+  cursor: pointer;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-cut:hover {
+  background: rgba(77, 227, 255, .07) !important; color: var(--nx-text) !important;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-cut-k { font-family: var(--mono); color: var(--nx-text-faint); letter-spacing: .04em; }
+body[data-theme="v2"] #main #scr-rankings .rk-cut-pos { font-family: var(--nx-font-num); color: var(--nx-hi); font-weight: 600; }
+body[data-theme="v2"] #main #scr-rankings .rk-cut-who { color: var(--nx-text); font-weight: 500; }
+body[data-theme="v2"] #main #scr-rankings .rk-cut-val { font-family: var(--nx-font-num); color: var(--nx-text); font-variant-numeric: tabular-nums; }
+body[data-theme="v2"] #main #scr-rankings .rk-cut-tp { margin-left: auto; font-family: var(--mono); color: var(--nx-text-faint); }
+body[data-theme="v2"] #main #scr-rankings .rk-me-acts {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 12px;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-cta {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 32px; padding: 0 14px; border-radius: 6px;
+  border: 1px solid rgba(170, 244, 255, .7) !important;
+  background: linear-gradient(120deg, rgba(77, 227, 255, .94) 0%, rgba(86, 202, 255, .78) 100%) !important;
+  color: #04141A !important; font-family: var(--font); font-size: 13px; font-weight: 700;
+  white-space: nowrap; cursor: pointer; box-shadow: 0 0 22px -12px rgba(77, 227, 255, .7) !important;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-cta:hover {
+  filter: brightness(1.08);
+  border-color: rgba(190, 248, 255, .85) !important;
+  box-shadow: 0 0 24px -9px rgba(77, 227, 255, .85) !important;
+  transform: none !important;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-cta.is-ghost {
+  background: transparent !important; color: var(--nx-text-dim) !important;
+  border-color: rgba(255, 255, 255, .16) !important; font-weight: 500;
+  box-shadow: none !important;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-cta.is-ghost:hover {
+  color: var(--nx-text) !important; border-color: rgba(77, 227, 255, .42) !important;
+  background: rgba(77, 227, 255, .06) !important; filter: none;
+  box-shadow: none !important;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-pick {
+  flex: 1 1 160px; min-width: 0; font-size: 12px; line-height: 1.5;
+  color: var(--nx-text-faint); overflow-wrap: anywhere;
+}
+
+/* 分数门槛：三档阶梯 */
+body[data-theme="v2"] #main #scr-rankings .rk-sec-head {
+  display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px;
+  margin-bottom: 8px;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-sec-head span {
+  font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--nx-text-dim);
+}
+body[data-theme="v2"] #main #scr-rankings .rk-sec-head em {
+  font-style: normal; font-family: var(--mono); font-size: 12px; color: var(--nx-text-faint);
+}
+body[data-theme="v2"] #main #scr-rankings .rk-th-list {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-th-i {
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
+  padding: 2px 0 2px 10px; border-left: 2px solid rgba(255, 255, 255, .10);
+}
+body[data-theme="v2"] #main #scr-rankings .rk-th-i.is-cut { border-left-color: rgba(77, 227, 255, .58); }
+body[data-theme="v2"] #main #scr-rankings .rk-th-k {
+  font-family: var(--mono); font-size: 12px; color: var(--nx-text-faint); white-space: nowrap;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-th-v {
+  font-family: var(--nx-font-num); font-size: clamp(17px, 1.8vw, 23px); font-weight: 400;
+  line-height: 1.15; color: var(--nx-text); font-variant-numeric: tabular-nums;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-th-w {
+  font-size: 12px; color: var(--nx-text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* Top 1,000 分布 */
+body[data-theme="v2"] #main #scr-rankings .rk-dist {
+  margin-top: 16px; padding-top: 13px; border-top: 1px solid rgba(255, 255, 255, .06);
+}
+body[data-theme="v2"] #main #scr-rankings .rk-hist {
+  position: relative; height: 112px; margin-top: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, .10);
+}
+body[data-theme="v2"] #main #scr-rankings .rk-hist-bars {
+  position: absolute; top: 26px; bottom: 0;
+  display: flex; align-items: flex-end; gap: 3px;
+  border-bottom: 1px solid rgba(255, 255, 255, .14);
+}
+body[data-theme="v2"] #main #scr-rankings .rk-hist-bars i {
+  flex: 1 1 0; min-width: 0; min-height: 4px; display: block;
+  background: linear-gradient(180deg, rgba(77, 227, 255, .86), rgba(77, 227, 255, .20));
+  border-radius: 2px 2px 0 0; opacity: .9;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-hist-bars i:hover { opacity: 1; }
+body[data-theme="v2"] #main #scr-rankings .rk-hist-me {
+  position: absolute; top: 0; bottom: 0; width: 0;
+  border-left: 1.5px dashed rgba(77, 227, 255, .85);
+  pointer-events: none;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-hist-me span {
+  position: absolute; top: 0; left: 5px;
+  padding: 1px 6px; border-radius: 3px;
+  background: rgba(9, 26, 34, .92); border: 1px solid rgba(77, 227, 255, .42);
+  color: #DFFBFF; font-family: var(--mono); font-size: 12px; font-weight: 600;
+  white-space: nowrap; line-height: 1.45;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-hist-me.is-right span { left: auto; right: 5px; }
+body[data-theme="v2"] #main #scr-rankings .rk-hist-me i {
+  position: absolute; left: -4px; bottom: -4px; width: 7px; height: 7px; border-radius: 50%;
+  background: #4DE3FF; box-shadow: 0 0 0 3px rgba(77, 227, 255, .20);
+}
+body[data-theme="v2"] #main #scr-rankings .rk-hist-axis {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: 5px; font-family: var(--mono); font-size: 12px; color: var(--nx-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-hist-mid { color: rgba(226, 234, 242, .45); }
+body[data-theme="v2"] #main #scr-rankings .rk-hist-axis span:last-child { text-align: right; }
+
+/* 名单面板 */
+body[data-theme="v2"] #main #scr-rankings .rk-panel { padding: 14px 16px 12px; }
+body[data-theme="v2"] #main #scr-rankings .rk-toolbar {
+  display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-search {
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-search input {
+  flex: 1 1 auto; min-width: 0; height: 36px; padding: 0 12px;
+  font-family: var(--font); font-size: 13px; color: var(--nx-text);
+  background: rgba(255, 255, 255, .035); border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 6px; outline: none;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-search input::placeholder { color: var(--nx-text-faint); opacity: 1; }
+body[data-theme="v2"] #main #scr-rankings .rk-search input:focus {
+  border-color: rgba(77, 227, 255, .62) !important;
+  background: rgba(12, 22, 28, .68) !important;
+  box-shadow: 0 0 0 3px rgba(77, 227, 255, .13) !important;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-count {
+  font-family: var(--mono); font-size: 12px; color: var(--nx-text-faint); white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-filters {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-fchip {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, .10) !important; border-radius: 4px;
+  background: transparent !important; color: var(--nx-text-dim) !important;
+  font-family: var(--font); font-size: 12px; line-height: 1; white-space: nowrap;
+  cursor: pointer; box-shadow: none !important;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-fchip b {
+  font-family: var(--mono); font-weight: 500; color: var(--nx-text-faint); font-size: 12px;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-fchip:hover:not(:disabled) {
+  color: var(--nx-text) !important; border-color: rgba(255, 255, 255, .26) !important;
+  background: rgba(255, 255, 255, .035) !important; box-shadow: none !important;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-fchip.is-on {
+  color: #EAFBFF !important; border-color: rgba(77, 227, 255, .42) !important;
+  background: rgba(77, 227, 255, .10) !important;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-fchip.is-on b { color: #DFFBFF; }
+body[data-theme="v2"] #main #scr-rankings .rk-fchip:disabled {
+  color: rgba(226, 234, 242, .52) !important; border-color: rgba(255, 255, 255, .07) !important;
+  cursor: not-allowed; background: transparent !important;
+}
+
+/* 实时查询结果卡：独立显示在榜单上方，不再隐藏快照榜 */
+body[data-theme="v2"] #main #scr-rankings .rk-live {
+  margin: 0 0 10px; padding: 8px 6px 4px;
+  background: rgba(77, 227, 255, .045);
+  border-top: 1px solid rgba(77, 227, 255, .26);
+  border-bottom: 1px solid rgba(77, 227, 255, .20);
+}
+body[data-theme="v2"] #main #scr-rankings .rk-live[hidden] { display: none; }
+body[data-theme="v2"] #main #scr-rankings .rk-live-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 0 4px 4px; font-family: var(--mono); font-size: 12px; font-weight: 600;
+  letter-spacing: .08em; color: var(--nx-hi);
+}
+body[data-theme="v2"] #main #scr-rankings .rk-live-x {
+  width: 24px; height: 24px; padding: 0; border: 0 !important; border-radius: 4px;
+  background: transparent !important; color: var(--nx-text-faint) !important;
+  font-size: 13px; line-height: 1; cursor: pointer; box-shadow: none !important;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-live-x:hover { color: var(--nx-text) !important; background: rgba(255, 255, 255, .06) !important; }
+body[data-theme="v2"] #main #scr-rankings .rk-live-hint {
+  padding: 6px 4px 8px; font-size: 12px; line-height: 1.65; color: var(--nx-text-dim);
+}
+body[data-theme="v2"] #main #scr-rankings .rk-live-keep { display: block; margin-top: 2px; color: var(--nx-text-faint); }
+body[data-theme="v2"] #main #scr-rankings .rk-live .rk-row { padding-left: 4px; padding-right: 4px; }
+
+/* 行：名次+Top% / 玩家+场景 / 分数条 / 明确操作 */
+body[data-theme="v2"] #main #scr-rankings .rk-head,
+body[data-theme="v2"] #main #scr-rankings .rk-row {
+  display: grid; grid-template-columns: 84px minmax(150px, 320px) minmax(180px, 1fr) 196px;
+  align-items: center; gap: 12px;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-head {
+  padding: 0 6px 6px; font-size: 12px; letter-spacing: .06em; color: var(--nx-text-faint);
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+body[data-theme="v2"] #main #scr-rankings .rk-head-act { text-align: right; padding-right: 4px; }
+body[data-theme="v2"] #main #scr-rankings .rk-list { overflow: visible; }
+body[data-theme="v2"] #main #scr-rankings .rk-list.is-scroll {
+  max-height: min(560px, calc(100vh - 220px));
+  overflow-y: auto; overscroll-behavior: contain;
+  padding-right: 2px;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-row {
+  padding: 8px 6px; border-bottom: 1px solid rgba(255, 255, 255, .055);
+  border-radius: 0; cursor: pointer;
+  transition: background .16s ease, box-shadow .18s ease;
+  box-shadow: none;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-row:hover { background: rgba(255, 255, 255, .028); }
+body[data-theme="v2"] #main #scr-rankings .rk-row.is-me {
+  background: rgba(77, 227, 255, .06) !important;
+  box-shadow: inset 2px 0 0 var(--nx-hi) !important;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-row.is-locate {
+  background: rgba(77, 227, 255, .11) !important;
+  box-shadow: inset 2px 0 0 var(--nx-hi), inset 0 0 0 1px rgba(77, 227, 255, .35) !important;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-poscell {
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-pos {
+  font-family: var(--nx-font-num); font-size: 18px; font-weight: 300; line-height: 1.05;
+  color: var(--nx-text-faint); font-variant-numeric: tabular-nums;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-list > .rk-row:nth-child(-n+3) .rk-pos,
+body[data-theme="v2"] #main #scr-rankings .rk-live .rk-row .rk-pos { color: var(--nx-text); }
+body[data-theme="v2"] #main #scr-rankings .rk-row.is-me .rk-pos { color: var(--nx-hi); }
+body[data-theme="v2"] #main #scr-rankings .rk-tp {
+  font-family: var(--mono); font-size: 12px; line-height: 1.3; color: var(--nx-text-faint);
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-who {
+  display: flex; flex-direction: column; gap: 3px; min-width: 0;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-who-btn {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  padding: 0 !important; margin: 0; border: 0 !important; border-radius: 0;
+  background: transparent !important; color: inherit !important;
+  font: inherit; text-align: left; cursor: pointer; box-shadow: none !important;
+  transform: none !important;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-who-btn:hover .rk-name { color: var(--nx-hi) !important; }
+body[data-theme="v2"] #main #scr-rankings .rk-name {
+  font-family: var(--font); font-size: 14px; font-weight: 600; color: var(--nx-text-dim);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-row.is-me .rk-name { color: var(--nx-text); }
+body[data-theme="v2"] #main #scr-rankings .rk-you,
+body[data-theme="v2"] #main #scr-rankings .rk-followed-dot {
+  flex: 0 0 auto; font-style: normal; font-family: var(--mono); font-size: 12px;
+  line-height: 1; color: var(--nx-hi);
+}
+body[data-theme="v2"] #main #scr-rankings .rk-sub {
+  font-family: var(--mono); font-size: 12px; color: var(--nx-text-faint);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-valwrap {
+  display: flex; flex-direction: column; gap: 6px; min-width: 0;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-val {
+  font-family: var(--nx-font-num); font-size: 18px; font-weight: 400; line-height: 1.1;
+  color: var(--nx-text); font-variant-numeric: tabular-nums;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-meter {
+  display: block; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .07);
+  overflow: hidden;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-meter s {
+  display: block; height: 100%; border-radius: 2px; text-decoration: none;
+  background: linear-gradient(90deg, rgba(77, 227, 255, .42), rgba(77, 227, 255, .92));
+}
+body[data-theme="v2"] #main #scr-rankings .rk-acts {
+  display: flex; justify-content: flex-end; align-items: center; gap: 6px;
+  min-width: 0;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-follow,
+body[data-theme="v2"] #main #scr-rankings .rk-add,
+body[data-theme="v2"] #main #scr-rankings .rk-more {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  height: 28px; padding: 0 8px; border: 1px solid rgba(255, 255, 255, .12) !important;
+  border-radius: 4px; background: transparent !important; color: var(--nx-text-dim) !important;
+  font-family: var(--font); font-size: 12px; line-height: 1; white-space: nowrap;
+  cursor: pointer; box-shadow: none !important; transform: none !important;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-follow:hover,
+body[data-theme="v2"] #main #scr-rankings .rk-add:hover,
+body[data-theme="v2"] #main #scr-rankings .rk-more:hover {
+  color: var(--nx-text) !important; border-color: rgba(255, 255, 255, .28) !important;
+  background: rgba(255, 255, 255, .04) !important; box-shadow: none !important;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-follow.is-on {
+  color: #DFFBFF !important; border-color: rgba(77, 227, 255, .42) !important;
+  background: rgba(77, 227, 255, .10) !important;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-add {
+  color: var(--nx-text-dim) !important; border-color: rgba(255, 255, 255, .16) !important;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-add:hover {
+  color: #DFFBFF !important; border-color: rgba(77, 227, 255, .55) !important;
+  background: rgba(77, 227, 255, .08) !important;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-add.is-added {
+  color: var(--nx-text-faint) !important; border-color: rgba(255, 255, 255, .10) !important;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-more {
+  width: 28px; padding: 0; font-size: 17px; color: var(--nx-text-faint) !important;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-me-tag {
+  display: inline-flex; align-items: center; height: 28px; padding: 0 4px;
+  font-size: 12px; color: var(--nx-hi); white-space: nowrap;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-morebar { margin-top: 10px; text-align: center; }
+body[data-theme="v2"] #main #scr-rankings .rk-expand {
+  display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 8px;
+  min-height: 36px; padding: 6px 16px;
+  border: 1px solid rgba(255, 255, 255, .14) !important; border-radius: 6px;
+  background: rgba(255, 255, 255, .025) !important; color: var(--nx-text) !important;
+  font-family: var(--font); font-size: 13px; font-weight: 500; line-height: 1.4;
+  cursor: pointer; box-shadow: none !important; transform: none !important;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-expand span {
+  font-size: 12px; font-weight: 400; color: var(--nx-text-faint);
+}
+body[data-theme="v2"] #main #scr-rankings .rk-expand:hover {
+  border-color: rgba(77, 227, 255, .42) !important;
+  background: rgba(77, 227, 255, .06) !important; color: #EAFBFF !important;
+  box-shadow: none !important;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-empty {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 28px 12px; text-align: center; color: var(--nx-text-dim);
+}
+body[data-theme="v2"] #main #scr-rankings .rk-empty b { font-size: 14px; font-weight: 600; color: var(--nx-text); }
+body[data-theme="v2"] #main #scr-rankings .rk-empty span {
+  font-size: 12px; line-height: 1.65; color: var(--nx-text-faint); max-width: 52ch;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-empty-btn {
+  height: 30px; padding: 0 12px; margin-top: 2px;
+  border: 1px solid rgba(255, 255, 255, .14) !important; border-radius: 5px;
+  background: transparent !important; color: var(--nx-text-dim) !important;
+  font-family: var(--font); font-size: 12px; cursor: pointer; box-shadow: none !important;
+  transform: none !important;
+}
+body[data-theme="v2"] #main #scr-rankings .rk-empty-btn:hover {
+  color: var(--nx-text) !important; border-color: rgba(77, 227, 255, .42) !important;
+  background: rgba(77, 227, 255, .06) !important;
+}
+
+/* 响应式：窄屏单列堆叠，行改两行（名次跨行） */
+@media (max-width: 980px) {
+  body[data-theme="v2"] #main #scr-rankings .rk-hero-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
+@media (max-width: 760px) {
+  body[data-theme="v2"] #main #scr-rankings .rk-hero { padding: 14px 12px 12px; }
+  body[data-theme="v2"] #main #scr-rankings .rk-panel { padding: 12px 12px 10px; }
+  body[data-theme="v2"] #main #scr-rankings .rk-head { display: none; }
+  body[data-theme="v2"] #main #scr-rankings .rk-row {
+    grid-template-columns: 78px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "pos who val"
+      "pos acts acts";
+    row-gap: 7px; column-gap: 8px; padding: 10px 4px;
+  }
+  body[data-theme="v2"] #main #scr-rankings .rk-poscell { grid-area: pos; }
+  body[data-theme="v2"] #main #scr-rankings .rk-who { grid-area: who; }
+  body[data-theme="v2"] #main #scr-rankings .rk-valwrap { grid-area: val; align-items: flex-end; min-width: 68px; }
+  body[data-theme="v2"] #main #scr-rankings .rk-val { font-size: 17px; }
+  body[data-theme="v2"] #main #scr-rankings .rk-acts { grid-area: acts; justify-content: flex-start; flex-wrap: wrap; }
+  body[data-theme="v2"] #main #scr-rankings .rk-me-rank { font-size: 34px; }
+  body[data-theme="v2"] #main #scr-rankings .rk-th-list { gap: 8px; }
+  body[data-theme="v2"] #main #scr-rankings .rk-th-i { padding-left: 8px; }
+  body[data-theme="v2"] #main #scr-rankings .rk-th-v { font-size: 18px; }
+  body[data-theme="v2"] #main #scr-rankings .rk-hist { height: 104px; }
+  body[data-theme="v2"] #main #scr-rankings .rk-list.is-scroll { max-height: min(520px, calc(100vh - 200px)); }
+}
+@media (max-width: 520px) {
+  body[data-theme="v2"] #main #scr-rankings .rk-search { flex-wrap: wrap; gap: 6px; }
+  body[data-theme="v2"] #main #scr-rankings .rk-search input { flex: 1 1 100%; }
+  body[data-theme="v2"] #main #scr-rankings .rk-count { flex: 1 1 100%; text-align: right; }
+}
+@media (max-width: 420px) {
+  body[data-theme="v2"] #main #scr-rankings .rk-hist-mid { display: none; }
+  body[data-theme="v2"] #main #scr-rankings .rk-gap { font-size: 13px; }
+  body[data-theme="v2"] #main #scr-rankings .rk-gap b.rk-gap-n { font-size: 16px; }
+  body[data-theme="v2"] #main #scr-rankings .rk-gap-sub { display: block; margin-left: 0; }
+  body[data-theme="v2"] #main #scr-rankings .rk-row {
+    grid-template-columns: 78px minmax(0, 1fr) auto; column-gap: 6px;
+  }
+  body[data-theme="v2"] #main #scr-rankings .rk-valwrap { min-width: 62px; }
+}
+
+/* 玩家卡弹层（#playercard） */
+body[data-theme="v2"] #playercard #playercard-body .sheet-kicker {
+  margin: 0 0 6px; font-family: var(--mono); font-size: 12px; letter-spacing: .16em; color: var(--nx-hi);
+}
+body[data-theme="v2"] #playercard #playercard-body h2 {
+  margin: 0 28px 14px 0; font-size: 22px; line-height: 1.3; letter-spacing: .01em;
+  color: var(--nx-text); overflow-wrap: anywhere;
+}
+body[data-theme="v2"] #playercard #playercard-body .pc-top {
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+}
+body[data-theme="v2"] #playercard #playercard-body .pc-ava {
+  flex: 0 0 auto; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 6px; background: rgba(77, 227, 255, .10); border: 1px solid rgba(77, 227, 255, .30);
+  color: #DFFBFF; font-family: var(--nx-font-num); font-size: 15px; font-weight: 600;
+}
+body[data-theme="v2"] #playercard #playercard-body .pc-id {
+  display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto;
+}
+body[data-theme="v2"] #playercard #playercard-body .pc-id b {
+  font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--nx-text-faint);
+  letter-spacing: .04em;
+}
+body[data-theme="v2"] #playercard #playercard-body .pc-id span {
+  font-family: var(--mono); font-size: 12px; color: var(--nx-text-dim); word-break: break-all;
+}
+body[data-theme="v2"] #playercard #playercard-body .pc-rank {
+  flex: 0 0 auto; font-family: var(--nx-font-num); font-size: 26px; font-weight: 300;
+  color: var(--nx-hi); line-height: 1; font-variant-numeric: tabular-nums;
+}
+body[data-theme="v2"] #playercard #playercard-body .pc-stats {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px;
+}
+body[data-theme="v2"] #playercard #playercard-body .pc-stat {
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
+  padding: 8px 10px; background: rgba(255, 255, 255, .028);
+  border-left: 2px solid rgba(255, 255, 255, .10);
+}
+body[data-theme="v2"] #playercard #playercard-body .pc-stat span {
+  font-size: 12px; color: var(--nx-text-faint);
+}
+body[data-theme="v2"] #playercard #playercard-body .pc-stat b {
+  font-family: var(--nx-font-num); font-size: 18px; font-weight: 400; color: var(--nx-text);
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+body[data-theme="v2"] #playercard #playercard-body .pc-meter-wrap { margin-top: 12px; }
+body[data-theme="v2"] #playercard #playercard-body .pc-meter-head {
+  display: flex; justify-content: space-between; gap: 8px; margin-bottom: 5px;
+  font-family: var(--mono); font-size: 12px; color: var(--nx-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+body[data-theme="v2"] #playercard #playercard-body .pc-meter {
+  height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .08); overflow: hidden;
+}
+body[data-theme="v2"] #playercard #playercard-body .pc-meter s {
+  display: block; height: 100%; border-radius: 2px; text-decoration: none;
+  background: linear-gradient(90deg, rgba(77, 227, 255, .42), rgba(77, 227, 255, .92));
+}
+body[data-theme="v2"] #playercard #playercard-body .pc-acts {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px;
+}
+body[data-theme="v2"] #playercard #playercard-body .pc-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 32px; padding: 5px 11px; border: 1px solid rgba(255, 255, 255, .14) !important;
+  border-radius: 5px; background: transparent !important; color: var(--nx-text-dim) !important;
+  font-family: var(--font); font-size: 12px; line-height: 1.3; text-decoration: none;
+  white-space: nowrap; cursor: pointer; box-shadow: none !important; transform: none !important;
+}
+body[data-theme="v2"] #playercard #playercard-body .pc-btn:hover {
+  color: var(--nx-text) !important; border-color: rgba(255, 255, 255, .30) !important;
+  background: rgba(255, 255, 255, .045) !important; box-shadow: none !important;
+}
+body[data-theme="v2"] #playercard #playercard-body .pc-btn.is-primary {
+  color: #04141A !important; font-weight: 700;
+  border-color: rgba(170, 244, 255, .7) !important;
+  background: linear-gradient(120deg, rgba(77, 227, 255, .94), rgba(86, 202, 255, .78)) !important;
+}
+body[data-theme="v2"] #playercard #playercard-body .pc-btn.is-primary:hover {
+  filter: brightness(1.08); color: #04141A !important;
+  border-color: rgba(190, 248, 255, .85) !important;
+  background: linear-gradient(120deg, rgba(77, 227, 255, .94), rgba(86, 202, 255, .78)) !important;
+}
+body[data-theme="v2"] #playercard #playercard-body .pc-btn.pc-follow.is-on {
+  color: #DFFBFF !important; border-color: rgba(77, 227, 255, .42) !important;
+  background: rgba(77, 227, 255, .10) !important;
+}
+body[data-theme="v2"] #playercard #playercard-body .pc-btn.is-static {
+  color: var(--nx-hi) !important; border-color: rgba(77, 227, 255, .24) !important;
+  cursor: default;
+}
+body[data-theme="v2"] #playercard #playercard-body .pc-note {
+  margin: 13px 0 0; padding-top: 11px; border-top: 1px solid rgba(255, 255, 255, .07);
+  font-size: 12px; line-height: 1.65; color: var(--nx-text-faint);
+}
+@media (max-width: 420px) {
+  body[data-theme="v2"] #playercard #playercard-body .pc-stats { grid-template-columns: minmax(0, 1fr); }
+  body[data-theme="v2"] #playercard #playercard-body h2 { font-size: 20px; }
+}

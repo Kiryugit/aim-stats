@@ -22,6 +22,7 @@
   const GOALS_KEY = 'evxl.goals.v1';
   const UI_KEY = 'evxl.ui.v1';
   const HERO_KEY = 'evxl.hero.v1';
+  const FOLLOW_KEY = 'evxl.lb.follows.v1';
   const SNAP_URL = 'data/snapshot.js';
 /**
  * 排行榜快照：tools/leaderboard.mjs 抓 evxl 的 Peak 榜前 1000 名写出来的。
@@ -170,6 +171,7 @@ const LB_URL = 'data/leaderboard.js';
     /* 本地 stats 的逐局记录：场记页只认这一份，不从前端反推 */
     localRuns: [],
     hero: loadHero(),
+    follows: loadFollows(),
     tab: 'overview',
     uiPhone: window.innerWidth <= 560,
     loading: false,
@@ -195,7 +197,8 @@ const LB_URL = 'data/leaderboard.js';
       train: { view: 'skills', kind: '', label: '', q: '', list: 'played', sort: 'gain', dir: 'desc' },
       /* 设置页「右键菜单」当前正在编辑哪个菜单；只存在于本次会话 */
       ctxMenu: 'plan',
-      rank: { q: '' },
+      /* 排行榜：搜索词 / 筛选 / 是否展开完整榜；关注列表单独走 localStorage */
+      rank: { q: '', filter: 'all', expanded: false, card: null },
       niche: { mode: 'a' },
       /* 表头拖拽后的列顺序，按表名存；空对象 = 全部用默认顺序 */
       cols: {}
@@ -855,6 +858,7 @@ const LB_URL = 'data/leaderboard.js';
     player: {
       name: '玩家行', desc: '排行榜 · 玩家行',
       blocks: [
+        { id: 'watch', name: '关注', items: [{ id: 'follow', label: '关注 / 取消关注' }] },
         { id: 'who', name: '账号', items: [{ id: 'who', label: '切换 / 加入账号' }] },
         { id: 'copy', name: '复制与打开', items: [
           { id: 'copyId', label: '复制 SteamID64' }, { id: 'copyName', label: '复制名字' },
@@ -1090,13 +1094,18 @@ const LB_URL = 'data/leaderboard.js';
       id: 'who', label: '加入账号列表并切换', hint: '',
       run: () => addAndOpen(id, nm).then(() => toast('已加入 · ' + (nm || id), 'ok')).catch((err) => toast((err && err.message) || '无法添加此账号', 'err'))
     };
+    const followed = isFollowed(id);
     const copy = [
       { id: 'copyId', label: '复制 SteamID64', run: () => copyToast(id, ' ID') },
       ...(nm ? [{ id: 'copyName', label: '复制名字', run: () => copyToast(nm, '名字') }] : []),
       { id: 'copyProfile', label: '复制主页链接', run: () => copyToast(steamUrl(id), '主页链接') },
       { id: 'openProfile', label: '打开 Steam 主页', href: steamUrl(id) }
     ];
-    const out = [{ id: 'who', items: [who] }, { id: 'copy', items: copy }];
+    const out = [
+      { id: 'watch', items: [{ id: 'follow', label: followed ? '取消关注' : '关注玩家', hint: followed ? '已关注' : '', run: () => toggleFollow(id, nm) }] },
+      { id: 'who', items: [who] },
+      { id: 'copy', items: copy }
+    ];
     if (acc && !isMe) {
       out.push({
         id: 'manage',
@@ -1173,7 +1182,7 @@ const LB_URL = 'data/leaderboard.js';
       return;
     }
 
-    const lbRow = t.closest('.lb-row');
+    const lbRow = t.closest('.lb-row, .rk-row');
     if (lbRow && lbRow.dataset.id) {
       e.preventDefault();
       openCtx(e.clientX, e.clientY, 'player', playerCtxBlocks(lbRow.dataset.id, lbRow.dataset.name || ''), lbRow.dataset.name || '');
@@ -6603,87 +6612,189 @@ const LB_URL = 'data/leaderboard.js';
 
   let lbLiveTimer = null;
   let lbLiveSeq = 0;
+  function lbTopPct(tp) {
+    if (tp == null || !isFinite(tp)) return '—';
+    /* #1 的 Top% 是 0.0002%，默认 3 位小数会把前几名都抹成 0.000%，这里补到 4 位 */
+    return tp > 0 && tp < 0.001 ? tp.toFixed(4) + '%' : C.fmtPct(tp);
+  }
+
+  function lbTopVals(all) {
+    const rows = Array.isArray(all) ? all : [];
+    let top = 0, min = null;
+    for (const r of rows) {
+      if (!r || r.v == null) continue;
+      if (r.v > top) top = r.v;
+      if (min == null || r.v < min) min = r.v;
+    }
+    return { top, min, span: top > min ? top - min : 0 };
+  }
+  function lbLiveHeadHtml(label) {
+    return `<div class="rk-live-head"><span>${esc(label || '实时查询结果')}</span><button type="button" class="rk-live-x" data-lb-live-close aria-label="关闭实时查询结果">✕</button></div>`;
+  }
+  /* 实时查询只占搜索框下的一张结果卡，不再把快照榜整张藏掉：
+     按 ID 查榜外玩家时上下文还在，清空输入就回到原榜单。 */
   function paintLive(root, q) {
-    const box = root && root.querySelector('.lb-live');
+    const box = root && root.querySelector('.rk-live');
     if (!box) return;
     const ex = lbExtractId(q);
     const id = ex && ex.id ? ex.id : '';
     if (!id) {
-      box.hidden = true; box.innerHTML = '';
-      root.classList.remove('lb-id-mode');
+      box.hidden = true; box.innerHTML = ''; box.classList.remove('is-hit');
       return;
     }
+    const all = (window.EVXL_LEADERBOARD && Array.isArray(window.EVXL_LEADERBOARD.rows)) ? window.EVXL_LEADERBOARD.rows : [];
+    const tv = lbTopVals(all);
+    const meId = String(state.cfg.playerId || '');
     /* 已经查过这个人（60 秒内）就直接画：切号、同步回流、切页回来都会把排行榜重绘一遍，
        每绘一遍就再拉一次同一个人的档案，看着就像"又搜了一次"，也给上游白送请求。 */
     const memo = state.ui.rank.live;
     if (memo && memo.id === id && Date.now() - memo.at < 60000 && memo.row) {
-      box.hidden = false;
-      root.classList.add('lb-id-mode');
-      const top0 = ((window.EVXL_LEADERBOARD && window.EVXL_LEADERBOARD.rows) || [])
-        .reduce((m, r) => Math.max(m, r.v || 0), 0);
-      box.innerHTML = '<div class="lb-live-head">实时结果</div>' + lbRowHTML(memo.row, top0, String(state.cfg.playerId || ''));
-      const c0 = root.querySelector('.lb-count');
-      if (c0) c0.textContent = '实时';
+      box.hidden = false; box.classList.add('is-hit');
+      box.innerHTML = lbLiveHeadHtml('实时查询结果') + lbRowHTML(memo.row, tv.top, meId, tv.min, { live: true });
       return;
     }
     const seq = ++lbLiveSeq;
-    box.hidden = false;
-    /* 贴 ID 时整张表让位给实时结果：不然同一个人会在上面和下面各出现一次。
-       实时失败（没代理通道）就把表放回来，靠快照兜底。 */
-    root.classList.add('lb-id-mode');
+    box.hidden = false; box.classList.remove('is-hit');
     const fromLabel = ex.kind === 'friendcode' ? '（好友代码换算）' : ex.kind === 'steamid3' ? '（SteamID3 换算）' : '';
-    box.innerHTML = '<div class="lb-live-hint">正在实时查 ' + esc(id) + (fromLabel ? ' ' + fromLabel : '') + '…</div>';
+    box.innerHTML = lbLiveHeadHtml('实时查询') + '<div class="rk-live-hint">正在实时查 ' + esc(id) + (fromLabel ? ' ' + fromLabel : '') + '…</div>';
     lbLivePlayer(id).then((st) => {
       /* 输入框每敲一个字符都会重新排一次，回来晚的旧请求直接丢弃 */
       if (seq !== lbLiveSeq || !box.isConnected) return;
       if (!st.ok) {
-        root.classList.remove('lb-id-mode');
-        box.innerHTML = '<div class="lb-live-hint">' + esc(lbLiveNote(st, id)) + '</div>';
+        box.classList.remove('is-hit');
+        box.innerHTML = lbLiveHeadHtml('实时查询') + '<div class="rk-live-hint">' + esc(lbLiveNote(st, id)) + '<span class="rk-live-keep">原榜单保持显示，可继续浏览或清空搜索框。</span></div>';
         return;
       }
       state.ui.rank.live = { id, at: Date.now(), row: st.row };
-      const top = ((window.EVXL_LEADERBOARD && window.EVXL_LEADERBOARD.rows) || [])
-        .reduce((m, r) => Math.max(m, r.v || 0), 0);
-      box.innerHTML = '<div class="lb-live-head">实时结果</div>' + lbRowHTML(st.row, top, String(state.cfg.playerId || ''));
-      const cnt = root.querySelector('.lb-count');
-      if (cnt) cnt.textContent = '实时';
+      box.hidden = false; box.classList.add('is-hit');
+      box.innerHTML = lbLiveHeadHtml('实时查询结果') + lbRowHTML(st.row, tv.top, meId, tv.min, { live: true });
     });
   }
   function paintLiveSoon(root, q) {
     clearTimeout(lbLiveTimer);
-    /* 缓存里已经有这个人：立刻画，不留那 380ms 的空档 —— 重绘时闪着空窗最像「又在搜」 */
     const ex = lbExtractId(q);
+    const box = root && root.querySelector('.rk-live');
+    if (!ex || !ex.id) {
+      lbLiveSeq++;
+      if (box) { box.hidden = true; box.innerHTML = ''; box.classList.remove('is-hit'); }
+      return;
+    }
+    /* 缓存里已经有这个人：立刻画，不留那 380ms 的空档 —— 重绘时闪着空窗最像「又在搜」 */
     const memo = state.ui.rank.live;
-    if (ex && ex.id && memo && memo.id === ex.id && Date.now() - memo.at < 60000) { paintLive(root, q); return; }
+    if (memo && memo.id === ex.id && Date.now() - memo.at < 60000 && memo.row) { paintLive(root, q); return; }
     lbLiveTimer = setTimeout(() => paintLive(root, q), 380);
   }
 
-  function lbRowHTML(r, topVal, me, minVal) {
+  function lbRowHTML(r, topVal, me, minVal, opts = {}) {
     const isMe = me && String(r.id) === me;
-    /* 条长原本按「占榜首的百分比」，前 15 名的 83%–100% 挤在 17% 的区间里，
-       十五行读下来像等长。改成「在整张榜里的相对位置」：榜尾归零、榜首归满，
-       绝对差距旁边的「差榜首」列已经用数字说清楚了。 */
+    const d = window.EVXL_LEADERBOARD || {};
+    const tp = r.tp != null ? r.tp
+      : (r.p != null && Number(r.p) > 0 && d.total ? C.topPct(Number(r.p), d.total) : null);
+    /* 条长 = 在 Top 1,000 区间里的相对位置：榜尾归零、榜首归满 */
     const span = topVal && minVal != null && topVal > minVal ? topVal - minVal : 0;
     const pct = span && r.v != null
       ? ((r.v - minVal) / span) * 100
       : topVal && r.v != null ? (r.v / topVal) * 100 : 0;
-    /* 差榜首：直接由榜首分减本行分算出，不依赖任何新增抓取字段。
-       宽屏下它填在"名字与 Rating"之间的空白带里 —— 那里原来什么都没有，
-       是因为玩家列用了 1fr 把剩余宽度一个人吃干净了。 */
-    const gap = topVal && r.v != null ? Math.max(0, Math.round(topVal - r.v)) : null;
+    const followed = isFollowed(r.id);
+    const inAccounts = (state.accounts || []).some((a) => String(a.playerId) === String(r.id));
+    const addBtn = isMe
+      ? '<span class="rk-me-tag" title="当前正在查看的账号">当前账号</span>'
+      : `<button type="button" class="rk-add${inAccounts ? ' is-added' : ''}" data-lb-add="${esc(r.id)}" data-lb-name="${esc(r.n || '')}" title="${inAccounts ? '切换到这个账号' : '加入账号列表并切换'}">${inAccounts ? '切换' : '加账号'}</button>`;
     return `
-        <div class="lb-row${isMe ? ' is-me' : ''}" data-id="${esc(r.id)}" data-name="${esc(r.n || '')}" tabindex="0" role="button"
-             title="${esc(r.n || '')} · ${esc(r.id)} —— 点击加入账号列表">
-          <span class="lb-pos">${r.p}</span>
-          <span class="lb-who">
-            <b>${esc(r.n || '未命名')}</b>
-            <i>${esc((r.c || '').toUpperCase())}${r.c ? ' · ' : ''}${esc(r.id)}</i>
-          </span>
-          <span class="lb-val"><b>${r.v == null ? '—' : C.fmtInt(Math.round(r.v))}</b><i class="lb-meter"><s style="width:${Math.max(2, Math.min(100, pct)).toFixed(1)}%"></s></i></span>
-          <span class="lb-gap">${gap == null ? '—' : (r.p === 1 || gap === 0) ? '榜首' : '−' + C.fmtInt(gap)}</span>
-          <span class="lb-sc">${r.s || 0}</span>
-          <span class="lb-act"><button class="lb-copy" type="button" data-lb-copy="${esc(r.id)}" title="仅复制 SteamID64，不添加账号">复制 ID</button></span>
+        <div class="rk-row${isMe ? ' is-me' : ''}${opts.live ? ' is-live' : ''}${r.__followedOnly ? ' is-cached' : ''}" data-id="${esc(r.id)}" data-name="${esc(r.n || '')}"${isMe ? ' data-lb-me="1"' : ''}>
+          <div class="rk-poscell">
+            <span class="rk-pos">${r.p == null ? '—' : r.p}</span>
+            <span class="rk-tp">${tp == null ? '—' : 'Top ' + lbTopPct(tp)}</span>
+          </div>
+          <div class="rk-who">
+            <button type="button" class="rk-who-btn" data-lb-card="${esc(r.id)}" data-lb-name="${esc(r.n || '')}" title="查看玩家卡">
+              <b class="rk-name">${esc(r.n || '未命名')}</b>${isMe ? '<em class="rk-you">我</em>' : ''}${followed && !isMe ? '<em class="rk-followed-dot" title="已关注">★</em>' : ''}
+            </button>
+            <span class="rk-sub">${esc((r.c || '').toUpperCase())}${r.c ? ' · ' : ''}${C.fmtInt(r.s || 0)} 场景</span>
+          </div>
+          <div class="rk-valwrap">
+            <b class="rk-val">${r.v == null ? '—' : C.fmtInt(Math.round(r.v))}</b>
+            <i class="rk-meter"><s style="width:${Math.max(2, Math.min(100, pct)).toFixed(1)}%"></s></i>
+          </div>
+          <div class="rk-acts">
+            ${isMe ? '' : `<button type="button" class="rk-follow${followed ? ' is-on' : ''}" data-lb-follow="${esc(r.id)}" data-lb-name="${esc(r.n || '')}" aria-pressed="${followed ? 'true' : 'false'}">${followed ? '★ 已关注' : '☆ 关注'}</button>`}
+            ${addBtn}
+            <button type="button" class="rk-more" data-lb-menu="${esc(r.id)}" data-lb-name="${esc(r.n || '')}" aria-label="更多操作：${esc(r.n || '')}" title="更多操作（复制 ID / Steam 主页 / 账号）">⋯</button>
+          </div>
         </div>`;
+  }
+
+  /* ── 关注列表（本地持久化）：轻量收藏，不依赖任何后端字段 ───────────────── */
+  function loadFollows() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(FOLLOW_KEY) || '{}');
+      return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    } catch (e) { return {}; }
+  }
+  function saveFollows() {
+    try { localStorage.setItem(FOLLOW_KEY, JSON.stringify(state.follows || {})); } catch (e) {}
+  }
+  function isFollowed(id) {
+    return !!(state.follows && state.follows[String(id || '')]);
+  }
+  function lbFollowCount() { return Object.keys(state.follows || {}).length; }
+  function lbRowById(id) {
+    const sid = String(id || '');
+    if (!sid) return null;
+    const all = (window.EVXL_LEADERBOARD && Array.isArray(window.EVXL_LEADERBOARD.rows)) ? window.EVXL_LEADERBOARD.rows : [];
+    const hit = all.find((r) => String(r.id) === sid);
+    if (hit) return hit;
+    const memo = state.ui.rank.live;
+    if (memo && memo.row && String(memo.row.id) === sid) return memo.row;
+    if (state.follows && state.follows[sid]) return state.follows[sid];
+    const p = state.player;
+    if (p && String(p.playerId) === sid && p.ratings && p.ratings.skill) {
+      const sk = p.ratings.skill;
+      return { id: sid, n: p.name || '', c: p.country || '', p: sk.rank, v: sk.value, s: p.scenarios };
+    }
+    return null;
+  }
+  function updateFollowUi(id) {
+    const sid = String(id || '');
+    const followed = isFollowed(sid);
+    document.querySelectorAll('#scr-rankings [data-lb-follow], #playercard-body [data-pc-follow]').forEach((b) => {
+      const bid = String(b.getAttribute('data-lb-follow') || b.getAttribute('data-pc-follow') || '');
+      if (bid !== sid) return;
+      b.classList.toggle('is-on', followed);
+      b.setAttribute('aria-pressed', followed ? 'true' : 'false');
+      b.textContent = followed ? '★ 已关注' : '☆ 关注';
+    });
+    document.querySelectorAll('#scr-rankings .rk-row').forEach((row) => {
+      if (String(row.dataset.id || '') !== sid) return;
+      const btn = row.querySelector('.rk-who-btn');
+      if (!btn) return;
+      const dot = btn.querySelector('.rk-followed-dot');
+      if (followed && !dot) {
+        const em = document.createElement('em');
+        em.className = 'rk-followed-dot'; em.title = '已关注'; em.textContent = '★';
+        btn.appendChild(em);
+      } else if (!followed && dot) dot.remove();
+    });
+    const chipN = document.querySelector('#scr-rankings .rk-fchip[data-lb-filter="follow"] b');
+    if (chipN) chipN.textContent = String(lbFollowCount());
+  }
+  function toggleFollow(id, name) {
+    const sid = String(id || '');
+    if (!sid) return;
+    if (isFollowed(sid)) {
+      delete state.follows[sid];
+      toast('已取消关注 · ' + (name || sid), '');
+    } else {
+      const row = lbRowById(sid);
+      state.follows[sid] = row
+        ? { id: sid, n: row.n || name || '', p: row.p == null ? null : row.p, v: row.v == null ? null : row.v, c: row.c || '', s: row.s || 0 }
+        : { id: sid, n: name || '' };
+      toast('已关注 · ' + (name || (row && row.n) || sid), 'ok');
+    }
+    saveFollows();
+    updateFollowUi(sid);
+    const host = $('scr-rankings');
+    if (host && state.ui.rank.filter === 'follow') lbRedrawRankings(host);
   }
 
   /* 搜不到时不能只丢一句「没有匹配的名字」——那等于把人晾在这儿。
@@ -6832,57 +6943,423 @@ const LB_URL = 'data/leaderboard.js';
       </div>`;
   }
 
+  /* ── 排行榜页：定位 + 追分 + 探索 ───────────────────────────────────────
+     快照仍只有前 1,000 名；页面先回答「我在哪、差多少、练什么」，
+     再给门槛/分布，最后才是可折叠的名单（默认 Top 10）。 */
+  function lbMeInfo(all) {
+    const p = state.player, sk = p && p.ratings && p.ratings.skill;
+    if (!sk || !(sk.rank > 0) || sk.value == null) return null;
+    const rank = Math.round(sk.rank), value = sk.value;
+    const d = window.EVXL_LEADERBOARD || {};
+    const total = d.total || sk.population || 0;
+    const topPercent = sk.topPercent != null ? sk.topPercent : (total ? C.topPct(rank, total) : null);
+    const lastRow = all.length ? all[all.length - 1] : null;
+    const getRow = (n) => all.find((r) => Number(r.p) === n) || (n === 1000 ? lastRow : null);
+    let target = null;
+    for (const t of [1, 10, 100, 1000]) if (t < rank) target = t;
+    const thresholdRow = target ? getRow(target) : null;
+    const thresholdV = thresholdRow && thresholdRow.v != null ? thresholdRow.v : null;
+    const inRow = all.find((r) => String(r.id) === String(p.playerId)) || null;
+    const inTop = !!inRow || (rank > 0 && rank <= all.length);
+    const gap = thresholdV != null && target ? Math.max(0, thresholdV - value) : null;
+    const tierLabel = target === 1 ? '#1' : target === 10 ? 'Top 10' : target === 100 ? 'Top 100' : target === 1000 ? 'Top 1,000' : '';
+    const curTier = rank <= 1 ? '#1' : rank <= 10 ? 'Top 10' : rank <= 100 ? 'Top 100' : 'Top 1,000';
+    let floorV = null;
+    if (inTop && target) {
+      const floorRank = target * 10;
+      if (floorRank <= 1000) {
+        const fr = getRow(floorRank);
+        if (fr && fr.v != null) floorV = fr.v;
+      }
+    }
+    return {
+      rank, value, total, topPercent, inTop, inRow, target, tierLabel, curTier,
+      thresholdV, gap, floorV, thr1000: getRow(1000)
+    };
+  }
+
+  function lbPickHintText() {
+    if (!state.player || !state.meta || !state.results || !state.scenarios || !state.scenarios.length) return '';
+    try {
+      const pick = bestPickForCard('skill');
+      if (!pick || !pick.name) return '';
+      const gain = pick.delta != null && pick.delta > 0 ? ' · 预计 +' + C.fmtNum(pick.delta) + ' 分' : '';
+      return '最涨分场景：' + pick.name + gain;
+    } catch (e) { return ''; }
+  }
+
+  function lbMeHtml(me, all, d, pickHint) {
+    if (!me) {
+      const hasPlayer = !!state.player;
+      return `<div class="rk-me is-empty">
+        <div class="rk-me-k">我的位置</div>
+        <div class="rk-me-empty">${hasPlayer ? '当前账号暂无 Peak 排名（场景数未达到评级门槛）。' : '载入账号后，这里会显示你的名次、分数和离下一档还差多少分。'}</div>
+      </div>`;
+    }
+    const fmtV = (v) => v == null ? '—' : C.fmtInt(Math.round(v));
+    const inTop = me.inTop;
+    let gapHtml = '';
+    if (!inTop) {
+      const gapN = me.thresholdV != null ? Math.ceil(Math.max(0, me.thresholdV - me.value)) : null;
+      gapHtml = `<div class="rk-gap">距 <b>${esc(me.tierLabel || 'Top 1,000')}</b> 还差 <b class="rk-gap-n">${gapN == null ? '—' : C.fmtInt(gapN) + ' 分'}</b>${me.thresholdV != null ? `<span class="rk-gap-sub">门槛 ${fmtV(me.thresholdV)} 分</span>` : ''}</div>`;
+    } else if (me.target && me.gap != null) {
+      gapHtml = `<div class="rk-gap">已在 <b>${esc(me.curTier)}</b> 内 · 距 <b>${esc(me.tierLabel)}</b> 还差 <b class="rk-gap-n">${C.fmtInt(Math.ceil(Math.max(0, me.gap)))} 分</b><span class="rk-gap-sub">门槛 ${fmtV(me.thresholdV)} 分</span></div>`;
+    } else {
+      gapHtml = `<div class="rk-gap">${me.rank === 1 ? '当前是 <b>Peak 榜第 1</b>' : `已在 <b>${esc(me.curTier)}</b> 内`}</div>`;
+    }
+    let cutHtml = '';
+    if (!inTop && me.thr1000) {
+      const r1000 = me.thr1000;
+      const tp1000 = d.total ? C.topPct(r1000.p, d.total) : null;
+      cutHtml = `<button type="button" class="rk-cut" data-lb-card="${esc(r1000.id)}" data-lb-name="${esc(r1000.n || '')}" title="查看第 1,000 名（门槛行）玩家卡">
+        <span class="rk-cut-k">门槛行</span>
+        <span class="rk-cut-pos">#${C.fmtInt(r1000.p)}</span>
+        <span class="rk-cut-who">${esc(r1000.n || '未命名')}</span>
+        <span class="rk-cut-val">${fmtV(r1000.v)} 分</span>
+        ${tp1000 != null ? `<span class="rk-cut-tp">Top ${lbTopPct(tp1000)}</span>` : ''}
+      </button>`;
+    }
+    let pct = 100, legL = '', legR = '';
+    if (!inTop && me.thresholdV) {
+      pct = Math.max(0, Math.min(100, (me.value / me.thresholdV) * 100));
+      legL = '当前 ' + fmtV(me.value);
+      legR = '门槛 ' + fmtV(me.thresholdV);
+    } else if (inTop && me.thresholdV != null) {
+      const base = me.floorV != null ? me.floorV : 0;
+      const span = me.thresholdV - base;
+      pct = span > 0 ? Math.max(0, Math.min(100, ((me.value - base) / span) * 100)) : 100;
+      legL = base ? '第 ' + C.fmtInt(me.target * 10) + ' 名门槛 ' + fmtV(base) : '当前 ' + fmtV(me.value);
+      legR = (me.tierLabel || '下一档') + ' 门槛 ' + fmtV(me.thresholdV);
+    } else {
+      pct = 100; legL = '当前 ' + fmtV(me.value); legR = me.rank === 1 ? '榜首' : '已进入 ' + me.curTier;
+    }
+    return `<div class="rk-me">
+      <div class="rk-me-k">我的位置 <span class="rk-me-src" title="来自当前账号的同步数据">Peak · 当前账号</span></div>
+      <div class="rk-me-line">
+        <span class="rk-me-rank">#${C.fmtInt(me.rank)}</span>
+        <span class="rk-me-chip">Top ${lbTopPct(me.topPercent)}</span>
+        <span class="rk-me-score">${fmtV(me.value)}<small> 分</small></span>
+      </div>
+      ${gapHtml}
+      <div class="rk-progress" aria-hidden="true"><i style="width:${pct.toFixed(1)}%"></i></div>
+      <div class="rk-progress-leg"><span>${esc(legL)}</span><span>${esc(legR)}</span></div>
+      ${cutHtml}
+      <div class="rk-me-acts">
+        <button type="button" class="rk-cta" data-act="train-weak" data-card="skill" title="跳到训练页，定位到最能提升 Peak 分值的场景">看追分场景 →</button>
+        ${inTop ? '<button type="button" class="rk-cta is-ghost" data-lb-locate="1">在榜内定位</button>' : ''}
+        ${pickHint ? `<span class="rk-pick">${esc(pickHint)}</span>` : ''}
+      </div>
+    </div>`;
+  }
+
+  function lbThresholdsHtml(all, d) {
+    const lastRow = all.length ? all[all.length - 1] : null;
+    const getRow = (n) => all.find((r) => Number(r.p) === n) || (n === 1000 ? lastRow : null);
+    const items = [1, 100, 1000].map((n) => {
+      const r = getRow(n);
+      if (!r) return '';
+      const v = r.v == null ? '—' : C.fmtInt(Math.round(r.v));
+      return `<div class="rk-th-i${n === 1000 ? ' is-cut' : ''}">
+        <span class="rk-th-k">#${n === 1000 ? '1,000' : n}${n === 1000 ? ' 门槛' : ''}</span>
+        <b class="rk-th-v">${v}</b>
+        <span class="rk-th-w" title="${esc(r.n || '')}">${esc(r.n || '未命名')}</span>
+      </div>`;
+    }).join('');
+    return `<div class="rk-th">
+      <div class="rk-sec-head"><span>分数门槛</span><em>共 ${C.fmtInt((d && d.total) || 0)} 人</em></div>
+      <div class="rk-th-list">${items || '<span class="rk-th-w">暂无门槛数据</span>'}</div>
+    </div>`;
+  }
+
+  function lbDistBlockHtml(all, me) {
+    const vals = all.map((r) => r.v).filter((v) => v != null).sort((a, b) => a - b);
+    if (!vals.length) return '';
+    const lo = vals[0], hi = vals[vals.length - 1];
+    const NB = 12;
+    const counts = new Array(NB).fill(0);
+    for (const v of vals) {
+      let k = Math.floor(((v - lo) / ((hi - lo) || 1)) * NB);
+      if (k >= NB) k = NB - 1;
+      if (k < 0) k = 0;
+      counts[k]++;
+    }
+    const maxC = Math.max(...counts, 1);
+    const meVal = me && me.value != null ? me.value : null;
+    const domLo = meVal != null ? Math.min(lo, meVal) : lo;
+    const domHi = meVal != null ? Math.max(hi, meVal) : hi;
+    const span = (domHi - domLo) || 1;
+    const regL = ((lo - domLo) / span) * 100;
+    const regW = Math.max(1, ((hi - lo) / span) * 100);
+    const bars = counts.map((c, i) => {
+      const a = lo + (hi - lo) * (i / NB);
+      const b = lo + (hi - lo) * ((i + 1) / NB);
+      const h = Math.max(4, Math.round((c / maxC) * 100));
+      return `<i style="height:${h}%" title="${C.fmtInt(Math.round(a))}–${C.fmtInt(Math.round(b))} 分 · ${c} 人"></i>`;
+    }).join('');
+    const mePos = meVal != null ? Math.max(0, Math.min(100, ((meVal - domLo) / span) * 100)) : null;
+    const meCls = mePos != null ? (mePos < 12 ? ' is-left' : mePos > 88 ? ' is-right' : '') : '';
+    const axisL = Math.round(domLo), axisR = Math.round(domHi);
+    const leftLbl = meVal != null && meVal < lo ? `${C.fmtInt(axisL)} · 我` : C.fmtInt(axisL);
+    const aria = `Top 1,000 分数分布，门槛 ${C.fmtInt(Math.round(lo))} 分，榜首 ${C.fmtInt(Math.round(hi))} 分${meVal != null ? '，我的分数 ' + C.fmtInt(Math.round(meVal)) + ' 分' : ''}`;
+    return `<div class="rk-dist">
+      <div class="rk-sec-head"><span>Top 1,000 分数分布</span><em>门槛 ${C.fmtInt(Math.round(lo))} 分 · 每柱约 ${C.fmtInt(Math.round(vals.length / NB))} 人</em></div>
+      <div class="rk-hist" role="img" aria-label="${esc(aria)}">
+        <div class="rk-hist-bars" style="left:${regL.toFixed(2)}%;width:${regW.toFixed(2)}%">${bars}</div>
+        ${meVal != null ? `<div class="rk-hist-me${meCls}" style="left:${mePos.toFixed(2)}%"><span>我 ${C.fmtInt(Math.round(meVal))}</span><i></i></div>` : ''}
+      </div>
+      <div class="rk-hist-axis"><span>${esc(leftLbl)}</span><span class="rk-hist-mid">柱高 = 该分数段人数</span><span>${C.fmtInt(axisR)}</span></div>
+    </div>`;
+  }
+
+  function lbView(all) {
+    const rawQ = String(state.ui.rank.q || '');
+    const qEx = lbExtractId(rawQ);
+    const idMode = !!(qEx && qEx.id);
+    const term = idMode ? '' : ((qEx && qEx.name) || rawQ).trim().toLowerCase();
+    const ui = state.ui.rank;
+    const filter = ['all', 'top100', 'follow', 'near'].includes(ui.filter) ? ui.filter : 'all';
+    const meId = String(state.cfg.playerId || '');
+    const me = lbMeInfo(all);
+    let base = all;
+    if (term) {
+      base = all.filter((r) => lbHit(r, term));
+    } else if (filter === 'top100') {
+      base = all.filter((r) => Number(r.p) <= 100);
+    } else if (filter === 'follow') {
+      const snapIds = new Set(all.map((r) => String(r.id)));
+      base = all.filter((r) => isFollowed(r.id));
+      Object.keys(state.follows || {}).forEach((id) => {
+        if (snapIds.has(id)) return;
+        const f = state.follows[id];
+        if (f && f.id) base.push(Object.assign({ __followedOnly: true }, f));
+      });
+    } else if (filter === 'near') {
+      base = me && me.rank <= all.length ? all.filter((r) => Math.abs(Number(r.p) - me.rank) <= 10) : [];
+    }
+    const canExpand = filter === 'all' && !term;
+    const expanded = !!ui.expanded;
+    const matched = base.length;
+    const limited = canExpand && !expanded && matched > 10;
+    const list = limited ? base.slice(0, 10) : base;
+    return { rawQ, qEx, idMode, term, filter, meId, me, all, list, matched, canExpand, expanded, limited };
+  }
+
+  function lbCountText(v) {
+    if (v.term) return C.fmtInt(v.matched) + ' / ' + C.fmtInt(v.all.length);
+    if (v.filter === 'top100') return C.fmtInt(v.matched) + ' / ' + C.fmtInt(v.all.length);
+    if (v.filter === 'follow') return C.fmtInt(v.matched) + ' 人关注';
+    if (v.filter === 'near') return v.matched ? C.fmtInt(v.matched) + ' 人' : '0 人';
+    if (v.limited) return C.fmtInt(v.all.length) + ' 人 · 显示前 10';
+    return C.fmtInt(v.all.length) + ' 人';
+  }
+
+  function lbFilterChipsHtml(v) {
+    const f = v.filter;
+    const nearOk = !!(v.me && v.all.length && v.me.rank <= v.all.length);
+    const nearTitle = nearOk ? '' : (v.me ? '你在 Top 1,000 之外，快照里没有附近玩家' : '载入账号后可用');
+    const chip = (id, label, extra) => `<button type="button" class="rk-fchip${f === id ? ' is-on' : ''}" data-lb-filter="${id}" aria-pressed="${f === id ? 'true' : 'false'}"${extra || ''}>${label}</button>`;
+    return chip('all', '全部')
+      + chip('top100', 'Top 100')
+      + chip('follow', `已关注 <b>${lbFollowCount()}</b>`)
+      + chip('near', '我的附近', nearOk ? '' : ` disabled title="${esc(nearTitle)}"`);
+  }
+
+  function lbListEmptyHtml(v) {
+    if (v.filter === 'follow' && !v.term) {
+      return `<div class="rk-empty"><b>还没有关注任何玩家</b><span>在玩家行或玩家卡点「☆ 关注」，之后可在这里快速查看。</span><button type="button" class="rk-empty-btn" data-lb-filter="all">看全部榜单</button></div>`;
+    }
+    if (v.filter === 'near' && !v.term) {
+      const why = !v.me
+        ? '载入账号后可按名次列出你附近的玩家。'
+        : `你目前在 #${C.fmtInt(v.me.rank)}，在 Top 1,000 之外；当前快照只包含前 1,000 名，无法列出附近玩家。顶部已显示你与门槛的差距。`;
+      return `<div class="rk-empty"><b>${v.me ? '附近玩家暂不可用' : '尚未载入账号'}</b><span>${esc(why)}</span><button type="button" class="rk-empty-btn" data-lb-filter="all">返回全部榜单</button></div>`;
+    }
+    if (v.term) return lbEmptyHTML(state.ui.rank.q, v.all, (window.EVXL_LEADERBOARD && window.EVXL_LEADERBOARD.total) || 0);
+    return '<div class="rk-empty"><b>没有符合条件的玩家</b></div>';
+  }
+
+  function lbListHtml(v, tv) {
+    const rows = v.list.map((r) => lbRowHTML(r, tv.top, v.meId, tv.min)).join('');
+    return rows || lbListEmptyHtml(v);
+  }
+
+  function lbMoreHtml(v) {
+    if (!v.canExpand || v.matched <= 10) return '';
+    if (v.expanded) {
+      return `<button type="button" class="rk-expand" data-lb-expand="1">收起，只看 Top 10<span>当前已展开 ${C.fmtInt(v.matched)} 行</span></button>`;
+    }
+    const rest = v.matched - 10;
+    return `<button type="button" class="rk-expand" data-lb-expand="1">展开完整 Top ${C.fmtInt(v.matched)} 名<span>默认只显示前 10，剩余 ${C.fmtInt(rest)} 条</span></button>`;
+  }
+
+  function lbRedrawRankings(host, opts = {}) {
+    if (!host) return;
+    const d = window.EVXL_LEADERBOARD;
+    const all = d && Array.isArray(d.rows) ? d.rows : [];
+    const v = lbView(all);
+    const tv = lbTopVals(all);
+    const listEl = host.querySelector('.rk-list');
+    if (listEl) {
+      listEl.innerHTML = lbListHtml(v, tv);
+      listEl.classList.toggle('is-scroll', !v.limited && v.list.length > 12);
+    }
+    const more = host.querySelector('.rk-morebar');
+    if (more) more.innerHTML = lbMoreHtml(v);
+    const cnt = host.querySelector('.rk-count');
+    if (cnt) cnt.textContent = lbCountText(v);
+    const filters = host.querySelector('.rk-filters');
+    if (filters) filters.innerHTML = lbFilterChipsHtml(v);
+    const inp = host.querySelector('#lb-q');
+    if (inp && opts.syncInput && inp.value !== (state.ui.rank.q || '')) inp.value = state.ui.rank.q || '';
+    if (v.term && !v.matched) {
+      const term = ((v.qEx && v.qEx.name) || state.ui.rank.q || '').trim();
+      if (term.length >= 2) fillRemote(host, term);
+    }
+  }
+
   function renderRankings() {
     const host = $('scr-rankings');
     if (!host) return;
     const d = window.EVXL_LEADERBOARD;
     if (!d) {
-      host.innerHTML = `<div class="panel lb-panel"><div class="lb-empty">排行榜数据尚未就绪，正在读取 data/leaderboard.js…</div></div>`;
+      host.innerHTML = `<div class="panel rk-panel"><div class="rk-empty"><b>排行榜数据尚未就绪</b><span>正在读取 data/leaderboard.js…</span></div></div>`;
       loadLeaderboard().then((got) => {
-        if (!got) { host.innerHTML = `<div class="panel lb-panel"><div class="lb-empty">没读到排行榜数据。跑一次 <b>node tools/leaderboard.mjs</b> 就有了。</div></div>`; return; }
+        if (!got) { host.innerHTML = `<div class="panel rk-panel"><div class="rk-empty"><b>没读到排行榜数据</b><span>跑一次 <code>node tools/leaderboard.mjs</code> 就有了。</span></div></div>`; return; }
         if (state.tab === 'rankings') renderRankings();
       });
       return;
     }
 
     const all = Array.isArray(d.rows) ? d.rows : [];
-    /* evxl 主页链接里带的是名字，直接拿整条 URL 去 filter 必然 0 命中；
-       先抽出来当名字用，等于「贴链接」也能得到一次有意义的榜内匹配。 */
-    const qEx = lbExtractId(state.ui.rank.q || '');
-    const q = ((qEx && qEx.name) || state.ui.rank.q || '').trim().toLowerCase();
-    const list = q ? all.filter((r) => lbHit(r, q)) : all;
-    const me = String(state.cfg.playerId || '');
-    const topVal = all.length && all[0].v ? all[0].v : 0;
-    const minVal = all.length && all[all.length - 1].v ? all[all.length - 1].v : null;
-
-    const rows = list.map((r) => lbRowHTML(r, topVal, me, minVal)).join('');
-
+    if (!['all', 'top100', 'follow', 'near'].includes(state.ui.rank.filter)) state.ui.rank.filter = 'all';
+    const v = lbView(all);
+    const tv = lbTopVals(all);
+    const pickHint = lbPickHintText();
     const pub = d.publication ? C.fmtBuild(d.publication) : '—';
     const at = d.fetchedAt ? C.fmtDate(d.fetchedAt) : '—';
+    const scrollCls = (!v.limited && v.list.length > 12) ? ' is-scroll' : '';
 
     host.innerHTML = `
       <div class="section-head">
         <div class="section-title"><h2>排行榜</h2><span class="en">RANKINGS · ${esc(String(d.label || 'PEAK').toUpperCase())}</span></div>
         <div class="section-note" title="数据版本 ${esc(pub)} · 抓取时间 ${esc(at)}">前 ${C.fmtInt(all.length)} 名 · 共 ${C.fmtInt(d.total || 0)} 人 · 更新于 ${esc(at)}</div>
       </div>
-      <div class="panel lb-panel">
-        <div class="lb-search">
-          <input id="lb-q" type="text" placeholder="搜索玩家名 · 或粘贴 SteamID64 / 主页链接 / 好友代码…" spellcheck="false" autocomplete="off" value="${esc(state.ui.rank.q || '')}">
-          <span class="lb-count">${list.length === all.length ? all.length + ' 人' : list.length + ' / ' + all.length}</span>
+      <div class="panel rk-hero">
+        <div class="rk-hero-grid">
+          ${lbMeHtml(v.me, all, d, pickHint)}
+          ${lbThresholdsHtml(all, d)}
         </div>
-        <div class="lb-live" hidden></div>
-        <div class="lb-head">
-          <span>#</span><span>玩家</span><span>评分</span><span class="lb-gap">差榜首</span><span class="lb-sc">场景</span><span class="lb-act-h">操作</span>
+        ${lbDistBlockHtml(all, v.me)}
+      </div>
+      <div class="panel rk-panel">
+        <div class="rk-toolbar">
+          <div class="rk-search">
+            <input id="lb-q" type="text" aria-label="搜索玩家名或粘贴 SteamID / 主页链接 / 好友代码" placeholder="搜索玩家名 · 或粘贴 SteamID64 / 主页链接 / 好友代码…" spellcheck="false" autocomplete="off" value="${esc(state.ui.rank.q || '')}">
+            <span class="rk-count">${esc(lbCountText(v))}</span>
+          </div>
+          <div class="rk-filters" role="group" aria-label="榜单筛选">${lbFilterChipsHtml(v)}</div>
         </div>
-        <div class="lb-list">${rows || lbEmptyHTML(q, all, d.total)}</div>
+        <div class="rk-live" hidden></div>
+        <div class="rk-head"><span>名次</span><span>玩家</span><span>评分</span><span class="rk-head-act">操作</span></div>
+        <div class="rk-list${scrollCls}">${lbListHtml(v, tv)}</div>
+        <div class="rk-morebar">${lbMoreHtml(v)}</div>
       </div>`;
 
-    /* 认出 ID（含链接 / 好友代码换算）就直接实时查（切页回来也不丢） */
-    if (lbExtractId(q)) paintLiveSoon(host, q);
-    else if (!list.length) {
-      const term = ((qEx && qEx.name) || state.ui.rank.q || '').trim();
+    /* 场景表是异步补齐的：刚打开页面就切到排行时先出按钮，补完后把「最涨分场景」填进来 */
+    if (!pickHint && state.player && !state.scenarios) {
+      ensureScenarios().then(() => {
+        if (state.tab !== 'rankings') return;
+        const nowHint = lbPickHintText();
+        if (!nowHint) return;
+        const acts = host.querySelector('.rk-me-acts');
+        if (!acts) return;
+        const slot = acts.querySelector('.rk-pick');
+        if (slot) slot.textContent = nowHint;
+        else acts.insertAdjacentHTML('beforeend', `<span class="rk-pick">${esc(nowHint)}</span>`);
+      });
+    }
+    /* 认出 ID（含链接 / 好友代码换算）就实时查，结果卡显示在搜索框下，原榜单保持 */
+    if (v.idMode) paintLiveSoon(host, state.ui.rank.q);
+    else if (v.term && !v.matched) {
+      const term = ((v.qEx && v.qEx.name) || state.ui.rank.q || '').trim();
       if (term.length >= 2) fillRemote(host, term);
     }
+  }
+
+  /* ── 玩家卡：点名字/行先看资料，再决定关注或加账号 ───────────────────── */
+  let pcLastFocus = null;
+  function renderPlayerCard() {
+    const body = $('playercard-body');
+    const cur = state.ui.rank.card;
+    if (!body || !cur) return;
+    const row = lbRowById(cur.id) || { id: cur.id, n: cur.name || '', p: null, v: null, s: null, c: '' };
+    const all = (window.EVXL_LEADERBOARD && Array.isArray(window.EVXL_LEADERBOARD.rows)) ? window.EVXL_LEADERBOARD.rows : [];
+    const tv = lbTopVals(all);
+    const d = window.EVXL_LEADERBOARD || {};
+    const total = d.total || 0;
+    const name = row.n || cur.name || '未命名';
+    const isMe = String(state.cfg.playerId || '') === String(row.id);
+    const followed = isFollowed(row.id);
+    const inAccounts = (state.accounts || []).some((a) => String(a.playerId) === String(row.id));
+    const tp = row.p != null && Number(row.p) > 0 && total ? C.topPct(Number(row.p), total) : null;
+    const sk = state.player && state.player.ratings && state.player.ratings.skill;
+    const myV = sk && sk.value != null ? sk.value : null;
+    const diff = !isMe && myV != null && row.v != null ? row.v - myV : null;
+    const gapTop = tv.top && row.v != null ? Math.max(0, Math.round(tv.top - row.v)) : null;
+    const belowMin = row.v != null && tv.min != null && row.v < tv.min;
+    const belowN = belowMin ? Math.ceil(tv.min - row.v) : null;
+    const pct = tv.span && row.v != null ? Math.max(2, Math.min(100, ((row.v - tv.min) / tv.span) * 100)) : 0;
+    const initials = String(name).trim().slice(0, 2).toUpperCase() || '?';
+    const diffLabel = belowMin ? '距门槛' : (diff != null ? '相对我' : '距榜首');
+    let diffText = '—';
+    if (belowMin) diffText = '−' + C.fmtInt(belowN) + ' 分';
+    else if (diff != null) diffText = (diff >= 0 ? '+' : '−') + C.fmtInt(Math.round(Math.abs(diff))) + ' 分';
+    else if (gapTop != null) diffText = gapTop === 0 ? '榜首' : '−' + C.fmtInt(gapTop) + ' 分';
+    body.innerHTML = `
+      <p class="sheet-kicker">PLAYER · 玩家卡</p>
+      <h2 id="playercard-title">${esc(name)}</h2>
+      <div class="pc-top">
+        <span class="pc-ava" aria-hidden="true">${esc(initials)}</span>
+        <div class="pc-id"><b>${row.c ? esc(String(row.c).toUpperCase()) + ' · ' : ''}SteamID64</b><span>${esc(row.id)}</span></div>
+        <span class="pc-rank" title="Peak 榜名次">#${row.p == null ? '—' : C.fmtInt(row.p)}</span>
+      </div>
+      <div class="pc-stats">
+        <div class="pc-stat"><span>Peak 分数</span><b>${row.v == null ? '—' : C.fmtInt(Math.round(row.v))}</b></div>
+        <div class="pc-stat"><span>Top%</span><b>${tp == null ? '—' : 'Top ' + lbTopPct(tp)}</b></div>
+        <div class="pc-stat"><span>已打场景</span><b>${row.s == null ? '—' : C.fmtInt(row.s)}</b></div>
+        <div class="pc-stat"><span>${diffLabel}</span><b>${diffText}</b></div>
+      </div>
+      <div class="pc-meter-wrap">
+        <div class="pc-meter-head"><span>Top 1,000 区间</span><span>${tv.min != null ? C.fmtInt(Math.round(tv.min)) : '—'} – ${tv.top ? C.fmtInt(Math.round(tv.top)) : '—'}</span></div>
+        <div class="pc-meter" aria-hidden="true"><s style="width:${pct.toFixed(1)}%"></s></div>
+      </div>
+      <div class="pc-acts">
+        ${isMe ? '' : `<button type="button" class="pc-btn pc-follow${followed ? ' is-on' : ''}" data-pc-follow="${esc(row.id)}" aria-pressed="${followed ? 'true' : 'false'}">${followed ? '★ 已关注' : '☆ 关注'}</button>`}
+        ${isMe ? '<span class="pc-btn is-static">当前账号</span>' : `<button type="button" class="pc-btn is-primary" data-pc-add="${esc(row.id)}" data-pc-name="${esc(name)}">${inAccounts ? '切换账号' : '加账号'}</button>`}
+        <a class="pc-btn" href="${steamUrl(row.id)}" target="_blank" rel="noopener">Steam 主页 ↗</a>
+        <button type="button" class="pc-btn" data-pc-copy="${esc(row.id)}">复制 ID</button>
+      </div>
+      <p class="pc-note">快照只提供名次、分数、国家与场景数；更多资料可打开 Steam 主页。${belowMin ? `当前低于 Top 1,000 门槛 ${C.fmtInt(belowN)} 分。` : ''}</p>`;
+    body.dataset.pid = String(row.id);
+  }
+  function openPlayerCard(id, name) {
+    const sheet = $('playercard');
+    if (!sheet || !id) return;
+    const sid = String(id);
+    const row = lbRowById(sid);
+    state.ui.rank.card = { id: sid, name: (row && row.n) || name || '' };
+    pcLastFocus = document.activeElement;
+    renderPlayerCard();
+    sheet.hidden = false;
+    const x = $('playercard-x');
+    if (x) { try { x.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function closePlayerCard() {
+    const sheet = $('playercard');
+    if (!sheet || sheet.hidden) return;
+    sheet.hidden = true;
+    state.ui.rank.card = null;
+    if (pcLastFocus && pcLastFocus.focus) { try { pcLastFocus.focus({ preventScroll: true }); } catch (e) {} }
   }
 
   function renderHistory() {
@@ -7830,37 +8307,51 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     });
 
     /* ------------------------------------------------------------ 排行榜
-       搜索只重画列表，不整页重渲染 —— 整页会连输入框一起换掉，焦点和光标位置全丢。
-       点行 = 直接把这个 SteamID64 加进账号列表（相当于自动完成「去网站复制 ID」那一步）。 */
+       列表重画只换名单区（.rk-list / 筛选 / 计数），不整页重画，保住搜索框焦点。
+       点玩家名/行 = 打开玩家卡；加账号、关注、复制 ID 都是独立按钮或 ⋯ 菜单。 */
     const rankHost = $('scr-rankings');
     if (rankHost) {
-      const redraw = () => {
-        const d = window.EVXL_LEADERBOARD;
-        const all = d && Array.isArray(d.rows) ? d.rows : [];
-        const qEx = lbExtractId(state.ui.rank.q || '');
-        const q = ((qEx && qEx.name) || state.ui.rank.q || '').trim().toLowerCase();
-        const list = q ? all.filter((r) => lbHit(r, q)) : all;
-        const topVal = all.length && all[0].v ? all[0].v : 0;
-        const minVal = all.length && all[all.length - 1].v ? all[all.length - 1].v : null;
-        const me = String(state.cfg.playerId || '');
-        const box = rankHost.querySelector('.lb-list');
-        const cnt = rankHost.querySelector('.lb-count');
-        if (box) box.innerHTML = list.length ? list.map((r) => lbRowHTML(r, topVal, me, minVal)).join('') : lbEmptyHTML(state.ui.rank.q, all, d && d.total);
-        if (cnt) cnt.textContent = list.length === all.length ? all.length + ' 人' : list.length + ' / ' + all.length;
-        /* 榜内空手而归 → 顺手去全服搜一次（term 用名字，ID 走实时那条路） */
-        if (!list.length) {
-          const term = ((qEx && qEx.name) || state.ui.rank.q || '').trim();
-          if (term.length >= 2 && !(qEx && qEx.id)) fillRemote(rankHost, term);
-        }
+      const addAccountFromRank = (id, nm) => {
+        if (!id) return;
+        if (String(id) === String(state.cfg.playerId)) { toast('当前正在查看此账号'); return; }
+        addAndOpen(id, nm)
+          .then(() => {
+            const ok = !!state.player;
+            if (!ok && state.error) return;
+            toast((ok ? '已切到 · ' : '已加入列表 · ') + (nm || id) + (ok ? '' : '（数据未获取，请稍后点击同步重试）'), ok ? 'ok' : 'warn');
+          })
+          .catch((err) => toast((err && err.message) || '无法添加此账号', 'err'));
       };
       rankHost.addEventListener('input', (e) => {
         if (!e.target || e.target.id !== 'lb-q') return;
-        state.ui.rank.q = e.target.value;
-        redraw();
-        paintLiveSoon(rankHost, e.target.value);
+        const v = e.target.value;
+        state.ui.rank.q = v;
+        if (v.trim()) {
+          state.ui.rank.filter = 'all';
+          state.ui.rank.expanded = false;
+        }
+        lbRedrawRankings(rankHost);
+        paintLiveSoon(rankHost, v);
+      });
+      rankHost.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && e.target && e.target.id === 'lb-q' && (state.ui.rank.q || '')) {
+          e.preventDefault(); e.stopPropagation();
+          state.ui.rank.q = '';
+          e.target.value = '';
+          lbRedrawRankings(rankHost, { syncInput: true });
+          paintLiveSoon(rankHost, '');
+        }
       });
       rankHost.addEventListener('click', (e) => {
-        /* 全服搜索的候选：点一下就把它当 SteamID64 贴进搜索框，走同一条实时查询路 */
+        const liveX = e.target.closest('[data-lb-live-close]');
+        if (liveX) {
+          e.preventDefault(); e.stopPropagation();
+          clearTimeout(lbLiveTimer); lbLiveSeq++;
+          const box = rankHost.querySelector('.rk-live');
+          if (box) { box.hidden = true; box.innerHTML = ''; box.classList.remove('is-hit'); }
+          return;
+        }
+        /* 全服搜索的候选：点一下当 SteamID64 贴进搜索框，实时结果卡显示在榜单上方 */
         const pick = e.target.closest('[data-lb-pick]');
         if (pick) {
           const id = pick.getAttribute('data-lb-pick') || '';
@@ -7868,18 +8359,20 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
           const inp = rankHost.querySelector('#lb-q');
           if (inp) { inp.value = id; try { inp.focus({ preventScroll: true }); } catch (err) {} }
           state.ui.rank.q = id;
-          redraw();
+          state.ui.rank.filter = 'all'; state.ui.rank.expanded = false;
+          lbRedrawRankings(rankHost, { syncInput: true });
           paintLiveSoon(rankHost, id);
           return;
         }
-        /* 空状态里的两个动作：清空、换贴 SteamID64 */
         const tryBtn = e.target.closest('[data-lb-try]');
         if (tryBtn) {
           const v = tryBtn.getAttribute('data-lb-try') || '';
           const inp = rankHost.querySelector('#lb-q');
           if (inp) { inp.value = v; try { inp.focus({ preventScroll: true }); } catch (err) {} }
           state.ui.rank.q = v;
-          redraw();
+          state.ui.rank.filter = 'all';
+          lbRedrawRankings(rankHost, { syncInput: true });
+          paintLiveSoon(rankHost, v);
           return;
         }
         const clr = e.target.closest('[data-lb-clear]');
@@ -7887,48 +8380,134 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
           state.ui.rank.q = '';
           const inp = rankHost.querySelector('#lb-q');
           if (inp) { inp.value = ''; try { inp.focus({ preventScroll: true }); } catch (err) {} }
-          redraw();
+          lbRedrawRankings(rankHost, { syncInput: true });
+          paintLiveSoon(rankHost, '');
           return;
         }
         const idBtn = e.target.closest('[data-lb-id]');
         if (idBtn) {
           const inp = rankHost.querySelector('#lb-q');
-          if (inp) {
-            try { inp.focus({ preventScroll: true }); inp.select(); } catch (err) {}
-          }
-          toast('填写 SteamID64、Steam 主页链接或好友代码，输入时实时查询');
+          if (inp) { try { inp.focus({ preventScroll: true }); inp.select(); } catch (err) {} }
+          toast('填写 SteamID64、Steam 主页链接或好友代码，输入时实时查询；原榜单会保留');
           return;
         }
-        const cp = e.target.closest('[data-lb-copy]');
+        const fbtn = e.target.closest('[data-lb-filter]');
+        if (fbtn) {
+          if (fbtn.disabled) return;
+          const f = fbtn.getAttribute('data-lb-filter') || 'all';
+          state.ui.rank.filter = ['all', 'top100', 'follow', 'near'].includes(f) ? f : 'all';
+          state.ui.rank.expanded = false;
+          state.ui.rank.q = '';
+          clearTimeout(lbLiveTimer); lbLiveSeq++;
+          const inp = rankHost.querySelector('#lb-q');
+          if (inp) inp.value = '';
+          paintLiveSoon(rankHost, '');
+          lbRedrawRankings(rankHost, { syncInput: true });
+          return;
+        }
+        /* 点玩家（名字按钮 / 门槛行 / 行空白处）→ 玩家卡，不直接改账号 */
+        const cardBtn = e.target.closest('[data-lb-card]');
+        if (cardBtn) {
+          e.preventDefault();
+          openPlayerCard(cardBtn.getAttribute('data-lb-card'), cardBtn.getAttribute('data-lb-name') || '');
+          return;
+        }
+        const fb = e.target.closest('[data-lb-follow]');
+        if (fb) {
+          e.preventDefault(); e.stopPropagation();
+          toggleFollow(fb.getAttribute('data-lb-follow'), fb.getAttribute('data-lb-name') || '');
+          return;
+        }
+        const ab = e.target.closest('[data-lb-add]');
+        if (ab) {
+          e.preventDefault(); e.stopPropagation();
+          addAccountFromRank(ab.getAttribute('data-lb-add'), ab.getAttribute('data-lb-name') || '');
+          return;
+        }
+        const mb = e.target.closest('[data-lb-menu]');
+        if (mb) {
+          e.preventDefault(); e.stopPropagation();
+          const id = mb.getAttribute('data-lb-menu') || '';
+          const nm = mb.getAttribute('data-lb-name') || '';
+          const r = mb.getBoundingClientRect();
+          openCtx(r.right - 4, r.bottom + 2, 'player', playerCtxBlocks(id, nm), nm || '');
+          return;
+        }
+        const exb = e.target.closest('[data-lb-expand]');
+        if (exb) {
+          e.preventDefault();
+          state.ui.rank.expanded = !state.ui.rank.expanded;
+          lbRedrawRankings(rankHost);
+          return;
+        }
+        const loc = e.target.closest('[data-lb-locate]');
+        if (loc) {
+          e.preventDefault();
+          state.ui.rank.filter = 'all';
+          state.ui.rank.q = '';
+          state.ui.rank.expanded = true;
+          const inp = rankHost.querySelector('#lb-q');
+          if (inp) inp.value = '';
+          paintLiveSoon(rankHost, '');
+          lbRedrawRankings(rankHost, { syncInput: true });
+          const meRow = rankHost.querySelector('.rk-row[data-lb-me="1"]');
+          if (meRow) {
+            try { meRow.scrollIntoView({ block: 'center' }); } catch (err) { meRow.scrollIntoView(); }
+            meRow.classList.add('is-locate');
+            setTimeout(() => meRow.classList.remove('is-locate'), 1800);
+          } else {
+            toast('当前快照里没有你的行（名次在 Top 1,000 之外）', 'warn');
+          }
+          return;
+        }
+        const row = e.target.closest('.rk-row');
+        if (row && !e.target.closest('button, a')) {
+          openPlayerCard(row.dataset.id, row.dataset.name || '');
+          return;
+        }
+      });
+    }
+
+    /* 玩家卡弹层：关闭（遮罩 / ✕ / Esc）与卡内按钮 */
+    const pcSheet = $('playercard');
+    if (pcSheet) {
+      const pm = $('playercard-mask'), px = $('playercard-x');
+      if (pm) pm.addEventListener('click', closePlayerCard);
+      if (px) px.addEventListener('click', closePlayerCard);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !pcSheet.hidden) { e.stopPropagation(); e.preventDefault(); closePlayerCard(); }
+      }, true);
+      const pcBody = $('playercard-body');
+      if (pcBody) pcBody.addEventListener('click', (e) => {
+        const fb = e.target.closest('[data-pc-follow]');
+        if (fb) {
+          const id = fb.getAttribute('data-pc-follow') || '';
+          const cur = state.ui.rank.card;
+          const row = lbRowById(id);
+          toggleFollow(id, (cur && cur.id === id && cur.name) || (row && row.n) || '');
+          return;
+        }
+        const ab = e.target.closest('[data-pc-add]');
+        if (ab) {
+          const id = ab.getAttribute('data-pc-add') || '';
+          const nm = ab.getAttribute('data-pc-name') || '';
+          if (String(id) === String(state.cfg.playerId)) { toast('当前正在查看此账号'); return; }
+          addAndOpen(id, nm)
+            .then(() => {
+              const ok = !!state.player;
+              closePlayerCard();
+              if (!ok && state.error) return;
+              toast((ok ? '已切到 · ' : '已加入列表 · ') + (nm || id) + (ok ? '' : '（数据未获取，请稍后点击同步重试）'), ok ? 'ok' : 'warn');
+            })
+            .catch((err) => toast((err && err.message) || '无法添加此账号', 'err'));
+          return;
+        }
+        const cp = e.target.closest('[data-pc-copy]');
         if (cp) {
-          e.stopPropagation();
-          const id = cp.getAttribute('data-lb-copy');
+          const id = cp.getAttribute('data-pc-copy') || '';
           copyText(id).then((ok) => toast(ok ? '已复制 SteamID64' : '复制失败，请手动复制', ok ? '' : 'err'));
           return;
         }
-        const row = e.target.closest('.lb-row');
-        if (!row) return;
-        const id = row.dataset.id;
-        const nm = row.dataset.name || '';
-        if (!id) return;
-        if (String(id) === String(state.cfg.playerId)) { toast('当前正在查看此账号'); return; }
-        addAndOpen(id, nm)
-          .then(() => {
-            /* 切换成功但数据没拉回来时（接口被墙 / 代理挂了），页面上会是空的；
-               这时候说"已切到"会让人以为坏了，据实提示一句。
-               同步层已经弹过错误条的情况就别再补一条 —— 一次点击只留一条提示。 */
-            const ok = !!state.player;
-            if (!ok && state.error) return;
-            toast((ok ? '已切到 · ' : '已加入列表 · ') + (nm || id) + (ok ? '' : '（数据未获取，请稍后点击同步重试）'), ok ? 'ok' : 'warn');
-          })
-          .catch((err) => toast((err && err.message) || '无法添加此账号', 'err'));
-      });
-      rankHost.addEventListener('keydown', (e) => {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        const row = e.target.closest('.lb-row');
-        if (!row) return;
-        e.preventDefault();
-        row.click();
       });
     }
 
