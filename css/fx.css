@@ -804,6 +804,63 @@ body[data-theme="v2"] .toast {
 }
 body[data-theme="v2"] .toast.is-ok { border-color: rgba(77, 227, 255, .42) !important; }
 
+/* ---------------------------------------------------------------- 7.5 训练场景列表：主次层级
+   场景名是主信息：字重/字号/亮度都最高；分类与基准标签退成一行低对比度会注释，
+   不再用一列彩色竖条胶囊和场景名抢视觉重心。完整标签仍保留在 .tags 的 title 里。 */
+body[data-theme="v2"] #scr-train .wb-main .tr-row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+body[data-theme="v2"] #scr-train .wb-main .tr-row .nm { gap: 3px; }
+body[data-theme="v2"] #scr-train .wb-main .tr-row .nm .n {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: .01em;
+  color: #F7FAFF !important;
+}
+body[data-theme="v2"] #scr-train .wb-main .tr-row.is-unplayed .nm .n {
+  color: #DCE4EE !important;
+}
+body[data-theme="v2"] #scr-train .wb-main .tr-row .nm .tags {
+  display: block !important;
+  width: 100%;
+  min-width: 0;
+  flex: 0 0 auto;
+  margin-left: 0;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  line-height: 1.55;
+}
+body[data-theme="v2"] #scr-train .wb-main .tr-row .nm .tags:empty { display: none !important; }
+body[data-theme="v2"] #scr-train .wb-main .tr-row .nm .tags .tag {
+  display: inline !important;
+  min-height: 0 !important;
+  margin-left: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  color: rgba(244, 247, 250, .50) !important;
+  font-family: var(--font) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  letter-spacing: .01em !important;
+  line-height: 1.55 !important;
+  opacity: 1 !important;
+  white-space: nowrap !important;
+}
+body[data-theme="v2"] #scr-train .wb-main .tr-row .nm .tags .tag:not(:last-child)::after {
+  content: "·";
+  margin: 0 6px;
+  color: rgba(244, 247, 250, .26);
+}
+@media (max-width: 720px) {
+  body[data-theme="v2"] #scr-train .wb-main .tr-row .nm .tags { display: none !important; }
+}
+
 /* ---------------------------------------------------------------- 8. 响应式 */
 @media (max-width: 900px) {
   body[data-theme="v2"][data-skin="next"] #main .screen .panel:not(.identity) {
