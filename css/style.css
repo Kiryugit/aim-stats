@@ -17,7 +17,7 @@
   --ink: #eaf8ff;
   --dim: rgba(234, 248, 255, .56);
   --muted: #7e9aa8;
-  --faint: rgba(var(--accent-rgb), .58);
+  --faint: rgba(var(--accent-rgb), .74);
   /* 纯装饰幽灵字（英文小注 / 箭头），不参与信息传达，才允许低对比 */
   --ghost: rgba(var(--accent-rgb), .34);
 
@@ -130,9 +130,9 @@
      --fs-lg     区块标题 / 主要数值
      --fs-xl     大数值
      --fs-2xl    英雄数值 */
-  --fs-2xs: 9px;
-  --fs-nano: 10px;
-  --fs-micro: 10px;
+  --fs-2xs: 11px;
+  --fs-nano: 11px;
+  --fs-micro: 11px;
   --fs-xs: 11px;
   --fs-sm: 12.5px;
   --fs-md: 14px;
@@ -1478,7 +1478,7 @@ body.debug-open .debug { transform: none; }
 .lab-chip:hover { color: var(--ink); border-color: var(--line-strong); }
 .lab-chip.is-on { color: var(--accent); border-color: var(--line-strong); background: var(--accent-soft); }
 .lab-chip.is-on span { color: var(--accent); }
-.lab-chip.is-unranked { opacity: .62; }
+.lab-chip.is-unranked { opacity: .84; }
 
 /* align-content: start 很关键：列表是 grid，容器有富余高度时行会被拉伸填满（一屏只剩 4 条） */
 .tr-list { display: grid; gap: 1px; align-content: start; }
@@ -1705,7 +1705,7 @@ td.name.is-copy > span.is-copied {
   align-items: center; gap: 8px; width: 100%;
   padding: 3px 8px; border: 1px solid transparent; border-radius: var(--radius);
   background: transparent; color: var(--dim); cursor: pointer; text-align: left;
-  transition: all var(--dur-fast) ease;
+  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 .ar-row:hover { background: var(--panel-2); border-color: var(--line); color: var(--ink); }
 .ar-row.is-on { background: var(--accent-soft); border-color: var(--line-strong); color: var(--ink); }
@@ -2647,7 +2647,7 @@ tr.prof-row:focus-visible { outline-offset: -2px; }
   padding: 2px 7px; border-radius: 3px; cursor: pointer; white-space: nowrap;
 }
 .dp-mode:hover { color: var(--ink); border-color: var(--line-2, rgba(255, 255, 255, .22)); }
-.dp-caret { margin-left: 4px; opacity: .6; }
+.dp-caret { margin-left: 4px; opacity: .85; }
 .dp-lock {
   margin-left: 8px; padding: 1px 5px; border-radius: 2px;
   border: 1px solid rgba(255, 255, 255, .16);
@@ -4372,7 +4372,7 @@ body.is-desktop :where(button, a) :where(span, svg, b, i, small) { cursor: point
   --dim: rgba(242, 242, 243, .68);
   --muted: #93939C;
   /* 英文小注 / 幽灵字：中性冷白，不给霓虹色 —— 霓虹只留给关键信息 */
-  --faint: rgba(226, 232, 240, .52);
+  --faint: rgba(226, 232, 240, .66);
   --ghost: rgba(226, 232, 240, .30);
 
   /* 唯一强调色 */

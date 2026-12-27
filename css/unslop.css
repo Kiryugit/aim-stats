@@ -31,7 +31,7 @@ body[data-theme="v2"] {
   --ink: #F4F4F5;
   --dim: rgba(255, 255, 255, .66);
   --muted: #8C8C93;
-  --faint: rgba(255, 255, 255, .40);
+  --faint: rgba(255, 255, 255, .62);
   --ghost: rgba(255, 255, 255, .24);
 
   --accent: #4DE3FF;
@@ -47,8 +47,8 @@ body[data-theme="v2"] {
   --nx-hi: #4DE3FF;
   --nx-hi-rgb: 77, 227, 255;
   --nx-text: #F4F4F5;
-  --nx-text-dim: rgba(255, 255, 255, .64);
-  --nx-text-faint: rgba(255, 255, 255, .40);
+  --nx-text-dim: rgba(255, 255, 255, .74);
+  --nx-text-faint: rgba(255, 255, 255, .62);
   --nx-glow-on: inset 0 0 0 1px rgba(255, 255, 255, .22);
 
   --glow: rgba(0, 0, 0, 0);
@@ -125,19 +125,19 @@ body[data-theme="v2"] .sidebar {
 body[data-theme="v2"] .brand-sub,
 body[data-theme="v2"] .side-brand .brand-sub {
   font-family: var(--font) !important;
-  font-size: 9.5px !important;
+  font-size: 11px !important;
   font-weight: 400 !important;
   letter-spacing: .06em !important;
   text-transform: none !important;
-  color: rgba(255, 255, 255, .30) !important;
+  color: rgba(255, 255, 255, .60) !important;
 }
 body[data-theme="v2"] .side-cap {
   font-family: var(--font) !important;
-  font-size: 10px !important;
+  font-size: 11px !important;
   font-weight: 500 !important;
   letter-spacing: .04em !important;
   text-transform: none !important;
-  color: rgba(255, 255, 255, .32) !important;
+  color: rgba(255, 255, 255, .60) !important;
   padding: 4px 10px 8px !important;
 }
 body[data-theme="v2"] .side-cap span {
@@ -164,7 +164,7 @@ body[data-theme="v2"] .sidebar .tab {
 body[data-theme="v2"] .sidebar .tab .tab-ico {
   grid-column: 1 !important;
   grid-row: 1 !important;
-  color: rgba(255, 255, 255, .38) !important;
+  color: rgba(255, 255, 255, .60) !important;
 }
 body[data-theme="v2"] .sidebar .tab .cn {
   grid-column: 2 !important;
@@ -271,7 +271,7 @@ body[data-theme="v2"] .side-acts .chip.is-launch.is-quiet {
   color: rgba(255, 255, 255, .52) !important;
 }
 body[data-theme="v2"] .side-acts .chip.is-launch.is-quiet .sa-ico {
-  color: rgba(255, 255, 255, .34) !important;
+  color: rgba(255, 255, 255, .60) !important;
 }
 
 /* 状态灯：不再脉冲、不再投影 */
@@ -313,7 +313,7 @@ body[data-theme="v2"] .section-note {
   font-weight: 400 !important;
   line-height: 1.6 !important;
   letter-spacing: 0 !important;
-  color: rgba(255, 255, 255, .42) !important;
+  color: rgba(255, 255, 255, .60) !important;
   max-width: 78ch;
 }
 body[data-theme="v2"] .section-note b {
@@ -370,7 +370,7 @@ body[data-theme="v2"] .set-lb {
   font-weight: 400 !important;
   letter-spacing: .01em !important;
   text-transform: none !important;
-  color: rgba(255, 255, 255, .42) !important;
+  color: rgba(255, 255, 255, .60) !important;
 }
 body[data-theme="v2"] #scr-settings .set-row > .set-btn { justify-self: start; }
 body[data-theme="v2"] .stat .v,
@@ -389,9 +389,9 @@ body[data-theme="v2"] .fact .v {
 body[data-theme="v2"] .stat .sub,
 body[data-theme="v2"] .fact .v small {
   font-family: var(--font) !important;
-  font-size: 10.5px !important;
+  font-size: 11px !important;
   letter-spacing: .01em !important;
-  color: rgba(255, 255, 255, .36) !important;
+  color: rgba(255, 255, 255, .60) !important;
 }
 
 /* ---------------------------------------------------------------- 4. 分区 */
@@ -459,10 +459,10 @@ body[data-theme="v2"] .identity .sid-btn {
 }
 body[data-theme="v2"] .identity .sid-btn .k {
   font-family: var(--font) !important;
-  font-size: 10px !important;
+  font-size: 11px !important;
   letter-spacing: .02em !important;
   text-transform: none !important;
-  color: rgba(255, 255, 255, .30) !important;
+  color: rgba(255, 255, 255, .60) !important;
 }
 body[data-theme="v2"] .identity .facts {
   gap: 0 !important;
@@ -509,7 +509,7 @@ body[data-theme="v2"] .hero-card.is-weak .hero-value {
 body[data-theme="v2"] .hero-focus {
   border-radius: 6px !important;
   font-family: var(--font) !important;
-  font-size: 10.5px !important;
+  font-size: 11px !important;
   font-weight: 500 !important;
   letter-spacing: .02em !important;
   padding: 2px 7px !important;
@@ -550,7 +550,7 @@ body[data-theme="v2"] .hero-rank b {
 }
 body[data-theme="v2"] .hero-foot {
   border-top-color: rgba(255, 255, 255, .07) !important;
-  color: rgba(255, 255, 255, .42) !important;
+  color: rgba(255, 255, 255, .60) !important;
 }
 
 body[data-theme="v2"] .ring-track {
@@ -664,11 +664,11 @@ body[data-theme="v2"] .chart .marker {
 /* ---------------------------------------------------------------- 8. 表格 */
 body[data-theme="v2"] table.tbl th {
   font-family: var(--font) !important;
-  font-size: 10.5px !important;
+  font-size: 11px !important;
   font-weight: 500 !important;
   letter-spacing: .02em !important;
   text-transform: none !important;
-  color: rgba(255, 255, 255, .38) !important;
+  color: rgba(255, 255, 255, .60) !important;
   border-bottom-color: rgba(255, 255, 255, .08) !important;
 }
 body[data-theme="v2"] table.tbl th:hover,
@@ -780,7 +780,7 @@ body[data-theme="v2"] .train-views .tv {
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  color: rgba(255, 255, 255, .44) !important;
+  color: rgba(255, 255, 255, .62) !important;
 }
 body[data-theme="v2"] .train-views .tv:hover {
   background: none !important;
@@ -813,8 +813,8 @@ body[data-theme="v2"] .rlb-tag {
 body[data-theme="v2"] .lb-head {
   text-transform: none !important;
   letter-spacing: .02em !important;
-  font-size: 10.5px !important;
-  color: rgba(255, 255, 255, .34) !important;
+  font-size: 11px !important;
+  color: rgba(255, 255, 255, .60) !important;
 }
 body[data-theme="v2"] .lb-meter {
   height: 2px !important;
@@ -903,14 +903,14 @@ body[data-theme="v2"] .wl-title span {
   font-size: 13px !important;
   font-weight: 400 !important;
   letter-spacing: 0 !important;
-  color: rgba(255, 255, 255, .42) !important;
+  color: rgba(255, 255, 255, .60) !important;
 }
 body[data-theme="v2"] .wl-steps b {
   font-family: var(--font) !important;
-  font-size: 10px !important;
+  font-size: 11px !important;
   font-weight: 500 !important;
   letter-spacing: .02em !important;
-  color: rgba(255, 255, 255, .34) !important;
+  color: rgba(255, 255, 255, .60) !important;
 }
 body[data-theme="v2"] .wl-steps span {
   font-weight: 500 !important;
@@ -953,7 +953,7 @@ body[data-theme="v2"] .side-acts .chip.is-primary {
   font-weight: 500 !important;
 }
 body[data-theme="v2"] .side-acts .chip.is-primary .sa-ico {
-  color: rgba(255, 255, 255, .34) !important;
+  color: rgba(255, 255, 255, .60) !important;
 }
 body[data-theme="v2"] .side-acts .chip.is-primary:hover {
   background: rgba(255, 255, 255, .05) !important;
@@ -1091,7 +1091,7 @@ body[data-theme="v2"] .identity .name .tag {
   border-color: rgba(255, 255, 255, .12) !important;
   background: transparent !important;
   font-family: var(--font) !important;
-  font-size: 10px !important;
+  font-size: 11px !important;
   letter-spacing: .04em !important;
   border-radius: 5px !important;
   padding: 1px 5px !important;
@@ -1259,7 +1259,7 @@ body[data-skin="next"][data-theme="v2"] #scr-settings #set-nav .set-nav-i {
   border-radius: 0 !important;
   background: none !important;
   box-shadow: none !important;
-  color: rgba(255, 255, 255, .44) !important;
+  color: rgba(255, 255, 255, .62) !important;
   font-size: 12px !important;
   font-weight: 500 !important;
 }
@@ -1273,9 +1273,9 @@ body[data-skin="next"][data-theme="v2"] #scr-settings #set-nav .set-nav-i.is-on 
   box-shadow: inset 0 -2px 0 var(--accent) !important;
 }
 body[data-skin="next"][data-theme="v2"] #scr-settings #set-nav .set-nav-i i {
-  color: rgba(255, 255, 255, .40) !important;
+  color: rgba(255, 255, 255, .60) !important;
   font-family: var(--font) !important;
-  font-size: 10px !important;
+  font-size: 11px !important;
   letter-spacing: .02em !important;
 }
 
@@ -1294,9 +1294,9 @@ body[data-theme="v2"] #scr-settings .set-grp-t {
 }
 body[data-theme="v2"] #scr-settings .set-grp-t em,
 body[data-theme="v2"] #scr-settings .set-grp-t .set-fold-n {
-  color: rgba(255, 255, 255, .34) !important;
+  color: rgba(255, 255, 255, .60) !important;
   font-family: var(--font) !important;
-  font-size: 10.5px !important;
+  font-size: 11px !important;
   letter-spacing: .02em !important;
 }
 body[data-theme="v2"] #scr-settings .set-card {
@@ -1351,9 +1351,9 @@ body[data-theme="v2"] #scr-settings .ord-tile-k {
   color: rgba(255, 255, 255, .88);
 }
 body[data-theme="v2"] #scr-settings .ord-tile-s {
-  font: 400 10.5px/1.25 var(--font);
+  font: 400 11px/1.25 var(--font);
   letter-spacing: .01em;
-  color: rgba(255, 255, 255, .38);
+  color: rgba(255, 255, 255, .60);
 }
 body[data-theme="v2"] #scr-settings .ord-tile.is-on .ord-tile-s {
   color: rgba(255, 255, 255, .52);
@@ -1383,7 +1383,7 @@ body[data-theme="v2"] #scr-settings .ord-block-h {
 body[data-theme="v2"] #scr-settings .ord-block-h b {
   font: 500 12px/1 var(--font);
   letter-spacing: 0;
-  color: rgba(255, 255, 255, .44);
+  color: rgba(255, 255, 255, .60);
 }
 body[data-theme="v2"] #scr-settings .ord-item {
   display: flex;
@@ -1427,7 +1427,7 @@ body[data-theme="v2"] #scr-settings .ord-move button:hover {
   border-color: rgba(255, 255, 255, .10);
 }
 body[data-theme="v2"] #scr-settings .ord-move button:disabled {
-  opacity: .14;
+  opacity: .55;
   cursor: default;
   background: transparent;
   border-color: transparent;
@@ -1445,11 +1445,11 @@ body[data-theme="v2"] #scr-settings .ord-ft {
   margin-top: 12px;
 }
 body[data-theme="v2"] #scr-settings .ord-hint {
-  font-size: 10.5px;
-  color: rgba(255, 255, 255, .34);
+  font-size: 11px;
+  color: rgba(255, 255, 255, .60);
 }
 body[data-theme="v2"] #scr-settings #dbg-ctx-reset:disabled {
-  opacity: .34;
+  opacity: .55;
   cursor: default;
 }
 @media (max-width: 760px) {

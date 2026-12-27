@@ -13,7 +13,7 @@
 body[data-skin="next"] :is(#scr-overview, .screen) {
   --nx-line: rgba(255, 255, 255, .115);
   --nx-line-soft: rgba(255, 255, 255, .055);
-  --nx-label: rgba(196, 214, 232, .58);
+  --nx-label: rgba(196, 214, 232, .72);
   --nx-dim: rgba(226, 236, 246, .64);
   --nx-glow: rgba(var(--accent-rgb), .5);
   /* 旧皮肤的 4px 圆角还挂在 --radius 上，probe-tokens 数出 1026 处 4px ——
@@ -216,7 +216,7 @@ body[data-skin="next"] :is(#scr-overview, .screen) .panel-title {
   font-size: var(--fs-micro); font-weight: 600; letter-spacing: .2em; color: var(--nx-dim);
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .panel-title .pt-en {
-  font-size: var(--fs-2xs); letter-spacing: .24em; color: rgba(196, 214, 232, .4); font-weight: 400;
+  font-size: var(--fs-2xs); letter-spacing: .24em; color: rgba(196, 214, 232, .60); font-weight: 400;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .panel-title .pt-en::before {
   content: "// "; opacity: .8;
@@ -589,7 +589,7 @@ body[data-skin="next"] .sidebar .tab .cn {
 }
 body[data-skin="next"] .sidebar .tab .en {
   font-size: var(--fs-2xs) !important; letter-spacing: .2em !important;
-  color: rgba(196, 214, 232, .4) !important;
+  color: rgba(196, 214, 232, .60) !important;
 }
 
 /* 选中 = 一条 2px 冷光竖线 + 4% 白底，没有渐变、没有外发光、没有圆角 */
@@ -717,10 +717,10 @@ body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder td.name b {
   display: block; font-weight: 400; font-size: var(--fs-sm); line-height: 1.3;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder td.name small {
-  display: block; font-size: var(--fs-2xs); letter-spacing: .02em; opacity: .45; margin-top: 2px; line-height: 1.2;
+  display: block; font-size: var(--fs-2xs); letter-spacing: .02em; opacity: 1; margin-top: 2px; line-height: 1.2;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder td.n small {
-  display: block; font-size: var(--fs-2xs); opacity: .45; margin-top: 2px; line-height: 1.2;
+  display: block; font-size: var(--fs-2xs); opacity: 1; margin-top: 2px; line-height: 1.2;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .tbl-ladder td.is-strong {
   color: rgba(226, 236, 246, .92) !important; font-weight: 400 !important;
@@ -1678,4 +1678,14 @@ body[data-skin="next"] #scr-history .hist-card .panel-title b {
   body[data-skin="next"] :is(#scr-overview, .screen) .identity .fact:nth-child(3) {
     border-left: 0 !important;
   }
+}
+/* v1.28.2 可读性修复：训练视图切换、当前选中的领域行原本被 outline:0 吃掉了键盘焦点环。
+   只在键盘操作（:focus-visible）出现，鼠标点击不闪框。 */
+body[data-skin="next"] .screen .tv:focus-visible {
+  outline: 1px solid rgba(var(--accent-rgb), .72) !important;
+  outline-offset: 2px !important;
+}
+body[data-skin="next"] .screen .ar-row.is-on:focus-visible {
+  outline: 1px solid rgba(var(--accent-rgb), .72) !important;
+  outline-offset: -1px !important;
 }
