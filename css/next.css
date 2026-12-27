@@ -899,6 +899,14 @@ body[data-skin="next"] .screen .tv.is-on {
 }
 body[data-skin="next"] .screen .tv-k { font-size: var(--fs-sm) !important; font-weight: 400 !important; letter-spacing: .04em !important; }
 body[data-skin="next"] .screen .tv-s { font-size: var(--fs-2xs) !important; letter-spacing: .2em !important; opacity: .55; margin-left: 8px; }
+@media (max-width: 480px) {
+  body[data-skin="next"] .screen .train-views {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  body[data-skin="next"] .screen .tv { margin-right: 18px; }
+  body[data-skin="next"] .screen .tv:last-child { margin-right: 0; }
+}
 
 /* 训练页左侧「七个领域」列表：选中行整条冰蓝底，把一列数字切成两半。
    改成左侧竖线 + 极淡底，条与数字同色 */
@@ -1567,7 +1575,8 @@ body[data-skin="next"] .ov-bottom > .panel:last-child {
   display: flex !important; flex-direction: column;
 }
 body[data-skin="next"] .ov-bottom > .panel:last-child > .tbl,
-body[data-skin="next"] .ov-bottom > .panel:last-child > .tbl-wrap {
+body[data-skin="next"] .ov-bottom > .panel:last-child > .tbl-wrap,
+body[data-skin="next"] .ov-bottom > .panel:last-child > .table-wrap {
   flex: 1 1 auto;
 }
 body[data-skin="next"] .ov-bottom > .panel:last-child table { height: 100%; }

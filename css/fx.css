@@ -538,6 +538,7 @@ body[data-theme="v2"] .seg button.is-on {
 body[data-theme="v2"][data-skin="next"] #scr-settings #set-nav .set-nav-i {
   border-radius: 8px !important;
   transition: background .2s ease, color .2s ease, box-shadow .22s ease !important;
+  padding: 0 10px !important;
 }
 body[data-theme="v2"][data-skin="next"] #scr-settings #set-nav .set-nav-i:hover:not(.is-on) {
   background: linear-gradient(100deg, rgba(77, 227, 255, .08), rgba(255, 255, 255, .02)) !important;

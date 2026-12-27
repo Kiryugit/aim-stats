@@ -2097,15 +2097,20 @@ body[data-theme="v2"] .section-head {
 body[data-theme="v2"] .section-head > .section-note {
   display: flex !important;
   align-items: baseline !important;
-  justify-content: flex-end !important;
+  justify-content: flex-start !important;
   gap: 8px !important;
   min-width: 0 !important;
   max-width: 52% !important;
   margin-left: auto !important;
   white-space: nowrap !important;
   overflow: hidden !important;
-  text-align: right;
+  text-align: left;
   align-self: baseline;
+}
+/* 纯文本说明在 flex 容器里会把开头截掉且不显示省略号；改为块级后按“开头 + …”截断。 */
+body[data-theme="v2"] .section-head > .section-note:not(:has(*)) {
+  display: block !important;
+  text-overflow: ellipsis !important;
 }
 body[data-theme="v2"] .section-head > .section-note > b {
   flex: 0 0 auto;
@@ -2602,6 +2607,9 @@ body[data-theme="v2"] .win-ctrl {
     border: 0 !important;
     border-radius: 0 !important;
     background: none !important;
+    /* v1.29.0 给「同步」加了胶囊描边后按钮变宽；动作区再被 flex 压缩就会把“同步”裁成“同”。
+       让它按内容宽度占位，改由左侧页签条收缩（页签条本来就可横向滚动）。 */
+    flex: 0 0 auto !important;
     flex-direction: row !important;
     align-items: center !important;
     gap: 4px !important;
@@ -4289,7 +4297,7 @@ body[data-theme="v2"] .method-card p { font-size: var(--fs-base); }
    改成三张卡并排（auto-fit，数据不足时不留空列），名字/档位/分数纵向堆叠。 */
 body[data-skin="next"] #scr-overview .rx .rx-body {
   display: grid !important;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)) !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)) !important;
   gap: 12px !important;
   margin-top: 14px !important;
 }

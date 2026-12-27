@@ -4410,13 +4410,14 @@ const LB_URL = 'data/leaderboard.js';
     const max = el.scrollWidth - el.clientWidth;
     const atStart = el.scrollLeft <= 1;
     const atEnd = max <= 1 || el.scrollLeft >= max - 1;
+    el.classList.toggle('is-hscroll', max > 1);
     el.classList.toggle('is-start', atStart);
     el.classList.toggle('is-end', atEnd);
     el.classList.toggle('is-scrolled', !atStart);
   }
 
   function syncAllHscroll() {
-    document.querySelectorAll('.tr-row .nm .tags, .hscroll').forEach(syncHscroll);
+    document.querySelectorAll('.tr-row .nm .tags, .hscroll, .table-wrap, .lab-wrap').forEach(syncHscroll);
     syncHistFade();
   }
 
@@ -4958,20 +4959,22 @@ const LB_URL = 'data/leaderboard.js';
             <button class="chip" data-act="goto" data-tab="results">全部成绩</button>
           </div>
         </div>
-        <table class="tbl is-top">
-          ${topColGroup}
-          <thead><tr>
-            <th scope="col" class="is-pad"></th>
-            ${topHead}
-          </tr></thead>
-          <tbody>
-            ${topSorted.slice(0, 10).map((r) => `
-              <tr>
-                <td>${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}</td>
-                ${topCell(r)}
-              </tr>`).join('') || `<tr><td colspan="${topCols.length + 1}" class="muted">暂无</td></tr>`}
-          </tbody>
-        </table>
+        <div class="table-wrap">
+          <table class="tbl is-top">
+            ${topColGroup}
+            <thead><tr>
+              <th scope="col" class="is-pad"></th>
+              ${topHead}
+            </tr></thead>
+            <tbody>
+              ${topSorted.slice(0, 10).map((r) => `
+                <tr>
+                  <td>${playBtn(B.scenarioUrl(r.name), '在 KovaaK\'s 中打开 ' + r.name)}</td>
+                  ${topCell(r)}
+                </tr>`).join('') || `<tr><td colspan="${topCols.length + 1}" class="muted">暂无</td></tr>`}
+            </tbody>
+          </table>
+        </div>
         ${glowInline}
       </div>`;
 
@@ -5129,6 +5132,8 @@ const LB_URL = 'data/leaderboard.js';
       <div class="ov-bottom">${specPanel}${topPanel}</div>
     `;
     playIntro(host);
+    /* 总览单独重画（目标/趋势范围/数据刷新）时，横向表格遮罩也要跟着重算 */
+    requestAnimationFrame(syncAllHscroll);
   }
 
   /* 第 33 轮（D21/D22）：积分集中度原来是六色相堆叠（青绿/冰蓝/柠檬/琥珀/粉/灰蓝），
@@ -7062,6 +7067,8 @@ const LB_URL = 'data/leaderboard.js';
           <div class="hint" style="margin-top:var(--sp-1)"><b>▲ / ▼</b> = 比上一行的名次变化（▲ 变好）· 站点每天只发一次版，曲线呈阶梯状，不是你练得慢。</div>
         </div>
       </div>`;
+    /* 历史页单独重画（清空快照/矩阵展开）时，侧栏快照表遮罩也要重算 */
+    requestAnimationFrame(syncAllHscroll);
   }
 
   /* ------------------------------------------------------------- 算法 */
@@ -7248,6 +7255,8 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     } catch (e) {
       if (typeof toast === 'function') toast('此页数据未能加载：' + ((e && e.message) || '未知错误'), 'err');
     }
+    // 刚显示出来的屏宽表需要等布局落地后再算一次横向遮罩
+    requestAnimationFrame(syncAllHscroll);
   }
 
   /** 训练页：跳到某个领域（雷达顶点 / 领域行 / 快捷按钮都用它） */
@@ -8028,7 +8037,10 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     document.addEventListener('scroll', (e) => {
       const el = e.target;
       if (!el || !el.classList) return;
-      if (el.classList.contains('tags') || el.classList.contains('hscroll')) { syncHscroll(el); return; }
+      if (el.classList.contains('tags') || el.classList.contains('hscroll')
+        || el.classList.contains('table-wrap') || el.classList.contains('lab-wrap')) {
+        syncHscroll(el);
+      }
       if (el.closest && el.closest('#scr-history .wb-side .table-wrap')) syncHistFade();
     }, true);
 

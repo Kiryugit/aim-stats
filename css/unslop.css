@@ -1677,3 +1677,17 @@ body[data-theme="v2"] :is(input[type="search"], input[type="text"], input[type="
     grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
   }
 }
+
+/* 320 宽时 2×2 身份格每格只有 120 余像素，第一项“270 场 · 满 16 场可评级”会被省略号吃掉。
+   仅在极窄屏放开换行，把后缀整块挪到第二行，避免只剩半句话。 */
+@media (max-width: 360px) {
+  body[data-theme="v2"] #scr-overview .identity .fact .v {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  body[data-theme="v2"] #scr-overview .identity .fact .v small {
+    display: inline-block;
+    white-space: nowrap;
+  }
+}

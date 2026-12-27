@@ -4558,9 +4558,21 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
       黑白霓虹主题里唯一还刺眼的彩色面，改完后颜色仍能区分档位，
       但不再抢视线（内联样式已在 JS 里同步，这里只补文字色）。 */
 @media (max-width: 900px) {
-  .table-wrap, .lab-wrap {
+  .table-wrap.is-hscroll, .lab-wrap.is-hscroll {
     -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent 100%);
     mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent 100%);
+  }
+  .table-wrap.is-hscroll.is-scrolled, .lab-wrap.is-hscroll.is-scrolled {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 22px), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 22px), transparent 100%);
+  }
+  .table-wrap.is-hscroll.is-scrolled.is-end, .lab-wrap.is-hscroll.is-scrolled.is-end {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px);
+    mask-image: linear-gradient(90deg, transparent 0, #000 16px);
+  }
+  .table-wrap.is-start.is-end, .lab-wrap.is-start.is-end {
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 }
 @keyframes screenIn {
