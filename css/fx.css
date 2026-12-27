@@ -1,0 +1,846 @@
+/* ==================================================================
+   fx pass · 2026-12-27 · v1.29
+   ------------------------------------------------------------------
+   ModelGo 控制台式全站视觉增强层（加载在全部旧样式之后）
+   - 动态流体环境背景（js/effects.js 的 WebGL 画布）
+   - 全局指针辉光 + 卡片鼠标跟随聚光
+   - 玻璃面板、悬停抬升、青色描边
+   - 主按钮 / 主卡片的流光描边（fx-ring-layer）
+   - 侧栏滑行高亮（接手现有的 #tab-ind）
+   - 只强化视觉，不改数据、不改写入逻辑、不改业务行为
+   ================================================================== */
+
+/* ---------------------------------------------------------------- 0. 令牌 */
+body[data-theme="v2"] {
+  --fx-accent: 77, 227, 255;
+  --fx-blue: 88, 156, 255;
+  --fx-line: rgba(255, 255, 255, .095);
+  --fx-line-hi: rgba(77, 227, 255, .42);
+  --fx-surface: linear-gradient(155deg, rgba(21, 24, 32, .92) 0%, rgba(12, 14, 20, .90) 50%, rgba(12, 18, 24, .91) 100%);
+  --fx-ease: cubic-bezier(.16, 1, .3, 1);
+  --fx-ease-decel: cubic-bezier(.25, 1, .5, 1);
+  --fx-shadow-card: 0 1px 0 rgba(255, 255, 255, .055) inset, 0 18px 44px -34px rgba(0, 0, 0, .95);
+  --fx-shadow-hover: 0 1px 0 rgba(255, 255, 255, .07) inset, 0 0 0 1px rgba(77, 227, 255, .13), 0 20px 46px -28px rgba(77, 227, 255, .32);
+  --fx-glow: 0 0 26px -6px rgba(77, 227, 255, .38);
+}
+
+body[data-theme="v2"] ::selection {
+  background: rgba(77, 227, 255, .3);
+  color: #fff;
+}
+
+body[data-theme="v2"] ::-webkit-scrollbar { width: 9px; height: 9px; }
+body[data-theme="v2"] ::-webkit-scrollbar-track { background: transparent; }
+body[data-theme="v2"] ::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(77, 227, 255, .34), rgba(255, 255, 255, .12));
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+body[data-theme="v2"] ::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(77, 227, 255, .58), rgba(255, 255, 255, .2));
+  background-clip: padding-box;
+}
+
+/* ---------------------------------------------------------------- 1. 背景层 */
+body[data-theme="v2"] {
+  background: #07080a !important;
+}
+body[data-theme="v2"] .bg {
+  background: #07080a !important;
+}
+body[data-theme="v2"] .bg > * { display: none !important; }
+
+body[data-theme="v2"] .bg .fx-ambient {
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: .96;
+  pointer-events: none;
+}
+body[data-theme="v2"] .bg .fx-floor {
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(56% 52% at 94% 106%, rgba(77, 227, 255, .13) 0%, rgba(77, 227, 255, .035) 34%, transparent 68%),
+    radial-gradient(42% 46% at -6% -10%, rgba(88, 156, 255, .075) 0%, transparent 70%),
+    radial-gradient(120% 58% at 50% -4%, rgba(255, 255, 255, .02) 0%, transparent 62%);
+  mix-blend-mode: screen;
+}
+body[data-theme="v2"] .bg .bg-vignette {
+  display: block !important;
+  background:
+    radial-gradient(120% 105% at 50% 42%, transparent 48%, rgba(0, 0, 0, .40) 100%),
+    linear-gradient(180deg, rgba(5, 7, 10, .18) 0%, transparent 18%, transparent 82%, rgba(4, 5, 8, .42) 100%) !important;
+}
+body[data-theme="v2"][data-ambient] .bg .orb,
+body[data-theme="v2"][data-ambient] .bg .bg-grid,
+body[data-theme="v2"][data-ambient] .bg .grain,
+body[data-theme="v2"][data-ambient] .bg .bg-scan,
+body[data-theme="v2"][data-ambient] .bg .sweep {
+  display: none !important;
+}
+
+/* 全局指针辉光：只在精确指针设备上出现，位于内容下方，给玻璃表面透光 */
+.fx-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 680px;
+  height: 680px;
+  margin: -340px 0 0 -340px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  background: radial-gradient(circle, rgba(77, 227, 255, .12) 0%, rgba(77, 227, 255, .045) 36%, transparent 68%);
+  mix-blend-mode: screen;
+  transform: translate3d(-999px, -999px, 0);
+  transition: opacity .45s ease;
+  will-change: transform;
+}
+@media (hover: hover) and (pointer: fine) {
+  .fx-cursor.is-on { opacity: 1; }
+}
+
+/* 切页顶部流光进度条 */
+.fx-route-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, transparent 0%, rgba(77, 227, 255, .15) 12%, #4DE3FF 48%, #D6FAFF 62%, rgba(77, 227, 255, .2) 88%, transparent 100%);
+  box-shadow: 0 0 18px rgba(77, 227, 255, .55);
+}
+.fx-route-bar.is-run {
+  animation: fxRouteSweep .62s var(--fx-ease-decel) both;
+}
+@keyframes fxRouteSweep {
+  0% { opacity: 0; transform: scaleX(0); }
+  14% { opacity: 1; }
+  72% { opacity: .9; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+
+/* ---------------------------------------------------------------- 2. 屏幕进入 */
+@keyframes fxScreenIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+body[data-theme="v2"] #main .screen.is-active {
+  animation: fxScreenIn .34s var(--fx-ease) both !important;
+}
+
+body[data-theme="v2"] .section-head {
+  position: relative;
+  border-bottom: 1px solid rgba(255, 255, 255, .075);
+  padding-bottom: 8px;
+}
+body[data-theme="v2"] .section-head::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 148px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(77, 227, 255, .92) 0%, rgba(77, 227, 255, .28) 45%, transparent 100%);
+  box-shadow: 0 0 12px rgba(77, 227, 255, .45);
+}
+body[data-theme="v2"] .section-title h2 {
+  text-shadow: 0 0 22px rgba(77, 227, 255, .16);
+}
+body[data-theme="v2"] .section-title .en {
+  color: rgba(77, 227, 255, .62) !important;
+  text-shadow: 0 0 12px rgba(77, 227, 255, .28);
+}
+
+/* ---------------------------------------------------------------- 3. 面板 / 卡片 */
+body[data-theme="v2"][data-skin="next"] #main .screen .panel:not(.identity) {
+  position: relative;
+  background: var(--fx-surface) !important;
+  border: 1px solid var(--fx-line) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--fx-shadow-card) !important;
+  padding: 16px 18px 14px !important;
+  -webkit-backdrop-filter: blur(10px) saturate(1.12) !important;
+  backdrop-filter: blur(10px) saturate(1.12) !important;
+  transition:
+    border-color .28s var(--fx-ease),
+    box-shadow .28s var(--fx-ease),
+    transform .28s var(--fx-ease),
+    background .28s var(--fx-ease) !important;
+}
+
+body[data-theme="v2"][data-skin="next"] #scr-overview .panel.hero-card.is-lead {
+  padding: 22px 24px 16px !important;
+  background:
+    radial-gradient(110% 130% at 100% 0%, rgba(77, 227, 255, .075) 0%, transparent 52%),
+    linear-gradient(158deg, rgba(19, 22, 30, .94) 0%, rgba(10, 12, 17, .92) 58%, rgba(11, 20, 26, .92) 100%) !important;
+  border-color: rgba(77, 227, 255, .22) !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, .07) inset,
+    0 0 0 1px rgba(77, 227, 255, .06),
+    0 26px 64px -32px rgba(77, 227, 255, .30) !important;
+}
+
+body[data-theme="v2"][data-skin="next"] #scr-overview .hero-subs {
+  gap: 14px !important;
+}
+body[data-theme="v2"][data-skin="next"] #scr-overview .hero-subs .hero-card {
+  padding: 16px 18px 14px !important;
+  border: 1px solid var(--fx-line) !important;
+  border-radius: 14px !important;
+  background: var(--fx-surface) !important;
+  box-shadow: var(--fx-shadow-card) !important;
+}
+
+/* 身份条保持“页头”定位，不强行做成卡片 */
+body[data-theme="v2"][data-skin="next"] #scr-overview .identity {
+  background:
+    linear-gradient(90deg, rgba(77, 227, 255, .045), transparent 36%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, .10) !important;
+  border-radius: 0 0 12px 12px !important;
+}
+
+/* 最后一张成段面板（设置页 / 场记等）保持一致 */
+body[data-theme="v2"][data-skin="next"] #main .screen .panel.is-fill-panel {
+  overflow: hidden;
+}
+/* 列表 / 表格主面板用更实的底色，避免背景流体透进来干扰读表 */
+body[data-theme="v2"][data-skin="next"] #main .screen .panel:is(.is-fill-panel, .lb-panel, .mx-panel, .daily-plan) {
+  background:
+    linear-gradient(158deg, rgba(15, 17, 24, .97) 0%, rgba(10, 12, 17, .97) 55%, rgba(11, 17, 23, .97) 100%) !important;
+}
+
+/* 鼠标聚光层：由 js/effects.js 注入，避免抢占组件自己的 ::before/::after */
+.fx-spot { position: relative; }
+.fx-spot-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  background: radial-gradient(260px circle at var(--fx-mx, 50%) var(--fx-my, 50%), rgba(77, 227, 255, .17) 0%, rgba(77, 227, 255, .055) 38%, transparent 70%);
+  mix-blend-mode: screen;
+  transition: opacity .35s ease;
+}
+.fx-spot:hover > .fx-spot-layer,
+.fx-spot:focus-within > .fx-spot-layer { opacity: .9; }
+
+body[data-theme="v2"] .fx-spot {
+  transition:
+    border-color .28s var(--fx-ease),
+    box-shadow .28s var(--fx-ease),
+    transform .28s var(--fx-ease),
+    background .28s var(--fx-ease);
+}
+body[data-theme="v2"] .fx-spot:hover {
+  border-color: var(--fx-line-hi) !important;
+  box-shadow: var(--fx-shadow-hover) !important;
+  transform: translateY(-2px);
+}
+body[data-theme="v2"] .fx-spot:active { transform: translateY(0) scale(.992); }
+body[data-theme="v2"] .sheet-card.fx-spot:hover,
+body[data-theme="v2"] .wl-card.fx-spot:hover { transform: none; }
+
+/* 流光描边：主卡片 / 主按钮 / 弹窗；由 js/effects.js 注入子层 */
+@property --fx-ring-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes fxRingSpin { to { --fx-ring-angle: 360deg; } }
+.fx-ring { position: relative; }
+.fx-ring-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  z-index: 2;
+  background: conic-gradient(from var(--fx-ring-angle),
+    transparent 0deg,
+    transparent 208deg,
+    rgba(77, 227, 255, .55) 262deg,
+    rgba(214, 250, 255, .95) 300deg,
+    rgba(77, 227, 255, .55) 338deg,
+    transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: fxRingSpin 5.6s linear infinite;
+}
+.fx-ring-layer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 18px rgba(77, 227, 255, .28);
+  opacity: .55;
+}
+
+/* 图表光效：线与数据点 */
+body[data-theme="v2"] .chart .line,
+body[data-theme="v2"] .hc-chart .line,
+body[data-theme="v2"] .hc-chart path,
+body[data-theme="v2"] .hero-spark .line {
+  filter: drop-shadow(0 0 4px rgba(77, 227, 255, .38));
+}
+body[data-theme="v2"] .chart .dot.is-last,
+body[data-theme="v2"] .chart .dot.is-real-last,
+body[data-theme="v2"] .ring-arc {
+  filter: drop-shadow(0 0 6px rgba(77, 227, 255, .72));
+}
+body[data-theme="v2"] .ring-arc {
+  transition: stroke-dasharray .9s var(--fx-ease-decel);
+}
+body[data-theme="v2"] .progress i,
+body[data-theme="v2"] .gbar i,
+body[data-theme="v2"] .mini-bar i,
+body[data-theme="v2"] .bar i {
+  box-shadow: 0 0 12px -2px rgba(77, 227, 255, .55);
+}
+body[data-theme="v2"] .radar-wrap svg polygon {
+  filter: drop-shadow(0 0 5px rgba(77, 227, 255, .28));
+}
+
+/* 数字过渡与悬浮高亮 */
+body[data-theme="v2"] .stat,
+body[data-theme="v2"] .hero-card {
+  transition: background .25s ease, transform .25s var(--fx-ease);
+}
+body[data-theme="v2"] .stat:hover .v {
+  color: #EAFBFF !important;
+  text-shadow: 0 0 20px rgba(77, 227, 255, .35);
+}
+body[data-theme="v2"] .hero-card:hover .hero-value .num {
+  color: #F2FDFF !important;
+  text-shadow: 0 0 26px rgba(77, 227, 255, .38);
+}
+body[data-theme="v2"] .hero-value .num,
+body[data-theme="v2"] .stat .v,
+body[data-theme="v2"] .hc-val,
+body[data-theme="v2"] .sum-v {
+  font-variant-numeric: tabular-nums;
+  transition: color .3s ease, text-shadow .3s ease;
+}
+
+/* ---------------------------------------------------------------- 4. 侧栏与导航 */
+body[data-theme="v2"][data-skin="next"] .sidebar {
+  background: linear-gradient(180deg, rgba(13, 15, 20, .88) 0%, rgba(9, 10, 14, .93) 60%, rgba(8, 10, 13, .95) 100%) !important;
+  border-right: 1px solid rgba(255, 255, 255, .075) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.16) !important;
+  backdrop-filter: blur(16px) saturate(1.16) !important;
+  box-shadow: 1px 0 0 rgba(255, 255, 255, .02), 22px 0 60px -46px rgba(77, 227, 255, .35) !important;
+}
+body[data-theme="v2"] .side-brand .brand-mark {
+  color: #4DE3FF;
+  filter: drop-shadow(0 0 8px rgba(77, 227, 255, .55));
+}
+body[data-theme="v2"] .side-brand .brand-mark svg {
+  animation: fxLogoDrift 22s linear infinite;
+}
+@keyframes fxLogoDrift {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+body[data-theme="v2"] #brand-name {
+  background: linear-gradient(100deg, #FFFFFF 0%, #FFFFFF 34%, #A9F4FF 48%, #FFFFFF 62%, #FFFFFF 100%) !important;
+  background-size: 220% 100% !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+  animation: fxWordShimmer 8s linear infinite;
+}
+@keyframes fxWordShimmer {
+  0% { background-position: 120% 0; }
+  100% { background-position: -120% 0; }
+}
+
+/* 侧栏滑行高亮：复用 app.js 维护的 #tab-ind 的 inline transform */
+body[data-theme="v2"] .sidebar .tabs { position: relative; }
+body[data-theme="v2"] .sidebar .tab-ind {
+  display: block !important;
+  top: 0 !important;
+  left: 0 !important;
+  height: 38px !important;
+  border-radius: 9px !important;
+  opacity: 1;
+  z-index: 0 !important;
+  background: linear-gradient(100deg, rgba(77, 227, 255, .13) 0%, rgba(77, 227, 255, .055) 55%, rgba(77, 227, 255, .015) 100%) !important;
+  box-shadow:
+    inset 2px 0 0 rgba(77, 227, 255, .92),
+    inset 0 0 0 1px rgba(77, 227, 255, .16),
+    0 0 24px -4px rgba(77, 227, 255, .4) !important;
+  transition:
+    transform .38s var(--fx-ease-decel),
+    width .38s var(--fx-ease-decel),
+    height .38s var(--fx-ease-decel),
+    opacity .2s ease !important;
+  pointer-events: none;
+}
+body[data-theme="v2"] .sidebar .tabs.is-reordering .tab-ind { opacity: 0 !important; }
+body[data-theme="v2"] .sidebar .tab {
+  background: transparent !important;
+  box-shadow: none !important;
+  transition: color .2s ease, background .2s ease, transform .18s var(--fx-ease) !important;
+}
+body[data-theme="v2"] .sidebar .tab:hover:not(.is-active) {
+  background: rgba(255, 255, 255, .035) !important;
+}
+body[data-theme="v2"] .sidebar .tab:active { transform: scale(.985); }
+body[data-theme="v2"] .sidebar .tab.is-active {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body[data-theme="v2"] .sidebar .tab.is-active .tab-ico {
+  color: #4DE3FF !important;
+  filter: drop-shadow(0 0 7px rgba(77, 227, 255, .5));
+}
+body[data-theme="v2"] .sidebar .tab.is-active .cn { color: #FFFFFF !important; }
+
+/* 侧栏底部动作区 */
+body[data-theme="v2"][data-skin="next"] .side-acts {
+  position: relative;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .038), rgba(255, 255, 255, .012)) !important;
+  border: 1px solid rgba(255, 255, 255, .085) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--fx-shadow-card) !important;
+  overflow: hidden;
+}
+body[data-theme="v2"] .side-acts .status i {
+  box-shadow: 0 0 10px currentColor;
+}
+body[data-theme="v2"][data-ambient="on"] .side-acts .status.is-ok i {
+  animation: fxStatusPulse 2.8s ease-in-out infinite;
+}
+@keyframes fxStatusPulse {
+  0%, 100% { opacity: .65; box-shadow: 0 0 0 0 rgba(77, 227, 255, 0); }
+  50% { opacity: 1; box-shadow: 0 0 12px 2px rgba(77, 227, 255, .38); }
+}
+body[data-theme="v2"] .side-acts .chip {
+  border-radius: 8px !important;
+  transition: background .22s ease, border-color .22s ease, color .22s ease, transform .18s var(--fx-ease), box-shadow .22s ease !important;
+}
+body[data-theme="v2"] .side-acts .chip:hover {
+  border-color: rgba(77, 227, 255, .4) !important;
+  background: linear-gradient(100deg, rgba(77, 227, 255, .12), rgba(77, 227, 255, .025)) !important;
+  color: #EAFBFF !important;
+  box-shadow: 0 0 18px -8px rgba(77, 227, 255, .55) !important;
+}
+body[data-theme="v2"] .side-acts .chip:active { transform: scale(.98); }
+body[data-theme="v2"] .side-acts .chip.is-primary {
+  background: linear-gradient(120deg, rgba(77, 227, 255, .26), rgba(77, 227, 255, .09)) !important;
+  border-color: rgba(77, 227, 255, .5) !important;
+  color: #ECFCFF !important;
+  box-shadow: inset 0 0 0 1px rgba(77, 227, 255, .12), 0 0 22px -8px rgba(77, 227, 255, .6) !important;
+}
+body[data-theme="v2"] .side-acts .chip.is-primary:hover {
+  background: linear-gradient(120deg, rgba(77, 227, 255, .36), rgba(77, 227, 255, .14)) !important;
+}
+body[data-theme="v2"] .side-foot .side-set,
+body[data-theme="v2"] .side-foot .side-ext {
+  transition: background .22s ease, border-color .22s ease, color .22s ease, box-shadow .22s ease;
+}
+body[data-theme="v2"] .side-foot .side-set:hover,
+body[data-theme="v2"] .side-foot .side-ext:hover {
+  background: linear-gradient(110deg, rgba(77, 227, 255, .1), rgba(255, 255, 255, .025)) !important;
+  border-color: rgba(77, 227, 255, .35) !important;
+  color: #EAFBFF !important;
+  box-shadow: 0 0 20px -10px rgba(77, 227, 255, .55);
+}
+
+/* ---------------------------------------------------------------- 5. 按钮 / 输入 / 分段 */
+body[data-theme="v2"] :is(#main, .sidebar, .sheet, .welcome, .toast-wrap) :is(button, a.chip, .chip, .win-btn, .rx-go, .set-btn, .tv, .set-nav-i, .seg button, .dir-btn, .tv),
+body[data-theme="v2"] :is(#main, .sidebar, .sheet, .welcome) :is(button, .chip, .win-btn):focus-visible {
+  outline: none;
+}
+body[data-theme="v2"] :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid rgba(77, 227, 255, .9) !important;
+  outline-offset: 2px !important;
+}
+body[data-theme="v2"] :is(#main, .sheet, .welcome) :is(button, .chip, .win-btn, .rx-go, .tv, .set-btn, .set-nav-i, .dir-btn, .seg button, .sum-btn) {
+  transition:
+    background .2s ease,
+    border-color .2s ease,
+    color .2s ease,
+    box-shadow .24s var(--fx-ease),
+    transform .18s var(--fx-ease) !important;
+}
+body[data-theme="v2"] :is(#main, .sheet, .welcome) :is(button, .chip, .win-btn, .rx-go, .tv, .set-btn, .set-nav-i, .dir-btn, .seg button, .sum-btn):not(.is-primary):not(.is-on):hover {
+  border-color: rgba(77, 227, 255, .36) !important;
+  box-shadow: 0 0 0 1px rgba(77, 227, 255, .1), 0 8px 24px -16px rgba(77, 227, 255, .5) !important;
+}
+body[data-theme="v2"] :is(#main, .sheet, .welcome) :is(button, .chip, .win-btn, .rx-go, .tv, .set-btn, .set-nav-i, .dir-btn, .seg button, .sum-btn):active {
+  transform: scale(.98);
+}
+
+body[data-theme="v2"] .chip.is-primary {
+  position: relative;
+  background: linear-gradient(120deg, rgba(77, 227, 255, .24) 0%, rgba(77, 227, 255, .11) 100%) !important;
+  border-color: rgba(77, 227, 255, .55) !important;
+  color: #EDFCFF !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 0 26px -10px rgba(77, 227, 255, .62) !important;
+}
+body[data-theme="v2"] .chip.is-primary:hover {
+  background: linear-gradient(120deg, rgba(77, 227, 255, .36) 0%, rgba(77, 227, 255, .16) 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 0 34px -10px rgba(77, 227, 255, .78) !important;
+}
+/* 总览主入口：按最弱项开始练 —— 升级为实底主按钮（与文档 D1 对齐） */
+body[data-theme="v2"] #scr-overview .hero-foot .chip[data-act="train-weak"] {
+  position: relative;
+  height: 34px !important;
+  padding: 0 15px !important;
+  border-radius: 9px !important;
+  background: linear-gradient(120deg, rgba(77, 227, 255, .94) 0%, rgba(86, 202, 255, .78) 100%) !important;
+  border-color: rgba(170, 244, 255, .7) !important;
+  color: #04141A !important;
+  font-weight: 700 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .48), 0 0 26px -8px rgba(77, 227, 255, .7) !important;
+}
+body[data-theme="v2"] #scr-overview .hero-foot .chip[data-act="train-weak"]:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 0 34px -8px rgba(77, 227, 255, .9) !important;
+}
+body[data-theme="v2"] #scr-overview .hero-foot .chip[data-act="train-weak"]:active {
+  transform: scale(.98);
+}
+
+body[data-theme="v2"] .train-views .tv.is-on {
+  box-shadow: 0 -2px 0 #4DE3FF, 0 -12px 24px -14px rgba(77, 227, 255, .9) !important;
+  color: #F2FDFF !important;
+  text-shadow: 0 0 16px rgba(77, 227, 255, .42);
+}
+body[data-theme="v2"][data-skin="next"] #scr-settings #set-nav .set-nav-i.is-on,
+body[data-theme="v2"] .set-nav-i.is-on,
+body[data-theme="v2"] .seg button.is-on {
+  background: linear-gradient(100deg, rgba(77, 227, 255, .16), rgba(77, 227, 255, .03)) !important;
+  border-radius: 8px !important;
+  box-shadow: inset 2px 0 0 rgba(77, 227, 255, .9), inset 0 0 0 1px rgba(77, 227, 255, .2), 0 0 20px -8px rgba(77, 227, 255, .65) !important;
+  color: #EAFBFF !important;
+  text-shadow: 0 0 14px rgba(77, 227, 255, .32);
+}
+body[data-theme="v2"][data-skin="next"] #scr-settings #set-nav .set-nav-i {
+  border-radius: 8px !important;
+  transition: background .2s ease, color .2s ease, box-shadow .22s ease !important;
+}
+body[data-theme="v2"][data-skin="next"] #scr-settings #set-nav .set-nav-i:hover:not(.is-on) {
+  background: linear-gradient(100deg, rgba(77, 227, 255, .08), rgba(255, 255, 255, .02)) !important;
+  box-shadow: inset 0 0 0 1px rgba(77, 227, 255, .16) !important;
+}
+body[data-theme="v2"] .rx-go {
+  color: #4DE3FF !important;
+  text-shadow: 0 0 14px rgba(77, 227, 255, .28);
+}
+body[data-theme="v2"] .rx-go:hover { text-shadow: 0 0 18px rgba(77, 227, 255, .55); }
+
+/* 输入框 / 下拉框 */
+body[data-theme="v2"] :is(#main, .sheet, .welcome) :is(.input, .select, input[type="text"], input[type="search"], input[type="number"], select, textarea) {
+  background: rgba(255, 255, 255, .028) !important;
+  border-color: rgba(255, 255, 255, .1) !important;
+  transition: border-color .2s ease, box-shadow .24s var(--fx-ease), background .2s ease !important;
+}
+body[data-theme="v2"] :is(#main, .sheet, .welcome) :is(.input, .select, input[type="text"], input[type="search"], input[type="number"], select, textarea):hover {
+  border-color: rgba(255, 255, 255, .18) !important;
+  background: rgba(255, 255, 255, .04) !important;
+}
+body[data-theme="v2"] :is(#main, .sheet, .welcome) :is(.input, .select, input[type="text"], input[type="search"], input[type="number"], select, textarea):focus {
+  outline: none !important;
+  border-color: rgba(77, 227, 255, .62) !important;
+  background: rgba(12, 22, 28, .68) !important;
+  box-shadow: 0 0 0 3px rgba(77, 227, 255, .13), 0 0 22px -8px rgba(77, 227, 255, .55) !important;
+}
+body[data-theme="v2"] input[type="checkbox"],
+body[data-theme="v2"] input[type="radio"] { accent-color: #4DE3FF; }
+
+/* ---------------------------------------------------------------- 6. 行 / 列表 */
+body[data-theme="v2"] #main :is(.rx-row, .dp-row, .tr-row, .am-row, .ord-tile, .exp, .ar-row) {
+  transition:
+    background .2s ease,
+    border-color .2s ease,
+    box-shadow .24s var(--fx-ease),
+    transform .22s var(--fx-ease),
+    color .2s ease !important;
+}
+body[data-theme="v2"] #main .rx-row {
+  background: linear-gradient(150deg, rgba(255, 255, 255, .038), rgba(255, 255, 255, .014)) !important;
+  border: 1px solid rgba(255, 255, 255, .075) !important;
+  border-radius: 12px !important;
+}
+body[data-theme="v2"] #main .rx-row:hover {
+  border-color: rgba(77, 227, 255, .38) !important;
+  background: linear-gradient(150deg, rgba(21, 34, 42, .82), rgba(14, 16, 22, .82)) !important;
+  box-shadow: 0 0 0 1px rgba(77, 227, 255, .1), 0 16px 36px -24px rgba(77, 227, 255, .45) !important;
+  transform: translateY(-2px);
+}
+body[data-theme="v2"] #main :is(.dp-row, .tr-row):hover {
+  background: linear-gradient(90deg, rgba(77, 227, 255, .085) 0%, rgba(77, 227, 255, .02) 48%, transparent 100%) !important;
+  box-shadow: inset 2px 0 0 rgba(77, 227, 255, .72);
+}
+body[data-theme="v2"] #main :is(.heat-row, .lb-row) {
+  transition: background .16s ease, box-shadow .16s ease;
+}
+body[data-theme="v2"] #main :is(.heat-row, .lb-row):hover {
+  background: linear-gradient(90deg, rgba(77, 227, 255, .075) 0%, rgba(77, 227, 255, .018) 55%, transparent 100%) !important;
+  box-shadow: inset 2px 0 0 rgba(77, 227, 255, .58);
+}
+body[data-theme="v2"] #main .heat-row:hover .name { color: #F2FDFF; }
+body[data-theme="v2"] #main .lb-row:hover .lb-pos { color: #4DE3FF; }
+
+body[data-theme="v2"] #main :is(.am-row, .ord-tile, .exp) {
+  background: linear-gradient(150deg, rgba(255, 255, 255, .036), rgba(255, 255, 255, .012)) !important;
+  border: 1px solid rgba(255, 255, 255, .075) !important;
+  border-radius: 12px !important;
+}
+body[data-theme="v2"] #main :is(.am-row, .ord-tile, .exp):hover {
+  border-color: rgba(77, 227, 255, .36) !important;
+  box-shadow: 0 0 0 1px rgba(77, 227, 255, .08), 0 14px 32px -24px rgba(77, 227, 255, .45) !important;
+  transform: translateY(-1px);
+}
+
+/* 设置页顶部分组页签 */
+body[data-theme="v2"] .set-hd { position: relative; }
+body[data-theme="v2"] .set-nav-i {
+  border-radius: 8px !important;
+  transition: background .2s ease, color .2s ease, box-shadow .2s ease !important;
+}
+body[data-theme="v2"] .set-nav-i:hover { color: #EAFBFF !important; }
+
+/* 设置 / 数据状态等大块 */
+body[data-theme="v2"][data-skin="next"] #scr-settings .set-main > .set-grp {
+  background: var(--fx-surface) !important;
+  border: 1px solid var(--fx-line) !important;
+  border-radius: 14px !important;
+  padding: 16px 18px !important;
+  box-shadow: var(--fx-shadow-card) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(1.12) !important;
+  backdrop-filter: blur(10px) saturate(1.12) !important;
+  transition: border-color .25s ease, box-shadow .25s ease, transform .25s var(--fx-ease) !important;
+}
+body[data-theme="v2"][data-skin="next"] #scr-settings .set-main > .set-grp:hover {
+  border-color: rgba(77, 227, 255, .28) !important;
+  box-shadow: 0 0 0 1px rgba(77, 227, 255, .08), 0 18px 42px -30px rgba(77, 227, 255, .38) !important;
+  transform: translateY(-1px);
+}
+body[data-theme="v2"] .set-page .set-sum {
+  position: relative;
+  background:
+    radial-gradient(120% 100% at 100% 0%, rgba(77, 227, 255, .07), transparent 56%),
+    linear-gradient(158deg, rgba(20, 23, 31, .94), rgba(11, 13, 18, .94)) !important;
+  border: 1px solid rgba(77, 227, 255, .16) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 22px 54px -34px rgba(77, 227, 255, .35) !important;
+  overflow: hidden;
+}
+
+/* ---------------------------------------------------------------- 7. 弹层 / 欢迎页 / 场记 */
+body[data-theme="v2"] .sheet-mask {
+  background: rgba(3, 5, 8, .66) !important;
+  -webkit-backdrop-filter: blur(7px) saturate(1.1) !important;
+  backdrop-filter: blur(7px) saturate(1.1) !important;
+}
+body[data-theme="v2"] .sheet-card {
+  position: relative;
+  background:
+    radial-gradient(120% 100% at 100% 0%, rgba(77, 227, 255, .075), transparent 55%),
+    linear-gradient(158deg, rgba(20, 23, 30, .97), rgba(11, 13, 18, .97)) !important;
+  border: 1px solid rgba(77, 227, 255, .2) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 34px 90px -34px rgba(0, 0, 0, .95), 0 0 0 1px rgba(77, 227, 255, .08), 0 0 60px -24px rgba(77, 227, 255, .35) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.18) !important;
+  backdrop-filter: blur(18px) saturate(1.18) !important;
+}
+body[data-theme="v2"] .sheet-x {
+  border-radius: 9px !important;
+  transition: background .2s ease, color .2s ease, box-shadow .2s ease, transform .18s var(--fx-ease) !important;
+}
+body[data-theme="v2"] .sheet-x:hover {
+  color: #EAFBFF !important;
+  background: rgba(77, 227, 255, .12) !important;
+  box-shadow: 0 0 18px -8px rgba(77, 227, 255, .6);
+  transform: scale(1.04);
+}
+
+body[data-theme="v2"].is-welcome .sidebar,
+body[data-theme="v2"].is-welcome .topbar,
+body[data-theme="v2"].is-welcome .bottombar,
+body[data-theme="v2"].is-welcome .loading-bar,
+body[data-theme="v2"].is-welcome #main {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+body[data-theme="v2"] .welcome {
+  background: rgba(6, 8, 12, .26) !important;
+}
+body[data-theme="v2"] .welcome .wl-card {
+  position: relative;
+  padding: 28px 30px 24px !important;
+  background:
+    radial-gradient(120% 120% at 85% 0%, rgba(77, 227, 255, .10), transparent 58%),
+    linear-gradient(158deg, rgba(18, 21, 28, .88), rgba(10, 12, 16, .88)) !important;
+  border: 1px solid rgba(77, 227, 255, .18) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 36px 100px -40px rgba(0, 0, 0, .95), 0 0 80px -32px rgba(77, 227, 255, .32) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.16) !important;
+  backdrop-filter: blur(20px) saturate(1.16) !important;
+}
+body[data-theme="v2"] .welcome .wl-title h1,
+body[data-theme="v2"] .welcome .wl-title {
+  text-shadow: 0 0 36px rgba(77, 227, 255, .16);
+}
+body[data-theme="v2"] .welcome .wl-steps li {
+  transition: background .2s ease, border-color .2s ease, box-shadow .2s ease, transform .2s var(--fx-ease);
+}
+body[data-theme="v2"] .welcome .wl-steps li:hover {
+  border-color: rgba(77, 227, 255, .3) !important;
+  box-shadow: 0 0 0 1px rgba(77, 227, 255, .08), 0 12px 28px -22px rgba(77, 227, 255, .45);
+  transform: translateY(-1px);
+}
+body[data-theme="v2"] #wl-go {
+  background: linear-gradient(120deg, rgba(77, 227, 255, .92), rgba(90, 196, 255, .78)) !important;
+  border-color: rgba(160, 240, 255, .7) !important;
+  color: #04141A !important;
+  font-weight: 700 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 0 28px -8px rgba(77, 227, 255, .72) !important;
+  transition: transform .2s var(--fx-ease), box-shadow .24s var(--fx-ease), filter .2s ease !important;
+}
+body[data-theme="v2"] #wl-go:hover {
+  filter: brightness(1.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 0 38px -8px rgba(77, 227, 255, .9) !important;
+}
+body[data-theme="v2"] #wl-go:active { transform: scale(.982); }
+body[data-theme="v2"] .brand-sub {
+  color: rgba(160, 230, 245, .68) !important;
+  text-shadow: 0 0 14px rgba(77, 227, 255, .22);
+}
+body[data-theme="v2"] .acct-menu {
+  background: linear-gradient(158deg, rgba(18, 21, 29, .98), rgba(10, 12, 17, .98)) !important;
+  border: 1px solid rgba(77, 227, 255, .24) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 26px 60px -28px rgba(0, 0, 0, .95), 0 0 32px -16px rgba(77, 227, 255, .45) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.16) !important;
+  backdrop-filter: blur(16px) saturate(1.16) !important;
+}
+body[data-theme="v2"] .sw-ava {
+  box-shadow: 0 0 0 1px rgba(77, 227, 255, .28), 0 0 14px -4px rgba(77, 227, 255, .5);
+}
+body[data-theme="v2"] .loading-bar i {
+  background: linear-gradient(90deg, transparent, #4DE3FF 35%, #D6FAFF 55%, #4DE3FF 75%, transparent) !important;
+  box-shadow: 0 0 14px rgba(77, 227, 255, .7);
+}
+
+body[data-theme="v2"] .lv-page {
+  position: relative;
+}
+body[data-theme="v2"] .lv-stage {
+  position: relative;
+  border: 1px solid rgba(77, 227, 255, .2) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 0 0 1px rgba(77, 227, 255, .05), 0 24px 70px -34px rgba(77, 227, 255, .34), inset 0 1px 0 rgba(255, 255, 255, .06) !important;
+  overflow: hidden;
+}
+body[data-theme="v2"] .lv-side,
+body[data-theme="v2"] .lv-records {
+  background: linear-gradient(158deg, rgba(255, 255, 255, .035), rgba(255, 255, 255, .012)) !important;
+  border: 1px solid var(--fx-line) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--fx-shadow-card) !important;
+}
+body[data-theme="v2"] .lv-btn {
+  border-radius: 9px !important;
+  transition: background .2s ease, border-color .2s ease, color .2s ease, box-shadow .22s ease, transform .18s var(--fx-ease) !important;
+}
+body[data-theme="v2"] .lv-btn:hover {
+  border-color: rgba(77, 227, 255, .42) !important;
+  box-shadow: 0 0 22px -10px rgba(77, 227, 255, .65) !important;
+  color: #EAFBFF !important;
+}
+
+/* 消息提示 */
+body[data-theme="v2"] .toast {
+  background: linear-gradient(150deg, rgba(18, 22, 29, .96), rgba(11, 14, 19, .96)) !important;
+  border: 1px solid rgba(77, 227, 255, .24) !important;
+  border-radius: 11px !important;
+  box-shadow: 0 18px 44px -24px rgba(0, 0, 0, .95), 0 0 28px -14px rgba(77, 227, 255, .4) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.12) !important;
+  backdrop-filter: blur(14px) saturate(1.12) !important;
+}
+body[data-theme="v2"] .toast.is-ok { border-color: rgba(77, 227, 255, .42) !important; }
+
+/* ---------------------------------------------------------------- 8. 响应式 */
+@media (max-width: 900px) {
+  body[data-theme="v2"][data-skin="next"] #main .screen .panel:not(.identity) {
+    padding: 14px 14px 12px !important;
+    border-radius: 12px !important;
+  }
+  body[data-theme="v2"][data-skin="next"] #scr-overview .panel.hero-card.is-lead {
+    padding: 18px 16px 14px !important;
+  }
+  body[data-theme="v2"][data-skin="next"] #scr-overview .hero-subs .hero-card {
+    padding: 14px 14px 12px !important;
+  }
+  body[data-theme="v2"][data-skin="next"] .sidebar {
+    background: linear-gradient(180deg, rgba(13, 15, 20, .9), rgba(9, 10, 14, .94)) !important;
+  }
+  body[data-theme="v2"] .sidebar .tabs {
+    flex-direction: row !important;
+    overflow-x: auto;
+  }
+  body[data-theme="v2"] .sidebar .tab-ind {
+    /* 横向导航条：app.js 写了 width / transform，CSS 只接管高度 */
+    top: 3px !important;
+    height: calc(100% - 6px) !important;
+  }
+  body[data-theme="v2"] .fx-cursor { display: none; }
+}
+
+@media (max-width: 620px) {
+  body[data-theme="v2"][data-skin="next"] #main .screen .panel:not(.identity) {
+    padding: 12px 12px 10px !important;
+  }
+  body[data-theme="v2"][data-skin="next"] #scr-settings .set-main > .set-grp { padding: 14px 12px !important; }
+  body[data-theme="v2"] .section-head::after { width: 96px; }
+}
+
+/* 触屏不显示鼠标聚光层 */
+@media (hover: none), (pointer: coarse) {
+  .fx-cursor { display: none !important; }
+  .fx-spot-layer { display: none !important; }
+}
+
+/* ---------------------------------------------------------------- 9. 减少动效 */
+@media (prefers-reduced-motion: reduce) {
+  .fx-ring-layer,
+  .fx-route-bar,
+  .fx-cursor,
+  .fx-spot-layer {
+    animation: none !important;
+    transition: none !important;
+  }
+  .fx-ring-layer { --fx-ring-angle: 40deg; }
+  body[data-theme="v2"] .side-brand .brand-mark svg,
+  body[data-theme="v2"] #brand-name {
+    animation: none !important;
+  }
+  body[data-theme="v2"] #brand-name {
+    -webkit-text-fill-color: #fff !important;
+    color: #fff !important;
+    background: none !important;
+  }
+  body[data-theme="v2"] #main .screen.is-active { animation: none !important; }
+}

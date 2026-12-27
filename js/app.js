@@ -7487,7 +7487,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
                 <button type="button" data-ambient="off">关</button>
               </div>
             </div>
-            <p class="set-note">开：两团极慢的环境光，只有漂移，不扫光、不闪。关：回到纯静态黑底 + 顶部中性光。</p>
+            <p class="set-note">开：全站流体环境光 + 指针辉光 + 卡片流光描边。关：停止背景流动，只保留静态深色底与悬停反馈。</p>
             <div class="set-row">
               <span class="set-lb">场景名</span>
               <div class="seg" id="dbg-press-seg" role="group" aria-label="场景名的操作方式">
