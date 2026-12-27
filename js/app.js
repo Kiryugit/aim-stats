@@ -4693,10 +4693,10 @@ const LB_URL = 'data/leaderboard.js';
     return `
       <div class="panel rx">
         <div class="rx-head">
-          <div class="panel-title">训练清单<span class="pt-en">TRAINING LIST</span></div>
+          <div class="panel-title">离下一档最近的场景<span class="pt-en">NEXT TIER</span></div>
           <div class="rx-tools">
-            <span class="rx-k">离下一档最近</span>
             <span class="rx-src">${meta}</span>
+            <button class="rx-go" type="button" data-act="goto-train-skills">查看今日训练清单 →</button>
           </div>
         </div>
         <div class="rx-body">${body}</div>
@@ -4799,7 +4799,7 @@ const LB_URL = 'data/leaderboard.js';
           </div>
         </div>
         <div class="facts">
-          <div class="fact" title="已打出成绩的场景数 / 进入总评排名至少需要的场景数"><span class="k">已打场景</span><span class="v">${C.fmtInt(p.scenarios)}<small>/ 评级需 ${C.fmtInt(p.minScenarios)} 场</small></span></div>
+          <div class="fact" title="已打出成绩的场景数 / 进入总评排名至少需要的场景数"><span class="k">已打场景</span><span class="v">${C.fmtInt(p.scenarios)} 场<small>· 满 ${C.fmtInt(p.minScenarios)} 场可评级</small></span></div>
           <div class="fact"><span class="k">数据采集</span><span class="v">${C.fmtDate(p.collectedAt)}<small>${C.timeAgo(p.collectedAt)}</small></span></div>
           <div class="fact" title="全部成绩名次的中位数：一半成绩比它好，一半比它差。它不会被某一张特别强的图拉高，比「最佳名次」更能代表整体水平"><span class="k">中位名次</span><span class="v">#${C.fmtInt(p.highlights && p.highlights.typicalPosition)}<small title="这个名次在全部已评级玩家里的位置：Top 2.3% 即排在前 2.3%">Top ${C.fmtPct(p.highlights && p.highlights.typicalTopPercent)}</small></span></div>
           <div class="fact" title="所有成绩里最好的那一个 Top%"><span class="k">最佳 Top%</span><span class="v">${C.fmtPct(p.highlights && p.highlights.bestTopPercent)}</span></div>
@@ -5489,7 +5489,7 @@ const LB_URL = 'data/leaderboard.js';
         leadNote = msShort;
         /* ms 是"还没达到的那一档"，名次比当前更靠前（数字更小），
            差值的减法方向必须取绝对值，否则会写成「差 -459 名」。 */
-        ladderNote = `距 #${C.fmtInt(ms.rank)} 差 ${C.fmtInt(Math.abs(ms.rank - c.rank))} 名`;
+        ladderNote = '';   /* 默认状态只在进度条讲一次下一档；阶梯脚注留给用户自设目标 */
         hmKick = `到下一档 #${C.fmtInt(ms.rank)}`;
       }
     } else if (goal) {
@@ -5524,25 +5524,24 @@ const LB_URL = 'data/leaderboard.js';
           ${focusBadge}
           <button class="delta-btn" data-act="hero-delta" data-card="${esc(c.id)}" title="点击查看变化明细">${badge}</button>
         </div>`;
-    /* 「＋ 目标」在 lead 卡里搬到了阶梯头部（目标与名次是同一条轴上的两个点），
-       副卡原地不动 —— 副卡没有阶梯，chip 只能待在这一行。 */
+    /* 副卡不再放「+ 目标」：目标统一收进 lead 卡的名次阶梯头部，一处就够。 */
     const valRow = `
         <div class="hero-valrow">
-          <div class="hero-value"><span class="num" data-count-to="${esc(String(c.value))}">${heroFmt(c.value)}</span>${c.lowerIsBetter ? '<small>Top% 均值</small>' : ''}</div>
-          ${lead ? '' : goalChip}
+          <div class="hero-value"><span class="num" data-count-to="${esc(String(c.value))}"${c.id === 'versatility' ? ' data-count-suffix="%"' : ''}>${heroFmt(c.value)}${c.id === 'versatility' ? '%' : ''}</span>${c.lowerIsBetter ? '<small>越低越好</small>' : ''}</div>
         </div>`;
     /* lead 卡的名次块竖排三行：#名次 / 人数 / Top%。横排一句话在 120px 的窄栏里
        会被折成三行且折点不可控，不如直接按三段排。 */
     const rankRow = lead
-      ? `<div class="hero-rank is-stack"><b>#${C.fmtInt(c.rank)}</b><span class="hr-meta">${C.fmtInt(c.population)} 人${cc ? ` · <span class="hr-cc" title="${esc(ccTip)}">${esc(ccTxt)}</span>` : ''}</span><span class="hr-top">Top ${C.fmtPct(c.topPercent)}</span></div>`
+      ? `<div class="hero-rank is-stack"><b>#${C.fmtInt(c.rank)}</b><span class="hr-meta">${C.fmtInt(c.population)} 人${cc ? ` · <span class="hr-cc" title="${esc(ccTip)}">${esc(ccTxt)}</span>` : ''}</span></div>`
       : `<div class="hero-rank" title="${C.fmtInt(c.population)} 人参与这一项排名${cc ? ' · ' + esc(ccTip) : ''}"><b>#${C.fmtInt(c.rank)}</b><span>Top ${C.fmtPct(c.topPercent)}${cc ? ` <span class="hr-cc">· ${esc(ccTxt)}</span>` : ''}</span></div>`;
     const progRow = `<div class="progress" style="--p:${prog.toFixed(1)}%"><i style="width:${prog.toFixed(1)}%"></i></div>`;
     const noteRow = `<div class="progress-note"><span title="${esc(noteTip)}">${lead ? esc(leadNote) : esc(note)}</span>${spark}</div>`;
     const body = `${topRow}${valRow}${rankRow}${progRow}${noteRow}`;
-    /* 卡底只留「去练」。指标口径（六领域 · TOP% 平均）和极性（Top% 越低越强）
-       都是一次性解释，塞进 title；每张卡重复一遍只会让眼睛多跳两次。 */
-    const shortHead = (c.short || '').split('·')[0].trim();
-    const foot = `<div class="hero-foot"><span class="hf-l" title="${esc(c.short || '')}">${esc(shortHead)}</span><span class="hf-r"><button class="chip is-mini" data-act="train-weak" data-card="${esc(c.id)}" title="跳到训练页，直接定位到最能涨这一项的那个场景 · ${c.lowerIsBetter ? 'Top% 越低越强' : '分数越高越强'}">去练</button></span></div>`;
+    /* 主按钮只在 lead 卡保留；三张副卡不再重复「去练」，脚注只留指标口径。 */
+    const shortHead = c.id === 'versatility' ? '六领域 Top% 均值 · 越低越好' : (c.short || '').split('·')[0].trim();
+    const foot = lead
+      ? `<div class="hero-foot"><span class="hf-l" title="${esc(c.short || '')}">${esc(shortHead)}</span><span class="hf-r"><button class="chip is-mini" data-act="train-weak" data-card="${esc(c.id)}" title="跳到训练页，直接定位到最能涨这一项的那个场景 · ${c.lowerIsBetter ? 'Top% 越低越强' : '分数越高越强'}">按最弱项开始练</button></span></div>`
+      : `<div class="hero-foot"><span class="hf-l" title="${esc(c.short || '')}">${esc(shortHead)}</span></div>`;
     if (lead) {
       const ladder = c.rank > 0
         ? leadLadder({ row: c, goal, chip: goalChip, note: ladderNote })
@@ -5621,7 +5620,7 @@ const LB_URL = 'data/leaderboard.js';
       </div>
       <div class="ladder-foot">
         <i class="ld-l">← 更强</i>
-        <span class="ladder-note" title="${esc(note)}">${esc(note)}</span>
+        ${note ? `<span class="ladder-note" title="${esc(note)}">${esc(note)}</span>` : ''}
         <i class="ld-r">更弱 →</i>
       </div>
     </div>`;
@@ -5679,17 +5678,18 @@ const LB_URL = 'data/leaderboard.js';
     root.querySelectorAll('.hero-value .num[data-count-to]').forEach((el) => {
       const to = Number(el.dataset.countTo);
       if (!isFinite(to) || to <= 0) return;
+      const sfx = el.dataset.countSuffix || '';
       const dur = 760, t0 = performance.now();
       const tick = (now) => {
         const k = Math.min(1, (now - t0) / dur);
-        el.textContent = heroFmt(to * (1 - Math.pow(1 - k, 3)));
+        el.textContent = heroFmt(to * (1 - Math.pow(1 - k, 3))) + sfx;
         if (k < 1) requestAnimationFrame(tick);
-        else el.textContent = heroFmt(to);
+        else el.textContent = heroFmt(to) + sfx;
       };
-      el.textContent = heroFmt(0);
+      el.textContent = heroFmt(0) + sfx;
       requestAnimationFrame(tick);
       // 兜底：某些环境（后台标签、省电模式）不跑 rAF，别让数字永远停在 0
-      setTimeout(() => { el.textContent = heroFmt(to); }, dur + 120);
+      setTimeout(() => { el.textContent = heroFmt(to) + sfx; }, dur + 120);
     });
     const arc = root.querySelector('.ring-arc');
     if (arc) {

@@ -125,7 +125,7 @@ body[data-theme="v2"] .sidebar {
 body[data-theme="v2"] .brand-sub,
 body[data-theme="v2"] .side-brand .brand-sub {
   font-family: var(--font) !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 400 !important;
   letter-spacing: .06em !important;
   text-transform: none !important;
@@ -133,7 +133,7 @@ body[data-theme="v2"] .side-brand .brand-sub {
 }
 body[data-theme="v2"] .side-cap {
   font-family: var(--font) !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 500 !important;
   letter-spacing: .04em !important;
   text-transform: none !important;
@@ -366,7 +366,7 @@ body[data-theme="v2"] .rx-k,
 body[data-theme="v2"] .set-line span,
 body[data-theme="v2"] .set-lb {
   font-family: var(--font) !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 400 !important;
   letter-spacing: .01em !important;
   text-transform: none !important;
@@ -389,7 +389,7 @@ body[data-theme="v2"] .fact .v {
 body[data-theme="v2"] .stat .sub,
 body[data-theme="v2"] .fact .v small {
   font-family: var(--font) !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   letter-spacing: .01em !important;
   color: rgba(255, 255, 255, .60) !important;
 }
@@ -453,13 +453,13 @@ body[data-theme="v2"] .identity .name {
 }
 body[data-theme="v2"] .identity .sid-btn {
   font-family: var(--mono) !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   letter-spacing: .01em !important;
   color: rgba(255, 255, 255, .46) !important;
 }
 body[data-theme="v2"] .identity .sid-btn .k {
   font-family: var(--font) !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   letter-spacing: .02em !important;
   text-transform: none !important;
   color: rgba(255, 255, 255, .60) !important;
@@ -509,7 +509,7 @@ body[data-theme="v2"] .hero-card.is-weak .hero-value {
 body[data-theme="v2"] .hero-focus {
   border-radius: 6px !important;
   font-family: var(--font) !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 500 !important;
   letter-spacing: .02em !important;
   padding: 2px 7px !important;
@@ -664,7 +664,7 @@ body[data-theme="v2"] .chart .marker {
 /* ---------------------------------------------------------------- 8. 表格 */
 body[data-theme="v2"] table.tbl th {
   font-family: var(--font) !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 500 !important;
   letter-spacing: .02em !important;
   text-transform: none !important;
@@ -813,7 +813,7 @@ body[data-theme="v2"] .rlb-tag {
 body[data-theme="v2"] .lb-head {
   text-transform: none !important;
   letter-spacing: .02em !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   color: rgba(255, 255, 255, .60) !important;
 }
 body[data-theme="v2"] .lb-meter {
@@ -907,7 +907,7 @@ body[data-theme="v2"] .wl-title span {
 }
 body[data-theme="v2"] .wl-steps b {
   font-family: var(--font) !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 500 !important;
   letter-spacing: .02em !important;
   color: rgba(255, 255, 255, .60) !important;
@@ -1091,7 +1091,7 @@ body[data-theme="v2"] .identity .name .tag {
   border-color: rgba(255, 255, 255, .12) !important;
   background: transparent !important;
   font-family: var(--font) !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   letter-spacing: .04em !important;
   border-radius: 5px !important;
   padding: 1px 5px !important;
@@ -1275,7 +1275,7 @@ body[data-skin="next"][data-theme="v2"] #scr-settings #set-nav .set-nav-i.is-on 
 body[data-skin="next"][data-theme="v2"] #scr-settings #set-nav .set-nav-i i {
   color: rgba(255, 255, 255, .60) !important;
   font-family: var(--font) !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   letter-spacing: .02em !important;
 }
 
@@ -1296,7 +1296,7 @@ body[data-theme="v2"] #scr-settings .set-grp-t em,
 body[data-theme="v2"] #scr-settings .set-grp-t .set-fold-n {
   color: rgba(255, 255, 255, .60) !important;
   font-family: var(--font) !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   letter-spacing: .02em !important;
 }
 body[data-theme="v2"] #scr-settings .set-card {
@@ -1351,7 +1351,7 @@ body[data-theme="v2"] #scr-settings .ord-tile-k {
   color: rgba(255, 255, 255, .88);
 }
 body[data-theme="v2"] #scr-settings .ord-tile-s {
-  font: 400 11px/1.25 var(--font);
+  font: 400 12px/1.25 var(--font);
   letter-spacing: .01em;
   color: rgba(255, 255, 255, .60);
 }
@@ -1445,7 +1445,7 @@ body[data-theme="v2"] #scr-settings .ord-ft {
   margin-top: 12px;
 }
 body[data-theme="v2"] #scr-settings .ord-hint {
-  font-size: 11px;
+  font-size: 12px;
   color: rgba(255, 255, 255, .60);
 }
 body[data-theme="v2"] #scr-settings #dbg-ctx-reset:disabled {
@@ -1650,3 +1650,8 @@ body[data-theme="v2"] .shot-actions #shot-save {
 
 
 
+
+/* v1.28.4 · 表单字号：搜索框 / 下拉框至少 13px（--fs-sm），与正文/表格同级，不再用 11–12px 小字 */
+body[data-theme="v2"] :is(input[type="search"], input[type="text"], input[type="number"], select, .input, .select) {
+  font-size: var(--fs-sm) !important;
+}

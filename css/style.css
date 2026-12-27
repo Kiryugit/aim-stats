@@ -130,12 +130,12 @@
      --fs-lg     区块标题 / 主要数值
      --fs-xl     大数值
      --fs-2xl    英雄数值 */
-  --fs-2xs: 11px;
-  --fs-nano: 11px;
-  --fs-micro: 11px;
-  --fs-xs: 11px;
-  --fs-sm: 12.5px;
-  --fs-md: 14px;
+  --fs-2xs: 12px;
+  --fs-nano: 12px;
+  --fs-micro: 12px;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14.5px;
   --fs-lg: 17px;
   --fs-xl: 22px;
   --fs-2xl: 26px;
@@ -4816,7 +4816,7 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07);
   transition: box-shadow 120ms ease-out, background 120ms ease-out;
 }
-.set-inp::placeholder { color: var(--faint); opacity: .75; }
+.set-inp::placeholder { color: var(--faint); opacity: 1; }
 .set-inp:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
 .set-inp:focus { background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px var(--accent); }
 
@@ -5551,3 +5551,10 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
   .id-strip .ie-g { align-items: flex-start; flex-direction: column; gap: 5px; }
   .set-chip b { max-width: 150px; }
 }
+
+/* 总览「离下一档最近的场景」面板右上角的跳转链接（v1.28.4） */
+.rx-tools .rx-go {
+  border: 0; background: none; padding: 2px 0; cursor: pointer;
+  font: 500 var(--fs-xs)/1.2 var(--mono); letter-spacing: .04em; color: var(--accent);
+}
+.rx-tools .rx-go:hover { text-decoration: underline; text-underline-offset: 3px; }
