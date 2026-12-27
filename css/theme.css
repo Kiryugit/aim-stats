@@ -3356,11 +3356,17 @@ body[data-theme="v2"] .screen .table-wrap table thead th {
   box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .07) !important;
 }
 
-/* 43.2 领域行选中态：色条回到行内，序号退中性 */
+/* 43.2 领域行选中态：色条固定占位、序号退中性
+   旧实现只给 .is-on 加 border-left: 2px + padding-left: 10px，
+   选中行整行内容右移 11px，进度条起点与其余六行对不齐。
+   现在所有行都预留 2px 左边框 + 10px 左内边距，选中只换边框颜色。 */
+body[data-theme="v2"] #scr-train .ar-row {
+  border-left: 2px solid transparent;
+  padding-left: 10px !important;
+}
 body[data-theme="v2"] #scr-train .ar-row.is-on {
   box-shadow: none !important;
-  border-left: 2px solid var(--nx-hi) !important;
-  padding-left: 10px !important;
+  border-left-color: var(--nx-hi) !important;
 }
 body[data-theme="v2"] #scr-train .ar-row.is-on .ix {
   color: rgba(226, 234, 242, .52) !important;
