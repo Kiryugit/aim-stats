@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>九级能量轨 · v3</title>
+<style>
+  :root {
+    --bg: #05080b;
+    --panel: #0b1116;
+    --line: rgba(140, 210, 240, .13);
+    --ink: #e7f1f6;
+    --muted: #7f96a3;
+    --mono: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--ink);
+    background:
+      radial-gradient(1100px 520px at 18% -12%, rgba(2, 164, 211, .10), transparent 62%),
+      radial-gradient(900px 500px at 88% 6%, rgba(194, 194, 255, .07), transparent 60%),
+      var(--bg);
+    font: 13px/1.45 system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    padding: 34px clamp(18px, 4vw, 54px) 46px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 23px; letter-spacing: -.02em; }
+  .sub { margin: 0 0 26px; color: var(--muted); font-size: 12px; letter-spacing: .02em; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+  @media (max-width: 980px) { .cols { grid-template-columns: 1fr; } }
+  .panel {
+    border: 1px solid var(--line); border-radius: 8px;
+    background: linear-gradient(180deg, rgba(14, 22, 29, .78), rgba(6, 10, 14, .86));
+    box-shadow: 0 18px 60px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.035);
+    overflow: hidden;
+  }
+  .panel-h {
+    display: flex; align-items: baseline; gap: 10px; padding: 13px 16px 10px;
+    border-bottom: 1px solid rgba(140,210,240,.08);
+  }
+  .panel-h b { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #b9d5e0; }
+  .panel-h span { margin-left: auto; font: 10px/1 var(--mono); letter-spacing: .12em; color: #5f7885; }
+  .list { padding: 6px 10px 10px; }
+  .row {
+    display: grid; grid-template-columns: minmax(0, 1fr) 80px 44px;
+    align-items: center; gap: 10px; padding: 6px 6px;
+    border: 1px solid transparent; border-radius: 5px;
+  }
+  .row:hover { background: rgba(255,255,255,.022); border-color: rgba(140,210,240,.09); }
+  .row.wide { grid-template-columns: minmax(0, 1fr) 80px 44px; }
+  .nm { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12.5px; font-weight: 600; }
+  .pct { text-align: right; font: 700 11px/1 var(--mono); font-variant-numeric: tabular-nums; color: #b9d5e0; }
+  .row.idle .nm, .row.idle .pct { color: #5c707b; }
+
+  /* ---- 九级能量轨：9 个独立色格 + 每格按总进度填充 + 终端游标 ---- */
+  .tierbar {
+    --p: 0%;
+    --hc: #02A4D3;
+    position: relative; height: 16px; isolation: isolate;
+  }
+  .tierbar .rail {
+    position: absolute; inset: 2px 0;
+    display: flex; gap: 1px; padding: 0 1px;
+    border-radius: 3px; overflow: hidden;
+    background: linear-gradient(180deg, rgba(8,16,22,.92), rgba(2,6,9,.97));
+    box-shadow:
+      0 0 0 1px rgba(140, 210, 240, .10),
+      inset 0 1px 0 rgba(255,255,255,.04),
+      inset 0 4px 9px rgba(0,0,0,.62);
+  }
+  .tierbar .cell {
+    position: relative; flex: 1 1 0; min-width: 0;
+    border-radius: 1px; overflow: hidden;
+    background: linear-gradient(180deg, rgba(11,19,25,.86), rgba(4,8,12,.96));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 9%, transparent);
+  }
+  .tierbar .cell::after {
+    content: ""; position: absolute; z-index: 2; left: 1px; right: 1px; bottom: 1px; height: 1px;
+    border-radius: 1px; background: var(--c); opacity: .52;
+    box-shadow: 0 0 4px color-mix(in srgb, var(--c) 34%, transparent);
+  }
+  .tierbar .cell b {
+    position: absolute; z-index: 1; inset: 0;
+    transform: scaleX(var(--f)); transform-origin: left center;
+    border-radius: 1px;
+    background:
+      linear-gradient(180deg,
+        color-mix(in srgb, var(--fc) 58%, #fff 42%) 0%,
+        color-mix(in srgb, var(--fc) 92%, #fff 8%) 16%,
+        var(--fc) 46%,
+        color-mix(in srgb, var(--fc) 76%, #000 24%) 100%);
+    opacity: .97;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.30),
+      inset 0 -1px 0 rgba(0,0,0,.25),
+      0 0 6px color-mix(in srgb, var(--fc) 34%, transparent);
+  }
+  .tierbar .head {
+    position: absolute; z-index: 5; top: 0; bottom: 0;
+    left: clamp(3px, var(--p), calc(100% - 3px)); width: 12px;
+    transform: translateX(-50%); pointer-events: none;
+    background: radial-gradient(ellipse 50% 56% at 50% 50%,
+      color-mix(in srgb, var(--hc) 30%, transparent) 0%,
+      color-mix(in srgb, var(--hc) 13%, transparent) 46%,
+      transparent 72%);
+    filter: blur(.4px);
+  }
+  .tierbar .head::before {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: 4px; height: 13px; transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: linear-gradient(180deg,
+      transparent 0%, color-mix(in srgb, var(--hc) 48%, transparent) 22%,
+      color-mix(in srgb, var(--hc) 62%, transparent) 50%,
+      color-mix(in srgb, var(--hc) 48%, transparent) 78%, transparent 100%);
+    filter: blur(1.6px);
+  }
+  .tierbar .head::after {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: 5px; height: 5px; transform: translate(-50%, -50%) rotate(45deg);
+    border-radius: .5px;
+    background: color-mix(in srgb, var(--hc) 72%, #fff 28%);
+    box-shadow:
+      0 0 0 1px rgba(3,8,12,.72),
+      0 0 6px 1px color-mix(in srgb, var(--hc) 65%, transparent),
+      0 0 12px 3px color-mix(in srgb, var(--hc) 34%, transparent);
+  }
+  .tierbar.is-full .head::after {
+    width: 6px; height: 6px;
+    background: color-mix(in srgb, var(--hc) 58%, #fff 42%);
+    box-shadow:
+      0 0 0 1px rgba(3,8,12,.72),
+      0 0 8px 2px color-mix(in srgb, var(--hc) 80%, transparent),
+      0 0 18px 5px color-mix(in srgb, var(--hc) 40%, transparent),
+      0 0 28px 9px color-mix(in srgb, var(--hc) 16%, transparent);
+  }
+  .tierbar.is-idle .head { opacity: 0; }
+  .tierbar.is-idle .cell b { display: none; }
+  .tierbar.is-idle .cell::after { opacity: .24; }
+  .tierbar.is-idle .rail { opacity: .48; filter: saturate(.55); }
+  .tierbar:hover .cell::after { opacity: .86; }
+  .tierbar:hover .cell b { filter: brightness(1.08); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 20px; color: #738a96; font-size: 11px; }
+  .legend i { display: inline-block; width: 14px; height: 5px; margin-right: 5px; border-radius: 1px; vertical-align: 1px; background: var(--c); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>九级能量轨 <span style="font: 500 12px/1 var(--mono); color:#5f7885; letter-spacing:.14em;">TIER RAIL / V3</span></h1>
+  <p class="sub">A：九格各自档位色。C：九格只做刻度，填充统一用当前档位色。两边都去掉了像打字光标的竖向硬线。</p>
+
+  <div class="cols">
+    <section class="panel">
+      <div class="panel-h"><b>A · 九色分格 · 80px</b><span>DENSITY</span></div>
+      <div class="list" id="list-80"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-h"><b>C · 单色能量 · 80px</b><span>CALMER</span></div>
+      <div class="list" id="list-120"></div>
+    </section>
+  </div>
+
+  <div class="legend" id="legend"></div>
+</div>
+
+<script>
+const TIERS = [
+  ['Cinnabar',   '#A71112'],
+  ['Vermillion', '#F85939'],
+  ['Saffron',    '#F1C338'],
+  ['Celadon',    '#9CFF91'],
+  ['Viridian',   '#368b5c'],
+  ['Cerulean',   '#02A4D3'],
+  ['Lavender',   '#C2C2FF'],
+  ['Indigo',     '#5C3896'],
+  ['Fuchsia',    '#C74375'],
+];
+const ROWS = [
+  ['Reactive Tracking · Control', 76.97],
+  ['Reactive Tracking · Speed', 76.97],
+  ['Flick Tech · Post-Flick', 76.97],
+  ['Control Tracking · Arm', 88.6],
+  ['Control Tracking · Wrist', 88.6],
+  ['Control Tracking · Blending', 88.6],
+  ['Reactive Tracking · Reading', 88.6],
+  ['Flick Tech · Speed', 88.6],
+  ['VT AngleStrafe Advanced', 42.4],
+  ['VT AirStrafe Advanced', 42.4],
+  ['kinTS Voltaic Easy', 6.2],
+  ['Air Pure Medium', 0.8],
+  ['Ground Plaza Sparky', 100],
+  ['SmoothBot Voltaic Easy', 100],
+  ['Air Angelic 4 · 未打', null],
+];
+
+function hexRgb(h) {
+  const s = h.replace('#', '');
+  return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)];
+}
+function mixHex(a, b, t) {
+  const A = hexRgb(a), B = hexRgb(b);
+  const c = A.map((v, i) => Math.round(v + (B[i] - v) * t));
+  return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+}
+
+function bar(p, extra = '', mode = 'tier') {
+  const n = TIERS.length;
+  const idle = p == null;
+  const t = Math.max(0, Math.min(1, (idle ? 0 : p) / 100));
+  const colors = TIERS.map(([, c]) => c);
+  const cur = Math.max(0, Math.min(n - 1, Math.floor(t * n)));
+  const hc = colors[cur];
+  const fa = colors[Math.max(0, cur - 1)];
+  const fb = colors[cur];
+  const passed = Math.max(1, cur + 1);
+  const cells = colors.map((c, i) => {
+    const f = Math.max(0, Math.min(1, (t - i / n) * n));
+    const fc = mode === 'mono' ? hc : c;
+    return `<i class="cell" style="--c:${c};--fc:${fc};--f:${f.toFixed(4)}"><b></b></i>`;
+  }).join('');
+  const full = !idle && p >= 99.9;
+  return `<div class="tierbar${full ? ' is-full' : ''}${idle ? ' is-idle' : ''} ${extra}" style="--p:${idle ? 0 : p}%;--hc:${hc}">
+    <span class="rail">${cells}</span><span class="head"></span>
+  </div>`;
+}
+
+function row([name, p], wide = false, mode = 'tier') {
+  return `<div class="row${wide ? ' wide' : ''}${p == null ? ' idle' : ''}">
+    <div class="nm">${name}</div>${bar(p, '', mode)}<div class="pct">${p == null ? '—' : p >= 100 ? 'MAX' : Math.round(p) + '%'}</div>
+  </div>`;
+}
+document.getElementById('list-80').innerHTML = ROWS.map(r => row(r)).join('');
+document.getElementById('list-120').innerHTML = ROWS.map(r => row(r, true, 'mono')).join('');
+document.getElementById('legend').innerHTML = TIERS.map(([n, c]) => `<span><i style="--c:${c}"></i>${n}</span>`).join('');
+</script>
+</body>
+</html>
