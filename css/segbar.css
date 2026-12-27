@@ -249,3 +249,15 @@ body[data-skin="next"] :is(#scr-overview, .screen) :is(.bar-track, .band-row .ba
   .lv-bar-track { --dm: 4px; }
   .mini-bar { --dm: 2.5px; }
 }
+
+/* ============================================================ v1.28.3 · 密集列表条形简化
+   七个领域排行 / 七技能 / 细分标签这类密集列表里，5px 的条上同时叠了状态色填充、
+   全程 1px 九色谱线和带多层辉光的菱形游标时，尾部变色与光斑会抢数字的视线。
+   这里只保留「九格刻度 + 状态色填充」，不再画彩虹底线与游标；
+   主进度条（.progress：hero 实力条、目标条）仍保留完整谱线与辉光，作为页面唯一重心。 */
+body[data-theme="v2"] :is(.ar-row .bar, .mini-bar, .bar-track)::after { display: none !important; }
+body[data-theme="v2"] :is(.ar-row .bar, .mini-bar, .bar-track)::before {
+  background-image: linear-gradient(90deg, var(--seg-notch) 1px, transparent 1px) !important;
+  background-size: 11.112% 100% !important;
+  opacity: .55 !important;
+}
