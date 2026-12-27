@@ -1278,12 +1278,108 @@ body.debug-open .debug { transform: none; }
 .sc-row .gap b { color: var(--accent); font-weight: 700; }
 .sc-row.is-unplayed .nm, .sc-row.is-unplayed .sc { color: var(--muted); }
 
-/* 档位刻度条 */
-.tierbar { position: relative; height: 16px; display: flex; align-items: center; gap: 2px; }
-.tierbar i { flex: 1; height: 100%; border-radius: 1px; background: rgba(255, 255, 255, .06); position: relative; overflow: hidden; }
-.tierbar i.on { background: var(--c, var(--accent)); opacity: .85; }
-.tierbar i.part::after { content: ""; position: absolute; inset: 0; width: var(--p, 0%); background: var(--c, var(--accent)); opacity: .55; }
-.tierbar .tip { position: absolute; right: 0; top: -15px; font-family: var(--mono); font-size: var(--fs-micro); color: var(--muted); }
+/* 档位刻度条：九格能量轨
+   九格 = 九档；每格按总进度从左向右填充；填充统一用当前档位色；
+   每格底部保留 2px 档位色刻度，让九色仍在，但不再铺成整行彩虹。
+   头部是菱形宝石 + 软化竖向辉光，没有 1px 硬线（避免像打字光标）。 */
+.tierbar {
+  --p: 0%;
+  --hc: var(--accent);
+  position: relative; height: 16px;
+  isolation: isolate;
+}
+.tierbar .rail {
+  position: absolute; inset: 2px 0;
+  display: flex; gap: 1px; padding: 0 1px;
+  border-radius: 3px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(8,16,22,.92), rgba(2,6,9,.97));
+  box-shadow:
+    0 0 0 1px rgba(140, 210, 240, .10),
+    inset 0 1px 0 rgba(255,255,255,.04),
+    inset 0 4px 9px rgba(0,0,0,.62);
+}
+.tierbar .cell {
+  position: relative; flex: 1 1 0; min-width: 0;
+  border-radius: 1px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(11,19,25,.86), rgba(4,8,12,.96));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 9%, transparent);
+}
+.tierbar .cell::after {
+  content: ""; position: absolute; z-index: 2; left: 1px; right: 1px; bottom: 0; height: 2px;
+  border-radius: 1px; background: var(--c); opacity: .58;
+  box-shadow: 0 0 4px color-mix(in srgb, var(--c) 30%, transparent);
+}
+.tierbar .cell b {
+  position: absolute; z-index: 1; inset: 0;
+  transform: scaleX(var(--f)); transform-origin: left center;
+  border-radius: 1px;
+  background:
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--hc) 58%, #fff 42%) 0%,
+      color-mix(in srgb, var(--hc) 92%, #fff 8%) 16%,
+      var(--hc) 46%,
+      color-mix(in srgb, var(--hc) 76%, #000 24%) 100%);
+  opacity: .97;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.30),
+    inset 0 -1px 0 rgba(0,0,0,.25),
+    0 0 6px color-mix(in srgb, var(--hc) 34%, transparent);
+}
+.tierbar .cell.is-cur b {
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.34),
+    inset 0 -1px 0 rgba(0,0,0,.22),
+    0 0 8px color-mix(in srgb, var(--hc) 48%, transparent);
+}
+.tierbar .cell.is-cur::after {
+  opacity: .95;
+  box-shadow: 0 0 6px color-mix(in srgb, var(--c) 55%, transparent);
+}
+.tierbar .head {
+  position: absolute; z-index: 5; top: 0; bottom: 0;
+  left: clamp(3px, var(--p), calc(100% - 3px)); width: 12px;
+  transform: translateX(-50%); pointer-events: none;
+  background: radial-gradient(ellipse 50% 56% at 50% 50%,
+    color-mix(in srgb, var(--hc) 30%, transparent) 0%,
+    color-mix(in srgb, var(--hc) 13%, transparent) 46%,
+    transparent 72%);
+  filter: blur(.4px);
+}
+.tierbar .head::before {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: 4px; height: 13px; transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: linear-gradient(180deg,
+    transparent 0%, color-mix(in srgb, var(--hc) 48%, transparent) 22%,
+    color-mix(in srgb, var(--hc) 62%, transparent) 50%,
+    color-mix(in srgb, var(--hc) 48%, transparent) 78%, transparent 100%);
+  filter: blur(1.6px);
+}
+.tierbar .head::after {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: 5px; height: 5px; transform: translate(-50%, -50%) rotate(45deg);
+  border-radius: .5px;
+  background: color-mix(in srgb, var(--hc) 72%, #fff 28%);
+  box-shadow:
+    0 0 0 1px rgba(3,8,12,.72),
+    0 0 6px 1px color-mix(in srgb, var(--hc) 65%, transparent),
+    0 0 12px 3px color-mix(in srgb, var(--hc) 34%, transparent);
+}
+.tierbar.is-full .head::after {
+  width: 6px; height: 6px;
+  background: color-mix(in srgb, var(--hc) 58%, #fff 42%);
+  box-shadow:
+    0 0 0 1px rgba(3,8,12,.72),
+    0 0 8px 2px color-mix(in srgb, var(--hc) 80%, transparent),
+    0 0 18px 5px color-mix(in srgb, var(--hc) 40%, transparent),
+    0 0 28px 9px color-mix(in srgb, var(--hc) 16%, transparent);
+}
+.tierbar.is-idle .head { opacity: 0; }
+.tierbar.is-idle .cell b { display: none; }
+.tierbar.is-idle .cell::after { opacity: .24; }
+.tierbar.is-idle .rail { opacity: .48; filter: saturate(.55); }
+.tierbar:hover .cell::after { opacity: .86; }
+.tierbar:hover .cell b { filter: brightness(1.08); }
 
 /* 训练清单卡 */
 .drill { display: grid; gap: 10px; }
@@ -1309,13 +1405,34 @@ body.debug-open .debug { transform: none; }
 /* 强度条 */
 .pw { display: grid; grid-template-columns: minmax(120px, 1.2fr) minmax(0, 1.6fr) 56px; align-items: center; gap: 10px; padding: 5px 0; }
 .pw .nm { font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pw .tr { height: 8px; border-radius: 2px; background: rgba(255, 255, 255, .06); overflow: hidden; }
-.pw .tr i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--sub, var(--accent)), var(--accent-2)); }
+.pw .tr {
+  position: relative; height: 8px; border-radius: 2px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(8,16,22,.92), rgba(2,6,9,.96));
+  box-shadow:
+    inset 0 0 0 1px rgba(140, 210, 240, .08),
+    inset 0 2px 5px rgba(0,0,0,.50);
+}
+.pw .tr::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(90deg, rgba(4,8,12,.72) 1px, transparent 1px);
+  background-size: 11.112% 100%;
+}
+.pw .tr i {
+  display: block; height: 100%; border-radius: 2px;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--accent) 80%, #fff 20%),
+    var(--accent));
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.24),
+    0 0 9px color-mix(in srgb, var(--accent) 30%, transparent);
+}
 .pw .vl { font-family: var(--mono); font-size: var(--fs-micro); font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 900px) {
-  .sc-row { grid-template-columns: 24px minmax(0, 1fr) 80px; }
-  .sc-row .tierbar, .sc-row .gap { display: none; }
+  .sc-row { grid-template-columns: 24px minmax(0, 1fr) 80px; row-gap: 3px; }
+  .sc-row .tierbar { display: block; grid-column: 2 / -1; height: 16px; }
+  .sc-row .gap { display: block; grid-column: 2 / -1; text-align: left; }
+  .tierbar .cell::after { height: 1px; }
   .bm-picker { grid-template-columns: minmax(0, 1fr); }
 }
 
@@ -4024,6 +4141,11 @@ body.debug-open::before {
   .pick-item .pick-go.pick-link { display: none; }
 }
 
+/* 网页版没有托盘/本地进程控制：桌面专属入口直接隐藏，别让网页版出现点不动的功能 */
+body:not(.is-desktop) #btn-launch { display: none !important; }
+body:not(.is-desktop) #set-bg,
+body:not(.is-desktop) #set-nav [data-goto="bg"] { display: none !important; }
+
 /* 网页版右上角：桌面版下载入口。桌面端自己摘掉（body.is-desktop），窄屏收起免得挤爆顶栏 */
 .top-actions a.chip { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; }
 .top-actions a.chip svg { width: 11px; height: 11px; opacity: .75; }
@@ -5377,4 +5499,55 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
   font: 400 var(--fs-2xs)/1.4 var(--mono); font-style: normal; letter-spacing: .04em; vertical-align: 1px;
   color: rgba(120, 200, 255, .95); background: rgba(110, 170, 255, .12);
   border: 1px solid rgba(110, 170, 255, .22);
+}
+
+/* ============================================================ v1.28 · EVXL 官网新数据对齐
+   身份条：等级/XP 徽章、cm/360 与 FPS、最佳榜单段位、设置与外设（都是只读展示，无数据时自动不渲染） */
+.identity .id-strip {
+  grid-column: 1 / -1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center;
+  gap: 8px 22px; margin-top: 2px; padding-top: 9px; border-top: 1px solid var(--line);
+}
+.id-strip .ie-g { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.id-strip .ie-g.is-grow { flex: 1 1 420px; }
+.id-strip .ie-k { flex: 0 0 auto; font-family: var(--mono); font-size: var(--fs-micro); letter-spacing: .2em; color: var(--muted); text-transform: uppercase; white-space: nowrap; }
+.id-strip .ie-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.rk-chip, .set-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%;
+  padding: 3px 8px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: rgba(255, 255, 255, .025); color: var(--muted);
+  font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .02em; line-height: 1.35; white-space: nowrap;
+}
+.rk-chip i { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--glow); }
+.rk-chip span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.rk-chip b { color: var(--ink); font-weight: 700; }
+.set-chip em { font-style: normal; color: var(--dim); font-size: var(--fs-micro); letter-spacing: .08em; }
+.set-chip b { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
+.identity .meta .id-stat { color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.identity .meta .lv-chip { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lv-chip .lv-n { color: var(--muted); }
+.lv-chip .lv-n b { color: var(--ink); font-weight: 700; }
+.lv-chip .lv-bar { width: 46px; height: 4px; flex: 0 0 46px; --dm: 4px; }
+.lv-chip .lv-x { color: var(--dim); }
+.hr-cc { color: var(--muted); }
+
+/* 能力页 · 打法画像 */
+/* 左列原来是「领域概览 + 技能条」两行（第二行 1fr 撑满）；中间插入打法画像后，
+   把撑满行让给最后的技能条面板，否则画像面板会被拉成半屏高 */
+#scr-skills .wb-side:has(> .style-panel) { grid-template-rows: min-content min-content minmax(min-content, 1fr); }
+.style-panel .st-axes { display: flex; flex-direction: column; gap: 7px; }
+.style-panel .st-axis { display: grid; grid-template-columns: 34px minmax(0, 1fr) 40px; align-items: center; gap: 9px; }
+.style-panel .st-k { font-family: var(--mono); font-size: var(--fs-xs); color: var(--muted); letter-spacing: .04em; }
+.style-panel .st-axis b { font-family: var(--mono); font-size: var(--fs-sm); font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.style-panel .st-axis .bar-track { height: 6px; grid-area: auto; }  /* 480 以下的全局 .bar-track{grid-area:track} 会把它推出这行网格 */
+.style-panel .st-near-h { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 9px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: var(--fs-micro); letter-spacing: .14em; color: var(--muted); text-transform: uppercase; }
+.style-panel .st-near { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.style-panel .st-near li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-family: var(--mono); font-size: var(--fs-xs); }
+.style-panel .st-near a { color: var(--ink); text-decoration: none; border-bottom: 1px dotted var(--line-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.style-panel .st-near a:hover { color: var(--accent); border-color: var(--accent); }
+.style-panel .st-near li span { flex: 0 0 auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 560px) {
+  .identity .id-strip { gap: 6px 12px; }
+  .id-strip .ie-g { align-items: flex-start; flex-direction: column; gap: 5px; }
+  .set-chip b { max-width: 150px; }
 }

@@ -351,6 +351,7 @@
         cat: s.catName,
         sub: s.subName,
         score: s.score,
+        maxes: s.maxes,
         tier: s.tier,
         relGap: s.tier.gap / (s.tier.next || 1),
         absGap: s.tier.gap,

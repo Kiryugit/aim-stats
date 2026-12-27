@@ -1,0 +1,251 @@
+/* ============================================================
+   九格能量轨 · 全站通用刻度条
+   把训练页 `.tierbar` 的语言抽成一套可复用皮肤：
+   - 九段等分刻度（1px 暗缝）
+   - 1px 九色谱线压在轨道底部
+   - 当前进度色菱形游标 + 柔光
+   数据语义不变：填充宽度仍然由各组件自己的 inline width 决定，
+   只在轨道上补一个 --p 供游标定位，补一个 --hc 供游标取色。
+   ============================================================ */
+
+:root {
+  --seg-rainbow:
+    #a71112 0 11.111%,
+    #f85939 11.111% 22.222%,
+    #f1c338 22.222% 33.333%,
+    #9cff91 33.333% 44.444%,
+    #368b5c 44.444% 55.555%,
+    #02a4d3 55.555% 66.666%,
+    #c2c2ff 66.666% 77.777%,
+    #5c3896 77.777% 88.888%,
+    #c74375 88.888% 100%;
+  --seg-notch: rgba(3, 7, 11, .72);
+}
+
+/* ---------- 轨道公共骨架 ---------- */
+
+:is(.progress, .bar-track, .goal-row .bar, .band-row .bar, .ar-row .bar, .dp-bar, .dp-prog-bar, .mini-bar, .lv-bar-track) {
+  --p: 0%;
+  --hc: var(--accent);
+  --dm: 4px;
+  position: relative;
+  overflow: visible;
+  isolation: isolate;
+  /* 空轨也保留九格：浅色缝在填充下面，填充盖住后由 ::before 的深色缝接管 */
+  background-image: linear-gradient(90deg, rgba(255, 255, 255, .13) 1px, transparent 1px) !important;
+  background-size: 11.112% 100% !important;
+}
+
+/* 九段刻度 + 底部九色谱线；压在填充之上，不改变填充本身 */
+:is(.progress, .bar-track, .goal-row .bar, .band-row .bar, .ar-row .bar, .dp-bar, .dp-prog-bar, .mini-bar, .lv-bar-track)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    linear-gradient(90deg, var(--seg-notch) 1px, transparent 1px),
+    linear-gradient(90deg, var(--seg-rainbow));
+  background-size: 11.112% 100%, 100% 1px;
+  background-position: 0 0, 0 100%;
+  background-repeat: repeat-x, no-repeat;
+  opacity: .78;
+}
+
+/* 菱形游标：位置只读 --p，颜色只读 --hc */
+:is(.progress, .bar-track, .goal-row .bar, .band-row .bar, .ar-row .bar, .mini-bar, .lv-bar-track)::after {
+  content: "";
+  position: absolute;
+  left: clamp(calc(var(--dm) / 2), var(--p), calc(100% - var(--dm) / 2));
+  top: 50%;
+  z-index: 4;
+  width: var(--dm);
+  height: var(--dm);
+  border-radius: 1px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: var(--hc);
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--hc) 78%, #fff 22%),
+    var(--hc) 56%,
+    color-mix(in srgb, var(--hc) 84%, #000 16%));
+  box-shadow:
+    0 0 0 1px rgba(3, 8, 12, .5),
+    0 0 3px 1px color-mix(in srgb, var(--hc) 82%, #fff 18%),
+    0 0 9px 2px color-mix(in srgb, var(--hc) 66%, transparent),
+    0 0 17px 6px color-mix(in srgb, var(--hc) 30%, transparent);
+  pointer-events: none;
+}
+
+/* 填充必须待在刻度层下面；已定位的保持原定位，只抬 z-index */
+.progress > i,
+.bar-track > i,
+.lv-bar-track i {
+  z-index: 1;
+}
+
+.goal-row .bar i,
+.band-row .bar i,
+.ar-row .bar i,
+.dp-bar > i,
+.dp-prog-bar > i,
+.mini-bar > i {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- 各组件尺寸与取色 ---------- */
+
+.progress {
+  --dm: 4px;
+}
+.hero-card.is-weak .progress {
+  --hc: var(--down);
+}
+
+.bar-track {
+  --dm: 5px;
+}
+.bar-track:has(> i.is-weak) { --hc: var(--down); }
+.bar-track:has(> i.is-warn) { --hc: var(--amber); }
+.bar-track:has(> i.is-good) { --hc: var(--pf-good); }
+.bar-track:has(> i.is-mid) { --hc: var(--pf-mid); }
+.bar-track:has(> i.is-low) { --hc: var(--pf-low); }
+
+.goal-row .bar {
+  --dm: 5px;
+}
+/* goal-row 的 --sub 在本项目里经常是灰色占位；真正有语义的是 --hc（目标档位色） */
+.goal-row .bar i {
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--hc) 68%, #000 32%),
+    var(--hc)) !important;
+}
+
+.band-row .bar {
+  --dm: 3px;
+}
+
+.ar-row .bar {
+  --dm: 4px;
+}
+.ar-row.is-good .bar { --hc: var(--accent); }
+.ar-row.is-mid .bar { --hc: var(--amber); }
+.ar-row.is-low .bar { --hc: var(--down); }
+.ar-row.is-hit .bar { --hc: var(--up); }
+
+/* 3px 的轮次条只保留刻度与谱线，菱形会盖住整条 */
+.dp-bar,
+.dp-prog-bar {
+  --dm: 0;
+}
+.dp-bar::after,
+.dp-prog-bar::after {
+  display: none;
+}
+.dp-rounds.is-full .dp-bar {
+  --hc: var(--up);
+}
+
+.mini-bar {
+  --dm: 3px;
+}
+.mini-bar.is-good { --hc: var(--pf-good); }
+.mini-bar.is-mid { --hc: var(--pf-mid); }
+.mini-bar.is-low { --hc: var(--pf-low); }
+.mini-bar.is-none { --hc: rgba(255, 255, 255, .38); }
+.mini-bar.is-none::after { display: none; }
+
+.lv-bar-track {
+  --dm: 5px;
+  --hc: var(--accent);
+}
+
+/* 03 汇总条已经是同一套九格骨架，补上谱线与菱形游标，和上面的子分类条对齐 */
+.pw .tr {
+  --dm: 5px;
+  --hc: var(--accent);
+  overflow: visible;
+}
+.pw .tr i {
+  position: relative;
+  z-index: 1;
+}
+.pw .tr::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    linear-gradient(90deg, var(--seg-notch) 1px, transparent 1px),
+    linear-gradient(90deg, var(--seg-rainbow));
+  background-size: 11.112% 100%, 100% 1px;
+  background-position: 0 0, 0 100%;
+  background-repeat: repeat-x, no-repeat;
+  opacity: .78;
+}
+.pw .tr::after {
+  content: "";
+  position: absolute;
+  inset: auto;
+  left: clamp(calc(var(--dm) / 2), var(--p), calc(100% - var(--dm) / 2));
+  top: 50%;
+  z-index: 4;
+  width: var(--dm);
+  height: var(--dm);
+  border-radius: 1px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--hc) 78%, #fff 22%),
+    var(--hc) 56%,
+    color-mix(in srgb, var(--hc) 84%, #000 16%));
+  box-shadow:
+    0 0 0 1px rgba(3, 8, 12, .5),
+    0 0 3px 1px color-mix(in srgb, var(--hc) 82%, #fff 18%),
+    0 0 9px 2px color-mix(in srgb, var(--hc) 66%, transparent),
+    0 0 17px 6px color-mix(in srgb, var(--hc) 30%, transparent);
+  pointer-events: none;
+}
+
+/* ---------- next 皮肤：统一谱线与游标语言 ----------
+   progress / band 条抬到 5px，保证九色谱线不把填充吃光；
+   .bar-track 仍由 unslop 的 3px 紧凑规则接管，保留表格密度。 */
+
+body[data-skin="next"] :is(#scr-overview, .screen) :is(.progress, .bar-track, .band-row .bar) {
+  height: 5px !important;
+  border-radius: 2px !important;
+  overflow: visible !important;
+  background-image: linear-gradient(90deg, rgba(255, 255, 255, .14) 1px, transparent 1px) !important;
+  background-size: 11.112% 100% !important;
+}
+
+/* lead 卡的 hm-goal 比普通 .progress 多一层 theme 覆盖，单独抬到同一高度 */
+body[data-theme="v2"] #scr-overview .hero-card.is-lead .hm-goal .progress {
+  height: 5px !important;
+  border-radius: 2px !important;
+  overflow: visible !important;
+}
+
+body[data-skin="next"] :is(#scr-overview, .screen) :is(.progress, .bar-track, .band-row .bar)::before {
+  background-image:
+    linear-gradient(90deg, var(--seg-notch) 1px, transparent 1px),
+    linear-gradient(90deg, var(--seg-rainbow));
+  background-size: 11.112% 100%, 100% 1px;
+  background-position: 0 0, 0 100%;
+  background-repeat: repeat-x, no-repeat;
+  opacity: .62;
+}
+
+body[data-skin="next"] :is(#scr-overview, .screen) :is(.bar-track, .band-row .bar)::after {
+  --dm: 3px;
+}
+
+/* 小屏：谱线保持 1px，游标略缩，避免在 390px 宽度上抢数字 */
+@media (max-width: 720px) {
+  .bar-track { --dm: 4px; }
+  .goal-row .bar { --dm: 4px; }
+  .lv-bar-track { --dm: 4px; }
+  .mini-bar { --dm: 2.5px; }
+}

@@ -93,6 +93,18 @@
   }
 
   /* ------------------------------------------------------------- normalize */
+  /** 国家/地区排名（EVXL 2026-12 新增的 inCountry 字段）：只有进入国家榜才有 rank */
+  function normCountry(x) {
+    if (!x) return null;
+    const rank = num(x.rank), population = num(x.population);
+    return rank > 0 ? { rank, population, topPercent: topPct(rank, population) } : null;
+  }
+  function normSetupMetric(x) {
+    if (!x) return null;
+    const median = num(x.median);
+    if (median == null) return null;
+    return { median, low: num(x.low), high: num(x.high), scenarios: num(x.scenarios) };
+  }
   function normalizePlayer(raw) {
     if (!raw) return null;
     const ratings = {};
@@ -108,6 +120,7 @@
         rank: num(r.rank),
         population: num(r.population),
         topPercent: topPct(r.rank, r.population),
+        inCountry: normCountry(r.inCountry),
         minScenarios: num(r.minScenarios),
         minAreas: num(r.minAreas),
         status: r.status || null,
@@ -139,6 +152,7 @@
         id: k.id, name: k.name, type: k.type, action: k.action || null,
         value: num(k.value), leader: num(k.leader), rank: num(k.rank), population: num(k.population),
         topPercent: topPct(k.rank, k.population),
+        inCountry: normCountry(k.inCountry),
         pctOfLeader: k.leader > 0 ? (k.value / k.leader) * 100 : null
       })),
       labels: (raw.labels || []).map((l) => ({
@@ -146,9 +160,89 @@
         topPercent: topPct(l.rank, l.population)
       })),
       bands: (raw.bands || []).map((b) => ({ label: b.label, count: num(b.count) || 0 })),
+      /* 灵敏度 / FPS（cm/360 与帧率中位数，单位来自成绩里的设置快照） */
+      setup: raw.setup ? {
+        cm360: normSetupMetric(raw.setup.cm360),
+        fps: normSetupMetric(raw.setup.fps),
+        categories: (raw.setup.categories || []).map((c) => ({ id: c.id, cm360: normSetupMetric(c.cm360), fps: normSetupMetric(c.fps) })),
+        subcategories: (raw.setup.subcategories || []).map((c) => ({ id: c.id, cm360: normSetupMetric(c.cm360), fps: normSetupMetric(c.fps) }))
+      } : null,
+      /* 打法坐标 + 最像的玩家（EVXL style 字段，坐标 0–1，越高越偏这一项） */
+      style: raw.style ? {
+        axes: {
+          overall: num(raw.style.axes && raw.style.axes.overall),
+          tracking: num(raw.style.axes && raw.style.axes.tracking),
+          clicking: num(raw.style.axes && raw.style.axes.clicking),
+          switching: num(raw.style.axes && raw.style.axes.switching)
+        },
+        unusual: num(raw.style.unusual),
+        near: (raw.style.near || []).map((n) => ({
+          playerId: n.playerId || '', name: n.name || '', skillRank: num(n.skillRank), axes: n.axes || null
+        }))
+      } : null,
+      scoreDates: raw.scoreDates || null,
       highlights: raw.highlights || {},
       changes: raw.changes || {},
       topScores: raw.topScores || null
+    };
+  }
+
+  /** 等级 / XP：EVXL 官网用 Experience 与「第 100 名经验」锚点换算：P(级) = anchor × (级/100)² */
+  function levelInfo(player, meta) {
+    const anchor = num(meta && meta.ratingAtRank && meta.ratingAtRank.career && meta.ratingAtRank.career['100']);
+    const exp = num(player && player.ratings && player.ratings.career && player.ratings.career.value);
+    if (!(anchor > 0) || !(exp >= 0)) return null;
+    const P = (l) => anchor * Math.pow(l / 100, 2);
+    let level = Math.floor(100 * Math.sqrt(exp / anchor));
+    while (P(level + 1) <= exp) level += 1;
+    while (level > 0 && P(level) > exp) level -= 1;
+    const floor = P(level), next = P(level + 1);
+    return {
+      level, experience: exp, anchor, floor, next,
+      toNext: Math.max(0, next - exp),
+      progress: clamp(next > floor ? (exp - floor) / (next - floor) : 0, 0, 1)
+    };
+  }
+
+  /** 最佳榜单段位（/profile-ranks?best=1）：best 是官方按权重排好的前几条 */
+  function normalizeProfileRanks(raw) {
+    if (!raw) return null;
+    const list = Array.isArray(raw.best) ? raw.best : [];
+    const best = list.map((b) => ({
+      benchmarkName: String(b.benchmarkName || ''),
+      difficultyName: String(b.difficultyName || ''),
+      rankName: String(b.rankName || ''),
+      top: num(b.top),
+      position: num(b.position),
+      rankXp: num(b.rankXp),
+      xp: num(b.xp)
+    })).filter((b) => b.benchmarkName && b.rankName);
+    return {
+      count: num(raw.count),
+      best,
+      results: (Array.isArray(raw.results) ? raw.results : []).map((r) => ({
+        benchmarkName: String(r.benchmarkName || ''),
+        difficultyName: String(r.difficultyName || ''),
+        rank: num(r.rank), rankName: String(r.rankName || ''), useComplete: !!r.useComplete
+      })).filter((r) => r.rank > 0 && r.rankName)
+    };
+  }
+
+  /** 外设 / 游戏设置（/kovaaks/profile-details） */
+  function normalizeProfileDetails(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const d = raw.details || {};
+    const settings = d.settings || {}, gear = d.gear || {};
+    const clean = {};
+    for (const k of Object.keys(settings)) if (settings[k] != null && String(settings[k]).trim() !== '') clean[k] = String(settings[k]).trim();
+    const cleanGear = {};
+    for (const k of Object.keys(gear)) if (gear[k] != null && String(gear[k]).trim() !== '') cleanGear[k] = String(gear[k]).trim();
+    return {
+      username: String(raw.username || ''),
+      pending: !!raw.pending,
+      discord: d.discord ? String(d.discord).trim() : '',
+      settings: clean,
+      gear: cleanGear
     };
   }
 
@@ -302,6 +396,7 @@
         rank: r.rank,
         population: r.population,
         topPercent: r.topPercent,
+        inCountry: r.inCountry || null,
         deltaValue: num(ch.value),
         deltaRank: num(ch.rank),
         wasRanked: ch.wasRanked !== false,
@@ -959,6 +1054,7 @@
     KIND_LABEL, KIND_CN, KIND_DESC, KIND_SHORT, ACTION_CN, TARGETS, TARGET_BY_ID, DECAY, DEFAULT_EXP,
     num, clamp, topPct, fmtInt, fmtNum, fmtPct, fmtSigned, fmtDate, fmtBuild, timeAgo,
     normalizePlayer, normalizeMeta, normalizeResults, normalizeScenarios,
+    levelInfo, normalizeProfileRanks, normalizeProfileDetails,
     rankFromValue, nextMilestone, ratingCards, rankLadder,
     areasRadar, kindsBars, labelRows, bandsData, resultsStats,
     scenarioAnchors, estimatePoints, calibrate, targetPosition,

@@ -198,7 +198,10 @@ export default {
       if (!/^\d{17}$/.test(id)) return new Response('bad id', { status: 400, headers: CORS });
       return steamAvatar(id);
     }
-    if (url.pathname.startsWith('/ratings/')) {
+    if (url.pathname === '/profile-ranks' || url.pathname === '/kovaaks/profile-details') {
+      // 官网 2026-12 新增：榜单段位+XP / 个人设置与外设（GET，只读）
+      target = UPSTREAM_RATINGS + url.pathname + url.search;
+    } else if (url.pathname.startsWith('/ratings/')) {
       target = UPSTREAM_RATINGS + url.pathname + url.search;
     } else if (url.pathname.startsWith('/u/')) {
       // 分享落地页：/u/KiryuZ

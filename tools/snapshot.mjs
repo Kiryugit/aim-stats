@@ -193,7 +193,18 @@ async function main() {
     console.log(`  成绩 ${ids.length} 条，拉取分数 …`);
     const scores = await scoresFor(g, acc.playerId, ids);
 
-    G.players[acc.playerId] = { player, results, scores };
+    // 统计规则升级后新增的可选数据：榜单段位+XP、KovaaK's 设置与外设。失败不影响主体快照。
+    let ranks = null, details = null;
+    try {
+      ranks = await getJSON(`${API}/profile-ranks?steamId=${acc.playerId}&mode=${g}&best=1`);
+    } catch (e) { console.warn('  ! profile-ranks 失败：' + e.message); }
+    if (g === 'kovaaks') {
+      try {
+        details = await getJSON(`${API}/kovaaks/profile-details?steamId=${acc.playerId}`);
+      } catch (e) { console.warn('  ! profile-details 失败：' + e.message); }
+    }
+
+    G.players[acc.playerId] = { player, results, scores, ranks, details };
     // 增量模式下这个账号可能已经在 outAccounts 里（从旧快照搬过来的），替换而不是重复追加
     const accEntry = { playerId: acc.playerId, name: player.name || acc.name, game: g };
     const at = outAccounts.findIndex((x) => String(x.playerId) === String(acc.playerId));

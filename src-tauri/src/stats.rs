@@ -13,10 +13,20 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 /// 只解析最近这么多局：11546 个 CSV 全扫要几秒，日常校准只看近期的够用
 const LIMIT: usize = 800;
+/// 场记页的逐局表最多回传这么多条，避免把 800 行 CSV 全塞进 JSON
+const RUN_LIMIT: usize = 120;
 /// 签名没变就复用上次结果。游戏写盘是「每局一个新文件」，目录内容变化必然改签名
 const SUFFIX: &str = " Stats.csv";
 /// 单个 CSV 一般 2–6 KB，超过这个尺寸的当异常文件跳过
 const MAX_FILE: u64 = 4 * 1024 * 1024;
+
+#[derive(Clone, Debug)]
+struct Sens {
+    scale: String,
+    h: f64,
+    v: f64,
+    dpi: f64,
+}
 
 #[derive(Clone, Debug)]
 struct Scene {
@@ -27,11 +37,28 @@ struct Scene {
     last_at: String,
     plays: usize,
     today: usize,
+    today_best: f64,
+    sens: Option<Sens>,
     sum10: f64,
     n10: usize,
     avg10: f64,
     accuracy: f64,
     ttk: f64,
+    done: bool,
+}
+
+/// 逐局记录：场记页的 RECORDS 用这一个数组，不再从 Scene 反推。
+#[derive(Clone, Debug)]
+struct Run {
+    id: String,
+    scene: String,
+    at: String,
+    score: f64,
+    accuracy: f64,
+    ttk: f64,
+    done: bool,
+    today: bool,
+    sens: Option<Sens>,
 }
 
 /// 缓存：(签名, 生成时刻, 响应体)
@@ -257,6 +284,7 @@ pub fn payload() -> (u16, String) {
        数 recent 会把一局打十遍的场景算少。 */
     let day = chrono::Local::now().format("%Y.%m.%d").to_string();
     let mut map: Vec<Scene> = Vec::new();
+    let mut runs: Vec<Run> = Vec::new();
     let mut newest: Option<String> = None;
     for (i, (name, path)) in files.iter().enumerate() {
         let t = match time_of(name) {
@@ -266,8 +294,23 @@ pub fn payload() -> (u16, String) {
         if newest.is_none() {
             newest = Some(pretty_time(t));
         }
+        let is_today = name.contains(&day);
         if let Some(mut s) = read_one(path, t) {
-            s.today = usize::from(name.contains(&day));
+            /* 逐局记录先留一份，再把 Scene 去合并。id 用文件名 stem，足够稳定，
+               也不把绝对路径带出去。 */
+            runs.push(Run {
+                id: name.strip_suffix(SUFFIX).unwrap_or(name).to_string(),
+                scene: s.name.clone(),
+                at: pretty_time_secs(t),
+                score: s.last,
+                accuracy: s.accuracy,
+                ttk: s.ttk,
+                done: s.done,
+                today: is_today,
+                sens: s.sens.clone(),
+            });
+            s.today = usize::from(is_today);
+            s.today_best = if s.today > 0 { s.best } else { 0.0 };
             merge(&mut map, s);
         }
         /* 进度每 32 个刷一次；同时主动让出 CPU —— 用户此刻多半正在练枪或看网页，
@@ -280,6 +323,7 @@ pub fn payload() -> (u16, String) {
             }
         }
     }
+    runs.truncate(RUN_LIMIT);
     set_progress("merge", scanned, scanned, &dir);
     map.retain(|s| s.plays > 0);
     map.sort_by(|a, b| b.best.partial_cmp(&a.best).unwrap_or(std::cmp::Ordering::Equal));
@@ -296,6 +340,8 @@ pub fn payload() -> (u16, String) {
                 "lastAt": s.last_at,
                 "plays": s.plays,
                 "today": s.today,
+                "todayBest": if s.today_best > 0.0 { serde_json::json!(round3(s.today_best)) } else { serde_json::Value::Null },
+                "sens": sens_json(&s.sens),
                 "avg10": round3(s.avg10),
                 "accuracy": round1(s.accuracy),
                 "ttk": round3(s.ttk),
@@ -303,14 +349,37 @@ pub fn payload() -> (u16, String) {
         })
         .collect();
 
+    let runs: Vec<serde_json::Value> = runs
+        .iter()
+        .map(|r| {
+            serde_json::json!({
+                "id": r.id,
+                "scene": r.scene,
+                "at": r.at,
+                "score": round3(r.score),
+                "accuracy": round1(r.accuracy),
+                "ttk": if r.ttk > 0.0 { serde_json::json!(round3(r.ttk)) } else { serde_json::Value::Null },
+                "done": r.done,
+                "today": r.today,
+                "sens": sens_json(&r.sens),
+            })
+        })
+        .collect();
+
+    /* total <= scanned 说明目录里的 CSV 全部读过了，这时才配叫「本地最佳」；
+       超出 scanned 时只能写「近 N 局最佳」。 */
+    let best_scope = if total <= scanned { "all" } else { "recent" };
     let body = serde_json::json!({
         "ok": true,
         "dir": dir_s,
         "total": total,
         "scanned": scanned,
+        "scanLimit": LIMIT,
+        "bestScope": best_scope,
         "updatedAt": now_ms(),
         "newest": newest,
         "kovaak": kovaak_running(),
+        "runs": runs,
         "scenes": scenes,
     })
     .to_string();
@@ -328,6 +397,18 @@ fn round3(v: f64) -> f64 {
 
 fn round1(v: f64) -> f64 {
     (v * 10.0).round() / 10.0
+}
+
+fn sens_json(sens: &Option<Sens>) -> serde_json::Value {
+    match sens {
+        Some(x) => serde_json::json!({
+            "scale": x.scale.clone(),
+            "h": if x.h > 0.0 { serde_json::json!(x.h) } else { serde_json::Value::Null },
+            "v": if x.v > 0.0 { serde_json::json!(x.v) } else { serde_json::Value::Null },
+            "dpi": if x.dpi > 0.0 { serde_json::json!(x.dpi) } else { serde_json::Value::Null },
+        }),
+        None => serde_json::Value::Null,
+    }
 }
 
 fn now_ms() -> u64 {
@@ -527,15 +608,21 @@ fn time_of(name: &str) -> Option<&str> {
     std::str::from_utf8(tail).ok()
 }
 
-/// `2026.12.09-18.39.58` → `2026-12-09 18:39`
+/// `2026.12.09-18.39.58` → `2026-12-09 18:39`（页头状态用分钟）
 fn pretty_time(t: &str) -> String {
+    pretty_time_secs(t)[..16].to_string()
+}
+
+/// `2026.12.09-18.39.58` → `2026-12-09 18:39:58`（逐局记录保留秒）
+fn pretty_time_secs(t: &str) -> String {
     format!(
-        "{}-{}-{} {}:{}",
+        "{}-{}-{} {}:{}:{}",
         &t[0..4],
         &t[5..7],
         &t[8..10],
         &t[11..13],
-        &t[14..16]
+        &t[14..16],
+        &t[17..19]
     )
 }
 
@@ -554,6 +641,10 @@ fn read_one(path: &Path, time: &str) -> Option<Scene> {
     let mut hit: f64 = 0.0;
     let mut miss: f64 = 0.0;
     let mut ttk = f64::NAN;
+    let mut remain = f64::NAN;
+    let mut sens_scale = String::new();
+    let mut sens_raw = f64::NAN;
+    let mut dpi = f64::NAN;
 
     for line in text.lines() {
         let line = line.trim_end_matches('\r');
@@ -568,6 +659,12 @@ fn read_one(path: &Path, time: &str) -> Option<Scene> {
             "Hit Count" => hit = v.parse().unwrap_or(0.0),
             "Miss Count" => miss = v.parse().unwrap_or(0.0),
             "Avg TTK" => ttk = v.parse().unwrap_or(f64::NAN),
+            "Time Remaining" => remain = v.parse().unwrap_or(f64::NAN),
+            "Sens Scale" | "Sensitivity Scale" if sens_scale.is_empty() => sens_scale = v.to_string(),
+            "Sensitivity" | "Sens" | "Mouse Sensitivity" if sens_raw.is_nan() => {
+                sens_raw = v.parse().unwrap_or(f64::NAN)
+            }
+            "DPI" | "Mouse DPI" if dpi.is_nan() => dpi = v.parse().unwrap_or(f64::NAN),
             _ => {}
         }
     }
@@ -581,19 +678,33 @@ fn read_one(path: &Path, time: &str) -> Option<Scene> {
         0.0
     };
 
+    let sens = if sens_raw.is_finite() || dpi.is_finite() {
+        Some(Sens {
+            scale: sens_scale,
+            h: if sens_raw.is_finite() { sens_raw } else { 0.0 },
+            v: if sens_raw.is_finite() { sens_raw } else { 0.0 },
+            dpi: if dpi.is_finite() { dpi } else { 0.0 },
+        })
+    } else {
+        None
+    };
+
     Some(Scene {
         name,
         hash,
         best: score,
         last: score,
-        last_at: pretty_time(time),
+        last_at: pretty_time_secs(time),
         plays: 1,
         today: 0,
+        today_best: 0.0,
+        sens,
         sum10: score,
         n10: 1,
         avg10: score,
         accuracy: acc,
         ttk: if ttk.is_nan() { 0.0 } else { ttk },
+        done: !remain.is_finite() || remain <= 0.05,
     })
 }
 
@@ -603,6 +714,12 @@ fn merge(map: &mut Vec<Scene>, s: Scene) {
     if let Some(cur) = map.iter_mut().find(|x| x.name == s.name) {
         cur.plays += 1;
         cur.today += s.today;
+        if s.today_best > cur.today_best {
+            cur.today_best = s.today_best;
+        }
+        if cur.sens.is_none() && s.sens.is_some() {
+            cur.sens = s.sens;
+        }
         if s.best > cur.best {
             cur.best = s.best;
             if !s.hash.is_empty() {
@@ -632,6 +749,11 @@ mod tests {
         let sc = v["scenes"].as_array().expect("scenes 不是数组");
         eprintln!("scenes={} total={}", sc.len(), v["total"]);
         assert!(sc.len() > 90, "场景数偏少: {}", sc.len());
+        let runs = v["runs"].as_array().expect("runs 不是数组");
+        assert!(!runs.is_empty(), "runs 为空");
+        assert!(runs[0]["at"].as_str().unwrap_or("").len() >= 19, "runs[0].at 缺秒");
+        let t = v["bestScope"].as_str().unwrap_or("");
+        assert!(t == "all" || t == "recent", "bestScope={t}");
         // 与 lib/local-stats.js 的结果对齐：该图在线 1582.11、本地最高 1582.12
         let t = sc
             .iter()

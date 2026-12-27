@@ -66,6 +66,16 @@ const main = async () => {
     await rm(path.join(out, PERF_SCRIPT), { force: true });
   }
 
+  /* 桌面端只带运行时真正读的 data 文件。账号表、history / history.backup、
+     snapshot.json、leaderboard.json 都只给 tools / 服务端用，带进 exe 会泄露本地历史。 */
+  const NEEDED_DATA = new Set(['snapshot.js', 'leaderboard.js', 'benchmarks.json']);
+  const dataOut = path.join(out, 'data');
+  if (await stat(dataOut).then((s) => s.isDirectory()).catch(() => false)) {
+    for (const entry of await (await import('node:fs/promises')).readdir(dataOut)) {
+      if (!NEEDED_DATA.has(entry)) await rm(path.join(dataOut, entry), { force: true });
+    }
+  }
+
   for (const [rel, from, to] of [
     ['src-tauri/tauri.conf.json', /"version":\s*"[^"]+"/, `"version": "${version}"`],
     ['src-tauri/Cargo.toml', /^version\s*=\s*"[^"]+"/m, `version = "${version}"`],

@@ -106,6 +106,20 @@
     return m ? m[1].trim() : null;
   }
 
+  function readSens(txt) {
+    const scale = pick(txt, 'Sens Scale') || pick(txt, 'Sensitivity Scale') || '';
+    const raw = pick(txt, 'Sensitivity') || pick(txt, 'Sens') || pick(txt, 'Mouse Sensitivity') || '';
+    const h = parseFloat(raw);
+    const dpi = parseFloat(pick(txt, 'DPI') || pick(txt, 'Mouse DPI') || '');
+    if (!isFinite(h) && !isFinite(dpi)) return null;
+    return {
+      scale: String(scale || ''),
+      h: isFinite(h) ? h : null,
+      v: isFinite(h) ? h : null,
+      dpi: isFinite(dpi) ? dpi : null,
+    };
+  }
+
   async function readOne(entry) {
     let file;
     try { file = await entry.file.getFile(); } catch (e) { return null; }
@@ -124,13 +138,17 @@
     const hits = parseInt(pick(txt, 'Hit Count') || '0', 10) || 0;
     const miss = parseInt(pick(txt, 'Miss Count') || '0', 10) || 0;
     const ttk = parseFloat(pick(txt, 'Avg TTK') || '');
+    const remain = parseFloat(pick(txt, 'Time Remaining') || '');
     return {
+      id: entry.name.replace(/\s+Stats\.csv$/i, '').replace(/\.csv$/i, ''),
       name,
       hash: pick(txt, 'Hash') || '',
       score,
       at: timeOf(entry.name) || '',
       accuracy: hits + miss > 0 ? hits / (hits + miss) : null,
       ttk: isFinite(ttk) ? ttk : null,
+      done: !isFinite(remain) || remain <= 0.05,
+      sens: readSens(txt),
     };
   }
 
@@ -144,21 +162,39 @@
     const total = entries.length;
     const limit = Math.min(total, SCAN_LIMIT);
     const byScene = new Map();
+    const runs = [];
     let newest = '';
-    /* 和 Rust 侧同口径：文件名尾部就是本地日期，按它数「今天打了几局」 */
+    /* 和 Rust 侧同口径：文件名尾部就是本地日期，按它数「今天打了几局」。
+       readOne 的 at 是 ISO（2026-12-14T...），这里必须用横线日期，不能用点名。 */
     const d = new Date();
-    const dayPrefix = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+    const dayPrefix = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     for (let i = 0; i < limit; i++) {
       const r = await readOne(entries[i]);
       if (r) {
         if (!newest || r.at > newest) newest = r.at;
+        const isToday = String(r.at || '').startsWith(dayPrefix);
+        runs.push({
+          id: r.id,
+          scene: r.name,
+          at: r.at,
+          score: round(r.score, 3),
+          accuracy: r.accuracy,
+          ttk: r.ttk,
+          done: r.done,
+          today: isToday,
+          sens: r.sens || null,
+        });
         let s = byScene.get(r.name);
         if (!s) {
-          s = { name: r.name, hash: r.hash, best: r.score, last: r.score, lastAt: r.at, plays: 0, today: 0, recent: [], accSum: 0, accN: 0, ttkSum: 0, ttkN: 0 };
+          s = { name: r.name, hash: r.hash, best: r.score, last: r.score, lastAt: r.at, plays: 0, today: 0, todayBest: 0, sens: r.sens || null, recent: [], accSum: 0, accN: 0, ttkSum: 0, ttkN: 0 };
           byScene.set(r.name, s);
         }
         s.plays++;
-        if (String(r.at || '').startsWith(dayPrefix)) s.today++;
+        if (isToday) {
+          s.today++;
+          if (r.score > s.todayBest) s.todayBest = r.score;
+        }
+        if (!s.sens && r.sens) s.sens = r.sens;
         if (r.score > s.best) s.best = r.score;
         if (!s.lastAt || r.at > s.lastAt) { s.lastAt = r.at; s.last = r.score; }
         if (r.accuracy != null) { s.accSum += r.accuracy; s.accN++; }
@@ -184,19 +220,25 @@
         lastAt: s.lastAt,
         plays: s.plays,
         today: s.today,
+        todayBest: s.todayBest > 0 ? round(s.todayBest, 3) : null,
+        sens: s.sens || null,
         avg10: round(sum / Math.max(1, s.recent.length), 3),
         accuracy: s.accN ? round(s.accSum / s.accN, 4) : null,
         ttk: s.ttkN ? round(s.ttkSum / s.ttkN, 4) : null,
       });
     }
     scenes.sort((a, b) => String(b.lastAt || '').localeCompare(String(a.lastAt || '')));
+    runs.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
 
     return {
       ok: true,
       dir: '',
       total,
       scanned: limit,
+      scanLimit: SCAN_LIMIT,
+      bestScope: total <= limit ? 'all' : 'recent',
       newest: newest,
+      runs: runs.slice(0, 120),
       scenes,
     };
   }
