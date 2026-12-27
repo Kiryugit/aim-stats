@@ -3585,7 +3585,7 @@ select.select option:checked {
 .ov-main > .ov-col:first-child > .panel:last-child { display: flex; flex-direction: column; }
 .band-list { display: grid; gap: 4px; margin-top: var(--sp-2); flex: 1 1 auto; align-content: space-between; }
 .band-row {
-  display: grid; grid-template-columns: 9px minmax(0, 74px) minmax(0, 1fr) 34px 46px;
+  display: grid; grid-template-columns: 9px minmax(0, 88px) minmax(0, 1fr) 34px 46px;
   align-items: center; gap: 8px; font-family: var(--mono); font-size: var(--fs-xs);
 }
 .band-row .sw { width: 9px; height: 9px; border-radius: 2px; }

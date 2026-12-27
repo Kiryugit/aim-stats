@@ -523,10 +523,31 @@ body[data-theme="v2"] #scr-overview .hero-foot .chip[data-act="train-weak"]:acti
   transform: none;
 }
 
-body[data-theme="v2"] .train-views .tv.is-on {
-  box-shadow: 0 -2px 0 #4DE3FF, 0 -12px 24px -14px rgba(77, 227, 255, .9) !important;
+/* 训练三视图切换：文字宽度即页签宽度。
+   旧样式 padding: 9px 16px 9px 0 会把悬停框/激活线拉得比文字宽出 16px；
+   这里改左右对称 0 内边距，悬停只提亮文字（不再套通用按钮的 1px 外框），
+   激活态用贴文字宽度的底部 2px 青线。 */
+/* #main 前缀用于压过上方通用按钮 hover 规则（其 :is() 里含 `.seg button`，
+   特异性比单 ID 高一级）。 */
+body[data-theme="v2"] #main #scr-train .train-views .tv {
+  padding: 9px 0 !important;
+  margin-right: 32px;
+}
+body[data-theme="v2"] #main #scr-train .train-views .tv:last-child { margin-right: 0; }
+body[data-theme="v2"] #main #scr-train .train-views .tv:hover:not(.is-on) {
+  background: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: rgba(226, 236, 246, .88) !important;
+}
+body[data-theme="v2"] #main #scr-train .train-views .tv.is-on {
+  box-shadow: inset 0 -2px 0 #4DE3FF, 0 10px 18px -14px rgba(77, 227, 255, .8) !important;
   color: #F2FDFF !important;
   text-shadow: 0 0 16px rgba(77, 227, 255, .42);
+}
+@media (max-width: 480px) {
+  body[data-theme="v2"] #main #scr-train .train-views .tv { margin-right: 18px; }
+  body[data-theme="v2"] #main #scr-train .train-views .tv:last-child { margin-right: 0; }
 }
 body[data-theme="v2"][data-skin="next"] #scr-settings #set-nav .set-nav-i.is-on,
 body[data-theme="v2"] .set-nav-i.is-on,

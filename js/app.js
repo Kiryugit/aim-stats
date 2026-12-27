@@ -4893,12 +4893,15 @@ const LB_URL = 'data/leaderboard.js';
     /* 名次分布：色块条回答「整体长什么样」，下面的明细行给出每段条数与占比。
        原来图例是三列小字，撑不满这张卡 —— 右列集中度图更高，左列底下就空出一整块。 */
     const bandMax = bands && bands.share.length ? Math.max(...bands.share.map((b) => b.count), 1) : 1;
+    /* 后端原始 label 是英文 "Lower half"；中文界面里显示为「后 50%」，
+       既和 Top 50% 对称，也避免窄屏列宽不够被省略号截断。 */
+    const bandLabel = (b) => (b.label === 'Lower half' ? '后 50%' : b.label);
     const bandLegend = bands && bands.share.length ? `
-      <div class="stack" style="height:18px">${bands.share.map((b, i) => `<i style="width:${b.share.toFixed(2)}%;background:${SHARE_COLORS[i % SHARE_COLORS.length]}" title="${esc(b.label)} · ${b.count} 条"></i>`).join('')}</div>
+      <div class="stack" style="height:18px">${bands.share.map((b, i) => `<i style="width:${b.share.toFixed(2)}%;background:${SHARE_COLORS[i % SHARE_COLORS.length]}" title="${esc(bandLabel(b))} · ${b.count} 条"></i>`).join('')}</div>
       <div class="band-list">${bands.share.map((b, i) => `
         <div class="band-row">
           <i class="sw" style="background:${SHARE_COLORS[i % SHARE_COLORS.length]}"></i>
-          <em>${esc(b.label)}</em>
+          <em title="${esc(bandLabel(b))}">${esc(bandLabel(b))}</em>
           <span class="bar" style="--p:${Math.max(2, (b.count / bandMax) * 100).toFixed(1)}%;--hc:${SHARE_COLORS[i % SHARE_COLORS.length]}"><i style="width:${Math.max(2, (b.count / bandMax) * 100).toFixed(1)}%;background:${SHARE_COLORS[i % SHARE_COLORS.length]}"></i></span>
           <b>${b.count}</b>
           <span class="pc">${b.share.toFixed(1)}%</span>
