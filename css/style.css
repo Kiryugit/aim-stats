@@ -657,7 +657,7 @@ body.no-letterbox .main { bottom: 0; }
 .identity .fact { padding: 1px 16px; border-left: 1px solid var(--line); min-width: 0; }
 .identity .fact:first-child { padding-left: 2px; border-left: 0; }
 .identity .fact .v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 1180px) {
+@media (max-width: 1279px) {
   .identity { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "avatar who" "facts facts"; }
   .identity .facts { column-gap: 0; }
 }

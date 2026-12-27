@@ -96,6 +96,46 @@
     return vals[idx - 1] || '#7dd3fc';
   }
 
+  /** 解析 #rgb / #rrggbb；无效时返回 null */
+  function hexToRgb(hex) {
+    const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex || '').trim());
+    if (!m) return null;
+    let s = m[1];
+    if (s.length === 3) s = s.split('').map((c) => c + c).join('');
+    return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)];
+  }
+
+  function relLum(rgb) {
+    const lin = rgb.map((v) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+  }
+
+  function contrastRatio(a, b) {
+    const la = relLum(a), lb = relLum(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+
+  /**
+   * 档位名取自深色主题色（如 Indigo #5C3896），直接当 12px 文本只有 ~2.3:1。
+   * 保留色相，向白色混到对深色面板达到 4.6:1以上（WCAG AA 普通文字 4.5:1）。
+   * 参照底色取比页面更亮的 #141417，保证实际背景上的对比度不缺。
+   */
+  function tierInk(hex, min) {
+    const need = typeof min === 'number' && min > 1 ? min : 4.6;
+    const rgb = hexToRgb(hex);
+    const bg = hexToRgb('#141417');
+    if (!rgb || !bg) return hex;
+    let out = rgb;
+    for (let t = 0; t <= 1; t += 0.05) {
+      out = rgb.map((v) => Math.round(v + (255 - v) * t));
+      if (contrastRatio(out, bg) >= need) break;
+    }
+    return '#' + out.map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+  }
+
   /** 分数落在哪一档：返回 { idx, name, color, cur, next, progress } */
   function tierOf(score, maxes, names, diff) {
     const max = maxes || [];
@@ -398,7 +438,7 @@
   const API = {
     KVK_APP_ID, scenarioUrl, playlistUrl, evxlScenarioUrl,
     normalizeDefs, findBenchmark, findDifficulty,
-    rankNames, rankColor, tierOf, normalizeProgress,
+    rankNames, rankColor, tierInk, tierOf, normalizeProgress,
     subRanking, quickWins, unplayedList, trainingPlan
   };
   return API;

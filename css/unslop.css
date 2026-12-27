@@ -1655,3 +1655,25 @@ body[data-theme="v2"] .shot-actions #shot-save {
 body[data-theme="v2"] :is(input[type="search"], input[type="text"], input[type="number"], select, .input, .select) {
   font-size: var(--fs-sm) !important;
 }
+
+/* v1.28.5 · 身份条四项在 4 等分放不下时折成 2×2：
+   1280–1599 的单行身份条、以及 481–699 的窄屏，右侧列宽会把“已打场景 / 数据采集”截成省略号。 */
+@media (min-width: 481px) and (max-width: 699px),
+       (min-width: 1280px) and (max-width: 1599px) {
+  body[data-theme="v2"] #scr-overview .identity .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px 0 !important;
+  }
+  body[data-theme="v2"] #scr-overview .identity .fact:nth-child(3) {
+    border-left: 0 !important;
+    padding-left: 0 !important;
+  }
+}
+
+/* v1.28.5 · 总览「积分集中度」5 项统计行：容器变窄时 5 列会把“中位名次 / 基尼系数”截断。
+   每列至少 64px（12px 四字标签 + 11px 内边距），列数跟随容器宽度自动回落。 */
+@media (min-width: 481px) {
+  body[data-theme="v2"] #scr-overview .ov-col .stat-row.is-compact.is-5 {
+    grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+  }
+}

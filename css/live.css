@@ -951,7 +951,7 @@
   .lv-stage-tag, .lv-stage-sync { top: 12px; }
   .lv-stage-sync b { font-size: 15px; }
   .lv-stage-foot { align-items: flex-end; flex-direction: column-reverse; gap: 6px; }
-  .lv-hint { font-size: 8px; }
+  .lv-hint { font-size: var(--fs-2xs); }
   .lv-actions { gap: 5px; }
   .lv-btn { min-height: 26px; padding: 4px 7px; font-size: 12px; }
   .lv-sel-head h2 { font-size: 16px; }

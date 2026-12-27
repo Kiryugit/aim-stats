@@ -4242,11 +4242,12 @@ const LB_URL = 'data/leaderboard.js';
           .filter((sc) => !q || sc.name.toLowerCase().includes(q) || s.name.toLowerCase().includes(q) || c.name.toLowerCase().includes(q))
           .map((sc) => scenarioRow(sc, names, diff)).join('');
         if (q && !rows) return '';
+        const tierInk = B.tierInk(s.tierColor);
         return `<div class="sub-block" style="--sub:${esc(s.color)}">
           <div class="sub-head">
             <span class="dot"></span>${esc(s.name)}
             <span class="muted">· ${s.played}/${s.total}</span>
-            <span class="tier" style="color:${esc(s.tierColor)};border-color:${esc(s.tierColor)}55">${esc(s.tierName)}</span>
+            <span class="tier" style="color:${esc(tierInk)};border-color:${esc(s.tierColor)}55">${esc(s.tierName)}</span>
             ${goalSelect(diff, c.name, s.name, names)}
           </div>
           ${rows || '<div class="hint" style="padding:4px 10px">该子分类下无场景</div>'}
@@ -5538,7 +5539,7 @@ const LB_URL = 'data/leaderboard.js';
     const noteRow = `<div class="progress-note"><span title="${esc(noteTip)}">${lead ? esc(leadNote) : esc(note)}</span>${spark}</div>`;
     const body = `${topRow}${valRow}${rankRow}${progRow}${noteRow}`;
     /* 主按钮只在 lead 卡保留；三张副卡不再重复「去练」，脚注只留指标口径。 */
-    const shortHead = c.id === 'versatility' ? '六领域 Top% 均值 · 越低越好' : (c.short || '').split('·')[0].trim();
+    const shortHead = c.id === 'versatility' ? '六领域 Top% 均值' : (c.short || '').split('·')[0].trim();
     const foot = lead
       ? `<div class="hero-foot"><span class="hf-l" title="${esc(c.short || '')}">${esc(shortHead)}</span><span class="hf-r"><button class="chip is-mini" data-act="train-weak" data-card="${esc(c.id)}" title="跳到训练页，直接定位到最能涨这一项的那个场景 · ${c.lowerIsBetter ? 'Top% 越低越强' : '分数越高越强'}">按最弱项开始练</button></span></div>`
       : `<div class="hero-foot"><span class="hf-l" title="${esc(c.short || '')}">${esc(shortHead)}</span></div>`;
