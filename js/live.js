@@ -460,6 +460,8 @@
     refresh();
     if (state.view === 'core') {
       ensureThree().then((ok) => {
+        /* 等待 three.js 加载期间用户可能已经切走：别再给隐藏页面初始化 WebGL 场景 */
+        if (!state.active || state.view !== 'core') return;
         if (!ok) { setView('chart'); return; }
         if (!state.three) initThree();
         else if (state.active) { resizeThree(); startThree(); }
@@ -671,6 +673,7 @@
           ? `已读 ${data.localProjects || 0} 个项目${data.newest ? ` · 最近 ${prettyTime(data.newest)}` : ''}`
           : '等待今日记录');
       $('lv-score').textContent = '—';
+      $('lv-score').classList.add('is-empty');
       $('lv-delta').textContent = '';
       $('lv-gauge').style.setProperty('--pct', 0);
       $('lv-gauge-pct').textContent = '—';
@@ -691,6 +694,7 @@
     $('lv-sel-name').textContent = n.name;
     $('lv-sel-time').textContent = n.lastAt ? `LAST SYNC ${prettyTime(n.lastAt)}` : '—';
     $('lv-score').textContent = n.lastScore == null ? '—' : fmtNum(n.lastScore);
+    $('lv-score').classList.toggle('is-empty', n.lastScore == null);
     $('lv-delta').textContent = `${n.todayRuns || 0} 局`;
     $('lv-gauge').style.setProperty('--pct', r == null ? 0 : r);
     $('lv-gauge-pct').textContent = r == null ? '—' : pct(r);

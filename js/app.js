@@ -1581,7 +1581,7 @@ const LB_URL = 'data/leaderboard.js';
 
   /** 倒数：按 0.1s 一档向上取整显示，触发瞬间正好落到 0.0s */
   function lpCountdown() {
-    if (!lp) return;
+    if (!lp || lp.fired) return;
     const tip = $('lp-tip');
     const cd = tip && tip.querySelector('.lp-cd');
     if (cd) {
@@ -1677,6 +1677,8 @@ const LB_URL = 'data/leaderboard.js';
       lpSuppressClick = true;
       lpFiredAt = Date.now();
       lpLastFireAt = performance.now();
+      /* 倒数已到 0：立刻停掉 rAF，按住不放时不再空转 */
+      if (lp.raf) { cancelAnimationFrame(lp.raf); lp.raf = 0; }
       const tip = $('lp-tip');
       if (tip) {
         tip.classList.add('is-full');                // 进度条叠满 → 整框亮起
@@ -9212,7 +9214,9 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       const sumSync = $('sum-sync');
       if (sumSync) sumSync.textContent = t ? '已同步 · ' + String(t).slice(0, 16).replace('T', ' ') : '尚未同步';
       const sumSrc = $('sum-src');
-      if (sumSrc) sumSrc.textContent = '数据源：' + (state.api.note || '未连接');
+      /* 摘要卡只有 250px 宽：把「（无 CORS 限制）」用不换行空格连成一块，
+         避免排成「（无 / CORS 限制）」这种半截括号的孤行。 */
+      if (sumSrc) sumSrc.textContent = '数据源：' + (state.api.note || '未连接').replace(/（无 CORS 限制）/, '（无\u00A0CORS\u00A0限制）');
     }
 
     // 数字用键值对摊开，别再塞成一句长句

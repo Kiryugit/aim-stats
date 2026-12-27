@@ -297,12 +297,12 @@
 
   function addLayer(el, cls, attr) {
     if (!el || el.nodeType !== 1) return;
-    if (el.hasAttribute(attr)) return;
     var cs = win.getComputedStyle(el);
     if (cs.display === 'inline' || cs.display === 'contents') return;
     el.setAttribute(attr, '1');
     if (cls === 'fx-spot-layer') el.classList.add('fx-spot');
     if (cls === 'fx-ring-layer') el.classList.add('fx-ring');
+    /* 不因 data-fx-* 已存在就提前 return：局部重绘可能冲掉层节点，缺了要补回来 */
     if (el.querySelector(':scope > .' + cls)) return;
     var layer = doc.createElement('i');
     layer.className = cls;

@@ -381,9 +381,10 @@
 .lv-stage-foot {
   position: absolute;
   z-index: 9;
-  right: 13px;
+  /* 左右各留 30px，避开四角角标（距边 8px、宽 15px） */
+  right: 30px;
   bottom: 11px;
-  left: 13px;
+  left: 30px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -547,6 +548,14 @@
   font-weight: 700;
   letter-spacing: -.04em;
   color: var(--ink);
+}
+.lv-score strong.is-empty {
+  font-family: var(--font);
+  font-size: 26px;
+  line-height: 1.48;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--muted);
 }
 .lv-score em {
   font-style: normal;
@@ -956,6 +965,7 @@
   .lv-btn { min-height: 26px; padding: 4px 7px; font-size: 12px; }
   .lv-sel-head h2 { font-size: 16px; }
   .lv-score strong { font-size: 38px; }
+  .lv-score strong.is-empty { font-size: 24px; }
   .lv-side .lv-list { grid-template-columns: 1fr; }
   .lv-bar-row { display: block; }
   .lv-bar-head { gap: 8px; margin-bottom: 6px; }
