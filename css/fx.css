@@ -1553,3 +1553,45 @@ body[data-theme="v2"] #playercard #playercard-body .pc-note {
   body[data-theme="v2"] #playercard #playercard-body .pc-stats { grid-template-columns: minmax(0, 1fr); }
   body[data-theme="v2"] #playercard #playercard-body h2 { font-size: 20px; }
 }
+
+/* ============================================================================
+   侧栏底部收口（v1.29.8）
+   ----------------------------------------------------------------------------
+   1) 采集灯一行在 135px 卡片里被硬裁：收紧内边距/字距，文案去掉中圆点，
+      并给文字补省略号兜底（title 仍有完整说明）。
+   2) 底部设置卡：抖音图标按钮改 26×26 / 6px 圆角，与「设置」行同高同圆角；
+      外卡 10px 圆角 + 4px 内边距，内外角同心，不会再顶到外卡右下圆角。
+   ============================================================================ */
+@media (min-width: 901px) {
+body[data-theme="v2"] .sidebar .side-acts .live {
+  gap: 5px;
+  padding: 6px 6px !important;
+  letter-spacing: 0 !important;
+}
+body[data-theme="v2"] .sidebar .side-acts .live .live-t {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body[data-theme="v2"] .sidebar .side-acts .status .txt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body[data-theme="v2"] .sidebar .side-foot {
+  padding: 4px !important;
+  gap: 6px;
+}
+body[data-theme="v2"] .sidebar .side-foot .side-ext {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+}
+body[data-theme="v2"] .sidebar .side-foot .side-ext svg {
+  width: 14px;
+  height: 14px;
+}
+}
