@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EVXL 中文化</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <main class="card">
+    <header class="head">
+      <img class="logo" src="icons/icon48.png" alt="" width="28" height="28" />
+      <div class="titles">
+        <h1>EVXL 中文化</h1>
+        <p class="sub">evxl.app 界面简体中文</p>
+      </div>
+      <button id="toggle" class="switch" type="button" role="switch" aria-checked="true" aria-label="启用中文界面">
+        <span class="knob"></span>
+      </button>
+    </header>
+
+    <section class="state">
+      <div class="row">
+        <span class="label">插件状态</span>
+        <span id="pluginState" class="value ok">已启用</span>
+      </div>
+      <div class="row">
+        <span class="label">当前页面</span>
+        <span id="pageState" class="value">检测中…</span>
+      </div>
+    </section>
+
+    <footer class="foot">
+      在 beta.evxl.app 与 evxl.app 内任意跳转、弹窗与动态加载内容都会实时显示中文；关闭后恢复英文。
+    </footer>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

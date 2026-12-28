@@ -1817,3 +1817,80 @@ body[data-theme="v2"] .lv-hint .lh-touch { display: none; }
   body[data-theme="v2"] .lv-hint .lh-mouse { display: none; }
   body[data-theme="v2"] .lv-hint .lh-touch { display: inline; }
 }
+
+/* ============================================================
+   v1.29.10 · 桌面字体裁切、面板边缘与插件状态
+   - 身份条改成与其它面板一致的四边圆角卡片，修掉顶部直角与幽灵底边
+   - 首项事实去掉左侧竖线，避免竖线穿过「已打场景 / 270 场」
+   - hero 中文标签放宽行高，修掉 12/13px 行高把汉字上下切掉
+   - 桌面窗口三键内收 6/8px，做成 30px 高的圆角按钮，不贴窗口边
+   ============================================================ */
+body[data-theme="v2"][data-skin="next"] #scr-overview .panel.identity {
+  position: relative;
+  background: var(--fx-surface) !important;
+  border: 1px solid var(--fx-line) !important;
+  border-bottom: 1px solid var(--fx-line) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--fx-shadow-card) !important;
+  padding: 16px 18px 14px !important;
+  margin-bottom: 22px !important;
+  -webkit-backdrop-filter: blur(10px) saturate(1.12) !important;
+  backdrop-filter: blur(10px) saturate(1.12) !important;
+}
+body[data-theme="v2"][data-skin="next"] #scr-overview .identity .fact:first-child {
+  border-left: 0 !important;
+  padding-left: 0 !important;
+}
+body[data-theme="v2"][data-skin="next"] #scr-overview .hero-label .cn,
+body[data-theme="v2"][data-skin="next"] #scr-overview .hero-label .en {
+  line-height: 1.45 !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  padding-top: 1px;
+}
+body[data-skin="next"] :is(#scr-overview, .screen) .identity .fact:first-child {
+  border-left: 0 !important;
+  padding-left: 0 !important;
+}
+
+@media (max-width: 900px) {
+  body[data-theme="v2"][data-skin="next"] #scr-overview .panel.identity {
+    padding: 14px 14px 12px !important;
+    border-radius: 12px !important;
+    margin-bottom: 18px !important;
+  }
+}
+@media (max-width: 620px) {
+  body[data-theme="v2"][data-skin="next"] #scr-overview .panel.identity {
+    padding: 12px 12px 10px !important;
+  }
+}
+
+body.is-desktop[data-theme="v2"] .win-ctrl {
+  top: 6px !important;
+  right: 8px !important;
+  height: 30px !important;
+  align-items: center !important;
+  gap: 2px !important;
+}
+body.is-desktop[data-theme="v2"] .win-ctrl::before { display: none !important; }
+body.is-desktop[data-theme="v2"] .win-ctrl .win-btn {
+  width: 34px !important;
+  height: 30px !important;
+  border-radius: 7px !important;
+  color: rgba(244, 247, 250, .55) !important;
+}
+body.is-desktop[data-theme="v2"] .win-ctrl .win-btn:hover {
+  background: rgba(255, 255, 255, .07) !important;
+  color: #F4F7FA !important;
+}
+body.is-desktop[data-theme="v2"] .win-ctrl .win-btn.is-close:hover {
+  background: #c42b1c !important;
+  color: #fff !important;
+}
+
+/* 设置 · 插件卡片 */
+#set-plugin .pl-card .set-line b { font-variant-numeric: tabular-nums; }
+#set-plugin .pl-card .set-tools { margin-top: 12px; }
+#set-plugin .pl-card #pl-note.is-warn { color: rgba(255, 199, 107, .86) !important; }
+#set-nav-plugin:empty { display: none; }

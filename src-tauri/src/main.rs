@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod plugin;
 mod proxy;
 mod stats;
 
@@ -408,6 +409,9 @@ fn main() {
             tray_update,
             tray_monitor_set,
             tray_notify,
+            plugin::plugin_status,
+            plugin::plugin_install,
+            plugin::plugin_open_extensions,
             monitor::perf_ready,
             monitor::perf_start,
             monitor::perf_stop
@@ -425,7 +429,10 @@ fn main() {
         pick_stats_dir,
         tray_update,
         tray_monitor_set,
-        tray_notify
+        tray_notify,
+        plugin::plugin_status,
+        plugin::plugin_install,
+        plugin::plugin_open_extensions
     ]);
 
     builder

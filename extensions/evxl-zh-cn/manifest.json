@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "EVXL 中文化",
+  "short_name": "EVXL 汉化",
+  "version": "1.0.2",
+  "description": "将 beta.evxl.app / evxl.app 的界面实时汉化为简体中文，站内跳转、弹窗与动态内容自动翻译。",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
+  "action": {
+    "default_title": "EVXL 中文化",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://beta.evxl.app/*",
+        "https://evxl.app/*",
+        "https://www.evxl.app/*"
+      ],
+      "js": [
+        "dict-ui.js",
+        "dict-pages.js",
+        "dict-legal.js",
+        "dict-extra.js",
+        "translator.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0omS+tkG3OEtAeunHQwRBnXqFletHisWWhasnufifbD7NDrmrxo/AhqjXW0gOaUVxdyHnEyMr4jOSmne6Xo4b5oWNaWbNMnQI96wAWdOQAFjFqxd5/GlYTYc3B3lW0mBA8UKHFvvTkIVTJ2EkgahJIsPreU4YbCbkdquTyRIbbPKeFBuk0oys4VgqrJqfru790VAemdOUV4JILCWk6fZ6I8a27MVSCy5HejXve72ve1F0S3t9fCCd5B1sZ7At7/HOxEB/FQQT4oKPGywqZehFiKVP7NPa1nCE7I4amw8mtV2blKhY3LD+/3N837gcVJM2Dl/rv4Nbxar1xCJlsiHMQIDAQAB"
+}

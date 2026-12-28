@@ -4814,8 +4814,7 @@ const LB_URL = 'data/leaderboard.js';
             </button>
             ${lv ? `<span class="lv-chip" title="等级按 Experience 换算（与 EVXL 官网同公式：第 100 名经验作锚点）· 当前 ${C.fmtNum(lv.experience)} XP · 距 ${lv.level + 1} 级还差 ${C.fmtNum(lv.toNext)} XP">
               <span class="lv-n">Lv <b>${lv.level}</b></span>
-              <span class="progress lv-bar" style="--p:${(lv.progress * 100).toFixed(1)}%;--hc:var(--accent)"><i style="width:${(lv.progress * 100).toFixed(1)}%"></i></span>
-              <span class="lv-x">${C.fmtNum(lv.toNext)} XP → ${lv.level + 1}</span>
+            <span class="lv-x">· ${C.fmtNum(lv.toNext)} XP → ${lv.level + 1}</span>
             </span>` : ''}
             ${cm360 ? `<span class="id-stat" title="成绩记录里的灵敏度中位数（${C.fmtInt(cm360.scenarios)} 个场景，范围 ${C.fmtNum(cm360.low)}–${C.fmtNum(cm360.high)} cm/360）">${C.fmtNum(cm360.median)} cm/360</span>` : ''}
             ${fpsSet ? `<span class="id-stat" title="成绩记录里的帧率中位数（${C.fmtInt(fpsSet.scenarios)} 个场景，范围 ${C.fmtInt(fpsSet.low)}–${C.fmtInt(fpsSet.high)} FPS）">${C.fmtInt(fpsSet.median)} FPS</span>` : ''}
@@ -5570,7 +5569,7 @@ const LB_URL = 'data/leaderboard.js';
     /* 主按钮只在 lead 卡保留；三张副卡不再重复「去练」，脚注只留指标口径。 */
     const shortHead = c.id === 'versatility' ? '六领域 Top% 均值' : (c.short || '').split('·')[0].trim();
     const foot = lead
-      ? `<div class="hero-foot"><span class="hf-l" title="${esc(c.short || '')}">${esc(shortHead)}</span><span class="hf-r"><button class="chip is-mini" data-act="train-weak" data-card="${esc(c.id)}" title="跳到训练页，直接定位到最能涨这一项的那个场景 · ${c.lowerIsBetter ? 'Top% 越低越强' : '分数越高越强'}">按最弱项开始练</button></span></div>`
+      ? `<div class="hero-foot"><span class="hf-l" aria-hidden="true"></span><span class="hf-r"><button class="chip is-mini" data-act="train-weak" data-card="${esc(c.id)}" title="跳到训练页，直接定位到最能涨这一项的那个场景 · ${c.lowerIsBetter ? 'Top% 越低越强' : '分数越高越强'}">按最弱项开始练</button></span></div>`
       : `<div class="hero-foot"><span class="hf-l" title="${esc(c.short || '')}">${esc(shortHead)}</span></div>`;
     if (lead) {
       const ladder = c.rank > 0
@@ -5870,7 +5869,6 @@ const LB_URL = 'data/leaderboard.js';
     return `
       <div class="section-head">
         <div class="section-title"><h2>能力 · 技能构成</h2><span class="en">SKILLS · ${labels.length}</span></div>
-        <div class="section-note">全面性 = 6 个瞄准领域 Top% 平均 · 至少 ${C.fmtInt(p.ratings.versatility ? p.ratings.versatility.minAreas : 4)} 个领域 · 点行直达训练</div>
       </div>
 
       <div class="wb wb-skills">
@@ -5894,7 +5892,6 @@ const LB_URL = 'data/leaderboard.js';
             <div class="bars">
               ${actionKinds.map((k) => { const r = rankPct(k.topPercent, aBestTop); const pf = S.proficiency(k.topPercent, true); const cc = k.inCountry && k.inCountry.rank ? ` · ${ctryCode ? ctryCode + ' ' : ''}#${C.fmtInt(k.inCountry.rank)}` : ''; return barRow(SKILL_CN[k.id] || k.name, `${C.fmtNum(k.value)} 分 · #${C.fmtInt(k.rank)}${cc}`, Math.max(1, Math.min(100, r)), `${r.toFixed(0)}%<small>Top ${C.fmtPct(k.topPercent)}</small>`, `is-${pf.id}`); }).join('')}
             </div>
-            <div class="hint" style="margin-top:var(--sp-1)">颜色：青 = Top 0.5% 以内 · 琥珀 = 0.5–1.5% · 红 = 超过 1.5%</div>
           </div>
         </div>
 
@@ -7909,6 +7906,118 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     });
   }
 
+  /* ------------------------------------------------------------ 浏览器汉化插件
+     插件源码与固定 ID 的 CRX 都打进桌面端 exe；安装由 Rust 写本机应用目录并登记到
+     Edge / Chrome 的外部扩展键，状态从浏览器配置里的扩展条目读取。 */
+  let pluginState = null;
+
+  function pluginCall(cmd, args) {
+    const core = window.__TAURI__ && window.__TAURI__.core;
+    if (!core || !core.invoke) return Promise.reject(new Error('仅桌面版可用'));
+    return core.invoke(cmd, args || {});
+  }
+
+  function renderPluginStatus(st) {
+    pluginState = st || null;
+    const head = $('pl-head'), status = $('pl-status'), note = $('pl-note');
+    const inst = $('pl-install'), open = $('pl-open'), ver = $('pl-ver'), nav = $('set-nav-plugin');
+    if (!head || !status) return;
+    const state = (st && st.state) || 'none';
+    const setPrimary = (el, on) => { if (el) el.classList.toggle('is-primary', !!on); };
+    if (ver && st && st.version) ver.textContent = `v${st.version} · Edge / Chrome`;
+    const labels = (arr) => (arr && arr.length ? arr.join(' / ') : '浏览器');
+    const showNote = (txt) => { if (!note) return; note.hidden = !txt; note.textContent = txt || ''; };
+    if (nav) nav.textContent = (state === 'enabled' || state === 'disabled' || state === 'pending') ? '已装' : '';
+    const sumP = $('sum-plugin'), sumPS = $('sum-plugin-sub');
+    if (sumP) sumP.textContent = (state === 'enabled' || state === 'disabled' || state === 'pending') ? '已安装' : (state === 'unsupported' ? '不可用' : '未安装');
+    if (sumPS) sumPS.textContent = state === 'enabled' ? `${labels(st.enabled_labels)} 已启用`
+      : state === 'disabled' ? `${labels(st.disabled_labels)} 待启用`
+        : state === 'pending' ? '重启浏览器后生效'
+          : state === 'files' ? '待写入浏览器' : 'Edge / Chrome';
+    if (inst) { inst.hidden = false; inst.disabled = false; inst.classList.add('set-btn'); }
+    if (open) { open.hidden = true; setPrimary(open, false); }
+    if (state === 'enabled') {
+      head.textContent = '已启用';
+      status.textContent = `已安装 · ${labels(st.enabled_labels)} 已启用`;
+      showNote('');
+      if (inst) { inst.hidden = true; }
+      if (open) { open.hidden = false; open.textContent = '打开扩展页'; setPrimary(open, true); }
+    } else if (state === 'disabled') {
+      head.textContent = '待启用';
+      status.textContent = `已安装 · ${labels(st.disabled_labels)} 待启用`;
+      showNote(`在 ${labels(st.disabled_labels)} 扩展页打开「EVXL 中文化」开关后生效`);
+      if (inst) { inst.hidden = false; inst.textContent = '重新安装'; setPrimary(inst, false); }
+      if (open) { open.hidden = false; open.textContent = '打开扩展页'; setPrimary(open, true); }
+    } else if (state === 'pending') {
+      head.textContent = '待生效';
+      status.textContent = `已安装到 ${labels(st.pending_labels)} · 重启浏览器后生效`;
+      showNote('重启后首次如显示未启用，在扩展页打开开关即可');
+      if (inst) { inst.hidden = false; inst.textContent = '重新安装'; setPrimary(inst, false); }
+    } else if (state === 'files') {
+      head.textContent = '待写入浏览器';
+      status.textContent = '插件文件已就绪 · 未完成浏览器安装';
+      showNote('点击「一键安装」写入本机 Edge / Chrome');
+      if (inst) { inst.hidden = false; inst.textContent = '一键安装'; setPrimary(inst, true); }
+    } else if (state === 'unsupported') {
+      head.textContent = '不可用';
+      status.textContent = '当前系统暂不支持';
+      showNote('');
+      if (inst) { inst.hidden = true; }
+    } else {
+      head.textContent = '未安装';
+      status.textContent = '未安装';
+      showNote('');
+      if (inst) { inst.hidden = false; inst.textContent = '一键安装'; setPrimary(inst, true); }
+    }
+  }
+
+  async function refreshPluginStatus() {
+    if (!window.__EVXL_DESKTOP__) return;
+    const status = $('pl-status');
+    if (!status) return;
+    try {
+      const st = await pluginCall('plugin_status');
+      renderPluginStatus(st);
+    } catch (e) {
+      const head = $('pl-head');
+      status.textContent = '检测失败';
+      if (head) head.textContent = '异常';
+    }
+  }
+
+  async function installPlugin() {
+    const btn = $('pl-install');
+    if (!btn || btn.dataset.busy === '1') return;
+    btn.dataset.busy = '1';
+    const old = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '安装中…';
+    try {
+      const st = await pluginCall('plugin_install');
+      renderPluginStatus(st);
+      if (st && st.state === 'pending') toast('已写入浏览器，重启浏览器后生效', 'ok');
+      else if (st && st.state === 'files') toast('插件文件已就绪，但未检测到 Edge / Chrome', 'warn');
+      else toast('汉化插件已安装', 'ok');
+    } catch (e) {
+      toast('安装失败：' + (e && e.message ? e.message : e), 'err');
+      btn.textContent = old;
+    } finally {
+      delete btn.dataset.busy;
+      btn.disabled = false;
+    }
+  }
+
+  async function openPluginExtensions() {
+    try {
+      await pluginCall('plugin_open_extensions', {
+        browser: pluginState && pluginState.open_browser ? pluginState.open_browser : null,
+        id: pluginState && pluginState.open_id ? pluginState.open_id : null,
+      });
+    } catch (e) {
+      toast('打开扩展页失败：' + (e && e.message ? e.message : e), 'err');
+    }
+  }
+
   function buildSettingsPanel() {
     const box = $('scr-settings');
     if (!box) return;
@@ -7937,6 +8046,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
           <button type="button" class="set-nav-i" data-goto="ctx">右键菜单</button>
           <button type="button" class="set-nav-i" data-goto="bg">后台与托盘</button>
           <button type="button" class="set-nav-i" data-goto="data">数据</button>
+          <button type="button" class="set-nav-i" data-goto="plugin">插件<i id="set-nav-plugin"></i></button>
           <button type="button" class="set-nav-i" data-goto="more">更多</button>
         </nav>
 
@@ -8089,6 +8199,19 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
             </details>
           </section>
 
+          <section class="set-grp" id="set-plugin" data-sec="plugin">
+            <h3 class="set-grp-t">浏览器汉化插件 <em id="pl-head">检测中</em></h3>
+            <div class="set-card pl-card">
+              <div class="set-card-h"><b>EVXL 中文化</b><span id="pl-ver">v1.0.2 · Edge / Chrome</span></div>
+              <p class="set-line"><span>本机状态</span><b id="pl-status">检测中…</b></p>
+              <p class="set-note is-warn" id="pl-note" hidden></p>
+              <div class="set-tools is-pair">
+                <button class="set-btn is-primary" id="pl-install" type="button">一键安装</button>
+                <button class="set-btn" id="pl-open" type="button" hidden>打开扩展页</button>
+              </div>
+            </div>
+          </section>
+
           <section class="set-grp" id="set-more" data-sec="more">
             <h3 class="set-grp-t">更多</h3>
             <div class="set-field">
@@ -8127,6 +8250,11 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
               <span class="sum-k">版本</span>
               <b class="sum-v">v${esc(ver)}</b>
             </div>
+            <div>
+              <span class="sum-k">汉化插件</span>
+              <b class="sum-v" id="sum-plugin">检测中</b>
+              <span class="sum-sub" id="sum-plugin-sub">Edge / Chrome</span>
+            </div>
             <div class="sum-acts">
               <button type="button" class="sum-btn" id="sum-refresh">立即同步</button>
               <button type="button" class="sum-btn" id="sum-share">分享图</button>
@@ -8142,6 +8270,10 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       if (navBg) navBg.remove();
       const bgSec = box.querySelector('#set-bg');
       if (bgSec) bgSec.remove();
+      const navPl = box.querySelector('#set-nav [data-goto="plugin"]');
+      if (navPl) navPl.remove();
+      const plSec = box.querySelector('#set-plugin');
+      if (plSec) plSec.remove();
     }
     bindSetNav();
     bindCtxOrder();
@@ -8157,6 +8289,11 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     if (sumRefresh) sumRefresh.addEventListener('click', () => { const b = $('btn-refresh'); if (b) b.click(); });
     const sumShare = $('sum-share');
     if (sumShare) sumShare.addEventListener('click', () => { const b = $('btn-share'); if (b) b.click(); });
+    const plInstall = $('pl-install');
+    if (plInstall) plInstall.addEventListener('click', installPlugin);
+    const plOpen = $('pl-open');
+    if (plOpen) plOpen.addEventListener('click', openPluginExtensions);
+    if (window.__EVXL_DESKTOP__) refreshPluginStatus();
 
     /* 后台与托盘：关闭行为 + 采集频率。网页版没有托盘，整组降级成说明。 */
     paintCloseMode();
@@ -8262,6 +8399,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
        「当前：…」停在破折号上 —— 只有首次加载那条路径才刷新过 */
     if (window.EVXL_SNAPSHOT) syncDebugPanel();
     else loadSnapshot().then(() => syncDebugPanel());
+    if (window.__EVXL_DESKTOP__) refreshPluginStatus();
     /* 焦点交给页面本身（tabindex=-1），不抢第一个输入框：
        既能马上用 Tab 走内部，也不会让人以为输入框是空的必填项 */
     const box = $('scr-settings');
@@ -10305,6 +10443,9 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     syncChromeH();
     /* 字体落地、窗口缩放、底栏文案变长都可能改变两条栏的高度 —— 量到变了就再写一次 */
     window.addEventListener('resize', syncChromeH);
+    window.addEventListener('focus', () => {
+      if (window.__EVXL_DESKTOP__ && state.tab === 'settings') refreshPluginStatus();
+    });
     try {
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncChromeH);
       const bot = document.querySelector('.bottombar');
