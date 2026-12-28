@@ -44,11 +44,117 @@
 
   var MONTHS = {
     Jan: '1', Feb: '2', Mar: '3', Apr: '4', May: '5', Jun: '6',
-    Jul: '7', Aug: '8', Sep: '9', Oct: '10', Nov: '11', Dec: '12'
+    Jul: '7', Aug: '8', Sep: '9', Sept: '9', Oct: '10', Nov: '11', Dec: '12'
   };
+  function monthZh(mon) {
+    var n = MONTHS[mon];
+    return n ? n + ' 月' : mon;
+  }
   var UNITS = { s: '秒', m: '分钟', h: '小时', d: '天' };
 
   var RULES = [
+    /* ---------- 玩家基准详情页 / 玩家评分明细页 / 表格设置（1.0.3 新功能） ---------- */
+    [/^(.+)'s (KovaaK's|Aimlabs|Aimbeast|SkillPractice) (benchmarks|ratings)$/, function (m, name, game, what) {
+      return name + ' 的 ' + game + (what === 'ratings' ? ' 评分' : ' 基准测试');
+    }],
+    [/^Return to (.+)'s profile$/, '返回 $1 的个人资料'],
+    [/^(.+?) Complete$/, function (m, name) {
+      var t = lookup(name) || translateCore(name) || name;
+      return t + ' 已完成';
+    }],
+    [/^([A-Za-z]+)_(\d+)$/, function (m, tier, n) {
+      var t = lookup(tier);
+      return t ? t + ' ' + n : m[0];
+    }],
+    [/^(\d+)% to ([A-Za-z][A-Za-z ]+)$/, function (m, pct, tier) {
+      var t = lookup(tier) || translateCore(tier) || tier;
+      return '距' + t + '还差 ' + pct + '%';
+    }],
+    [/^(.+) \+(\d+)%$/, function (m, name, pct) {
+      var t = lookup(name) || translateCore(name) || name;
+      return t + ' +' + pct + '%';
+    }],
+    [/^of ([\d,]+)$/, '共 $1 人'],
+    [/^of ([\d,]+) · Top ([\d.]+)%$/, '共 $1 人 · 前 $2%'],
+    [/^(#[\d,]+) of ([\d,]+) · Top ([\d.]+)%$/, '$1 / 共 $2 人 · 前 $3%'],
+    [/^Rating ([\d,.]+)$/, '评分 $1'],
+    [/^([\d.]+)x better$/, '优于平均 $1 倍'],
+    [/^([\d.]+)x worse$/, '低于平均 $1 倍'],
+    [/^If (.+) matched your current average, your new average would be Top ([\d.]+)%\.$/, function (m, skill, pct) {
+      var t = lookup(skill) || translateCore(skill) || skill;
+      return '如果' + t + '达到你当前的平均水平，你的新平均将进入前 ' + pct + '%。';
+    }],
+    [/^Show top (\d+) results$/, '显示前 $1 项成绩'],
+    [/^Other (\d+) results$/, '其他 $1 项成绩'],
+    [/^Every benchmark table \/ (\d+) custom settings?$/, '所有基准测试表格 / $1 项自定义设置'],
+    [/^Changed \((\d+)\)$/, '已更改（$1）'],
+    [/^(\d+)deg$/, '$1°'],
+    [/^([\d,.]+) Experience across (\d+) scenarios?\.$/, '$2 个场景共 $1 经验评分。'],
+    [/^View scores for (.+)$/, '查看 $1 的成绩'],
+    [/^Edit score ([\d,.]+)$/, '编辑分数 $1'],
+    [/^(.+) leaderboard, #([\d,]+)$/, function (m, name, rank) {
+      var t = lookup(name) || translateCore(name) || name;
+      return t + '排行榜，第 ' + rank + ' 名';
+    }],
+    [/^#([\d,]+) · Top ([\d.]+)%$/, '第 $1 名 · 前 $2%'],
+    [/^View (\d+) issues?$/, '查看 $1 个问题'],
+    [/^Jump to benchmark leaderboard position (\d+)$/, '跳转到基准排行榜第 $1 名'],
+    [/^Share of players: from (.+) to (.+)$/, '玩家占比：$1 至 $2'],
+    [/^(.+), (.+?) \((KovaaK's|Aimlabs|Aimbeast|SkillPractice)\)$/, function (m, bench, diff, platform) {
+      var d = lookup(diff) || translateCore(diff) || diff;
+      return bench + '，' + d + '（' + platform + '）';
+    }],
+    [/^(.+): Top ([\d.]+)%$/, function (m, name, pct) {
+      var t = lookup(name) || translateCore(name) || name;
+      return t + '：前 ' + pct + '%';
+    }],
+    [/^(.+): (#[\d,]+) of ([\d,]+) players, Top ([\d.]+)% Rating ([\d,.]+)$/, function (m, name, rank, total, pct, rating) {
+      var t = lookup(name) || translateCore(name) || name;
+      return t + '：' + rank + ' / 共 ' + total + ' 名玩家 · 前 ' + pct + '%，评分 ' + rating;
+    }],
+    [/^(.+): (#[\d,]+) of ([\d,]+) players, Top ([\d.]+)% Average ([\d.]+)%: its skills' Top %s combined with an average that counts the weaker one a little less than a plain average, lower is better\. Its leaderboard ranks players by this\.$/, function (m, name, rank, total, pct, avg) {
+      var t = lookup(name) || translateCore(name) || name;
+      return t + '：' + rank + ' / 共 ' + total + ' 名玩家 · 前 ' + pct + '%。平均 ' + avg + '%：由各子技能的前百分比合并计算，其中较弱项权重略低于普通平均，越低越好；该排行榜按此排名。';
+    }],
+    [/^(.+): (#[\d,]+) of ([\d,]+) players, Top ([\d.]+)%$/, function (m, name, rank, total, pct) {
+      var t = lookup(name) || translateCore(name) || name;
+      return t + '：' + rank + ' / 共 ' + total + ' 名玩家 · 前 ' + pct + '%';
+    }],
+    [/^(.+): Top ([\d.]+)%\. At the average, Versatility would be Top ([\d.]+)%\.$/, function (m, name, pct, avg) {
+      var t = lookup(name) || translateCore(name) || name;
+      return t + '：前 ' + pct + '% 达到平均水平时，全能评分可进入前 ' + avg + '%。';
+    }],
+    [/^(#[\d,]+) of ([\d,]+) players on the (.+) leaderboard \(Top ([\d.]+)%\)\.$/, function (m, rank, total, name, pct) {
+      var t = lookup(name) || translateCore(name) || name;
+      return t + '排行榜第 ' + rank.replace('#', '') + ' 名 / 共 ' + total + ' 名玩家（前 ' + pct + '%）';
+    }],
+    [/^The best (\d+) of (\d+) results, best first: half of Peak from the best (\d+), 90% from the best (\d+)$/, '共 $2 项成绩中最好的 $1 项（由高到低）：前 $3 项贡献一半巅峰评分，前 $4 项贡献 90%'],
+    [/^(\d+) results, best first: half of Experience from the best (\d+), 90% from the best (\d+)$/, '$1 项成绩（由高到低）：前 $2 项贡献一半经验评分，前 $3 项贡献 90%'],
+    [/^Top ([\d.]+)[–-]([\d.]+)%$/, '前 $1–$2%'],
+    [/^days in (\d{4})$/, '天（$1 年）'],
+    [/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec) (\d{4})$/, function (m, mon, y) { return y + ' 年 ' + monthZh(mon); }],
+    [/^(\d+) results$/, '$1 项成绩'],
+    [/^(\d+) current records? set$/, '$1 条当前纪录'],
+    [/^Records that day: from (\d+) to (\d+)$/, '当日纪录数：$1 至 $2'],
+    [/^Current records by day, (\d{4})$/, '$1 年按天统计的当前纪录'],
+    [/^(\d{1,2}) ([A-Z][a-z]{2,3}) (\d{4}), No current records set$/, function (m, d, mon, y) {
+      return y + ' 年 ' + monthZh(mon) + ' ' + parseInt(d, 10) + ' 日，无当前纪录';
+    }],
+    [/^(\d{1,2}) ([A-Z][a-z]{2,3}) (\d{4}), (\d+) current records? set, (.+?)[,.] View day details$/, function (m, d, mon, y, n, tail) {
+      var tr = tail.replace(/\bTop ([\d.]+)%/g, '前 $1%').replace(/,\s*and (\d+) more\.?/g, ' 等 $1 条');
+      return y + ' 年 ' + monthZh(mon) + ' ' + parseInt(d, 10) + ' 日，' + n + ' 条当前纪录：' + tr + '，查看当日详情';
+    }],
+    [/^(Clicking|Tracking|Switching|Movement|Static|Dynamic|Linear|Precise|Reactive|Control|Speed|Evasive|Stability) (\d+)%$/, function (m, name, pct) {
+      var t = lookup(name) || name;
+      return t + ' ' + pct + '%';
+    }],
+    [/^(.+) last year$/, function (m, name) {
+      var t = lookup(name) || translateCore(name) || name;
+      return t + '（去年）';
+    }],
+    [/^(#[\d,]+) to (#[\d,]+)$/, function (m, a, b) { return '第 ' + a.replace('#', '') + ' 名 → 第 ' + b.replace('#', '') + ' 名'; }],
+    [/^Top ([\d.]+)% a year ago$/, '一年前：前 $1%'],
+
     /* ---------- 标题 ---------- */
     [/^evxl \| Benchmark tracker for KovaaK's, Aimlabs and Aimbeast$/, "evxl | KovaaK's、Aimlabs 与 Aimbeast 基准测试追踪器"],
     [/^(.+) \| evxl$/, function (m, left) {
@@ -117,6 +223,7 @@
     [/^Show (.+) leaderboard$/, '显示 $1 排行榜'],
     [/^Show (.+) benchmarks$/, function (m, n) { return '显示 ' + (lookup(n) || n) + ' 基准'; }],
     [/^Play (.+) in (KovaaK's|Aimlabs|Aimbeast|Steam)$/, '在 $2 中游玩 $1'],
+    [/^Play (.+)$/, '游玩 $1'],
     [/^Select (.+) color$/, function (m, n) {
       var t = translateCore(n) || n;
       return '选择' + t + '颜色';
@@ -156,8 +263,8 @@
     [/^Gradient for (.+)$/, '$1 的渐变'],
     [/^Delete (.+)$/, '删除 $1'],
     [/^Duplicate (.+)$/, '复制 $1'],
-    [/^Collapse (.+)$/, '收起 $1'],
-    [/^Expand (.+)$/, '展开 $1'],
+    [/^Collapse (.+)$/, function (m, n) { var t = lookup(n) || translateCore(n) || n; return '收起 ' + t; }],
+    [/^Expand (.+)$/, function (m, n) { var t = lookup(n) || translateCore(n) || n; return '展开 ' + t; }],
     [/^Edit (.+) as$/, '编辑 $1 为'],
     [/^Difficulty: (.+), (\d+) to fix$/, '难度：$1，待修复 $2'],
     [/^Go to Difficulty: (.+), (\d+) to fix$/, '前往难度：$1（待修复 $2）'],

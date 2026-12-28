@@ -164,7 +164,7 @@ fn ext_version() -> String {
     serde_json::from_str::<serde_json::Value>(PLUGIN_MANIFEST)
         .ok()
         .and_then(|v| v.get("version").and_then(|x| x.as_str()).map(|s| s.to_string()))
-        .unwrap_or_else(|| "1.0.2".to_string())
+        .unwrap_or_else(|| "1.0.3".to_string())
 }
 
 fn hide_window(cmd: &mut Command) {

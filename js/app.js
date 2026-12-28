@@ -8202,7 +8202,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
           <section class="set-grp" id="set-plugin" data-sec="plugin">
             <h3 class="set-grp-t">浏览器汉化插件 <em id="pl-head">检测中</em></h3>
             <div class="set-card pl-card">
-              <div class="set-card-h"><b>EVXL 中文化</b><span id="pl-ver">v1.0.2 · Edge / Chrome</span></div>
+              <div class="set-card-h"><b>EVXL 中文化</b><span id="pl-ver">v1.0.3 · Edge / Chrome</span></div>
               <p class="set-line"><span>本机状态</span><b id="pl-status">检测中…</b></p>
               <p class="set-note is-warn" id="pl-note" hidden></p>
               <div class="set-tools is-pair">

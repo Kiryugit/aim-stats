@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "EVXL 中文化",
   "short_name": "EVXL 汉化",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "将 beta.evxl.app / evxl.app 的界面实时汉化为简体中文，站内跳转、弹窗与动态内容自动翻译。",
   "icons": {
     "16": "icons/icon16.png",
