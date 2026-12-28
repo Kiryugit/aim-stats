@@ -65,6 +65,16 @@ node tools/portable.mjs             # 拷进 dist-portable/，只留当前版，
 
 > 版本号只改 `tools/version.mjs`，它会同步 `index.html`、`tauri.conf.json`、`Cargo.toml`。
 
+### 5. 浏览器汉化插件（桌面版内置）
+
+桌面版把 `evxl.app` 汉化扩展内嵌进了 exe：打开 **设置 → 插件 → 一键安装**，会把扩展解压到
+`%LOCALAPPDATA%\EVXL-Dashboard\plugins\evxl-zh-cn\`，并写入 Edge / Chrome 的外部扩展注册表；
+面板会实时显示本机是否已安装、是否已启用（扫描 Edge / Chrome 的配置目录）。
+
+- 扩展源码在 `extensions/evxl-zh-cn/`（固定扩展 ID `lioepjpgnkhpbkhoippjjflnfcnpgphg`，版本见 manifest）
+- 重新打包 CRX：`node tools/plugin-pack.mjs` → `extensions/evxl-zh-cn.crx`
+- Edge / Chrome 对非商店扩展有安全限制：重启浏览器后首次如显示「待启用」，点面板里的「打开扩展页」把开关打开一次即可。
+
 ### 第一次打开：引导页
 
 站点不预置任何人的数据。第一次进来看到的是引导页，填 **SteamID64** 即可：
