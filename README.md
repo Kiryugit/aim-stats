@@ -71,7 +71,7 @@ node tools/portable.mjs             # 拷进 dist-portable/，只留当前版，
 `%LOCALAPPDATA%\EVXL-Dashboard\plugins\evxl-zh-cn\`，并写入 Edge / Chrome 的外部扩展注册表；
 面板会实时显示本机是否已安装、是否已启用（扫描 Edge / Chrome 的配置目录）。
 
-- 扩展源码在 `extensions/evxl-zh-cn/`（固定扩展 ID `lioepjpgnkhpbkhoippjjflnfcnpgphg`，版本见 manifest）
+- 扩展源码在 `extensions/evxl-zh-cn/`（固定扩展 ID `lioepjpgnkhpbkhoippjjflnfcnpgphg`，当前 v1.0.3，已覆盖玩家基准详情页与评分明细页）
 - 重新打包 CRX：`node tools/plugin-pack.mjs` → `extensions/evxl-zh-cn.crx`
 - Edge / Chrome 对非商店扩展有安全限制：重启浏览器后首次如显示「待启用」，点面板里的「打开扩展页」把开关打开一次即可。
 
