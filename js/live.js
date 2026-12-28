@@ -383,7 +383,7 @@
         </div>
         <div class="lv-demo-flag" id="lv-demo-flag" hidden>DEMO DATA</div>
         <div class="lv-stage-foot">
-          <span class="lv-hint">拖拽旋转 · 点击节点</span>
+          <span class="lv-hint"><span class="lh-mouse">拖拽旋转 · 点击节点</span><span class="lh-touch">单指拖动旋转 · 点按节点</span></span>
           <div class="lv-actions">
             <button class="lv-btn is-on" type="button" data-lv="view-core">核心</button>
             <button class="lv-btn" type="button" data-lv="view-chart">图表</button>

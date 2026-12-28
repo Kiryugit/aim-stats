@@ -5870,7 +5870,7 @@ const LB_URL = 'data/leaderboard.js';
     return `
       <div class="section-head">
         <div class="section-title"><h2>能力 · 技能构成</h2><span class="en">SKILLS · ${labels.length}</span></div>
-        <div class="section-note">全面性 = 6 个瞄准领域 Top% 的平均 · 至少 ${C.fmtInt(p.ratings.versatility ? p.ratings.versatility.minAreas : 4)} 个领域 · 点表格行直达训练</div>
+        <div class="section-note">全面性 = 6 个瞄准领域 Top% 平均 · 至少 ${C.fmtInt(p.ratings.versatility ? p.ratings.versatility.minAreas : 4)} 个领域 · 点行直达训练</div>
       </div>
 
       <div class="wb wb-skills">
@@ -7255,7 +7255,7 @@ const LB_URL = 'data/leaderboard.js';
       <div class="panel rk-panel">
         <div class="rk-toolbar">
           <div class="rk-search">
-            <input id="lb-q" type="text" aria-label="搜索玩家名或粘贴 SteamID / 主页链接 / 好友代码" placeholder="搜索玩家名 · 或粘贴 SteamID64 / 主页链接 / 好友代码…" spellcheck="false" autocomplete="off" value="${esc(state.ui.rank.q || '')}">
+            <input id="lb-q" type="text" aria-label="搜索玩家名或粘贴 SteamID / 主页链接 / 好友代码" placeholder="搜索玩家 / SteamID64 / 链接" spellcheck="false" autocomplete="off" value="${esc(state.ui.rank.q || '')}">
             <span class="rk-count">${esc(lbCountText(v))}</span>
           </div>
           <div class="rk-filters" role="group" aria-label="榜单筛选">${lbFilterChipsHtml(v)}</div>
@@ -7922,7 +7922,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       <header class="set-hd">
         <div class="set-hd-l">
           <h1 class="set-hd-t">设置</h1>
-          <p class="set-sub">改动即时生效并自动保存 · 按 <b>Esc</b> 回到上一页</p>
+          <p class="set-sub">改动即时生效并自动保存</p>
         </div>
         <button type="button" class="set-back" id="dbg-close" title="回到上一页 (Esc)">
           <span aria-hidden="true">←</span> 返回
@@ -7946,7 +7946,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
             <h3 class="set-grp-t">账号 <span class="set-fold-n" id="dbg-acct-num"></span></h3>
             <div class="acct-list" id="dbg-accounts"></div>
             <button type="button" class="set-add-main" id="dbg-acct-add"><span aria-hidden="true">＋</span> 添加账号</button>
-            <p class="set-note">在此切换、添加、移除账号。右上角名称旁的下拉菜单是同一列表的快捷入口。</p>
+            <p class="set-note">在此切换、添加、移除账号。</p>
           </section>
 
           <section class="set-grp" id="set-export" data-sec="export">
@@ -9720,7 +9720,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     const navN = $('set-nav-n');
     if (navN) navN.textContent = state.accounts.length ? String(state.accounts.length) : '';
     if (!state.accounts.length) {
-      host.innerHTML = '<div class="acct-empty">暂无账号。点击顶栏名称旁的下拉菜单 →「添加账号」，填写 SteamID64，或直接粘贴昵称 / 资料链接。</div>';
+      host.innerHTML = '<div class="acct-empty">暂无账号。点击下方「添加账号」，填写 SteamID64，或直接粘贴昵称 / 资料链接。</div>';
       return;
     }
     host.innerHTML = state.accounts.map((a) => {

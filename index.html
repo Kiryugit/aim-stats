@@ -7,8 +7,8 @@
 <title>KiryuZ · EVXL 评分看板</title>
 <!-- 版本号与更新时间：底栏正中显示的那一串。
      改完代码跑 node tools/version.mjs 会自动 bump 并刷新时间，别手写别的格式。 -->
-<meta name="evxl-version" content="1.29.8">
-<meta name="evxl-built" content="2026-12-28T08:07+08:00">
+<meta name="evxl-version" content="1.29.9">
+<meta name="evxl-built" content="2026-12-28T11:57+08:00">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+CiAgPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNy41IiBmaWxsPSIjMDgwQjEwIi8+CiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxjaXJjbGUgY3g9IjE2IiBjeT0iMTYiIHI9IjguNCIgc3Ryb2tlPSIjNERFM0ZGIiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLWRhc2hhcnJheT0iNTggMzIiIHBhdGhMZW5ndGg9IjM2MCIvPgogICAgPHBhdGggZD0iTTE2IDIuNHYyLjZNMTYgMjd2Mi42TTIuNCAxNmgyLjZNMjcgMTZoMi42IiBzdHJva2U9IiNEREY2RkYiIHN0cm9rZS13aWR0aD0iMS40NSIgb3BhY2l0eT0iLjgyIi8+CiAgPC9nPgogIDxjaXJjbGUgY3g9IjE2IiBjeT0iMTYiIHI9IjEuNjUiIGZpbGw9IiM0REUzRkYiLz4KPC9zdmc+Cg==">
 <meta name="description" content="把 evxl 的 KovaaK's 评分整理成可直接用于训练的参考：峰值实力、四项总评、名次门槛、场景强弱与技术短板，一屏阅毕。">
 <meta name="author" content="KiryuZ">
@@ -30,19 +30,19 @@
 <meta name="twitter:description" content="峰值实力、四项总评、名次门槛、场景强弱与技术短板，一屏看完。">
 <meta name="twitter:image" content="https://kiryugit.github.io/aim-stats/assets/og-cover.jpg">
 
-<link rel="stylesheet" href="css/style.css?v=1.29.8">
+<link rel="stylesheet" href="css/style.css?v=1.29.9">
 <!-- 新视觉方向（Halo 5 语言）：只作用于 body[data-skin="next"] 下的总览页。
      逐页接管期间与旧样式并存；全部接管完再删掉这一行和 body 上的 data-skin。 -->
-<link rel="stylesheet" href="css/next.css?v=1.29.8">
+<link rel="stylesheet" href="css/next.css?v=1.29.9">
 <!-- THEME v2（深空 HUD）：最后加载，负责把底色/字体/明暗分层全部换掉。
      删掉这一行 + body 上的 data-theme 即可完整回滚到 v1.20.0 的观感。 -->
-<link rel="stylesheet" href="css/theme.css?v=1.29.8">
+<link rel="stylesheet" href="css/theme.css?v=1.29.9">
 <!-- unslop 覆盖层（2026-12-12）：最后加载，全站视觉纠偏。
      只在 body[data-theme="v2"] 内生效；删掉这一行即可回滚到 1.21.76 的观感。 -->
-<link rel="stylesheet" href="css/unslop.css?v=1.29.8">
-<link rel="stylesheet" href="css/live.css?v=1.29.8">
-<link rel="stylesheet" href="css/segbar.css?v=1.29.8">
-<link rel="stylesheet" href="css/fx.css?v=1.29.8">
+<link rel="stylesheet" href="css/unslop.css?v=1.29.9">
+<link rel="stylesheet" href="css/live.css?v=1.29.9">
+<link rel="stylesheet" href="css/segbar.css?v=1.29.9">
+<link rel="stylesheet" href="css/fx.css?v=1.29.9">
 </head>
 <body data-accent="ice" data-density="compact" data-skin="next" data-theme="v2">
 
@@ -66,10 +66,10 @@
   <div class="wl-card">
     <p class="wl-kicker">EVXL · KOVAAK'S · PLAYER RATINGS</p>
     <h1 class="wl-title">评分看板<span>把 evxl 评分整理成训练参考</span></h1>
-    <p class="wl-lead"><span>填写 SteamID64，或直接粘贴 Steam / evxl 个人资料链接 ——</span><span>自动转换为 ID。无需注册、无需授权，只读。</span></p>
+    <p class="wl-lead"><span>填写 SteamID64 或 Steam / evxl 链接 ——</span><span>自动转换为 ID。无需注册、无需授权，只读。</span></p>
 
     <form class="wl-form" id="wl-form" autocomplete="off">
-      <input type="text" id="wl-input" placeholder="76561198… 或 steamcommunity.com/id/你的自定义链接" spellcheck="false" aria-label="SteamID64 或个人资料链接">
+      <input type="text" id="wl-input" placeholder="SteamID64 或 Steam 主页链接" spellcheck="false" aria-label="SteamID64 或个人资料链接">
       <button type="submit" id="wl-go">开始</button>
     </form>
     <p class="wl-hint" id="wl-hint" role="status" aria-live="polite">尚无 SteamID64？登录 Steam 后打开「个人资料」，地址栏中的 17 位数字即为 ID。 <button type="button" class="wl-fmt" id="wl-fmt">支持哪些写法？</button></p>
@@ -216,7 +216,7 @@
     <p class="sheet-lead">填 SteamID64，或者直接把个人资料链接 / 昵称粘进来 —— 自动换成 ID。不用注册，不用授权，只读。</p>
     <form class="acctadd-form" id="acctadd-form" autocomplete="off">
       <label class="acctadd-lb" for="acctadd-id">账号</label>
-      <input type="text" id="acctadd-id" placeholder="76561198… 或 steamcommunity.com/id/你的自定义链接" spellcheck="false" autocomplete="off">
+      <input type="text" id="acctadd-id" placeholder="SteamID64 或 Steam 主页链接" spellcheck="false" autocomplete="off">
       <label class="acctadd-lb" for="acctadd-name">备注名<em>可留空</em></label>
       <input type="text" id="acctadd-name" placeholder="大号 / 小号 / 练枪用" spellcheck="false" autocomplete="off">
       <div class="acctadd-act">
@@ -352,15 +352,15 @@
   </div>
 </div>
 
-<script src="js/core.js?v=1.29.8"></script>
-<script src="js/bench.js?v=1.29.8"></script>
-<script src="js/skills.js?v=1.29.8"></script>
-<script src="js/goals.js?v=1.29.8"></script>
-<script src="js/charts.js?v=1.29.8"></script>
-<script src="js/share.js?v=1.29.8"></script>
-<script src="js/local-web.js?v=1.29.8"></script>
-<script src="js/app.js?v=1.29.8"></script>
-<script src="js/live.js?v=1.29.8"></script>
-<script src="js/effects.js?v=1.29.8"></script>
+<script src="js/core.js?v=1.29.9"></script>
+<script src="js/bench.js?v=1.29.9"></script>
+<script src="js/skills.js?v=1.29.9"></script>
+<script src="js/goals.js?v=1.29.9"></script>
+<script src="js/charts.js?v=1.29.9"></script>
+<script src="js/share.js?v=1.29.9"></script>
+<script src="js/local-web.js?v=1.29.9"></script>
+<script src="js/app.js?v=1.29.9"></script>
+<script src="js/live.js?v=1.29.9"></script>
+<script src="js/effects.js?v=1.29.9"></script>
 </body>
 </html>

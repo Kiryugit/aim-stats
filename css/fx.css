@@ -1595,3 +1595,225 @@ body[data-theme="v2"] .sidebar .side-foot .side-ext svg {
   height: 14px;
 }
 }
+
+/* ============================================================================
+   移动端体验优化（v1.29.9，≤760px）
+   ----------------------------------------------------------------------------
+   1) 欢迎页：欢迎卡在 390/320 高于视口时原本被 body overflow:hidden 裁掉且
+      不能滚动，「看看预览效果」根本点不到。改为自身纵向滚动 + 紧凑间距。
+   2) 顶部导航：条高 42 → 50，页签 40px 触控高度，右侧加渐隐提示横向可滑，
+      支持 scroll-snap；≤360px 收起次要的抖音入口，把宽度让给页签。
+   3) 触控目标：筛选项、场景按钮、行操作、底栏 chip、场记按钮统一 ≥34px；
+      文本输入框 16px，避免 iOS 聚焦自动放大页面。
+   4) 能力页领域概览 3 格一行，320/390 不再把 3 个短统计堆成 209px 高。
+   5) 设置页头：返回键不再压副标题；去掉移动端不存在的「按 Esc」「右上角
+      下拉菜单」提示。
+   6) Toast 移到导航条下方全宽显示，不再盖住底部图表/按钮；场记手势提示
+      按触屏设备改成「单指拖动旋转 · 点按节点」。
+   ============================================================================ */
+@media (max-width: 760px) {
+  body[data-theme="v2"] { --mob-nav-h: calc(50px + env(safe-area-inset-top, 0px)); }
+
+  /* —— 1. 欢迎页可滚动 + 紧凑 —— */
+  body[data-theme="v2"] .welcome {
+    place-items: start center !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) 12px calc(20px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  body[data-theme="v2"] .welcome .wl-card {
+    margin: 0 auto !important;
+    padding: 18px 16px 16px !important;
+    border-radius: 16px !important;
+  }
+  body[data-theme="v2"] .wl-kicker { margin-bottom: 12px !important; letter-spacing: .18em !important; }
+  body[data-theme="v2"] .wl-title { font-size: clamp(32px, 9.6vw, 38px) !important; }
+  body[data-theme="v2"] .wl-title span { margin-top: 10px !important; }
+  body[data-theme="v2"] .wl-lead { margin: 14px 0 16px !important; line-height: 1.7 !important; }
+  body[data-theme="v2"] .wl-form input,
+  body[data-theme="v2"] .wl-form button { height: 48px !important; }
+  body[data-theme="v2"] .wl-steps { margin-top: 20px !important; padding-top: 14px !important; }
+  body[data-theme="v2"] .wl-steps li { padding: 9px 0 !important; }
+  body[data-theme="v2"] .wl-steps li + li { margin-top: 0 !important; padding-top: 10px !important; }
+  body[data-theme="v2"] .wl-foot {
+    display: flex !important; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px 12px; margin-top: 16px !important; padding-top: 12px !important;
+  }
+  body[data-theme="v2"] .wl-owner { min-height: 36px; display: inline-flex; align-items: center; padding: 0 12px !important; }
+
+  /* —— 2. 顶部导航 —— */
+  body[data-theme="v2"] .sidebar {
+    height: var(--mob-nav-h) !important;
+    padding: env(safe-area-inset-top, 0px) 8px 0 !important;
+    gap: 4px;
+  }
+  body[data-theme="v2"] .main { top: var(--mob-nav-h) !important; }
+  body[data-theme="v2"] .loading-bar { top: var(--mob-nav-h) !important; }
+  body[data-theme="v2"] .frame { inset: calc(var(--mob-nav-h) + 12px) 12px calc(var(--bar-h) + 14px) !important; }
+  body[data-theme="v2"] .sidebar .tabs {
+    height: 100%;
+    align-items: center;
+    gap: 2px !important;
+    padding: 0 18px 0 2px !important;
+    scroll-snap-type: x proximity;
+    scroll-padding-left: 4px;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
+  }
+  body[data-theme="v2"] .sidebar .tabs::-webkit-scrollbar { display: none; }
+  body[data-theme="v2"] .sidebar .tab {
+    height: 40px !important;
+    min-width: 62px;
+    padding: 0 10px !important;
+    justify-content: center;
+    scroll-snap-align: center;
+  }
+  body[data-theme="v2"] .sidebar .tab-ind {
+    top: 5px !important;
+    height: 40px !important;
+    border-radius: 10px !important;
+  }
+  body[data-theme="v2"] .side-acts { padding: 0 !important; gap: 4px !important; }
+  body[data-theme="v2"] .side-acts .chip {
+    min-height: 34px !important;
+    padding: 0 10px !important;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  body[data-theme="v2"] .sidebar .side-foot { margin-left: 2px !important; gap: 4px !important; }
+  body[data-theme="v2"] .sidebar .side-set {
+    width: 34px !important; height: 34px;
+    min-height: 34px !important;
+    padding: 0 !important;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 8px !important;
+  }
+  body[data-theme="v2"] .sidebar .side-foot .side-ext {
+    width: 34px !important; height: 34px !important;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 8px !important;
+  }
+
+  /* —— 3. 触控目标 / 输入框字号 —— */
+  body[data-theme="v2"] :is(#main, .sheet, .welcome) :is(input[type="text"], input[type="search"], input[type="number"], textarea) {
+    font-size: 16px !important;
+  }
+  body[data-theme="v2"] #main :is(.input, select) { min-height: 38px !important; }
+  body[data-theme="v2"] #main :is(.sid-btn, .delta-btn, .rx-go, .nf-toggle, .tier-chip, button.chip, a.chip, .dir-btn, .set-btn, .lab-chip, .rk-fchip, .rk-follow, .rk-add, .rk-more, .rk-who-btn, .lv-btn, .dp-mode) {
+    min-height: 34px;
+  }
+  body[data-theme="v2"] #main .rk-more { min-width: 34px; padding-left: 0; padding-right: 0; }
+  body[data-theme="v2"] #main .delta-btn { min-width: 34px; }
+  body[data-theme="v2"] #main .tv { min-height: 40px; }
+  body[data-theme="v2"] #main .play:not(.is-lg)::after { inset: -8px !important; }
+  body[data-theme="v2"] #scr-train select.is-mini { min-height: 34px !important; }
+  body[data-theme="v2"] #main .set-nav-i,
+  body[data-theme="v2"] .set-back { min-height: 36px !important; }
+
+  /* —— 4. 能力页领域概览：3 个短统计一行 —— */
+  body[data-theme="v2"] #scr-skills .stat-row.is-compact.is-spec {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  body[data-theme="v2"] #scr-skills .stat-row.is-compact.is-spec .stat { padding: 6px 0 2px !important; min-width: 0; }
+  body[data-theme="v2"] #scr-skills .stat-row.is-compact.is-spec .stat + .stat { padding-left: 8px !important; border-left: 0 !important; }
+  body[data-theme="v2"] #scr-skills .stat-row.is-compact.is-spec .stat .k { font-size: 12px !important; letter-spacing: .04em !important; }
+  body[data-theme="v2"] #scr-skills .stat-row.is-compact.is-spec .stat .v {
+    font-size: 16px !important; line-height: 1.35 !important;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  body[data-theme="v2"] #scr-skills .stat-row.is-compact.is-spec .stat .sub { font-size: 12px !important; }
+  body[data-theme="v2"] .section-note,
+  body[data-theme="v2"] .set-sub,
+  body[data-theme="v2"] .wl-lead { text-wrap: pretty; }
+
+  /* —— 4.5 总览 · 身份条：长榜单名不出卡片，省略在名字上，段位保留 —— */
+  body[data-theme="v2"] #scr-overview .id-strip .ie-g { align-items: stretch !important; max-width: 100%; }
+  body[data-theme="v2"] #scr-overview .id-strip .ie-chips { width: 100%; max-width: 100%; }
+  body[data-theme="v2"] #scr-overview .id-strip .rk-chip,
+  body[data-theme="v2"] #scr-overview .id-strip .set-chip { max-width: 100%; }
+  body[data-theme="v2"] #scr-overview .id-strip .rk-chip b { flex: 0 0 auto; }
+  body[data-theme="v2"] #scr-overview .id-strip .rk-chip span { min-width: 0; }
+
+  /* —— 5. 设置页头 —— */
+  body[data-theme="v2"] .set-hd {
+    flex-wrap: nowrap;
+    align-items: flex-start !important;
+    gap: 10px !important;
+    padding: 4px 0 14px !important;
+  }
+  body[data-theme="v2"] .set-hd-l { flex: 1 1 auto; min-width: 0; }
+  body[data-theme="v2"] .set-hd-t { font-size: 28px !important; }
+  body[data-theme="v2"] .set-sub { margin-top: 6px !important; }
+  body[data-theme="v2"] .set-back { flex: 0 0 auto; margin-top: 2px; padding: 0 12px !important; }
+
+  /* —— 6. Toast / 场记触屏提示 —— */
+  body[data-theme="v2"] .toast-wrap {
+    left: 12px; right: 12px;
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+    align-items: stretch;
+  }
+  body[data-theme="v2"] .toast {
+    width: 100%;
+    max-width: none !important;
+    padding: 10px 12px !important;
+    border-radius: 8px !important;
+    border-left-width: 3px !important;
+    font-size: 13px !important;
+    line-height: 1.5;
+  }
+
+  /* —— 7. 其余移动端细节 —— */
+  /* 设置页签也可横向滑：仅窄屏（确实溢出时）用右侧渐隐提示还有内容 */
+  body[data-theme="v2"][data-skin="next"] #scr-settings #set-nav {
+    scroll-snap-type: x proximity;
+  }
+  body[data-theme="v2"][data-skin="next"] #scr-settings #set-nav .set-nav-i { scroll-snap-align: center; }
+  /* 账号行在窄屏收紧间距，让 17 位 SteamID64 单行完整显示；删除键定到 30px 并外扩热区 */
+  body[data-theme="v2"] #scr-settings .acct {
+    padding: 8px !important;
+    gap: 6px !important;
+  }
+  body[data-theme="v2"] #scr-settings .acct .ava { width: 32px !important; height: 32px !important; flex-basis: 32px !important; }
+  body[data-theme="v2"] #scr-settings .acct .st { padding: 3px 6px !important; letter-spacing: .02em !important; }
+  body[data-theme="v2"] #scr-settings .acct .del {
+    position: relative;
+    width: 30px; height: 30px; padding: 0 !important;
+    display: inline-flex; align-items: center; justify-content: center;
+    flex: 0 0 30px;
+  }
+  body[data-theme="v2"] #scr-settings .acct .del::after { content: ''; position: absolute; inset: -4px; }
+  body[data-theme="v2"] #scr-settings .acct .sid {
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    letter-spacing: 0 !important;
+    line-height: 1.2;
+  }
+}
+
+@media (max-width: 370px) {
+  body[data-theme="v2"][data-skin="next"] #scr-settings #set-nav {
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 16px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 16px), transparent 100%);
+    padding-right: 16px !important;
+  }
+}
+
+@media (max-width: 360px) {
+  body[data-theme="v2"] .sidebar .side-foot .side-ext { display: none !important; }
+  body[data-theme="v2"] .sidebar .tab { min-width: 58px; padding: 0 8px !important; }
+  body[data-theme="v2"] .welcome .wl-card { padding: 16px 14px 14px !important; }
+  body[data-theme="v2"] .wl-title { font-size: 30px !important; }
+  body[data-theme="v2"] .wl-lead span { text-wrap: balance; }
+}
+
+/* 场记画布手势提示：鼠标设备说「点击」，触屏设备说「点按 / 单指拖动」 */
+body[data-theme="v2"] .lv-hint .lh-touch { display: none; }
+@media (hover: none), (pointer: coarse) {
+  body[data-theme="v2"] .lv-hint .lh-mouse { display: none; }
+  body[data-theme="v2"] .lv-hint .lh-touch { display: inline; }
+}
