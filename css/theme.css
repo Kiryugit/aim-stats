@@ -891,7 +891,7 @@ body[data-theme="v2"] .nx-sw input:focus-visible { outline: 1px solid var(--nx-h
 body[data-theme="v2"] .set-tool,
 body[data-theme="v2"] .set-btn {
   border: 1px solid rgba(255, 255, 255, .16) !important;
-  border-radius: 0 !important;
+  border-radius: 8px !important;
   background: rgba(255, 255, 255, .025) !important;
   color: var(--nx-text-dim) !important;
   font-size: var(--fs-xs) !important;
@@ -908,7 +908,7 @@ body[data-theme="v2"] .set-btn:hover {
 }
 body[data-theme="v2"] .set-danger .set-dbtn {
   border: 1px solid rgba(255, 92, 122, .28) !important;
-  border-radius: 0 !important;
+  border-radius: 8px !important;
   background: none !important;
   color: rgba(255, 92, 122, .85) !important;
   font-size: var(--fs-xs) !important;
@@ -916,7 +916,7 @@ body[data-theme="v2"] .set-danger .set-dbtn {
 }
 body[data-theme="v2"] .set-inp {
   border: 1px solid rgba(255, 255, 255, .14) !important;
-  border-radius: 0 !important;
+  border-radius: 8px !important;
   background: rgba(255, 255, 255, .022) !important;
   color: var(--nx-text) !important;
   font-size: var(--fs-sm) !important;
@@ -1040,7 +1040,7 @@ body[data-theme="v2"] .dp-row.is-done .dp-box {
 }
 body[data-theme="v2"] .dp-box {
   border: 1px solid rgba(255, 255, 255, .20) !important;
-  border-radius: 0 !important;
+  border-radius: 4px !important;
   color: var(--nx-hi) !important;
   font-size: var(--fs-micro) !important;
 }
@@ -1076,7 +1076,7 @@ body[data-theme="v2"] .dp-tag.is-pb { color: var(--nx-hi) !important; }
       原来每行条色由 inline style 写死（rgba(255,255,255,.28)），
       七行同一个灰，读者只能靠长度对比，选中项又整块变亮 —— 现在反过来。 */
 body[data-theme="v2"] .ar-row {
-  border-radius: 0 !important;
+  border-radius: 8px !important;
   padding: 6px 0 !important;
 }
 body[data-theme="v2"] .ar-row .bar { background: rgba(255, 255, 255, .05) !important; }
@@ -1411,7 +1411,7 @@ body[data-theme="v2"] .wl-form input {
   height: 50px;
   padding: 0 16px !important;
   border: 1px solid rgba(255, 255, 255, .14) !important;
-  border-radius: 0 !important;
+  border-radius: 8px !important;
   background: rgba(255, 255, 255, .028) !important;
   color: var(--nx-text) !important;
   font-family: var(--nx-font-num) !important;
@@ -2331,7 +2331,7 @@ body[data-theme="v2"] .side-brand .sw-ava {
   width: 16px !important;
   height: 16px !important;
   flex: 0 0 16px !important;
-  border-radius: 0 !important;
+  border-radius: 50% !important;
   font-size: var(--fs-2xs) !important;
 }
 body[data-theme="v2"] .side-brand .brand-sub {
@@ -3200,14 +3200,14 @@ body[data-theme="v2"] ::-webkit-scrollbar-thumb:hover {
 }
 body[data-theme="v2"] ::-webkit-scrollbar-corner { background: transparent; }
 
-/* 38.3 圆角：方角主题里 chip 还是 2px，是唯一残留的"柔和" */
+/* 38.3 圆角：按钮 / 标签统一 8px（与全站圆角体系一致，不再压成方角） */
 body[data-theme="v2"] .chip,
 body[data-theme="v2"] .goal-chip,
 body[data-theme="v2"] .lbe-btn,
 body[data-theme="v2"] .tag,
 body[data-theme="v2"] .pos-badge,
 body[data-theme="v2"] .delta-btn {
-  border-radius: 0 !important;
+  border-radius: 8px !important;
 }
 
 /* 38.4 控件高度：三档模数 22 / 26 / 44 */
@@ -3275,7 +3275,7 @@ body[data-theme="v2"] .toast {
   padding: 9px 14px 9px 13px !important;
   border: 0 !important;
   border-left: 2px solid var(--nx-hi) !important;
-  border-radius: 0 !important;
+  border-radius: 11px !important;
   background: #0C0F14 !important;
   box-shadow: 0 10px 34px rgba(0, 0, 0, .62), inset 0 1px 0 rgba(255, 255, 255, .05) !important;
   font-size: var(--fs-xs) !important;
@@ -3449,7 +3449,7 @@ body[data-theme="v2"] :is(#scr-overview, .screen) .play.is-lg {
   display: inline-flex !important;
   align-items: center !important;
   gap: 6px !important;
-  border-radius: 2px !important;
+  border-radius: 8px !important;
   flex: 0 0 auto !important;
 }
 body[data-theme="v2"] :is(#scr-overview, .screen) .play.is-lg span {

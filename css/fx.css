@@ -1894,3 +1894,90 @@ body.is-desktop[data-theme="v2"] .win-ctrl .win-btn.is-close:hover {
 #set-plugin .pl-card .set-tools { margin-top: 12px; }
 #set-plugin .pl-card #pl-note.is-warn { color: rgba(255, 199, 107, .86) !important; }
 #set-nav-plugin:empty { display: none; }
+
+/* ============================================================================
+   v1.29.12 · 全站圆角收口 + 设置页间隙修复
+   ----------------------------------------------------------------------------
+   1) 统一圆角层级：普通按钮 / 标签 / 输入框 8px，紧凑图标按钮 6px，
+      卡片 14px、弹窗 16px、设置返回与当前态胶囊 999px；表格与列表行保持直线。
+   2) 分段控件去掉外框内边距与子项间隙：外层 9px（含 1px 边框）配内按钮 8px，
+      激活项贴合外框内缘，不再出现左侧 / 顶部的深色细缝。
+   3) 设置页主标题后紧跟的子标题取消重复顶线与上间距，消除数据页标题下空白带。
+   ========================================================================== */
+
+/* 1. 通用按钮兜底：低特异性 + !important，让位于下列显式覆盖与独立设计 */
+:where(body[data-theme="v2"][data-skin="next"]) :where(#main, .sheet, .welcome, .sidebar, .acct-menu) button:where(:not(.tv):not(.play):not(.win-btn):not(.sheet-x):not(.set-back)) {
+  border-radius: 8px !important;
+}
+
+/* 2. 独立半径控件 */
+body[data-theme="v2"][data-skin="next"] #scr-settings .set-back { border-radius: 999px !important; }
+body[data-theme="v2"][data-skin="next"] :is(#main, .sheet, .welcome) .play:not(.is-lg) { border-radius: 6px !important; }
+body[data-theme="v2"][data-skin="next"] :is(#main, .sheet, .welcome) .play.is-lg { border-radius: 8px !important; }
+body[data-theme="v2"][data-skin="next"] .win-ctrl .win-btn { border-radius: 7px !important; }
+body[data-theme="v2"][data-skin="next"] .sheet-card .sheet-x { border-radius: 9px !important; }
+
+/* 3. 非按钮形态的标签 / 输入框 */
+body[data-theme="v2"][data-skin="next"] :is(#main, .sheet, .welcome) :is(.chip, .set-chip, .rk-chip, .rk-me-chip, .goal-chip, .delta-btn, .rx-go, .nf-toggle, .tier-chip, .lab-chip, .dir-btn, .rk-fchip, .rk-who-btn, .lv-btn, .dp-mode) {
+  border-radius: 8px !important;
+}
+body[data-theme="v2"][data-skin="next"] #main :is(.input, input[type="search"], input[type="text"], input[type="number"], select, textarea),
+body[data-theme="v2"][data-skin="next"] #scr-settings .set-inp,
+body[data-theme="v2"][data-skin="next"] .wl-form input {
+  border-radius: 8px !important;
+}
+body[data-theme="v2"][data-skin="next"] #main #scr-rankings .rk-search input { border-radius: 8px !important; }
+body[data-theme="v2"][data-skin="next"] #main #scr-rankings :is(.rk-cut, .rk-fchip, .rk-follow, .rk-add, .rk-more, .rk-expand, .rk-empty-btn, .rk-cta, .rk-me-chip) { border-radius: 8px !important; }
+body[data-theme="v2"][data-skin="next"] #main #scr-rankings .rk-live-x { border-radius: 6px !important; }
+body[data-theme="v2"][data-skin="next"] #main #scr-rankings .rk-hist-me span { border-radius: 6px !important; }
+body[data-theme="v2"][data-skin="next"] #main #scr-rankings .rk-live { border-radius: 10px !important; }
+
+/* 4. 场记空态卡 / 玩家卡 */
+body[data-theme="v2"][data-skin="next"] #scr-live .lv-empty { border-radius: 12px !important; }
+body[data-theme="v2"][data-skin="next"] #scr-live .lv-empty a { border-radius: 8px !important; }
+body[data-theme="v2"][data-skin="next"] #playercard .pc-btn { border-radius: 8px !important; }
+body[data-theme="v2"][data-skin="next"] #playercard .pc-ava { border-radius: 50% !important; }
+body[data-theme="v2"][data-skin="next"] #playercard .pc-stat { border-radius: 8px !important; }
+
+/* 5. 头像 / 账号浮层 / 设置导航小件 */
+body[data-theme="v2"][data-skin="next"] .am-row { border-radius: 7px !important; }
+body[data-theme="v2"][data-skin="next"] .am-row .ava { border-radius: 50% !important; }
+body[data-theme="v2"][data-skin="next"] #scr-settings :is(.set-fold > summary, .set-ft a, .set-ft button, .acct .del, .set-danger .set-dbtn) { border-radius: 8px !important; }
+body[data-theme="v2"][data-skin="next"] #scr-settings .set-grp > .ord-item { border-radius: 7px !important; }
+body[data-theme="v2"][data-skin="next"] .toast { border-radius: 11px !important; }
+
+/* 6. 分段控件：外框 9px（含 1px 边）/ 内按钮 8px，零内边距零间隙，激活块贴边 */
+body[data-theme="v2"][data-skin="next"] .seg,
+body[data-theme="v2"][data-skin="next"] #scr-settings .seg {
+  padding: 0 !important;
+  gap: 0 !important;
+  height: auto !important;
+  border-radius: 9px !important;
+  overflow: visible !important;
+}
+body[data-theme="v2"][data-skin="next"] .seg > button,
+body[data-theme="v2"][data-skin="next"] #scr-settings .seg > button {
+  margin: 0 !important;
+  height: 27px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background-clip: padding-box !important;
+}
+body[data-theme="v2"][data-skin="next"] .seg.is-wide > button,
+body[data-theme="v2"][data-skin="next"] #scr-settings .seg.is-wide > button { flex: 1 1 0 !important; }
+
+/* 7. 设置页：主标题后紧跟的子标题取消重复顶线 + 上间距，消除数据页标题下空白带 */
+body[data-theme="v2"][data-skin="next"] #scr-settings .set-grp-t + .set-sub-t {
+  margin-top: 8px !important;
+  padding-top: 0 !important;
+  border-top: 0 !important;
+}
+
+/* 8. 320/360 极窄屏：带分段控件的设置行改为上下排，避免「场景名」三段选项被卡片裁掉 */
+@media (max-width: 360px) {
+  body[data-theme="v2"][data-skin="next"] #scr-settings .set-row:has(.seg) {
+    grid-template-columns: minmax(0, 1fr) !important;
+    row-gap: 6px;
+  }
+  body[data-theme="v2"][data-skin="next"] #scr-settings .set-row:has(.seg) .set-lb { white-space: normal; }
+}

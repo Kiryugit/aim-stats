@@ -54,7 +54,7 @@ body[data-skin="next"] :is(#scr-overview, .screen) .identity {
   padding: 0 0 14px;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .identity .avatar {
-  border-radius: 2px;
+  border-radius: 10px;
   box-shadow: none;
   border-color: var(--nx-line);
 }
@@ -449,7 +449,7 @@ body[data-skin="next"] :is(#scr-overview, .screen) .hero-card:not(.is-lead) .her
 body[data-skin="next"] :is(#scr-overview, .screen) .tbl th { padding: 6px 8px !important; }
 body[data-skin="next"] :is(#scr-overview, .screen) .tbl td { padding: 5px 8px !important; }
 body[data-skin="next"] :is(#scr-overview, .screen) .play {
-  width: 18px !important; height: 18px !important; border-radius: 2px !important;
+  width: 18px !important; height: 18px !important; border-radius: 6px !important;
   border-color: rgba(255, 255, 255, .10) !important;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .play svg { width: 7px !important; height: 7px !important; }
@@ -636,7 +636,7 @@ body[data-skin="next"] :is(#scr-overview, .screen) .identity {
   box-shadow: none !important;
   padding: 0 0 16px !important;
 }
-body[data-skin="next"] :is(#scr-overview, .screen) .identity .avatar { border-radius: 0 !important; }
+body[data-skin="next"] :is(#scr-overview, .screen) .identity .avatar { border-radius: 10px !important; }
 body[data-skin="next"] :is(#scr-overview, .screen) .identity .fact {
   border-left: 1px solid var(--nx-line-soft) !important;
 }
@@ -786,9 +786,8 @@ body[data-skin="next"] .screen .tbl td .name-glow {
   filter: none !important;
 }
 
-/* 通用兜底：圆角与投影统一收掉，只留 1px 线。作用于所有 .screen 里的既有组件 */
+/* 通用兜底：投影收掉，只留 1px 线；圆角由 v1.29.12 全站圆角体系统一接管 */
 body[data-skin="next"] .screen :is(.chip, .btn, .input, .search, .seg, .seg-btn, .card, .stat, .kv, .mini, .toast, .sheet, .modal, .drop, .tile) {
-  border-radius: 2px !important;
   box-shadow: none !important;
 }
 body[data-skin="next"] .screen :is(.panel, .card, .tile, .stat, .sec) {
@@ -920,7 +919,7 @@ body[data-skin="next"] .screen .ar-row.is-on:hover {
   border-color: transparent !important;
   outline: 0 !important;
 }
-body[data-skin="next"] .screen .ar-row { border-radius: 0 !important; }
+body[data-skin="next"] .screen .ar-row { border-radius: 8px !important; }
 
 /* 排行页：每行 RATING 下面一条长渐变条，15 行叠成一片，颜色还带发光。
    条压到 2px，只留冷光靠左的半截 */
@@ -940,7 +939,7 @@ body[data-skin="next"] .screen .rc-name {
 
 /* 细分标签胶囊：999px 胶囊 + 内发光，像一排药丸 */
 body[data-skin="next"] .screen .lab-chip {
-  border-radius: 2px !important; background: none !important;
+  border-radius: 8px !important; background: none !important;
   border: 1px solid rgba(255, 255, 255, .12) !important;
   font-size: var(--fs-2xs) !important; font-weight: 400 !important; letter-spacing: .06em !important;
   padding: 3px 8px !important; box-shadow: none !important;
@@ -951,10 +950,10 @@ body[data-skin="next"] .screen .lab-chip.is-on {
   color: rgba(var(--accent-rgb), .95) !important;
   background: none !important; box-shadow: none !important;
 }
-/* 选中按钮统一 2px 角 + 1px 蓝边。`.tv` 是训练页顶部那排「按技能领域 / Benchmark / 计划」，
+/* 选中按钮统一 8px 圆角 + 1px 蓝边。`.tv` 是训练页顶部那排「按技能领域 / Benchmark / 计划」，
    它靠 2px 底线表示选中，再套一圈边框就成了盒子套盒子，单独排除。 */
 body[data-skin="next"] .screen button.is-on:not(.tv):not(.ar-row) {
-  border-radius: 2px !important; box-shadow: none !important;
+  border-radius: 8px !important; box-shadow: none !important;
   background: none !important;
   border: 1px solid rgba(var(--accent-rgb), .42) !important;
   color: rgba(var(--accent-rgb), .95) !important;
@@ -1133,7 +1132,7 @@ body[data-skin="next"] :is(#scr-overview, .screen) .hero-subs .delta-btn { point
 body[data-skin="next"] .debug .swatches { gap: 4px; }
 body[data-skin="next"] .debug .swatches button { gap: 4px; padding: 2px 4px 3px; }
 body[data-skin="next"] .debug .swatches i {
-  width: 13px; height: 13px; border-radius: 2px;
+  width: 13px; height: 13px; border-radius: 50%;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .4);
   transition: box-shadow var(--dur-fast) ease;
 }
@@ -1149,7 +1148,7 @@ body[data-skin="next"] .debug .swatches em { font-size: var(--fs-2xs) !important
 body[data-skin="next"] #set-hue-picks button,
 body[data-skin="next"] .debug .hue-picks button {
   width: 14px !important; height: 14px !important;
-  min-width: 14px; border-radius: 2px !important;
+  min-width: 14px; border-radius: 50% !important;
   border: 0 !important;
   background: var(--c) !important;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .35) !important;
@@ -1507,12 +1506,10 @@ body[data-skin="next"] :is(#scr-overview, .screen) :is(.lb-row, .lb-head) > :fir
 /* RATING 条与行分隔线原来只隔 3px，两条横线并排像双下划线 */
 body[data-skin="next"] :is(#scr-overview, .screen) .lb-row { padding-bottom: 9px !important; }
 
-/* 第二十三轮 · 圆角收口
-   probe-tokens 显示 --radius 归零后还剩三处旧值：移动端 nav.tabs 8px、
-   toast 4px、某个按钮 999px 胶囊。统一到 2px，与全站方角一致。 */
-body[data-skin="next"] nav.tabs { border-radius: 2px !important; }
-body[data-skin="next"] .toast { border-radius: 2px !important; }
-body[data-skin="next"] :is(#scr-overview, .screen) button:not(.avatar) { border-radius: 2px !important; }
+/* 第二十三轮 · 圆角收口（v1.29.12 起恢复统一圆角：按钮 8 / 弹窗 16 / 胶囊 999）
+   不再用全站 2px 兜底覆盖组件；每个组件由 fx.css 末尾的圆角体系接管。 */
+body[data-skin="next"] nav.tabs { border-radius: 8px !important; }
+body[data-skin="next"] .toast { border-radius: 11px !important; }
 /* 圆点类保持圆：状态点、头像点。图例色块 i.sw 是 18×8 的矩形，不能圆 */
 body[data-skin="next"] :is(i.pf-dot, .sw-ava) { border-radius: 50% !important; }
 body[data-skin="next"] .prof-legend i.sw { border-radius: 2px !important; }
@@ -1544,7 +1541,7 @@ body[data-skin="next"] .am-head {
 }
 body[data-skin="next"] .am-head em { color: rgba(196, 214, 232, .42) !important; }
 body[data-skin="next"] .am-row {
-  border-radius: 0 !important;
+  border-radius: 7px !important;
   color: rgba(226, 236, 246, .68) !important;
 }
 body[data-skin="next"] .am-row:hover { background: rgba(255, 255, 255, .045) !important; color: #EAF2FA !important; }
@@ -1554,11 +1551,11 @@ body[data-skin="next"] .am-row.is-on {
   box-shadow: inset 2px 0 0 rgba(var(--accent-rgb), .9) !important;
 }
 body[data-skin="next"] .am-row.is-on::before { background: transparent !important; }
-body[data-skin="next"] .am-row .ava { border-radius: 0 !important; }
+body[data-skin="next"] .am-row .ava { border-radius: 50% !important; }
 body[data-skin="next"] .am-row .ava.has-img { box-shadow: none !important; }
 body[data-skin="next"] .am-tx b { font-weight: 500 !important; }
 body[data-skin="next"] .am-cur {
-  border-radius: 2px !important;
+  border-radius: 999px !important;
   font-weight: 500 !important;
   letter-spacing: .08em !important;
   padding: 3px 7px !important;
