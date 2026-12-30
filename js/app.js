@@ -17,11 +17,6 @@
   const CACHE_KEY = 'evxl.cache.v1';
   const HIST_KEY = 'evxl.history.v1';
   const PLAN_KEY = 'evxl.plan.v1';
-  /* 训练清单相关 key 必须在 state 初始化前定义：state.planDone / planMeta / planManual
-     在对象字面量里就会调用 load*()，放在文件后半段会落进 TDZ，被 catch 吞掉后永远读成空。 */
-  const PLAN_DONE_KEY = 'evxl.planDone.v1';
-  const PLAN_META_KEY = 'evxl.planMeta.v1';
-  const PLAN_MANUAL_KEY = 'evxl.planManual.v1';
   const BM_KEY = 'evxl.bm.v1';
   const ACCOUNTS_KEY = 'evxl.accounts.v1';
   const GOALS_KEY = 'evxl.goals.v1';
@@ -52,21 +47,7 @@ const LB_URL = 'data/leaderboard.js';
      国内网络会按 SNI 直接掐断这些域名（DNS 还是假 IP），探测只会白等 3~5 秒 + 留一条控制台报错。
      实时取数只有两种正经通道：① 同源 /api 转发（Netlify、自建 Nginx）② 本地 server.js。 */
 
-  const NAV_ORDER_DEFAULT = ['data', 'skills', 'train', 'rankings'];
-  /* 4 个主入口 + 页面内二级导航：把 7 个平铺页签按「看数据 → 找短板 → 定计划 → 对照」收拢。
-     旧深链 #/overview #/results #/history #/live #/planner 全部保留原路由，只改变高亮所在的主入口。 */
-  const SPACE_OF_TAB = {
-    overview: 'data', results: 'data', history: 'data',
-    skills: 'skills',
-    train: 'train', live: 'train',
-    rankings: 'rankings',
-    method: 'data'
-  };
-  const SPACE_TABS = {
-    data: [['overview', '总览'], ['results', '成绩'], ['history', '趋势']],
-    train: [['today', '今日计划'], ['plan', '制定计划'], ['skills', '领域场景'], ['bench', '基准档位'], ['live', '场记']]
-  };
-  const SPACE_LABEL = { data: '数据', skills: '能力', train: '训练', rankings: '排行' };
+  const NAV_ORDER_DEFAULT = ['overview', 'skills', 'train', 'results', 'history', 'rankings', 'live'];
 
   const DEFAULT_CFG = {
     playerId: '',
@@ -211,9 +192,9 @@ const LB_URL = 'data/leaderboard.js';
       top: { sort: 'points', dir: 'desc' },
       planPlayed: { sort: 'gain', dir: 'desc' },
       planUnplayed: { sort: 'est', dir: 'desc' },
-      planner: { target: 'top1', view: 'played', kind: '' },
+      planner: { target: 'top1', view: 'played' },
       bench: { name: 'Viscose Benchmarks S2', diff: 'Medium', mode: 'weak', q: '' },
-      train: { view: 'today', kind: '', label: '', q: '', list: 'played', sort: 'gain', dir: 'desc' },
+      train: { view: 'skills', kind: '', label: '', q: '', list: 'played', sort: 'gain', dir: 'desc' },
       /* 设置页「右键菜单」当前正在编辑哪个菜单；只存在于本次会话 */
       ctxMenu: 'plan',
       /* 排行榜：搜索词 / 筛选 / 是否展开完整榜；关注列表单独走 localStorage */
@@ -1407,74 +1388,6 @@ const LB_URL = 'data/leaderboard.js';
     }
   }
 
-  /* ------------------------------------------------ 4 主入口 + 二级导航 */
-  function spaceOfTab(tab) {
-    return SPACE_OF_TAB[tab] || '';
-  }
-
-  function trainViewOfState() {
-    const v = state.ui.train.view;
-    return v === 'bench' || v === 'plan' || v === 'skills' ? v : 'today';
-  }
-
-  function normalizeTrainView(v) {
-    return v === 'bench' || v === 'plan' || v === 'skills' || v === 'today' ? v : 'today';
-  }
-
-  /** 切换训练内部视图（今日计划 / 制定计划 / 领域场景 / Benchmark），场记走普通页签。 */
-  function switchTrainView(v) {
-    v = normalizeTrainView(v);
-    state.ui.train.view = v;
-    if (v === 'bench' && !state.benchTree && !state.benchLoading) loadBench(false);
-    if ((v === 'plan' || v === 'skills') && !state.scenarios) ensureScenarios().then(() => { if (state.tab === 'train' && state.ui.train.view === v) renderTrain(); }).catch(() => {});
-    const wasTrain = state.tab === 'train';
-    switchTab('train', { keepScroll: wasTrain });
-    renderTrain();
-    syncSpaceNav();
-  }
-
-  /** 主入口点击：数据默认回总览；训练保留当前训练子视图；其余直达。 */
-  function switchSpace(space) {
-    if (!space) return;
-    if (space === 'data') {
-      const sub = ['overview', 'results', 'history'].includes(state.tab) ? state.tab : 'overview';
-      switchTab(sub);
-      return;
-    }
-    if (space === 'skills') { switchTab('skills'); return; }
-    if (space === 'train') {
-      if (state.tab === 'train') {
-        const m = $('main'); if (m && m.scrollTop > 8) m.scrollTop = 0;
-        return;
-      }
-      state.ui.train.view = normalizeTrainView(state.ui.train.view);
-      switchTab('train');
-      return;
-    }
-    if (space === 'rankings') { switchTab('rankings'); return; }
-  }
-
-  /** 重画二级导航：数据 3 项、训练 5 项；能力与排行是单页，隐藏。 */
-  function syncSpaceNav() {
-    const nav = $('space-nav');
-    if (!nav) return;
-    const tab = state.tab;
-    const space = spaceOfTab(tab);
-    const show = tab !== 'settings' && (space === 'data' || space === 'train');
-    nav.hidden = !show;
-    if (!show) { nav.dataset.sig = ''; nav.innerHTML = ''; return; }
-    const active = space === 'data' ? tab : (tab === 'live' ? 'live' : trainViewOfState());
-    const sig = space + '|' + active;
-    if (nav.dataset.sig === sig) return;
-    nav.dataset.sig = sig;
-    const tabs = SPACE_TABS[space] || [];
-    nav.innerHTML = `
-      <span class="space-nav-k">${SPACE_LABEL[space] || ''}</span>
-      <div class="space-nav-tabs" role="tablist" aria-label="${space === 'data' ? '数据视图' : '训练视图'}">
-        ${tabs.map(([id, label]) => `<button type="button" class="space-nav-i${id === active ? ' is-on' : ''}" role="tab" aria-selected="${id === active}" data-nav-space="${space}" data-nav-tab="${id}">${label}</button>`).join('')}
-      </div>`;
-  }
-
   /* ------------------------------------------------------------ 页签排序
      看板顺序是高频入口，默认按“先看结论 → 诊断 → 去练 → 回看结果”排：
      总览 → 能力 → 训练 → 成绩 → 趋势 → 排行。
@@ -1489,8 +1402,6 @@ const LB_URL = 'data/leaderboard.js';
   function applyNavOrder(order) {
     const wrap = $('tabs');
     if (!wrap) return;
-    // 4 个主入口固定按「数据 → 能力 → 训练 → 排行」排列，不再支持拖拽重排
-    if (wrap.querySelector('.tab[data-space]')) return;
     const tabs = Array.from(wrap.querySelectorAll('.tab'));
     const byId = new Map(tabs.map((b) => [navTabId(b), b]));
     const next = [];
@@ -1511,7 +1422,6 @@ const LB_URL = 'data/leaderboard.js';
   function bindNavDrag() {
     const wrap = $('tabs');
     if (!wrap) return;
-    if (wrap.querySelector('.tab[data-space]')) return;   // 固定 4 主入口，保持方向感
     let drag = null;
 
     const clear = (d) => {
@@ -3320,17 +3230,37 @@ const LB_URL = 'data/leaderboard.js';
   }
 
   /* ---------------------------------------------------------- 训练页：技能领域 */
-  /* 训练页标题：视图切换统一收进主区顶部的二级导航 #space-nav，这里只保留标题与说明。 */
+  /* 训练页三种视图的切换：原来是右上角三个灰字小板，第一眼完全看不出这是页级切换。
+     改成标题下的整条三栏标签，当前项实心冰蓝、深色字，一眼“我在这、能切”。 */
+  function trainViewBar() {
+    const v = state.ui.train.view === 'bench' ? 'bench' : state.ui.train.view === 'plan' ? 'plan' : 'skills';
+    const tab = (id, k, s) => `<button data-act="train-view" data-view="${id}" class="tv${v === id ? ' is-on' : ''}" role="tab" aria-selected="${v === id}">
+        <span class="tv-k">${k}</span><span class="tv-s">${s}</span>
+      </button>`;
+    return `<div class="train-views" role="tablist" aria-label="训练视图">
+      ${tab('skills', '按技能领域', 'AREA')}
+      ${tab('bench', '按 Benchmark 档位', 'BENCH')}
+      ${tab('plan', '按提升计划', 'PLAN')}
+    </div>`;
+  }
+
+  /* 标题与视图页签原来是上下两行（页签还居中），白白吃掉 91px。
+     合并成一行：标题左、页签右，窄屏再堆叠。三种视图共用。 */
   function trainHead(title, en, note) {
     return `<div class="train-head">
       <div class="section-head">
         <div class="section-title"><h2>${title}</h2><span class="en">${en}</span></div>
         ${note ? `<div class="section-note">${note}</div>` : ''}
       </div>
+      ${trainViewBar()}
     </div>`;
   }
 
   /* -------------------------------------------------- 今日训练清单 */
+  const PLAN_DONE_KEY = 'evxl.planDone.v1';
+  const PLAN_META_KEY = 'evxl.planMeta.v1';
+  const PLAN_MANUAL_KEY = 'evxl.planManual.v1';
+
   function loadPlanDone() {
     try { const o = JSON.parse(localStorage.getItem(PLAN_DONE_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
   }
@@ -3762,42 +3692,10 @@ const LB_URL = 'data/leaderboard.js';
     trayUpdate();
     const host = $('scr-train');
     if (!host) return;
-    const v = normalizeTrainView(state.ui.train.view);
-    state.ui.train.view = v;
-    if (v === 'bench') { preserveScroll(() => renderBenchView()); syncSpaceNav(); return; }
-    if (v === 'plan') { renderPlanner(); syncSpaceNav(); return; }
-    if (v === 'today') { renderTodayPlan(); syncSpaceNav(); return; }
+    if (state.ui.train.view === 'bench') { renderBenchView(); return; }
+    if (state.ui.train.view === 'plan') { renderPlanner(); return; }
     preserveScroll(() => { host.innerHTML = skillsTrainHtml(); });
     trayUpdate();
-    syncSpaceNav();
-  }
-
-  /** 今日计划：执行视图。只放今天要练的清单与进度，计划制定收进「制定计划」。 */
-  function renderTodayPlan() {
-    const host = $('scr-train');
-    const p = state.player;
-    if (!host) return;
-    if (!p) { host.innerHTML = emptyState(); return; }
-    if (!state.results) {
-      host.innerHTML = `${trainHead('训练 · 今日计划', 'TODAY')}${emptyState('正在载入成绩数据…')}`;
-      return;
-    }
-    preserveScroll(() => {
-      const planHtml = dailyPlanHtml();
-      host.innerHTML = `
-        ${trainHead('训练 · 今日计划', 'TODAY', '先补短板，再清平台期，最后收 PB')}
-        ${planHtml || `<div class="panel"><div class="empty">
-          今天还没有训练计划
-          <div class="empty-actions"><button class="chip is-primary" data-act="train-view" data-view="plan">去制定计划</button></div>
-        </div></div>`}
-        <div class="today-actions">
-          <button class="chip is-primary" data-act="train-view" data-view="plan">调整 / 重新制定计划</button>
-          <button class="chip" data-act="train-view" data-view="bench">按 Benchmark 找弱项</button>
-          <span class="hint">轮数按 stats 目录计数；右键清单项可改轮数、增删项目</span>
-        </div>`;
-    });
-    trayUpdate();
-    requestAnimationFrame(syncAllHscroll);
   }
 
   /** 雷达轴：Top% 越小越强，用 log10(100/Top%) 归一化 */
@@ -3946,7 +3844,7 @@ const LB_URL = 'data/leaderboard.js';
     const ui = state.ui.train;
     const areas = S.areas(p);
     if (!areas.length) {
-      return `${trainHead('训练 · 领域场景', 'TRAINING')}
+      return `${trainHead('训练 · 按技能领域', 'TRAINING')}
         <div class="panel"><div class="empty">该账号暂无领域数据</div></div>`;
     }
     const weakest = S.weakestArea(areas);
@@ -4087,7 +3985,9 @@ const LB_URL = 'data/leaderboard.js';
        换行后压在搜索框上。底部 hint 已完整解释四个档位，这里只留底部那一条。 */
 
     return `
-      ${trainHead('训练 · 领域场景', 'TRAINING')}
+      ${trainHead('训练 · 按技能领域', 'TRAINING')}
+
+      ${dailyPlanHtml()}
 
       <div class="wb wb-train">
         <div class="wb-top">
@@ -4572,11 +4472,12 @@ const LB_URL = 'data/leaderboard.js';
   function renderAll() {
     applyFx();
     updateChrome();
-    // 先算训练清单，总览的「今日计划」进度才有数可读
-    renderTrain();
     renderOverview();
     renderSkills();
     renderResults();
+    renderTrain();
+    // 提升计划现在是训练页的第三个视图，不在这页就别白画
+    if (state.ui.train.view === 'plan') renderPlanner();
     renderHistory();
     renderRankings();
     renderMethod();
@@ -4584,7 +4485,6 @@ const LB_URL = 'data/leaderboard.js';
     hydrateAvatars();
     watchAvatars();
     syncAllHscroll();
-    syncSpaceNav();
   }
 
   /* 头像块散落在好几处 innerHTML 里（侧栏账号、账号菜单、挑人弹层、身份条），
@@ -4854,7 +4754,17 @@ const LB_URL = 'data/leaderboard.js';
     const subs = cards.filter((c) => c !== lead);
     const focusOf = (c) => (c === weakest ? 'weak' : c === strongest ? 'strong' : '');
     const areas = S.areas(p);
+    /* 侧栏「总览」徽章：显示最弱领域。导航六格只回答"你在哪一页"，
+       徽章补一句"这一页要解决什么"—— 总览页的答案就是短板在哪。
+       无数据时写空串，CSS 的 :not(:empty) 让它不占位。 */
     const wArea = S.weakestArea(areas);
+    const tabBadge = $('tab-badge');
+    if (tabBadge) {
+      tabBadge.textContent = wArea && (wArea.cn || wArea.short) ? (wArea.cn || wArea.short) : '';
+      tabBadge.title = wArea && (wArea.cn || wArea.short)
+        ? `最弱领域：${wArea.cn || wArea.short}${wArea.topPercent != null ? '（Top ' + C.fmtPct(wArea.topPercent) + '）' : ''}`
+        : '';
+    }
     const bands = C.bandsData(p);
     const stats = state.results ? C.resultsStats(state.results) : null;
     const hist = C.historySeries(state.history);
@@ -4893,11 +4803,6 @@ const LB_URL = 'data/leaderboard.js';
           ${rkChips ? `<div class="ie-g"><span class="ie-k">最佳榜单</span><span class="ie-chips">${rkChips}</span></div>` : ''}
           ${setChips.length ? `<div class="ie-g is-grow"><span class="ie-k">设置与外设</span><span class="ie-chips">${setChips.join('')}</span></div>` : ''}
         </div>` : '';
-    const idFold = idStrip ? `
-        <details class="id-fold">
-          <summary><span>最佳榜单与设置</span><small>${[rkChips ? `${bestRanks.length} 个榜单` : '', setChips.length ? `${setChips.length} 项设置` : ''].filter(Boolean).join(' · ')}</small><i>展开</i></summary>
-          ${idStrip}
-        </details>` : '';
     const identity = `
       <div class="panel identity">
         <div class="avatar" data-ava="${esc(sid)}" data-vanity="${esc(acctVanity(sid))}"><span>${esc((p.name || 'KZ').slice(0, 2).toUpperCase())}</span><img alt="" hidden></div>
@@ -4921,7 +4826,7 @@ const LB_URL = 'data/leaderboard.js';
           <div class="fact" title="全部成绩名次的中位数：一半成绩比它好，一半比它差。它不会被某一张特别强的图拉高，比「最佳名次」更能代表整体水平"><span class="k">中位名次</span><span class="v">#${C.fmtInt(p.highlights && p.highlights.typicalPosition)}<small title="这个名次在全部已评级玩家里的位置：Top 2.3% 即排在前 2.3%">Top ${C.fmtPct(p.highlights && p.highlights.typicalTopPercent)}</small></span></div>
           <div class="fact" title="所有成绩里最好的那一个 Top%"><span class="k">最佳 Top%</span><span class="v">${C.fmtPct(p.highlights && p.highlights.bestTopPercent)}</span></div>
         </div>
-        ${idFold}
+        ${idStrip}
       </div>`;
 
     const hero = `
@@ -5233,73 +5138,21 @@ const LB_URL = 'data/leaderboard.js';
         </div>
       </div>`;
 
-    /* 「下一步」：把总览从一张大报表收敛成 现状 → 变化 → 下一步 三件事。 */
-    const cardById = new Map(cards.map((c) => [c.id, c]));
-    const deltaItems = ['skill', 'career', 'consistency', 'versatility'].map((k) => {
-      const c = cardById.get(k);
-      const hd = delta && delta.ratings ? delta.ratings[k] : null;
-      const dr = hd ? hd.dRank : (c ? c.deltaRank : null);
-      const dv = hd ? hd.dValue : (c ? c.deltaValue : null);
-      return `<div class="ov-next-d"><span class="k">${esc(c ? (c.cn || c.label || c.short || k) : k)}</span>${deltaBadge(dr, dv, c ? c.lowerIsBetter : false)}</div>`;
-    }).join('');
-    const planListNow = (() => {
-      const d = planDay();
-      return d.list.length ? d.list.slice() : (state.planItems || []).slice();
-    })();
-    const planDoneRows = planDoneList();
-    let planDoneN = 0, planRdDoneN = 0, planRdAllN = 0;
-    for (const n of planListNow) {
-      const rd = planRoundsOf(n);
-      if (planDoneRows.indexOf(n) >= 0 || rd.done >= rd.target) planDoneN++;
-      planRdDoneN += Math.min(rd.done, rd.target);
-      planRdAllN += rd.target;
-    }
-    const wCn = wArea ? (wArea.cn || wArea.short || wArea.name) : '';
-    const wTop = wArea && wArea.played && wArea.topPercent != null ? C.fmtPct(wArea.topPercent) : '';
-    const nextPanel = `
-      <div class="panel ov-next">
-        <div class="ov-next-block is-weak">
-          <span class="ov-next-k">优先短板</span>
-          <div class="ov-next-v">${wArea ? esc(wCn) : '—'}${wTop ? ` <small>Top ${wTop}</small>` : ''}</div>
-          <p class="ov-next-note">${wArea ? '七维里排名最靠后的领域，建议先补' : '暂无领域数据'}</p>
-          ${wArea ? `<button class="chip" data-act="plan-kind" data-kind="${esc(wArea.id)}">针对短板制定计划</button>` : ''}
-        </div>
-        <div class="ov-next-block">
-          <span class="ov-next-k">今日训练计划</span>
-          <div class="ov-next-v">${planListNow.length ? `${planDoneN}/${planListNow.length} 项 <small>${planRdDoneN}/${planRdAllN} 轮</small>` : '尚未生成'}</div>
-          <p class="ov-next-note">${planListNow.length ? '按短板 / 平台期 / PB 自动编排，可手动调整' : '从短板或已选场景生成今天的清单'}</p>
-          <button class="chip is-primary" data-act="train-today-go">${planListNow.length ? '查看今日计划' : '制定今日计划'}</button>
-        </div>
-        <div class="ov-next-block">
-          <span class="ov-next-k">上次同步以来</span>
-          <div class="ov-next-deltas">${deltaItems}</div>
-          <button class="chip" data-act="goto" data-tab="history">看趋势</button>
-        </div>
-      </div>`;
-
     host.innerHTML = `
       <div class="ov-top">
         ${identity}
         ${hero}
       </div>
-      ${nextPanel}
       ${recipePanelHtml(famBlock)}
       <div class="section-head">
-        <div class="section-title"><h2>能力与门槛</h2><span class="en">SNAPSHOT</span></div>
+        <div class="section-title"><h2>能力分析</h2><span class="en">SKILLS</span></div>
         ${delta ? `<div class="section-note" title="本地快照时间：每次同步在这里存一条历史，用来算趋势和涨跌">本地快照 ${C.fmtDate(delta.since, true)}</div>` : ''}
       </div>
-      <div class="ov2-grid">
-        ${radarPanel}
-        ${ladderPanel}
+      <div class="ov-main">
+        <div class="ov-col">${radarPanel}${bandPanel}</div>
+        <div class="ov-col">${ladderPanel}${concPanel}</div>
       </div>
-      <details class="ov-more">
-        <summary><span>更多统计</span><small>名次分布 · 积分集中度 · 强项与短板 · 积分最高成绩</small><i>展开 / 收起</i></summary>
-        <div class="ov-more-body">
-          <div class="ov2-grid is-even">${bandPanel}${concPanel}</div>
-          ${specPanel}
-          ${topPanel}
-        </div>
-      </details>
+      <div class="ov-bottom">${specPanel}${topPanel}</div>
     `;
     playIntro(host);
     /* 总览单独重画（目标/趋势范围/数据刷新）时，横向表格遮罩也要跟着重算 */
@@ -6013,51 +5866,22 @@ const LB_URL = 'data/leaderboard.js';
     /* 条长统一按「相对最强领域的排名差距」：Top% 越小越满，跨 7 项与 3 个大类同一把尺 */
     const rankPct = (top, best) => Math.max(4, Math.min(100, (best / Math.max(top || best, 1e-9)) * 100));
 
-    /* 领域强度按「Top% 越大越弱」排；没打过的按最弱处理 */
-    const weakList = radar ? radar.axes.slice().sort((a, b) => (b.played ? (b.topPercent || 0) : 100) - (a.played ? (a.topPercent || 0) : 100)).slice(0, 3) : [];
-    const weakRows = weakList.map((a) => {
-      const pf = S.proficiency(a.topPercent, a.played);
-      const nm = SKILL_CN[a.id] || a.name;
-      return `<div class="cap-weak-row">
-        <span class="nm">${esc(nm)}</span>
-        <span class="v">${a.played ? 'Top ' + C.fmtPct(a.topPercent) : '未涉及'}</span>
-        <span class="prof is-${a.played ? pf.id : 'low'}">${a.played ? pf.cn : '未涉及'}</span>
-        <button type="button" class="chip is-mini" data-act="plan-kind" data-kind="${esc(a.id)}" title="按 ${esc(nm)} 领域筛选可练场景，进入训练计划">制定计划 →</button>
-      </div>`;
-    }).join('');
-
-    const capTop = `
-      <div class="cap-top">
-        <div class="panel cap-radar">
-          <div class="panel-head">
-            <div class="panel-title">七维能力雷达</div>
-            <div class="panel-tools"><span class="hint">Top% 越低越强 · 外圈 = 更强</span></div>
-          </div>
-          <div class="radar-wrap">${radar && radar.axes.length ? CH.radar(radar.axes, { width: 440, height: 296, radius: 104, interactive: true, showValues: true }) : '<div class="empty">暂无领域数据</div>'}</div>
-        </div>
-        <div class="panel cap-weak-panel">
-          <div class="panel-head">
-            <div class="panel-title">短板优先</div>
-            <div class="panel-tools"><span class="hint">全面性 ${radar ? C.fmtNum(radar.value) + '%' : '—'} · 至少 ${radar ? C.fmtInt(radar.minAreas) : '—'} 个领域</span></div>
-          </div>
-          <div class="cap-brief">
-            <span>最强 <b>${best ? esc(SKILL_CN[best.id] || best.name) : '—'}</b><em>${best && best.played ? 'Top ' + C.fmtPct(best.topPercent) : '—'}</em></span>
-            <span>最弱 <b>${worst ? esc(SKILL_CN[worst.id] || worst.name) : '—'}</b><em>${worst && worst.played ? 'Top ' + C.fmtPct(worst.topPercent) : '未涉及'}</em></span>
-          </div>
-          <div class="cap-weak-list">${weakRows || '<div class="empty is-slim">暂无</div>'}</div>
-          <p class="hint">点「制定计划」，按该领域筛选可练场景并进入训练计划。</p>
-        </div>
-      </div>`;
-
     return `
       <div class="section-head">
-        <div class="section-title"><h2>能力 · 七维诊断</h2><span class="en">SKILLS · ${labels.length}</span></div>
+        <div class="section-title"><h2>能力 · 技能构成</h2><span class="en">SKILLS · ${labels.length}</span></div>
       </div>
-
-      ${capTop}
 
       <div class="wb wb-skills">
         <div class="wb-side">
+          <div class="panel">
+            <div class="panel-head"><div class="panel-title">领域概览</div></div>
+            ${radar ? `
+            <div class="stat-row is-compact is-spec">
+              <div class="stat"><span class="k">最强领域</span><span class="v">${esc(best ? (SKILL_CN[best.id] || best.name) : '—')}</span><span class="sub">Top ${C.fmtPct(best && best.topPercent)}</span></div>
+              <div class="stat"><span class="k">最弱领域</span><span class="v">${esc(worst ? (SKILL_CN[worst.id] || worst.name) : '—')}</span><span class="sub">Top ${C.fmtPct(worst && worst.topPercent)}</span></div>
+              <div class="stat"><span class="k">全面性</span><span class="v">${C.fmtNum(radar.value)}</span><span class="sub">至少 ${C.fmtInt(radar.minAreas)} 领域</span></div>
+            </div>` : '<div class="empty is-slim">暂无</div>'}
+          </div>
           ${stylePanel}
           <div class="panel">
             <div class="panel-head"><div class="panel-title">${skillKinds.length} 个技能</div><div class="panel-tools"><span class="hint">条长 = 相对最强领域的排名位置</span></div></div>
@@ -6474,31 +6298,13 @@ const LB_URL = 'data/leaderboard.js';
     return mods;
   }
 
-  function applyPlanToToday() {
-    const names = [];
-    for (const id of state.plan || []) {
-      const it = (state.upside || []).find((u) => u.leaderboardId === id) || (state.unplayed || []).find((u) => u.leaderboardId === id);
-      if (it && it.name && names.indexOf(it.name) < 0) names.push(it.name);
-    }
-    if (!names.length) { toast('先在下方勾选想练的场景', 'warn'); return; }
-    const d = planDay();
-    d.list = names.slice(0, 12);
-    d.locked = true;
-    if (!d.rounds || typeof d.rounds !== 'object') d.rounds = {};
-    savePlanMeta();
-    state.ui.train.view = 'today';
-    renderTrain();
-    toast(`已设为今日训练清单 · ${d.list.length} 个场景`, 'ok');
-  }
-
-  /** 训练页的「领域场景」视图不再自带今日清单，清单统一放在今日计划视图。 */
   function renderPlanner() {
     const host = $('scr-train');
     const p = state.player, meta = state.meta;
     if (!host) return;
     if (!p) { host.innerHTML = emptyState(); return; }
     if (!state.scenarios) {
-      host.innerHTML = `${trainHead('训练 · 制定计划', 'TRAINING · PLAN')}${emptyState('正在载入场景积分表（2307 个场景）…')}`;
+      host.innerHTML = `${trainHead('训练 · 提升计划', 'TRAINING · PLAN')}${emptyState('正在载入场景积分表（2307 个场景）…')}`;
       return;
     }
     preserveScroll(() => { host.innerHTML = plannerHtml(p, meta); });
@@ -6507,12 +6313,11 @@ const LB_URL = 'data/leaderboard.js';
   function plannerHtml(p, meta) {
 
     const target = state.ui.planner.target;
-    const kind = state.ui.planner.kind || '';
-    const kindOk = (it) => !kind || (Array.isArray(it.skills) && it.skills.indexOf(kind) >= 0);
+    const view = state.ui.planner.view;
     const mods = planMods();
     const sim = state.results ? C.simulateDelta(state.results, mods, meta, p) : null;
-    const played = C.sortUpside(state.upside, target).filter(kindOk);
-    const unplayed = state.unplayed.filter(kindOk);
+    const played = C.sortUpside(state.upside, target);
+    const unplayed = state.unplayed;
     const picked = new Set(state.plan);
     // 两个列表各自可排序（默认还是按增益 / 预估收益大的在前）
     const pu = state.ui.planPlayed, uu = state.ui.planUnplayed;
@@ -6533,9 +6338,6 @@ const LB_URL = 'data/leaderboard.js';
     });
 
     const tLabel = (C.TARGET_BY_ID[target] || {}).label || target;
-    const kindAreas = S.areas(p) || [];
-    const kindChips = [{ id: '', cn: '全部领域' }].concat(kindAreas.map((a) => ({ id: a.id, cn: SKILL_CN[a.id] || a.cn || a.name })))
-      .map((a) => `<button type="button" class="lab-chip${kind === a.id ? ' is-on' : ''}" data-act="plan-kind" data-kind="${esc(a.id)}">${esc(a.cn)}</button>`).join('');
 
     const projHtml = sim ? `
       <div class="projection">
@@ -6598,21 +6400,19 @@ const LB_URL = 'data/leaderboard.js';
     };
 
     return `
-      ${trainHead('训练 · 制定计划', 'TRAINING · PLAN', '勾选场景，实时预估四项总评变化')}
-      <div class="panel plan-build" style="margin-bottom:var(--sp-3)">
+      ${trainHead('训练 · 提升计划', 'TRAINING · PLAN', `勾选场景 → 实时预估四项总评变化 · 估算基于场景积分锚点 × 你的校准系数 ${C.fmtNum(state.cal.k, 3)}（${state.cal.samples} 条样本）`)}
+      <div class="panel" style="margin-bottom:var(--sp-3)">
         <div class="panel-head">
-          <div class="panel-title"><b>01</b> 目标与范围</div>
+          <div class="panel-title"><b>01</b> 目标档位</div>
           <div class="panel-tools">
             <div class="seg" id="plan-target">
               ${C.TARGETS.map((t) => `<button data-act="target" data-id="${t.id}" class="${target === t.id ? 'is-on' : ''}">${esc(t.label)}</button>`).join('')}
             </div>
-            <button class="chip is-primary" data-act="apply-plan" ${state.plan.length ? '' : 'disabled'} title="把已勾选的场景设为今天要练的清单（最多 12 个）">设为今日清单${state.plan.length ? '（' + state.plan.length + '）' : ''}</button>
-            <button class="chip" data-act="clear-plan" ${state.plan.length ? '' : 'disabled'}>清空所选（${state.plan.length}）</button>
+            <button class="chip" data-act="clear-plan" ${state.plan.length ? '' : 'disabled'}>清空计划（${state.plan.length}）</button>
           </div>
         </div>
-        <div class="plan-kind"><span class="plan-kind-k">领域范围</span><div class="lab-chips">${kindChips}</div></div>
-        ${state.plan.length ? projHtml : `<div class="empty is-slim">尚未选择场景 · 在下方勾选后，这里会预估 Peak / Experience / 平均表现的变化 · 当前目标 <b style="color:var(--accent)">${esc(tLabel)}</b></div>`}
-        <div class="hint" style="margin-top:var(--sp-2)">基于场景积分锚点插值并用你的成绩校准；全面性由官网模型重算。</div>
+        ${state.plan.length ? projHtml : `<div class="empty is-slim">尚未选择场景 · 在下方勾选后，此处将预估 Peak / Experience / 平均表现的变化 · 当前目标档位 <b style="color:var(--accent)">${esc(tLabel)}</b></div>`}
+        <div class="hint" style="margin-top:var(--sp-2)">算法：用场景自带的四个积分锚点（中位 / Top 10% / Top 1% / 第一名）在对数刻度上插值，估出目标名次对应的积分，再用你自己的成绩校准。全面性由模型按领域重算，本地算不出来。</div>
       </div>
 
       <div class="grid g-2">
@@ -7897,15 +7697,13 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       if (m && m.scrollTop > 8) { m.scrollTop = 0; return; }
     }
     state.tab = tab;
-    const activeSpace = tab === 'settings' ? '' : spaceOfTab(tab);
     document.querySelectorAll('#tabs .tab').forEach((b) => {
-      const on = !!activeSpace && b.dataset.space === activeSpace;
+      const on = b.dataset.tab === tab;
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
       b.tabIndex = on ? 0 : -1;
     });
     syncTabInd();
-    syncSpaceNav();
     document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('is-active', s.id === 'scr-' + tab));
     /* 场记的 3D/定时器只在本页激活时运行；切走就暂停，不在后台空转。 */
     if (window.EVXLLive) {
@@ -7921,6 +7719,11 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       setBtn.classList.toggle('is-on', tab === 'settings');
       setBtn.setAttribute('aria-pressed', tab === 'settings' ? 'true' : 'false');
     }
+    // 算法页没有自己的导航格（入口在设置面板里），高亮「总览」当锚点，不然顶上会一格都不亮
+    if (tab === 'method') {
+      const b = document.getElementById('tab-overview');
+      if (b) { b.classList.add('is-active'); b.setAttribute('aria-selected', 'true'); b.tabIndex = 0; }
+    }
     // 工作台页签（训练/技能/成绩/趋势）收掉底部留白，保证一屏
     $("main").classList.toggle("is-tight", ["train", "skills", "results", "history", "live"].includes(tab));
     // 只有真的换页签才回到顶部；同一页内切领域/切视角不该把用户滚动位置清掉
@@ -7935,10 +7738,8 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     try {
       if (tab === 'results') ensureScores();
       if (tab === 'train') {
-        const tv = trainViewOfState();
-        state.ui.train.view = tv;
-        if (!state.scenarios && (tv === 'skills' || tv === 'plan' || tv === 'today')) ensureScenarios().then(() => { if (state.tab === 'train' && trainViewOfState() === tv) renderTrain(); }).catch(() => {});
-        if (tv === 'bench' && !state.benchTree && !state.benchLoading) loadBench(false);
+        if (!state.scenarios && (state.ui.train.view === 'skills' || state.ui.train.view === 'plan')) ensureScenarios();
+        if (state.ui.train.view === 'bench' && !state.benchTree && !state.benchLoading) loadBench(false);
       }
     } catch (e) {
       if (typeof toast === 'function') toast('此页数据未能加载：' + ((e && e.message) || '未知错误'), 'err');
@@ -8639,41 +8440,10 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       if (performance.now() - navDragEndedAt < 350) { e.preventDefault(); return; }
       const b = e.target.closest('.tab');
       if (!b) return;
-      if (b.dataset.space) { switchSpace(b.dataset.space); return; }
       // data-tab 与 id 是两套命名，谁缺就用另一个兜上
       const id = b.dataset.tab || String(b.id || '').replace(/^tab-/, '');
       switchTab(id);
     });
-
-    /* 二级导航：数据 3 项、训练 5 项。键盘左右切换，语义同 WAI-ARIA Tabs。 */
-    const spaceNav = $('space-nav');
-    if (spaceNav) {
-      spaceNav.addEventListener('click', (e) => {
-        const b = e.target.closest('[data-nav-tab]');
-        if (!b) return;
-        const space = b.dataset.navSpace, id = b.dataset.navTab;
-        if (space === 'data') switchTab(id);
-        else if (space === 'train') {
-          if (id === 'live') switchTab('live');
-          else switchTrainView(id);
-        }
-      });
-      spaceNav.addEventListener('keydown', (e) => {
-        const b = e.target.closest('[data-nav-tab]');
-        if (!b) return;
-        const list = Array.from(spaceNav.querySelectorAll('[data-nav-tab]'));
-        const i = list.indexOf(b);
-        let n = -1;
-        if (e.key === 'ArrowRight') n = (i + 1) % list.length;
-        else if (e.key === 'ArrowLeft') n = (i - 1 + list.length) % list.length;
-        else if (e.key === 'Home') n = 0;
-        else if (e.key === 'End') n = list.length - 1;
-        if (n < 0) return;
-        e.preventDefault();
-        list[n].click();
-        try { spaceNav.querySelector(`[data-nav-tab="${list[n].dataset.navTab}"]`)?.focus(); } catch (err) {}
-      });
-    }
 
     /* ------------------------------------------------------------ 排行榜
        列表重画只换名单区（.rk-list / 筛选 / 计数），不整页重画，保住搜索框焦点。
@@ -8899,8 +8669,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       if (n < 0) return;
       e.preventDefault();
       const next = list[n];
-      if (next.dataset.space) switchSpace(next.dataset.space);
-      else switchTab(next.dataset.tab);
+      switchTab(next.dataset.tab);
       next.focus();
     });
 
@@ -9158,22 +8927,14 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       if (act === 'matrix-all') { state.ui.hist.matrixAll = !state.ui.hist.matrixAll; renderHistory(); return; }
       if (act === 'share') { exportShare(); return; }
       if (act === 'open-settings') { toggleSettings(); return; }
-      if (act === 'train-view') { switchTrainView(t.dataset.view); return; }
-      if (act === 'train-today-go') { switchTrainView('today'); return; }
-      if (act === 'plan-kind') {
-        state.ui.planner.kind = t.dataset.kind || '';
-        if (state.tab !== 'train' || !['plan', 'today', 'skills', 'bench'].includes(state.ui.train.view)) {
-          state.ui.train.view = 'plan';
-          switchTab('train', { keepScroll: false });
-        } else if (state.ui.train.view !== 'plan') {
-          state.ui.train.view = 'plan';
-        }
-        if (!state.scenarios) ensureScenarios().then(() => renderTrain()).catch(() => {});
+      if (act === 'train-view') {
+        const v = t.dataset.view;
+        state.ui.train.view = v === 'bench' ? 'bench' : v === 'plan' ? 'plan' : 'skills';
+        if (state.ui.train.view === 'bench' && !state.benchTree && !state.benchLoading) loadBench(false);
+        else if (state.ui.train.view === 'plan' && !state.scenarios) { ensureScenarios(); renderTrain(); }
         else renderTrain();
-        syncSpaceNav();
         return;
       }
-      if (act === 'apply-plan') { applyPlanToToday(); return; }
       if (act === 'train-kind') { gotoTrainKind(t.dataset.kind); return; }
       if (act === 'goto-train-skills') { gotoTrainKind(''); return; }
       if (act === 'train-focus') { focusTrainScenario(t.dataset.scn); return; }

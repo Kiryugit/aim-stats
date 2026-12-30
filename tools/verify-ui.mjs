@@ -282,7 +282,6 @@ async function captureViewport(browser, vp, outDir, fixtures) {
     await page.evaluate((t) => {
       const btn = document.querySelector('#tab-' + t);
       if (btn) btn.click();
-      else window.EVXL_APP?.switchTab?.(t);
     }, tab);
     await page.waitForFunction((t) => {
       const sec = document.querySelector('#scr-' + t);

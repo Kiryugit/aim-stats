@@ -48,11 +48,7 @@ let failed = 0;
       await wait(1500);
 
       for (const tab of TABS) {
-        await page.evaluate((t) => {
-          const b = document.getElementById('tab-' + t);
-          if (b) b.click();
-          else window.EVXL_APP?.switchTab?.(t);
-        }, tab);
+        await page.evaluate((t) => { const b = document.getElementById('tab-' + t); if (b) b.click(); }, tab);
         await wait(650);
         const m = await page.evaluate(() => {
           const de = document.documentElement;
