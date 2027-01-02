@@ -133,6 +133,27 @@
     for (let i = 0; i < total; i++) out += `<i class="${i < on ? 'on' : ''}"></i>`;
     return out + '</div>';
   };
+  /* v1.34.53 · 段位色阶梯：九格每格对应一段 EVXL 段位色，已得格用该段颜色，未得格留底色 */
+  const seg9Colors = (colors, total = 9) => {
+    const list = Array.isArray(colors) ? colors : [];
+    if (!list.length) return [];
+    const out = [];
+    for (let i = 0; i < total; i++) {
+      const ci = Math.min(list.length - 1, Math.floor(i * list.length / total));
+      out.push(list[ci] || '');
+    }
+    return out;
+  };
+  const seg9Tier = (on, total = 9, colors = [], fallback = '') => {
+    const cells = colors && colors.length ? colors : [];
+    let out = '<div class="seg9 seg9-tier" aria-hidden="true">';
+    for (let i = 0; i < total; i++) {
+      const filled = i < on;
+      const c = filled ? (cells[i] || fallback || '') : '';
+      out += `<i class="${filled ? 'on' : ''}"${c ? ` style="--c:${esc(c)}"` : ''}></i>`;
+    }
+    return out + '</div>';
+  };
   const head = (kicker, cn, en, chips, lead = '') => {
     const tags = (chips || []).map((c) => `<span class="chip">${esc(c)}</span>`).join('');
     return `<header class="screen-head">
@@ -1319,9 +1340,18 @@
         gap: scAll.filter((s) => s.played && !s.tier.isMax && s.tier.gap != null && s.tier.gap > 0).length,
         max: scAll.filter((s) => s.played && s.tier.isMax).length
       };
-      const dist = [{ name: '未打', count: counts.todo }].concat((tree.rankNames || []).map((nm) => ({
+      const Bn = window.EVXL_BENCH;
+      const rn = tree.rankNames || [];
+      const diffObj = diffDef || tree.difficulty || {};
+      const namedRanks = rn.length && rn[0] === 'No Rank' ? rn.slice(1) : rn;
+      const tierColors = namedRanks.map((nm) => {
+        const idx = rn.indexOf(nm);
+        return (Bn && Bn.rankColor) ? Bn.rankColor(diffObj, rn, idx) : '';
+      });
+      const dist = [{ name: '未打', count: counts.todo, color: '' }].concat(rn.map((nm, idx) => ({
         name: nm,
-        count: scAll.filter((s) => s.played && s.tier && ((s.tier.name || tree.rankNames[s.tier.idx] || '') === nm)).length
+        count: scAll.filter((s) => s.played && s.tier && ((s.tier.name || rn[s.tier.idx] || '') === nm)).length,
+        color: (idx > 0 && nm !== 'No Rank' && Bn && Bn.rankColor) ? Bn.rankColor(diffObj, rn, idx) : ''
       })));
       const bm = metaAll.match(/BENCHMARK ID\s+(\d+)/i);
       detail = {
@@ -1333,6 +1363,8 @@
         overall: tree.overall || null,
         stats: tree.stats || null,
         rankNames: tree.rankNames || [],
+        tierColors,
+        tierMax: namedRanks.length,
         categories: (tree.categories || []).map((c) => ({
           name: c.name, color: c.color, played: c.played, total: c.total,
           avgTierPct: c.avgTierPct, tierName: c.tierName, tierColor: c.tierColor,
@@ -1349,6 +1381,16 @@
         })),
         counts, dist
       };
+      if (weak && weak.length) {
+        const subMap = new Map();
+        (tree.categories || []).forEach((c) => (c.subs || []).forEach((s) => {
+          subMap.set(clean(c.name + ' · ' + s.name), s);
+        }));
+        weak.forEach((w) => {
+          const hit = subMap.get(clean(w.name));
+          if (hit) { w.tierColor = hit.tierColor || ''; w.tierName = hit.tierName || ''; }
+        });
+      }
     }
     const data = {
       view: view === 'track' ? 'track' : 'bench', val: sel ? sel.value : '', options, rank, name, sub, meta, openHref,
@@ -1412,6 +1454,13 @@
       }));
     const lb = (window.EVXL_LEADERBOARD && Array.isArray(window.EVXL_LEADERBOARD.rows)) ? window.EVXL_LEADERBOARD : null;
     const tiers = myTree && myTree.rankNames ? myTree.rankNames.length : (otherTree && otherTree.rankNames ? otherTree.rankNames.length : 0);
+    const rankNamesCmp = (myTree && myTree.rankNames) || (otherTree && otherTree.rankNames) || [];
+    const diffCmp = (myTree && myTree.difficulty) || (otherTree && otherTree.difficulty) || {};
+    const namedRanksCmp = rankNamesCmp.length && rankNamesCmp[0] === 'No Rank' ? rankNamesCmp.slice(1) : rankNamesCmp;
+    const tierColors = namedRanksCmp.map((nm) => {
+      const idx = rankNamesCmp.indexOf(nm);
+      return (B && B.rankColor) ? B.rankColor(diffCmp, rankNamesCmp, idx) : '';
+    });
     const data = {
       view: 'compare',
       defsReady: defs.length > 0,
@@ -1434,6 +1483,7 @@
       picking: !player || !!state.cmpPick,
       busy: !!state.cmpBusy,
       accounts,
+      tierColors,
       lbReady: !!lb,
       lbCount: lb ? (lb.rows || []).length : 0,
       myLoading: !!app.benchLoading,
@@ -1805,7 +1855,7 @@
   /* ---------- v1.34.52 · 玩家对比（训练第 5 子页签） ---------- */
   function cmpInk(color) {
     try {
-      if (window.EVXL_BENCH && EVXL_BENCH.tierInk) return EVXL_BENCH.tierInk(color || '#93A7AE', 4.6);
+      if (window.EVXL_BENCH && EVXL_BENCH.tierInk) return EVXL_BENCH.tierInk(color || '#93A7AE', 6);
     } catch (e) {}
     return color || '#93A7AE';
   }
@@ -1941,7 +1991,11 @@
     const s = d.summary;
     const mine = s.mine, oth = s.other;
     const pct = (v) => Math.round(Math.max(0, Math.min(1, Number(v) || 0)) * 100) + '%';
-    const tierBadge = (side) => `<span class="cmp-tier" style="--tc:${esc(side.color || '#93A7AE')};color:${esc(cmpInk(side.color))}">${esc(side.name || '—')}</span>`;
+    const tierColors9 = seg9Colors(d.tierColors || [], 9);
+    const tierBadge = (side) => {
+      const c = side.color || '#93A7AE';
+      return `<span class="cmp-tier" style="--tc:${esc(c)};--tc-ink:${esc(cmpInk(c))}">${esc(side.name || '—')}</span>`;
+    };
     const td = s.tierDiff || 0;
     const deltaHead = td > 0 ? `对方高 ${td} 档` : (td < 0 ? `我高 ${-td} 档` : '整体同档位');
     const deltaParts = [];
@@ -1980,8 +2034,10 @@
       const idx = tier ? (Number(tier.idx) || 0) : 0;
       const on = Math.max(0, Math.min(9, Math.round(idx / Math.max(1, tiers || 9) * 9)));
       const gap = tier && tier.isMax ? '已到顶' : (tier && tier.gap != null ? '距下一档 ' + fmt(tier.gap, 2) : '—');
-      return `<div class="cmp-side-top"><span class="cmp-score">${esc(fmt(side.score, 2))}</span><span class="cmp-tier" style="--tc:${esc((tier && tier.color) || '#93A7AE')};color:${esc(cmpInk(tier && tier.color))}">${esc((tier && tier.name) || '—')}</span></div>
-        <div class="cmp-side-mid">${seg9(on)}</div>
+      const tc = tier && tier.color ? tier.color : '';
+      const tst = tc ? ` style="--tc:${esc(tc)};--tc-ink:${esc(cmpInk(tc))}"` : '';
+      return `<div class="cmp-side-top"><span class="cmp-score">${esc(fmt(side.score, 2))}</span><span class="cmp-tier"${tst}>${esc((tier && tier.name) || '—')}</span></div>
+        <div class="cmp-side-mid">${seg9Tier(on, 9, tierColors9, tc)}</div>
         <small class="cmp-side-gap">${esc(gap)}</small>`;
     };
     const deltaCell = (r) => {
@@ -2078,9 +2134,12 @@
 
   function renderBenchOverview(d) {
     const opts = d.options.map((o) => `<option value="${esc(o.v)}"${o.sel || o.v === d.val ? ' selected' : ''}>${esc(o.t)}</option>`).join('');
+    const ov = d.detail && d.detail.overall ? d.detail.overall : null;
+    const ovColor = ov && ov.color ? ov.color : '';
+    const rankStyle = ovColor ? ` style="--tc:${esc(ovColor)};--tc-ink:${esc(cmpInk(ovColor))}"` : '';
     return plate('dark train-dark bm-overview', `
       <div class="bm-ov">
-        <div class="bm-rankbox"><b>${esc(d.rank || '—')}</b><small>当前档位</small></div>
+        <div class="bm-rankbox${ovColor ? ' has-tier' : ''}"${rankStyle}><b>${esc(d.rank || '—')}</b><small>当前档位</small></div>
         <div class="bm-ov-main">
           <span class="p-kicker ink">BENCHMARK / 当前基准</span>
           <h2 class="bm-bmname">${esc(d.name || '—')}</h2>
@@ -2132,9 +2191,11 @@
     }
     const weakRows = d.weak.map((w) => {
       const on = focus === w.name;
-      return `<button type="button" class="bm-weak-row${on ? ' is-on' : ''}" data-mv-bm-weak="${esc(w.name)}" aria-pressed="${on ? 'true' : 'false'}" title="联动右侧优先打：${esc(w.name)}">
+      const tc = w.tierColor || '';
+      const wst = tc ? ` style="--tc:${esc(tc)};--tc-ink:${esc(cmpInk(tc))}"` : '';
+      return `<button type="button" class="bm-weak-row${on ? ' is-on' : ''}${tc ? ' has-tier' : ''}" data-mv-bm-weak="${esc(w.name)}" aria-pressed="${on ? 'true' : 'false'}" title="联动右侧优先打：${esc(w.name)}"${wst}>
         <span class="bm-weak-nm" title="${esc(w.name)}">${esc(w.name)}</span>
-        ${seg9(Math.max(0, Math.min(9, Math.round(w.w / 100 * 9))))}
+        ${seg9Tier(Math.max(0, Math.min(9, Math.round(w.w / 100 * 9))), 9, [], tc)}
         <b>${esc(w.pct)}</b>
       </button>`;
     }).join('');
@@ -2200,12 +2261,22 @@
     const tierSel = d.tier || '';
     const filters = [['all', '全部', counts.all], ['gap', '可提升', counts.gap], ['todo', '未打', counts.todo], ['max', '已到顶', counts.max]];
     const distMax = Math.max.apply(null, (t.dist || []).map((x) => x.count).concat([1]));
-    const distHtml = (t.dist || []).map((x) => `
-      <button type="button" class="bm-dist-row${tierSel === x.name ? ' is-on' : ''}" data-mv-bm-tier="${esc(x.name)}" aria-pressed="${tierSel === x.name ? 'true' : 'false'}" ${x.count ? '' : 'disabled'} title="${x.count ? `按档位「${esc(x.name)}」筛选场景` : `档位「${esc(x.name)}」暂无场景`}">
+    const segColors9 = seg9Colors(t.tierColors || [], 9);
+    const rnAll = t.rankNames || [];
+    const namedMax = Math.max(1, Number(t.tierMax) || (rnAll.length - (rnAll[0] === 'No Rank' ? 1 : 0)) || 1);
+    const selDist = (t.dist || []).find((x) => x.name === tierSel);
+    const selTc = selDist && selDist.color ? selDist.color : '';
+    const chipStyle = selTc ? ` style="--tc:${esc(selTc)};--tc-ink:${esc(cmpInk(selTc))}"` : '';
+    const distHtml = (t.dist || []).map((x) => {
+      const rowStyle = x.color ? ` style="--tc:${esc(x.color)};--tc-ink:${esc(cmpInk(x.color))}"` : '';
+      const barStyle = `width:${Math.max(x.count ? 3 : 0, Math.round(x.count / distMax * 100))}%${x.color ? `;--tc:${esc(x.color)}` : ''}`;
+      return `
+      <button type="button" class="bm-dist-row${tierSel === x.name ? ' is-on' : ''}${x.color ? ' has-tier' : ''}" data-mv-bm-tier="${esc(x.name)}" aria-pressed="${tierSel === x.name ? 'true' : 'false'}" ${x.count ? '' : 'disabled'} title="${x.count ? `按档位「${esc(x.name)}」筛选场景` : `档位「${esc(x.name)}」暂无场景`}"${rowStyle}>
         <span class="bm-dist-name">${esc(x.name)}</span>
-        <span class="bm-dist-bar"><i style="width:${Math.max(x.count ? 3 : 0, Math.round(x.count / distMax * 100))}%"></i></span>
+        <span class="bm-dist-bar"><i class="${x.color ? 'has-tier' : 'is-neutral'}" style="${barStyle}"></i></span>
         <b>${x.count}</b>
-      </button>`).join('');
+      </button>`;
+    }).join('');
     const tierCount = Math.max(1, (t.rankNames || []).length);
     const testFilter = (sc) => {
       if (filter === 'todo' && sc.played) return false;
@@ -2223,17 +2294,19 @@
         if (!list.length) return '';
         const rows = list.map((sc) => {
           const tier = sc.tier || {};
-          const maxSteps = tier.isMax ? 9 : Math.max(0, Math.min(9, Math.round((tier.idx || 0) / tierCount * 9)));
+          const tcol = tier.color || '';
+          const maxSteps = tier.isMax ? 9 : Math.max(0, Math.min(9, Math.round((tier.idx || 0) / namedMax * 9)));
           const nextTxt = sc.played
             ? (tier.isMax ? '已达最高档' : (tier.next != null ? `下一档 ${fmt(tier.next, 2)}` : '—'))
             : (tier.next != null ? `首档 ${fmt(tier.next, 2)}` : '—');
           const gapTxt = sc.played ? (tier.isMax ? 'MAX' : (tier.gap != null ? fmt(tier.gap, 2) : '—')) : '未打';
           const tierName = sc.played ? (tier.name || '—') : '未打';
+          const badgeStyle = sc.played && tcol ? ` style="--tc:${esc(tcol)};--tc-ink:${esc(cmpInk(tcol))}"` : '';
           return `<div class="bm-srow${sc.played ? '' : ' is-todo'}">
             <span class="bm-snm" title="${esc(sc.name)}">${esc(sc.name)}</span>
             <span class="bm-sscore">${sc.played ? esc(fmt(sc.score, 2)) : '—'}</span>
-            <span class="bm-stier"><b class="${sc.played ? '' : 'is-todo'}">${esc(tierName)}</b></span>
-            <span class="bm-sprog" title="${esc(nextTxt)}">${seg9(maxSteps)}<small>${esc(nextTxt)}</small></span>
+            <span class="bm-stier"><b class="${sc.played ? (tcol ? 'has-tier' : '') : 'is-todo'}"${badgeStyle}>${esc(tierName)}</b></span>
+            <span class="bm-sprog" title="${esc(nextTxt)}">${seg9Tier(maxSteps, 9, segColors9, tcol)}<small>${esc(nextTxt)}</small></span>
             <span class="bm-sgap">${esc(gapTxt)}</span>
             <span class="bm-sact">
               <button type="button" class="bm-iact" data-mv-inspect="scenario" data-mv-scen-name="${esc(sc.name)}" title="查看场景详情" aria-label="查看 ${esc(sc.name)} 详情">详</button>
@@ -2242,10 +2315,12 @@
             </span>
           </div>`;
         }).join('');
+        const subTc = s.tierColor || '';
+        const subTst = subTc ? ` style="--tc:${esc(subTc)};--tc-ink:${esc(cmpInk(subTc))}"` : '';
         return `<div class="bm-dsub">
           <div class="bm-dsub-head">
             <span><b>${esc(s.name)}</b><em>${esc(s.played)}/${esc(s.total)}</em></span>
-            <span class="bm-dsub-meta">${s.tierName ? `<i>${esc(s.tierName)}</i>` : ''}<small>档位 ${Math.round((s.avgTierPct || 0) * 100)}%</small></span>
+            <span class="bm-dsub-meta">${s.tierName ? `<i class="${subTc ? 'has-tier' : ''}"${subTst}>${esc(s.tierName)}</i>` : ''}<small>档位 ${Math.round((s.avgTierPct || 0) * 100)}%</small></span>
           </div>
           ${rows}
         </div>`;
@@ -2284,9 +2359,9 @@
           <span>总进度 / OVERALL</span>
           <div class="bm-d-scoreline">
             <b>${esc(fmt(ov.score, 2))}</b>
-            <div class="bm-d-scorebar">${seg9(Math.max(0, Math.min(9, ov.idx || 0)), Math.max(9, tierCount))}</div>
+            <div class="bm-d-scorebar">${seg9Tier(Math.max(0, Math.min(9, ov.idx || 0)), 9, segColors9, ov.color || '')}</div>
           </div>
-          <small class="bm-d-scmeta"><span class="sc-tier">${esc(ov.name || '—')}</span><span>已打 <b>${esc(st.played || 0)}/${esc(st.total || 0)}</b></span><span>到顶 <b>${esc(st.maxed || 0)}</b></span></small>
+          <small class="bm-d-scmeta"><span class="sc-tier${ov.color ? ' has-tier' : ''}"${ov.color ? ` style="--tc:${esc(ov.color)};--tc-ink:${esc(cmpInk(ov.color))}"` : ''}>${esc(ov.name || '—')}</span><span>已打 <b>${esc(st.played || 0)}/${esc(st.total || 0)}</b></span><span>到顶 <b>${esc(st.maxed || 0)}</b></span></small>
         </div>
         <div class="bm-d-meta">
           <div class="bm-d-meta-grid">${metaRows}${shareRow}</div>
@@ -2309,7 +2384,7 @@
         <div class="bm-d-fbtns" role="group" aria-label="筛选场景">
           ${filters.map(([k, label, n]) => `<button type="button" class="bm-dfilter${filter === k ? ' is-on' : ''}" data-mv-bmfilter="${k}" aria-pressed="${filter === k ? 'true' : 'false'}">${esc(label)} <b>${n}</b></button>`).join('')}
         </div>
-        <span class="bm-d-legend">${tierSel ? `<button type="button" class="bm-tier-chip" data-mv-bm-tier-clear="1" title="清除档位筛选">档位 ${esc(tierSel)} ✕</button> · ` : ''}点档位可筛选 · 详 查看 · ▶ 启动 · ↗ EVXL</span>
+        <span class="bm-d-legend">${tierSel ? `<button type="button" class="bm-tier-chip${selTc ? ' has-tier' : ''}"${chipStyle} data-mv-bm-tier-clear="1" title="清除档位筛选">档位 ${esc(tierSel)} ✕</button> · ` : ''}点档位可筛选 · 详 查看 · ▶ 启动 · ↗ EVXL</span>
       </div>
       <div class="bm-dtable">
         <div class="bm-srow is-head">

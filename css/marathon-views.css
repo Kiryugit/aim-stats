@@ -4176,3 +4176,53 @@ html[data-evxl-skin="marathon"] body #main .mv-root .cmp-entry .bm-btn { flex: 0
   html[data-evxl-skin="marathon"] body #main #scr-train .mv-root .mv-sub-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   html[data-evxl-skin="marathon"] body #main #scr-train .mv-root .mv-sub-tab[data-mv-trainview="compare"] { grid-column: 1 / -1; }
 }
+
+/* =====================================================================
+   v1.34.53 · EVXL 段位色体系
+   - 九格进度：已得格按该格对应段位色（档位色阶梯）
+   - 档位徽标 / 分布条 / 子分类档位 / 总进度 / 玩家对比：统一取 rankColors
+   ===================================================================== */
+.mv-root .seg9.seg9-tier i.on { background: var(--c, var(--seg-on)); }
+
+/* Benchmark 全档位：场景档位徽标 + 分布条 + 子分类档位 + 总进度标签 + 筛选 chip */
+html[data-evxl-skin="marathon"] body #main .mv-root .plate.train-dark .bm-stier b.has-tier {
+  color: var(--tc-ink) !important;
+  background: var(--panel-3) !important;
+  box-shadow: inset 0 0 0 1px var(--tc) !important;
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .plate.train-dark .bm-dist-bar i.has-tier { background: var(--tc) !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root .plate.train-dark .bm-dist-bar i.is-neutral { background: var(--line-2) !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root .plate.train-dark .bm-dist-row.has-tier .bm-dist-name { color: var(--tc-ink) !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root button.bm-dist-row.is-on.has-tier {
+  background: var(--panel-2);
+  box-shadow: inset 2px 0 0 var(--tc);
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .plate.train-dark .bm-dsub-meta i.has-tier {
+  color: var(--tc-ink) !important;
+  background: var(--panel-2) !important;
+  box-shadow: inset 0 0 0 1px var(--tc) !important;
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .plate.train-dark .bm-d-scmeta > span.sc-tier.has-tier {
+  color: var(--tc-ink) !important;
+  background: var(--panel-2) !important;
+  box-shadow: inset 0 0 0 1px var(--tc) !important;
+  padding: 1px 5px;
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-detail .bm-tier-chip.has-tier {
+  color: var(--tc-ink) !important;
+  box-shadow: inset 0 0 0 1px var(--tc) !important;
+}
+
+/* Benchmark 诊断：最弱分类九格条 + 百分比 */
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-weak-row.has-tier b { color: var(--tc-ink) !important; }
+
+/* Benchmark 概览：当前档位块 */
+html[data-evxl-skin="marathon"] body #main .mv-root .plate.train-dark .bm-rankbox.has-tier { box-shadow: inset 0 0 0 1px var(--tc) !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root .plate.train-dark .bm-rankbox.has-tier b { color: var(--tc-ink) !important; }
+
+/* 玩家对比：档位徽标边框/文字 + 阶梯九格 */
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-tier {
+  color: var(--tc-ink, var(--ice));
+  border-color: var(--tc, var(--line-2));
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-tier.is-base { color: var(--cyan); border-color: var(--line-2); }
