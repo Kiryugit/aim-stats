@@ -3825,3 +3825,196 @@ html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on
   html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on))::before { background: linear-gradient(135deg, transparent 0 3.44px, var(--cut-line) 3.44px 4.9px, transparent 4.9px) !important; }
   html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on))::after { background: linear-gradient(315deg, transparent 0 3.44px, var(--cut-line) 3.44px 4.9px, transparent 4.9px) !important; }
 }
+
+/* ===== v1.34.50 · 整站切角描边补齐（举一反三）：所有带边框/内描边的切角元素都补上连到直边端点的斜线 ===== */
+/* 0) 侧栏 分享图 / 同步：theme.css 把 .side-acts .chip 的伪元素 display:none 掉了，斜线一直没显示 */
+html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip:not(.is-launch)::before,
+html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip:not(.is-launch)::after { display: block !important; }
+
+/* 1) 3px 切角 · 盒 6px，色带 2.02–3.45px：Inspector 技能标签 */
+html[data-evxl-skin="marathon"] body #mv-insp .insp-tags i { position: relative !important; display: inline-block !important; --cut-line: rgba(36, 230, 240, .45); }
+html[data-evxl-skin="marathon"] body #mv-insp .insp-tags i::before,
+html[data-evxl-skin="marathon"] body #mv-insp .insp-tags i::after { content: "" !important; position: absolute !important; width: 6px !important; height: 6px !important; pointer-events: none !important; z-index: 1 !important; }
+html[data-evxl-skin="marathon"] body #mv-insp .insp-tags i::before { left: 0 !important; top: 0 !important; background: linear-gradient(135deg, transparent 0 2.02px, var(--cut-line) 2.02px 3.45px, transparent 3.45px) !important; }
+html[data-evxl-skin="marathon"] body #mv-insp .insp-tags i::after { right: 0 !important; bottom: 0 !important; background: linear-gradient(315deg, transparent 0 2.02px, var(--cut-line) 2.02px 3.45px, transparent 3.45px) !important; }
+
+/* 2) 4px 切角 · 盒 7px，色带 2.73–4.18px：档位难度徽标（line-2）/ 场景元信息（line） */
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-stier > b,
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-metas > span { position: relative !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-stier > b { --cut-line: var(--m-line-2); }
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-metas > span { --cut-line: var(--m-line); }
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-stier > b::before,
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-stier > b::after,
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-metas > span::before,
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-metas > span::after { content: "" !important; position: absolute !important; width: 7px !important; height: 7px !important; pointer-events: none !important; z-index: 1 !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-stier > b::before,
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-metas > span::before { left: 0 !important; top: 0 !important; background: linear-gradient(135deg, transparent 0 2.73px, var(--cut-line) 2.73px 4.18px, transparent 4.18px) !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-stier > b::after,
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-metas > span::after { right: 0 !important; bottom: 0 !important; background: linear-gradient(315deg, transparent 0 2.73px, var(--cut-line) 2.73px 4.18px, transparent 4.18px) !important; }
+
+/* 3) 5px 切角 · 盒 8px，色带 3.44–4.9px：行内 ▶（bm-play）/ 禁用清空 / 所有 span.chip */
+html[data-evxl-skin="marathon"] body #main .mv-root a.bm-play,
+html[data-evxl-skin="marathon"] body #main .mv-root button.plan-clear:disabled,
+html[data-evxl-skin="marathon"] body #main .mv-root span.chip { position: relative !important; --cut-line: var(--m-line-2); }
+html[data-evxl-skin="marathon"] body #main .mv-root a.bm-play:hover { --cut-line: transparent; }
+html[data-evxl-skin="marathon"] body #main .mv-root a.bm-play::before,
+html[data-evxl-skin="marathon"] body #main .mv-root a.bm-play::after,
+html[data-evxl-skin="marathon"] body #main .mv-root button.plan-clear:disabled::before,
+html[data-evxl-skin="marathon"] body #main .mv-root button.plan-clear:disabled::after,
+html[data-evxl-skin="marathon"] body #main .mv-root span.chip::before,
+html[data-evxl-skin="marathon"] body #main .mv-root span.chip::after { content: "" !important; position: absolute !important; width: 8px !important; height: 8px !important; pointer-events: none !important; z-index: 1 !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root a.bm-play::before,
+html[data-evxl-skin="marathon"] body #main .mv-root button.plan-clear:disabled::before,
+html[data-evxl-skin="marathon"] body #main .mv-root span.chip::before { left: 0 !important; top: 0 !important; background: linear-gradient(135deg, transparent 0 3.44px, var(--cut-line) 3.44px 4.9px, transparent 4.9px) !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root a.bm-play::after,
+html[data-evxl-skin="marathon"] body #main .mv-root button.plan-clear:disabled::after,
+html[data-evxl-skin="marathon"] body #main .mv-root span.chip::after { right: 0 !important; bottom: 0 !important; background: linear-gradient(315deg, transparent 0 3.44px, var(--cut-line) 3.44px 4.9px, transparent 4.9px) !important; }
+
+/* 4) 6px 切角 · 盒 9px，色带 4.14–5.6px：设置页按钮/分段容器/导航选项 + 设置页返回键 */
+html[data-evxl-skin="marathon"] body #main #scr-settings button.ord-tile,
+html[data-evxl-skin="marathon"] body #main #scr-settings .sum-btn,
+html[data-evxl-skin="marathon"] body #main #scr-settings .seg,
+html[data-evxl-skin="marathon"] body #main #scr-settings .nav-opt-grid button:not(.is-on),
+html[data-evxl-skin="marathon"] body #main #scr-settings #dbg-close.set-back { position: relative !important; --cut-line: var(--m-line); }
+html[data-evxl-skin="marathon"] body #main #scr-settings button.ord-tile:hover { --cut-line: var(--m-line-2); }
+html[data-evxl-skin="marathon"] body #main #scr-settings button.ord-tile.is-on { --cut-line: var(--m-cyan); }
+html[data-evxl-skin="marathon"] body #main #scr-settings .nav-opt-grid button:not(.is-on):hover { --cut-line: var(--m-line-2); }
+html[data-evxl-skin="marathon"] body #main #scr-settings .sum-btn:hover { --cut-line: var(--m-cyan); }
+html[data-evxl-skin="marathon"] body #main #scr-settings #dbg-close.set-back:hover { --cut-line: var(--m-line-2); }
+html[data-evxl-skin="marathon"] body #main #scr-settings button.ord-tile::before,
+html[data-evxl-skin="marathon"] body #main #scr-settings button.ord-tile::after,
+html[data-evxl-skin="marathon"] body #main #scr-settings .sum-btn::before,
+html[data-evxl-skin="marathon"] body #main #scr-settings .sum-btn::after,
+html[data-evxl-skin="marathon"] body #main #scr-settings .seg::before,
+html[data-evxl-skin="marathon"] body #main #scr-settings .seg::after,
+html[data-evxl-skin="marathon"] body #main #scr-settings .nav-opt-grid button:not(.is-on)::before,
+html[data-evxl-skin="marathon"] body #main #scr-settings .nav-opt-grid button:not(.is-on)::after,
+html[data-evxl-skin="marathon"] body #main #scr-settings #dbg-close.set-back::before,
+html[data-evxl-skin="marathon"] body #main #scr-settings #dbg-close.set-back::after { content: "" !important; position: absolute !important; width: 9px !important; height: 9px !important; pointer-events: none !important; z-index: 1 !important; }
+html[data-evxl-skin="marathon"] body #main #scr-settings button.ord-tile::before,
+html[data-evxl-skin="marathon"] body #main #scr-settings .sum-btn::before,
+html[data-evxl-skin="marathon"] body #main #scr-settings .seg::before,
+html[data-evxl-skin="marathon"] body #main #scr-settings .nav-opt-grid button:not(.is-on)::before,
+html[data-evxl-skin="marathon"] body #main #scr-settings #dbg-close.set-back::before { left: 0 !important; top: 0 !important; background: linear-gradient(135deg, transparent 0 4.14px, var(--cut-line) 4.14px 5.6px, transparent 5.6px) !important; }
+html[data-evxl-skin="marathon"] body #main #scr-settings button.ord-tile::after,
+html[data-evxl-skin="marathon"] body #main #scr-settings .sum-btn::after,
+html[data-evxl-skin="marathon"] body #main #scr-settings .seg::after,
+html[data-evxl-skin="marathon"] body #main #scr-settings .nav-opt-grid button:not(.is-on)::after,
+html[data-evxl-skin="marathon"] body #main #scr-settings #dbg-close.set-back::after { right: 0 !important; bottom: 0 !important; background: linear-gradient(315deg, transparent 0 4.14px, var(--cut-line) 4.14px 5.6px, transparent 5.6px) !important; }
+
+/* 4b) 训练子页签：::before 被格子底色占用，把切角斜线叠进 ::before 的背景层（双页签组件共用同一个 ::before 底色层） */
+html[data-evxl-skin="marathon"] body #main #scr-train .mv-sub-tab:not(.is-on)::before,
+html[data-evxl-skin="marathon"] body #main #scr-train .mv-sub-tab:not(.is-on):hover::before {
+  background-color: var(--panel) !important;
+  background-image: linear-gradient(135deg, transparent 0 4.14px, rgba(36, 230, 240, .42) 4.14px 5.6px, transparent 5.6px), linear-gradient(315deg, transparent 0 4.14px, rgba(36, 230, 240, .42) 4.14px 5.6px, transparent 5.6px) !important;
+  background-size: 9px 9px, 9px 9px !important; background-position: left top, right bottom !important; background-repeat: no-repeat !important;
+}
+html[data-evxl-skin="marathon"] body #main #scr-train .mv-sub-tab:not(.is-on):hover::before { background-color: var(--panel-2) !important; }
+
+/* 5) 7px 切角 · 盒 10px，色带 4.85–6.3px：账号卡片行 */
+html[data-evxl-skin="marathon"] body #main #scr-settings .acct { position: relative !important; --cut-line: var(--m-line); }
+html[data-evxl-skin="marathon"] body #main #scr-settings .acct.is-on { --cut-line: var(--m-cyan); }
+html[data-evxl-skin="marathon"] body #main #scr-settings .acct::before,
+html[data-evxl-skin="marathon"] body #main #scr-settings .acct::after { content: "" !important; position: absolute !important; width: 10px !important; height: 10px !important; pointer-events: none !important; z-index: 1 !important; }
+html[data-evxl-skin="marathon"] body #main #scr-settings .acct::before { left: 0 !important; top: 0 !important; background: linear-gradient(135deg, transparent 0 4.85px, var(--cut-line) 4.85px 6.3px, transparent 6.3px) !important; }
+html[data-evxl-skin="marathon"] body #main #scr-settings .acct::after { right: 0 !important; bottom: 0 !important; background: linear-gradient(315deg, transparent 0 4.85px, var(--cut-line) 4.85px 6.3px, transparent 6.3px) !important; }
+
+/* 6) 8px 切角 · 盒 11px，色带 5.56–7px：排行档位徽标（line-2）；启动与导航卡片（line） */
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-rankbox,
+html[data-evxl-skin="marathon"] body #main #scr-settings #startup-nav-card.set-card { position: relative !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-rankbox { --cut-line: var(--m-line-2); }
+html[data-evxl-skin="marathon"] body #main #scr-settings #startup-nav-card.set-card { --cut-line: var(--m-line); }
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-rankbox::before,
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-rankbox::after,
+html[data-evxl-skin="marathon"] body #main #scr-settings #startup-nav-card.set-card::before,
+html[data-evxl-skin="marathon"] body #main #scr-settings #startup-nav-card.set-card::after { content: "" !important; position: absolute !important; width: 11px !important; height: 11px !important; pointer-events: none !important; z-index: 1 !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-rankbox::before,
+html[data-evxl-skin="marathon"] body #main #scr-settings #startup-nav-card.set-card::before { left: 0 !important; top: 0 !important; background: linear-gradient(135deg, transparent 0 5.56px, var(--cut-line) 5.56px 7px, transparent 7px) !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-rankbox::after,
+html[data-evxl-skin="marathon"] body #main #scr-settings #startup-nav-card.set-card::after { right: 0 !important; bottom: 0 !important; background: linear-gradient(315deg, transparent 0 5.56px, var(--cut-line) 5.56px 7px, transparent 7px) !important; }
+/* 大导出瓦片 .exp 的 ::before/::after 被序号与箭头占用：改用元素自身背景层画斜线 */
+html[data-evxl-skin="marathon"] body #main #scr-settings .exp {
+  --cut-line: var(--m-line);
+  background-image: linear-gradient(135deg, transparent 0 5.56px, var(--cut-line) 5.56px 7px, transparent 7px), linear-gradient(315deg, transparent 0 5.56px, var(--cut-line) 5.56px 7px, transparent 7px) !important;
+  background-size: 11px 11px, 11px 11px !important; background-position: left top, right bottom !important; background-repeat: no-repeat !important;
+}
+html[data-evxl-skin="marathon"] body #main #scr-settings .exp:hover {
+  --cut-line: var(--m-cyan); background-color: var(--m-panel-2) !important;
+  background-image: linear-gradient(135deg, transparent 0 5.56px, var(--cut-line) 5.56px 7px, transparent 7px), linear-gradient(315deg, transparent 0 5.56px, var(--cut-line) 5.56px 7px, transparent 7px) !important;
+  background-size: 11px 11px, 11px 11px !important; background-position: left top, right bottom !important; background-repeat: no-repeat !important;
+}
+
+/* 7) 9px 切角 · 盒 12px，色带 6.26–7.7px：全部加入队列 */
+html[data-evxl-skin="marathon"] body #main .mv-root .btn.mv-plan-qall { position: relative !important; --cut-line: var(--m-line-2); }
+html[data-evxl-skin="marathon"] body #main .mv-root .btn.mv-plan-qall:hover:not(:disabled) { --cut-line: var(--m-cyan); }
+html[data-evxl-skin="marathon"] body #main .mv-root .btn.mv-plan-qall:disabled { --cut-line: var(--m-line); }
+html[data-evxl-skin="marathon"] body #main .mv-root .btn.mv-plan-qall::before,
+html[data-evxl-skin="marathon"] body #main .mv-root .btn.mv-plan-qall::after { content: "" !important; position: absolute !important; width: 12px !important; height: 12px !important; pointer-events: none !important; z-index: 1 !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root .btn.mv-plan-qall::before { left: 0 !important; top: 0 !important; background: linear-gradient(135deg, transparent 0 6.26px, var(--cut-line) 6.26px 7.7px, transparent 7.7px) !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root .btn.mv-plan-qall::after { right: 0 !important; bottom: 0 !important; background: linear-gradient(315deg, transparent 0 6.26px, var(--cut-line) 6.26px 7.7px, transparent 7.7px) !important; }
+
+/* 8) 10px 切角 · 盒 13px，色带 6.97–8.4px：设置左侧导航 */
+html[data-evxl-skin="marathon"] body #main #scr-settings nav#set-nav.set-nav { --cut-line: var(--m-line); }
+html[data-evxl-skin="marathon"] body #main #scr-settings nav#set-nav.set-nav::before,
+html[data-evxl-skin="marathon"] body #main #scr-settings nav#set-nav.set-nav::after { content: "" !important; position: absolute !important; width: 13px !important; height: 13px !important; pointer-events: none !important; z-index: 1 !important; }
+html[data-evxl-skin="marathon"] body #main #scr-settings nav#set-nav.set-nav::before { left: 0 !important; top: 0 !important; background: linear-gradient(135deg, transparent 0 6.97px, var(--cut-line) 6.97px 8.4px, transparent 8.4px) !important; }
+html[data-evxl-skin="marathon"] body #main #scr-settings nav#set-nav.set-nav::after { right: 0 !important; bottom: 0 !important; background: linear-gradient(315deg, transparent 0 6.97px, var(--cut-line) 6.97px 8.4px, transparent 8.4px) !important; }
+
+/* 9) 12px 切角 · 盒 15px，色带 8.39–9.8px：设置右侧摘要卡 */
+html[data-evxl-skin="marathon"] body #main #scr-settings aside.set-sum { --cut-line: var(--m-line); }
+html[data-evxl-skin="marathon"] body #main #scr-settings aside.set-sum::before,
+html[data-evxl-skin="marathon"] body #main #scr-settings aside.set-sum::after { content: "" !important; position: absolute !important; width: 15px !important; height: 15px !important; pointer-events: none !important; z-index: 1 !important; }
+html[data-evxl-skin="marathon"] body #main #scr-settings aside.set-sum::before { left: 0 !important; top: 0 !important; background: linear-gradient(135deg, transparent 0 8.39px, var(--cut-line) 8.39px 9.8px, transparent 9.8px) !important; }
+html[data-evxl-skin="marathon"] body #main #scr-settings aside.set-sum::after { right: 0 !important; bottom: 0 !important; background: linear-gradient(315deg, transparent 0 8.39px, var(--cut-line) 8.39px 9.8px, transparent 9.8px) !important; }
+
+/* 10) 14px 切角 · 盒 17px，色带 9.8–11.2px：Inspector 抽屉 */
+html[data-evxl-skin="marathon"] body #mv-insp .m-insp-drawer { --cut-line: var(--m-line); }
+html[data-evxl-skin="marathon"] body #mv-insp .m-insp-drawer::before,
+html[data-evxl-skin="marathon"] body #mv-insp .m-insp-drawer::after { content: "" !important; position: absolute !important; width: 17px !important; height: 17px !important; pointer-events: none !important; z-index: 1 !important; }
+html[data-evxl-skin="marathon"] body #mv-insp .m-insp-drawer::before { left: 0 !important; top: 0 !important; background: linear-gradient(135deg, transparent 0 9.8px, var(--cut-line) 9.8px 11.2px, transparent 11.2px) !important; }
+html[data-evxl-skin="marathon"] body #mv-insp .m-insp-drawer::after { right: 0 !important; bottom: 0 !important; background: linear-gradient(315deg, transparent 0 9.8px, var(--cut-line) 9.8px 11.2px, transparent 11.2px) !important; }
+
+/* 11) 输入框不能用伪元素：用元素自身背景层画切角斜线 */
+html[data-evxl-skin="marathon"] body #welcome .wl-form input:focus {
+  background-image: linear-gradient(135deg, transparent 0 4.85px, var(--m-cyan) 4.85px 6.3px, transparent 6.3px), linear-gradient(315deg, transparent 0 4.85px, var(--m-cyan) 4.85px 6.3px, transparent 6.3px) !important;
+  background-size: 10px 10px, 10px 10px !important; background-position: left top, right bottom !important; background-repeat: no-repeat !important;
+}
+html[data-evxl-skin="marathon"] body #main #scr-settings input#dbg-proxy.set-inp {
+  --cut-line: var(--m-line);
+  background-image: linear-gradient(135deg, transparent 0 4.14px, var(--cut-line) 4.14px 5.6px, transparent 5.6px), linear-gradient(315deg, transparent 0 4.14px, var(--cut-line) 4.14px 5.6px, transparent 5.6px) !important;
+  background-size: 9px 9px, 9px 9px !important; background-position: left top, right bottom !important; background-repeat: no-repeat !important;
+}
+html[data-evxl-skin="marathon"] body #main #scr-settings input#dbg-proxy.set-inp:focus {
+  --cut-line: var(--m-cyan);
+  background-image: linear-gradient(135deg, transparent 0 4.14px, var(--cut-line) 4.14px 5.6px, transparent 5.6px), linear-gradient(315deg, transparent 0 4.14px, var(--cut-line) 4.14px 5.6px, transparent 5.6px) !important;
+  background-size: 9px 9px, 9px 9px !important; background-position: left top, right bottom !important; background-repeat: no-repeat !important;
+}
+
+/* 12) 弹层（share / idhelp / acctadd / pick / playercard 等）切角描边补齐 */
+/* 12a) 普通弹层卡片：切角 10px（盒 13px，色带 6.97–8.4px，边框色 rgba(77,227,255,.2)） */
+html[data-evxl-skin="marathon"] body .sheet:not(#shot) .sheet-card { position: relative !important; --cut-line: rgba(77, 227, 255, .2); }
+html[data-evxl-skin="marathon"] body .sheet:not(#shot) .sheet-card::before,
+html[data-evxl-skin="marathon"] body .sheet:not(#shot) .sheet-card::after { content: "" !important; position: absolute !important; width: 13px !important; height: 13px !important; pointer-events: none !important; z-index: 1 !important; }
+html[data-evxl-skin="marathon"] body .sheet:not(#shot) .sheet-card::before { left: 0 !important; top: 0 !important; background: linear-gradient(135deg, transparent 0 6.97px, var(--cut-line) 6.97px 8.4px, transparent 8.4px) !important; }
+html[data-evxl-skin="marathon"] body .sheet:not(#shot) .sheet-card::after { right: 0 !important; bottom: 0 !important; background: linear-gradient(315deg, transparent 0 6.97px, var(--cut-line) 6.97px 8.4px, transparent 8.4px) !important; }
+/* 12b) 弹层关闭键 .sheet-x：切角 5px（盒 8px，色带 3.44–4.9px） */
+html[data-evxl-skin="marathon"] body .sheet .sheet-x { --cut-line: rgba(255, 255, 255, .12); }
+html[data-evxl-skin="marathon"] body .sheet .sheet-x:hover { --cut-line: rgba(255, 255, 255, .25); }
+html[data-evxl-skin="marathon"] body .sheet .sheet-x::before,
+html[data-evxl-skin="marathon"] body .sheet .sheet-x::after { content: "" !important; position: absolute !important; width: 8px !important; height: 8px !important; pointer-events: none !important; z-index: 1 !important; }
+html[data-evxl-skin="marathon"] body .sheet .sheet-x::before { left: 0 !important; top: 0 !important; background: linear-gradient(135deg, transparent 0 3.44px, var(--cut-line) 3.44px 4.9px, transparent 4.9px) !important; }
+html[data-evxl-skin="marathon"] body .sheet .sheet-x::after { right: 0 !important; bottom: 0 !important; background: linear-gradient(315deg, transparent 0 3.44px, var(--cut-line) 3.44px 4.9px, transparent 4.9px) !important; }
+/* 12c) 分享图预览弹层：#shot 卡片 ::before 被左侧青色竖条占用，改用元素自身背景层（切角 16px，盒 19px，色带 11.21–12.6px）；关闭键用 line 色，悬停变实心青时不画斜线 */
+html[data-evxl-skin="marathon"] body #shot .sheet-card.is-shot {
+  background-image: linear-gradient(135deg, transparent 0 11.21px, var(--m-line) 11.21px 12.6px, transparent 12.6px), linear-gradient(315deg, transparent 0 11.21px, var(--m-line) 11.21px 12.6px, transparent 12.6px) !important;
+  background-size: 19px 19px, 19px 19px !important; background-position: left top, right bottom !important; background-repeat: no-repeat !important;
+}
+html[data-evxl-skin="marathon"] body #shot .sheet-card.is-shot .sheet-x { --cut-line: var(--m-line); }
+html[data-evxl-skin="marathon"] body #shot .sheet-card.is-shot .sheet-x:hover { --cut-line: transparent; }
+/* 12d) 分享图操作按钮：次级「在新标签打开」切角 7px（盒 10px，色带 4.85–6.3px）；「保存到下载文件夹」为实心青主按钮，无需描边 */
+html[data-evxl-skin="marathon"] body #shot .shot-actions #shot-open { position: relative !important; --cut-line: var(--m-line); }
+html[data-evxl-skin="marathon"] body #shot .shot-actions #shot-open:hover { --cut-line: var(--m-line-2); }
+html[data-evxl-skin="marathon"] body #shot .shot-actions #shot-open::before,
+html[data-evxl-skin="marathon"] body #shot .shot-actions #shot-open::after { content: "" !important; position: absolute !important; width: 10px !important; height: 10px !important; pointer-events: none !important; z-index: 1 !important; }
+html[data-evxl-skin="marathon"] body #shot .shot-actions #shot-open::before { left: 0 !important; top: 0 !important; background: linear-gradient(135deg, transparent 0 4.85px, var(--cut-line) 4.85px 6.3px, transparent 6.3px) !important; }
+html[data-evxl-skin="marathon"] body #shot .shot-actions #shot-open::after { right: 0 !important; bottom: 0 !important; background: linear-gradient(315deg, transparent 0 4.85px, var(--cut-line) 4.85px 6.3px, transparent 6.3px) !important; }
