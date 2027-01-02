@@ -133,24 +133,13 @@
     for (let i = 0; i < total; i++) out += `<i class="${i < on ? 'on' : ''}"></i>`;
     return out + '</div>';
   };
-  /* v1.34.53 · 段位色阶梯：九格每格对应一段 EVXL 段位色，已得格用该段颜色，未得格留底色 */
-  const seg9Colors = (colors, total = 9) => {
-    const list = Array.isArray(colors) ? colors : [];
-    if (!list.length) return [];
-    const out = [];
-    for (let i = 0; i < total; i++) {
-      const ci = Math.min(list.length - 1, Math.floor(i * list.length / total));
-      out.push(list[ci] || '');
-    }
-    return out;
-  };
-  const seg9Tier = (on, total = 9, colors = [], fallback = '') => {
-    const cells = colors && colors.length ? colors : [];
+  /* v1.34.54 · 段位色九格：到什么段位，已得格统一用该段位色（不做彩虹色阶梯） */
+  const seg9Tier = (on, total = 9, color = '') => {
+    const c = typeof color === 'string' ? color : '';
     let out = '<div class="seg9 seg9-tier" aria-hidden="true">';
     for (let i = 0; i < total; i++) {
       const filled = i < on;
-      const c = filled ? (cells[i] || fallback || '') : '';
-      out += `<i class="${filled ? 'on' : ''}"${c ? ` style="--c:${esc(c)}"` : ''}></i>`;
+      out += `<i class="${filled ? 'on' : ''}"${filled && c ? ` style="--c:${esc(c)}"` : ''}></i>`;
     }
     return out + '</div>';
   };
@@ -1991,7 +1980,6 @@
     const s = d.summary;
     const mine = s.mine, oth = s.other;
     const pct = (v) => Math.round(Math.max(0, Math.min(1, Number(v) || 0)) * 100) + '%';
-    const tierColors9 = seg9Colors(d.tierColors || [], 9);
     const tierBadge = (side) => {
       const c = side.color || '#93A7AE';
       return `<span class="cmp-tier" style="--tc:${esc(c)};--tc-ink:${esc(cmpInk(c))}">${esc(side.name || '—')}</span>`;
@@ -2037,7 +2025,7 @@
       const tc = tier && tier.color ? tier.color : '';
       const tst = tc ? ` style="--tc:${esc(tc)};--tc-ink:${esc(cmpInk(tc))}"` : '';
       return `<div class="cmp-side-top"><span class="cmp-score">${esc(fmt(side.score, 2))}</span><span class="cmp-tier"${tst}>${esc((tier && tier.name) || '—')}</span></div>
-        <div class="cmp-side-mid">${seg9Tier(on, 9, tierColors9, tc)}</div>
+        <div class="cmp-side-mid">${seg9Tier(on, 9, tc)}</div>
         <small class="cmp-side-gap">${esc(gap)}</small>`;
     };
     const deltaCell = (r) => {
@@ -2195,7 +2183,7 @@
       const wst = tc ? ` style="--tc:${esc(tc)};--tc-ink:${esc(cmpInk(tc))}"` : '';
       return `<button type="button" class="bm-weak-row${on ? ' is-on' : ''}${tc ? ' has-tier' : ''}" data-mv-bm-weak="${esc(w.name)}" aria-pressed="${on ? 'true' : 'false'}" title="联动右侧优先打：${esc(w.name)}"${wst}>
         <span class="bm-weak-nm" title="${esc(w.name)}">${esc(w.name)}</span>
-        ${seg9Tier(Math.max(0, Math.min(9, Math.round(w.w / 100 * 9))), 9, [], tc)}
+        ${seg9Tier(Math.max(0, Math.min(9, Math.round(w.w / 100 * 9))), 9, tc)}
         <b>${esc(w.pct)}</b>
       </button>`;
     }).join('');
@@ -2261,7 +2249,6 @@
     const tierSel = d.tier || '';
     const filters = [['all', '全部', counts.all], ['gap', '可提升', counts.gap], ['todo', '未打', counts.todo], ['max', '已到顶', counts.max]];
     const distMax = Math.max.apply(null, (t.dist || []).map((x) => x.count).concat([1]));
-    const segColors9 = seg9Colors(t.tierColors || [], 9);
     const rnAll = t.rankNames || [];
     const namedMax = Math.max(1, Number(t.tierMax) || (rnAll.length - (rnAll[0] === 'No Rank' ? 1 : 0)) || 1);
     const selDist = (t.dist || []).find((x) => x.name === tierSel);
@@ -2306,7 +2293,7 @@
             <span class="bm-snm" title="${esc(sc.name)}">${esc(sc.name)}</span>
             <span class="bm-sscore">${sc.played ? esc(fmt(sc.score, 2)) : '—'}</span>
             <span class="bm-stier"><b class="${sc.played ? (tcol ? 'has-tier' : '') : 'is-todo'}"${badgeStyle}>${esc(tierName)}</b></span>
-            <span class="bm-sprog" title="${esc(nextTxt)}">${seg9Tier(maxSteps, 9, segColors9, tcol)}<small>${esc(nextTxt)}</small></span>
+            <span class="bm-sprog" title="${esc(nextTxt)}">${seg9Tier(maxSteps, 9, tcol)}<small>${esc(nextTxt)}</small></span>
             <span class="bm-sgap">${esc(gapTxt)}</span>
             <span class="bm-sact">
               <button type="button" class="bm-iact" data-mv-inspect="scenario" data-mv-scen-name="${esc(sc.name)}" title="查看场景详情" aria-label="查看 ${esc(sc.name)} 详情">详</button>
@@ -2359,7 +2346,7 @@
           <span>总进度 / OVERALL</span>
           <div class="bm-d-scoreline">
             <b>${esc(fmt(ov.score, 2))}</b>
-            <div class="bm-d-scorebar">${seg9Tier(Math.max(0, Math.min(9, ov.idx || 0)), 9, segColors9, ov.color || '')}</div>
+            <div class="bm-d-scorebar">${seg9Tier(Math.max(0, Math.min(9, ov.idx || 0)), 9, ov.color || '')}</div>
           </div>
           <small class="bm-d-scmeta"><span class="sc-tier${ov.color ? ' has-tier' : ''}"${ov.color ? ` style="--tc:${esc(ov.color)};--tc-ink:${esc(cmpInk(ov.color))}"` : ''}>${esc(ov.name || '—')}</span><span>已打 <b>${esc(st.played || 0)}/${esc(st.total || 0)}</b></span><span>到顶 <b>${esc(st.maxed || 0)}</b></span></small>
         </div>
