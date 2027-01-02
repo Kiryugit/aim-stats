@@ -7,8 +7,8 @@
 <title>KiryuZ · EVXL 评分看板</title>
 <!-- 版本号与更新时间：底栏正中显示的那一串。
      改完代码跑 node tools/version.mjs 会自动 bump 并刷新时间，别手写别的格式。 -->
-<meta name="evxl-version" content="1.34.48">
-<meta name="evxl-built" content="2027-01-02T22:34+08:00">
+<meta name="evxl-version" content="1.34.49">
+<meta name="evxl-built" content="2027-01-02T22:49+08:00">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+CiAgPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNy41IiBmaWxsPSIjMDgwQjEwIi8+CiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxjaXJjbGUgY3g9IjE2IiBjeT0iMTYiIHI9IjguNCIgc3Ryb2tlPSIjNERFM0ZGIiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLWRhc2hhcnJheT0iNTggMzIiIHBhdGhMZW5ndGg9IjM2MCIvPgogICAgPHBhdGggZD0iTTE2IDIuNHYyLjZNMTYgMjd2Mi42TTIuNCAxNmgyLjZNMjcgMTZoMi42IiBzdHJva2U9IiNEREY2RkYiIHN0cm9rZS13aWR0aD0iMS40NSIgb3BhY2l0eT0iLjgyIi8+CiAgPC9nPgogIDxjaXJjbGUgY3g9IjE2IiBjeT0iMTYiIHI9IjEuNjUiIGZpbGw9IiM0REUzRkYiLz4KPC9zdmc+Cg==">
 <meta name="description" content="把 evxl 的 KovaaK's 评分整理成可直接用于训练的参考：峰值实力、四项总评、名次门槛、场景强弱与技术短板，一屏阅毕。">
 <meta name="author" content="KiryuZ">
@@ -37,23 +37,23 @@
 <link rel="preload" href="assets/fonts/space-mono-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/archivo-black-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/noto-sans-sc-subset.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/fonts.css?v=1.34.48">
-<link rel="stylesheet" href="css/style.css?v=1.34.48">
+<link rel="stylesheet" href="css/fonts.css?v=1.34.49">
+<link rel="stylesheet" href="css/style.css?v=1.34.49">
 <!-- 新视觉方向（Halo 5 语言）：只作用于 body[data-skin="next"] 下的总览页。
      逐页接管期间与旧样式并存；全部接管完再删掉这一行和 body 上的 data-skin。 -->
-<link rel="stylesheet" href="css/next.css?v=1.34.48">
+<link rel="stylesheet" href="css/next.css?v=1.34.49">
 <!-- THEME v2（深空 HUD）：最后加载，负责把底色/字体/明暗分层全部换掉。
      删掉这一行 + body 上的 data-theme 即可完整回滚到 v1.20.0 的观感。 -->
-<link rel="stylesheet" href="css/theme.css?v=1.34.48">
+<link rel="stylesheet" href="css/theme.css?v=1.34.49">
 <!-- unslop 覆盖层（2026-12-12）：最后加载，全站视觉纠偏。
      只在 body[data-theme="v2"] 内生效；删掉这一行即可回滚到 1.21.76 的观感。 -->
-<link rel="stylesheet" href="css/unslop.css?v=1.34.48">
-<link rel="stylesheet" href="css/live.css?v=1.34.48">
-<link rel="stylesheet" href="css/segbar.css?v=1.34.48">
-<link rel="stylesheet" href="css/fx.css?v=1.34.48">
-<link rel="stylesheet" href="css/tokens.css?v=1.34.48">
-<link rel="stylesheet" href="css/marathon.css?v=1.34.48">
-<link rel="stylesheet" href="css/marathon-views.css?v=1.34.48">
+<link rel="stylesheet" href="css/unslop.css?v=1.34.49">
+<link rel="stylesheet" href="css/live.css?v=1.34.49">
+<link rel="stylesheet" href="css/segbar.css?v=1.34.49">
+<link rel="stylesheet" href="css/fx.css?v=1.34.49">
+<link rel="stylesheet" href="css/tokens.css?v=1.34.49">
+<link rel="stylesheet" href="css/marathon.css?v=1.34.49">
+<link rel="stylesheet" href="css/marathon-views.css?v=1.34.49">
 </head>
 <body data-accent="ice" data-density="compact" data-skin="next" data-theme="v2">
 
@@ -385,16 +385,16 @@
   </div>
 </div>
 
-<script src="js/core.js?v=1.34.48"></script>
-<script src="js/bench.js?v=1.34.48"></script>
-<script src="js/skills.js?v=1.34.48"></script>
-<script src="js/goals.js?v=1.34.48"></script>
-<script src="js/charts.js?v=1.34.48"></script>
-<script src="js/share.js?v=1.34.48"></script>
-<script src="js/local-web.js?v=1.34.48"></script>
-<script src="js/app.js?v=1.34.48"></script>
-<script src="js/live.js?v=1.34.48"></script>
-<script src="js/effects.js?v=1.34.48"></script>
-<script src="js/marathon.js?v=1.34.48"></script>
+<script src="js/core.js?v=1.34.49"></script>
+<script src="js/bench.js?v=1.34.49"></script>
+<script src="js/skills.js?v=1.34.49"></script>
+<script src="js/goals.js?v=1.34.49"></script>
+<script src="js/charts.js?v=1.34.49"></script>
+<script src="js/share.js?v=1.34.49"></script>
+<script src="js/local-web.js?v=1.34.49"></script>
+<script src="js/app.js?v=1.34.49"></script>
+<script src="js/live.js?v=1.34.49"></script>
+<script src="js/effects.js?v=1.34.49"></script>
+<script src="js/marathon.js?v=1.34.49"></script>
 </body>
 </html>

@@ -3406,3 +3406,40 @@ html[data-evxl-skin="marathon"] body .sheet:not(#shot) .sheet-card {
 html[data-evxl-skin="marathon"] body .sheet:not(#shot) .sheet-card :is(button, a.chip, .chip) {
   clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px) !important;
 }
+
+/* ===== v1.34.49 · 侧栏切角斜线描边对齐（伪元素盒放大到 C+3px，斜线延伸到直边端点；::after 镜像 315deg） ===== */
+html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip:not(.is-launch),
+html[data-evxl-skin="marathon"] body #sidebar .side-foot #btn-settings,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-ext,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot .m-side-meta .ss-link { --cut-line: var(--m-line-2); }
+html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip:not(.is-launch):hover,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot #btn-settings:hover,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-ext:hover,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot .m-side-meta .ss-link:hover { --cut-line: var(--m-cyan); }
+html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip:not(.is-launch)::before,
+html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip:not(.is-launch)::after,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot #btn-settings::before,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot #btn-settings::after,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-ext::before,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-ext::after,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot .m-side-meta .ss-link::before,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot .m-side-meta .ss-link::after { width: 9px !important; height: 9px !important; }
+html[data-evxl-skin="marathon"] body #sidebar .side-foot #btn-settings::before,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-ext::before,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot .m-side-meta .ss-link::before,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot #btn-settings:hover::before,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-ext:hover::before,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot .m-side-meta .ss-link:hover::before { background: linear-gradient(135deg, transparent 0 4.14px, var(--cut-line) 4.14px 5.6px, transparent 5.6px) !important; }
+html[data-evxl-skin="marathon"] body #sidebar .side-foot #btn-settings::after,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-ext::after,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot .m-side-meta .ss-link::after,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot #btn-settings:hover::after,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-ext:hover::after,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot .m-side-meta .ss-link:hover::after { background: linear-gradient(315deg, transparent 0 4.14px, var(--cut-line) 4.14px 5.6px, transparent 5.6px) !important; }
+/* 分享图 / 同步：切角 5px → 伪元素盒 8px，色带 3.44–4.9px */
+html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip:not(.is-launch)::before,
+html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip:not(.is-launch)::after { width: 8px !important; height: 8px !important; }
+html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip:not(.is-launch)::before,
+html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip:not(.is-launch):hover::before { background: linear-gradient(135deg, transparent 0 3.44px, var(--cut-line) 3.44px 4.9px, transparent 4.9px) !important; }
+html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip:not(.is-launch)::after,
+html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip:not(.is-launch):hover::after { background: linear-gradient(315deg, transparent 0 3.44px, var(--cut-line) 3.44px 4.9px, transparent 4.9px) !important; }

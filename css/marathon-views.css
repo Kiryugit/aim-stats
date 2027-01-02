@@ -3784,3 +3784,44 @@ html[data-evxl-skin="marathon"] body #main #scr-settings :is(#dbg-clear-cache, #
     background: linear-gradient(135deg, transparent 0 3.3px, var(--cut-line) 3.3px 5px, transparent 5px) !important;
   }
 }
+
+/* ===== v1.34.49 · 切角斜线描边对齐（伪元素盒放大到 C+3px，斜线延伸到直边端点；::after 镜像 315deg） ===== */
+/* 6px 组：bm-btn / plan-clear / plan-more / set-btn / 危险按钮 → 盒 9px，色带 4.14–5.6px */
+html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-btn:not(.is-primary), .plan-clear:not(:disabled), .plan-more)::before,
+html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-btn:not(.is-primary), .plan-clear:not(:disabled), .plan-more)::after,
+html[data-evxl-skin="marathon"] body #main #scr-settings .set-btn:not(.is-primary):not(#dbg-share):not(#dbg-share-portrait):not(#dbg-export):not(#dbg-export-csv):not(#dbg-clear-cache):not(#dbg-clear-history)::before,
+html[data-evxl-skin="marathon"] body #main #scr-settings .set-btn:not(.is-primary):not(#dbg-share):not(#dbg-share-portrait):not(#dbg-export):not(#dbg-export-csv):not(#dbg-clear-cache):not(#dbg-clear-history)::after,
+html[data-evxl-skin="marathon"] body #main #scr-settings :is(#dbg-clear-cache, #dbg-clear-history)::before,
+html[data-evxl-skin="marathon"] body #main #scr-settings :is(#dbg-clear-cache, #dbg-clear-history)::after { width: 9px !important; height: 9px !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-btn:not(.is-primary), .plan-clear:not(:disabled), .plan-more)::before,
+html[data-evxl-skin="marathon"] body #main #scr-settings .set-btn:not(.is-primary):not(#dbg-share):not(#dbg-share-portrait):not(#dbg-export):not(#dbg-export-csv):not(#dbg-clear-cache):not(#dbg-clear-history)::before,
+html[data-evxl-skin="marathon"] body #main #scr-settings :is(#dbg-clear-cache, #dbg-clear-history)::before { background: linear-gradient(135deg, transparent 0 4.14px, var(--cut-line) 4.14px 5.6px, transparent 5.6px) !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-btn:not(.is-primary), .plan-clear:not(:disabled), .plan-more)::after,
+html[data-evxl-skin="marathon"] body #main #scr-settings .set-btn:not(.is-primary):not(#dbg-share):not(#dbg-share-portrait):not(#dbg-export):not(#dbg-export-csv):not(#dbg-clear-cache):not(#dbg-clear-history)::after,
+html[data-evxl-skin="marathon"] body #main #scr-settings :is(#dbg-clear-cache, #dbg-clear-history)::after { background: linear-gradient(315deg, transparent 0 4.14px, var(--cut-line) 4.14px 5.6px, transparent 5.6px) !important; }
+/* 5px 组：bm-diffpill / plan-tbtn → 盒 8px，色带 3.44–4.9px */
+html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-diffpill:not(.is-on), .plan-tbtn:not(.is-on))::before,
+html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-diffpill:not(.is-on), .plan-tbtn:not(.is-on))::after { width: 8px !important; height: 8px !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-diffpill:not(.is-on), .plan-tbtn:not(.is-on))::before { background: linear-gradient(135deg, transparent 0 3.44px, var(--cut-line) 3.44px 4.9px, transparent 4.9px) !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-diffpill:not(.is-on), .plan-tbtn:not(.is-on))::after { background: linear-gradient(315deg, transparent 0 3.44px, var(--cut-line) 3.44px 4.9px, transparent 4.9px) !important; }
+/* 4px 组：bm-iact / bm-dfilter → 盒 7px，色带 2.73–4.18px */
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-iact::before,
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-iact::after,
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-dfilter::before,
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-dfilter::after { width: 7px !important; height: 7px !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-iact::before,
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-dfilter::before { background: linear-gradient(135deg, transparent 0 2.73px, var(--cut-line) 2.73px 4.18px, transparent 4.18px) !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-iact::after,
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-dfilter::after { background: linear-gradient(315deg, transparent 0 2.73px, var(--cut-line) 2.73px 4.18px, transparent 4.18px) !important; }
+/* 7px 组：排行 p0-fbtn → 盒 10px，色带 4.85–6.3px */
+html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on))::before,
+html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on))::after { width: 10px !important; height: 10px !important; }
+html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on))::before { background: linear-gradient(135deg, transparent 0 4.85px, var(--cut-line) 4.85px 6.3px, transparent 6.3px) !important; }
+html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on))::after { background: linear-gradient(315deg, transparent 0 4.85px, var(--cut-line) 4.85px 6.3px, transparent 6.3px) !important; }
+@media (max-width: 760px) {
+  /* 排行筛选在窄屏是 5px 切角：盒 8px，色带 3.44–4.9px */
+  html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on))::before,
+  html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on))::after { width: 8px !important; height: 8px !important; }
+  html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on))::before { background: linear-gradient(135deg, transparent 0 3.44px, var(--cut-line) 3.44px 4.9px, transparent 4.9px) !important; }
+  html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on))::after { background: linear-gradient(315deg, transparent 0 3.44px, var(--cut-line) 3.44px 4.9px, transparent 4.9px) !important; }
+}
