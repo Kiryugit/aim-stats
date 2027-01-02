@@ -4018,3 +4018,161 @@ html[data-evxl-skin="marathon"] body #shot .shot-actions #shot-open::before,
 html[data-evxl-skin="marathon"] body #shot .shot-actions #shot-open::after { content: "" !important; position: absolute !important; width: 10px !important; height: 10px !important; pointer-events: none !important; z-index: 1 !important; }
 html[data-evxl-skin="marathon"] body #shot .shot-actions #shot-open::before { left: 0 !important; top: 0 !important; background: linear-gradient(135deg, transparent 0 4.85px, var(--cut-line) 4.85px 6.3px, transparent 6.3px) !important; }
 html[data-evxl-skin="marathon"] body #shot .shot-actions #shot-open::after { right: 0 !important; bottom: 0 !important; background: linear-gradient(315deg, transparent 0 4.85px, var(--cut-line) 4.85px 6.3px, transparent 6.3px) !important; }
+
+/* =====================================================================
+   v1.34.52 · 训练 · 玩家对比（Benchmark 共同刻度：基准 / 我 / 对方）
+   ===================================================================== */
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-body { display: flex; flex-direction: column; gap: var(--m-gap-panel, 16px); min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-bench .plate-fill,
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-player .plate-fill,
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-result .plate-fill { display: flex; flex-direction: column; gap: 11px; padding: var(--m-pad-card); min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-bench .panel-title { overflow-wrap: anywhere; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-bench-head { align-items: flex-end; gap: 8px 16px; flex-wrap: wrap; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-bench-tools { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; min-width: 0; flex: 1 1 auto; justify-content: flex-end; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-lab { font-family: var(--mono); font-weight: 700; font-size: var(--m-fs-data); color: var(--mute); white-space: nowrap; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-bm-sel { flex: 1 1 220px; width: auto; min-width: 0; max-width: 360px; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-bench-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px 14px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px; min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-diffs { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-meta-txt { font-family: var(--mono); font-size: var(--m-fs-data); color: var(--mute); line-height: 1.4; overflow-wrap: anywhere; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-lead { margin: 4px 0 0; color: var(--mute); font-size: var(--m-fs-secondary); line-height: 1.5; }
+
+/* 玩家槽位 */
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-slot { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-slot-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-ava { width: 40px; height: 40px; flex: 0 0 auto; background: var(--cyan); color: var(--ink); display: grid; place-items: center; font-family: var(--display); font-size: var(--m-fs-section); line-height: 1; clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-slot-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-slot-txt b { font-size: var(--m-fs-panel); font-weight: 900; line-height: 1.25; color: var(--ice); overflow-wrap: anywhere; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-slot-txt small { font-family: var(--mono); font-size: var(--m-fs-data); color: var(--mute); line-height: 1.35; overflow-wrap: anywhere; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-slot-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-pick-k { font-family: var(--mono); font-weight: 700; font-size: var(--m-fs-data); color: var(--cyan); line-height: 1.3; }
+
+/* 玩家选择：账号 / 排行榜 / 手动 */
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-pick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1.2fr); gap: 10px; border-top: 1px solid var(--line); padding-top: 11px; min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-pick-col { display: flex; flex-direction: column; gap: 7px; min-width: 0; background: var(--panel-2); border: 1px solid var(--line); padding: 10px 11px; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-pick-col > .cmp-pick-k { color: var(--ice-2); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-acc-list { display: flex; flex-direction: column; gap: 6px; max-height: 190px; overflow-y: auto; min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-acc { appearance: none; border: 0; background: var(--ink); color: var(--ice); text-align: left; padding: 8px 9px; display: flex; flex-direction: column; gap: 2px; cursor: pointer; min-height: 38px; font-family: var(--zh); min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-acc b { font-size: var(--m-fs-data); font-weight: 700; color: var(--ice); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-acc small { font-family: var(--mono); font-size: var(--m-fs-data); color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-acc:hover:not(:disabled),
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-acc:focus-visible { background: var(--cyan); color: var(--ink); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-acc:hover:not(:disabled) b,
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-acc:hover:not(:disabled) small,
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-acc:focus-visible b,
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-acc:focus-visible small { color: var(--ink); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-acc:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-acc:disabled { opacity: .5; cursor: not-allowed; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-lb-row,
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-manual-row { display: flex; gap: 6px; align-items: stretch; min-width: 0; flex-wrap: wrap; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-lb-sel { flex: 1 1 150px; min-width: 0; width: auto; max-width: none; height: 34px !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-manual-inp { flex: 1 1 160px; min-width: 0; width: auto; max-width: none; height: 34px !important; font-family: var(--zh) !important; font-weight: 600 !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-lb-row .bm-btn,
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-manual-row .bm-btn { flex: 0 0 auto; height: 34px; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-note { font-family: var(--zh); font-size: var(--m-fs-data); line-height: 1.5; color: var(--mute); overflow-wrap: anywhere; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-inline-note { font-size: var(--m-fs-data); line-height: 1.5; color: var(--mute); background: var(--ink); padding: 8px 9px; }
+
+/* 结果态 */
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-result-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-state { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding: 14px 12px; background: var(--ink); border: 1px solid var(--line); min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-state b { font-size: var(--m-fs-body); color: var(--ice); line-height: 1.45; font-weight: 700; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-state small { font-size: var(--m-fs-data); color: var(--mute); line-height: 1.5; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-state.is-error { border-color: rgba(255, 125, 158, .35); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-err-line { font-size: var(--m-fs-body); color: var(--ice); line-height: 1.5; overflow-wrap: anywhere; }
+
+/* 概览 */
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-sum { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .95fr); gap: 8px; min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-sum-card { display: flex; flex-direction: column; gap: 4px; min-width: 0; background: var(--panel-2); border: 1px solid var(--line); padding: 10px 11px; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-sum-role { font-family: var(--mono); font-weight: 700; font-size: var(--m-fs-data); color: var(--mute); line-height: 1.2; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-sum-card > b { font-size: var(--m-fs-body); font-weight: 900; line-height: 1.3; color: var(--ice); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-sum-rank { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-sum-rank strong { font-family: var(--mono); font-size: var(--m-fs-body); font-weight: 700; color: var(--ice); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-sum-card > small { font-size: var(--m-fs-data); color: var(--mute); line-height: 1.45; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-sum-delta > b { white-space: normal; color: var(--cyan); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-sum-delta > small { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; white-space: normal; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-sum-delta > small i { font-style: normal; color: var(--dim); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-nowrap { white-space: nowrap; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-tier { display: inline-flex; align-items: center; min-height: 20px; padding: 1px 5px; font-family: var(--mono); font-size: var(--m-fs-data); font-weight: 700; line-height: 1.2; background: var(--ink); border: 1px solid var(--line-2); color: var(--ice); white-space: nowrap; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-tier.is-base { color: var(--cyan); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-outcomes { display: flex; flex-wrap: wrap; gap: 6px; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-outcomes span { display: inline-flex; align-items: baseline; gap: 5px; font-family: var(--zh); font-size: var(--m-fs-data); font-weight: 700; color: var(--mute); background: var(--ink); padding: 5px 8px; line-height: 1.2; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-outcomes b { font-family: var(--mono); color: var(--ice); font-weight: 700; }
+
+/* 筛选 + 表 */
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-filters { display: flex; justify-content: space-between; align-items: center; gap: 8px 14px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px; min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-filters .bm-d-fbtns { display: flex; flex-wrap: wrap; gap: 6px; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-filter-note { font-family: var(--mono); font-size: var(--m-fs-data); color: var(--mute); line-height: 1.4; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-table { display: flex; flex-direction: column; min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-srow { display: grid; grid-template-columns: minmax(0, 1.55fr) 140px minmax(0, 1fr) minmax(0, 1fr) 126px; gap: 8px; align-items: center; padding: 8px 4px; min-height: 48px; border-top: 1px solid var(--line); min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-srow.is-head { font-family: var(--mono); font-weight: 700; font-size: var(--m-fs-data); color: var(--mute); border-top: 1px solid var(--line-2); padding: 6px 4px; min-height: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-srow.is-head span:last-child { text-align: right; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-srow:not(.is-head):hover { background: rgba(36, 230, 240, .045); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-sc { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-scname { appearance: none; background: transparent; border: 0; padding: 0; margin: 0; text-align: left; font-family: var(--zh); font-size: var(--m-fs-data); font-weight: 700; line-height: 1.35; color: var(--ice); cursor: pointer; overflow-wrap: anywhere; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-scname:hover { color: var(--cyan); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-scname:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-sc > small { font-family: var(--mono); font-size: var(--m-fs-data); color: var(--mute); line-height: 1.35; overflow-wrap: anywhere; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-base { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-base b { font-family: var(--mono); font-size: var(--m-fs-data); color: var(--ice); font-weight: 700; line-height: 1.3; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-base small { font-family: var(--mono); font-size: var(--m-fs-data); color: var(--mute); line-height: 1.35; overflow-wrap: anywhere; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-side { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-col-lab { display: none; font-family: var(--zh); font-size: var(--m-fs-data); font-weight: 700; color: var(--mute); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-side-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-score { font-family: var(--mono); font-size: var(--m-fs-data); font-weight: 700; color: var(--ice); line-height: 1.2; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-side-mid .seg9 { height: 7px; gap: 3px; --seg-off: var(--line); --seg-on: var(--cyan); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-side-gap { font-size: var(--m-fs-data); color: var(--mute); line-height: 1.35; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-todo { font-family: var(--zh); font-size: var(--m-fs-data); color: var(--dim); line-height: 1.4; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-delta { display: flex; flex-direction: column; gap: 2px; min-width: 0; text-align: right; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-delta b { font-family: var(--zh); font-size: var(--m-fs-data); font-weight: 700; line-height: 1.3; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-delta b.is-up { color: var(--up, #5bf2dc); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-delta b.is-down { color: var(--down, #ff7d9e); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-delta b.is-even { color: var(--ice-2); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-delta small { font-family: var(--mono); font-size: var(--m-fs-data); color: var(--mute); line-height: 1.35; }
+
+/* Benchmark 页里的快捷入口 */
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-entry { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-entry-txt { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 240px; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-entry-lead { margin: 0; font-size: var(--m-fs-data); color: var(--mute); line-height: 1.5; overflow-wrap: anywhere; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-entry .bm-btn { flex: 0 0 auto; }
+
+/* 训练子页签 5 项：桌面横排；≤760 五等分；≤520 两列，第 5 项玩家对比占满一行 */
+@media (max-width: 760px) {
+  html[data-evxl-skin="marathon"] body #main #scr-train .mv-root .mv-sub-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-srow.is-head { display: none; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-srow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "sc sc" "base base" "me other" "delta delta";
+    gap: 8px 10px; align-items: start; padding: 10px 2px;
+  }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-sc { grid-area: sc; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-base { grid-area: base; flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: 3px 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-me { grid-area: me; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-other { grid-area: other; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-me,
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-other { background: var(--ink); border: 1px solid var(--line); padding: 8px; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-delta { grid-area: delta; flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; text-align: left; padding-top: 2px; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-col-lab { display: inline-block; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-side-top { justify-content: space-between; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-pick { grid-template-columns: minmax(0, 1fr); }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-sum { grid-template-columns: minmax(0, 1fr); }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-bench-tools { width: 100%; justify-content: flex-start; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-bench-tools .cmp-lab { display: none; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-bm-sel { flex: 1 1 100%; max-width: none; width: 100%; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-lb-row .bm-select,
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-manual-inp { flex: 1 1 100%; width: 100%; height: 40px !important; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-lb-row .bm-btn,
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-manual-row .bm-btn { width: 100%; height: 40px; min-height: 40px; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-acc { min-height: 42px; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-entry .bm-btn { min-height: 40px; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-slot-acts { width: 100%; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-slot-acts .bm-btn { flex: 1 1 0; min-height: 38px; height: 38px; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-diffs { width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-diffs::-webkit-scrollbar { display: none; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-diffs .bm-dfilter { flex: 0 0 auto; min-height: 36px; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-filters .bm-d-fbtns { width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-filters .bm-d-fbtns::-webkit-scrollbar { display: none; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-filters .bm-dfilter { flex: 0 0 auto; min-height: 36px; }
+}
+@media (max-width: 520px) {
+  html[data-evxl-skin="marathon"] body #main #scr-train .mv-root .mv-sub-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  html[data-evxl-skin="marathon"] body #main #scr-train .mv-root .mv-sub-tab[data-mv-trainview="compare"] { grid-column: 1 / -1; }
+}

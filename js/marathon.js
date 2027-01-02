@@ -19,6 +19,9 @@
     drill: null,
     bmFocus: '',
     bmTier: '',
+    cmpFilter: 'all',
+    cmpPick: false,
+    cmpBusy: false,
     ctx: null,
     inspector: null,
     inspectorHtml: '',
@@ -1246,6 +1249,7 @@
     <button class="mv-sub-tab ${active === 'bench' ? 'is-on' : ''}" type="button" data-mv-trainview="bench"><span>档位诊断</span></button>
     <button class="mv-sub-tab ${active === 'skills' ? 'is-on' : ''}" type="button" data-mv-trainview="skills"><span>按技能领域</span></button>
     <button class="mv-sub-tab ${active === 'plan' ? 'is-on' : ''}" type="button" data-mv-trainview="plan"><span>按提升计划</span></button>
+    <button class="mv-sub-tab ${active === 'compare' ? 'is-on' : ''}" type="button" data-mv-trainview="compare"><span>玩家对比</span></button>
   </div>`;
 
   function readTrainBench(scr, view) {
@@ -1358,6 +1362,94 @@
     return { sig, data };
   }
 
+  /* v1.34.52 · 玩家对比：以当前 Benchmark 档位为共同刻度，基准 / 我 / 对方三列。
+     数据源：app.benchTree（我方，已缓存）+ app.compare.tree（对方，独立拉取，不覆盖我方）。 */
+  function readTrainCompare() {
+    const app = appState();
+    const B = window.EVXL_BENCH;
+    const defs = app.benchDefs || [];
+    const ui = (app.ui && app.ui.bench) || {};
+    const bench = defs.length && B ? (B.findBenchmark(defs, ui.name) || defs[0]) : null;
+    const diff = bench && B ? (B.findDifficulty(bench, ui.diff) || (bench.difficulties && bench.difficulties[0]) || null) : null;
+    const myId = String((app.cfg && app.cfg.playerId) || '');
+    const acc = (app.accounts || []).find((a) => String(a.playerId) === myId);
+    const myName = (app.player && app.player.name) || (acc && acc.name) || (myId ? '我 · ' + myId.slice(-6) : '我');
+    const c = app.compare || {};
+    const player = c.player || null;
+    const myTree = app.benchTree || null;
+    const otherTree = c.tree || null;
+    const cmp = (myTree && otherTree && B && B.compareTrees) ? B.compareTrees(myTree, otherTree) : null;
+    const filter = state.cmpFilter || 'all';
+    const counts = cmp ? {
+      all: cmp.rows.length,
+      otherLead: cmp.summary.otherLead,
+      mineLead: cmp.summary.mineLead,
+      otherTodo: cmp.summary.otherUnplayed,
+      mineTodo: cmp.summary.mineUnplayed
+    } : { all: 0, otherLead: 0, mineLead: 0, otherTodo: 0, mineTodo: 0 };
+    const filterFn = (r) => {
+      if (filter === 'all') return true;
+      if (filter === 'otherLead') return r.outcome === 'otherLead';
+      if (filter === 'mineLead') return r.outcome === 'mineLead';
+      if (filter === 'otherTodo') return r.outcome === 'otherTodo';
+      if (filter === 'mineTodo') return r.outcome === 'mineTodo';
+      return true;
+    };
+    const rows = cmp ? cmp.rows.filter(filterFn) : [];
+    const sortedDefs = defs.slice().sort((a, b) => (b.views30d || 0) - (a.views30d || 0));
+    const options = sortedDefs.map((b) => ({
+      v: b.name,
+      t: b.name + (b.views30d ? ` · ${(b.views30d / 1000).toFixed(1)}k 关注` : ''),
+      sel: !!(bench && b.name === bench.name)
+    }));
+    const diffBtns = bench ? (bench.difficulties || []).map((d) => ({ name: d.name, on: !!(diff && d.name === diff.name) })) : [];
+    const accounts = (app.accounts || [])
+      .filter((a) => a && /^\d{5,20}$/.test(String(a.playerId)) && String(a.playerId) !== myId)
+      .map((a) => ({
+        id: String(a.playerId),
+        name: String(a.name || '').trim() || ('玩家 ' + String(a.playerId).slice(-6)),
+        vanity: String(a.vanity || '')
+      }));
+    const lb = (window.EVXL_LEADERBOARD && Array.isArray(window.EVXL_LEADERBOARD.rows)) ? window.EVXL_LEADERBOARD : null;
+    const tiers = myTree && myTree.rankNames ? myTree.rankNames.length : (otherTree && otherTree.rankNames ? otherTree.rankNames.length : 0);
+    const data = {
+      view: 'compare',
+      defsReady: defs.length > 0,
+      bench: bench ? {
+        name: bench.name,
+        diff: diff ? diff.name : '',
+        id: diff ? String(diff.id || '') : '',
+        sharecode: diff && diff.sharecode ? diff.sharecode : '',
+        scenes: myTree && myTree.stats ? myTree.stats.total : (otherTree && otherTree.stats ? otherTree.stats.total : 0),
+        tiers
+      } : null,
+      options, diffBtns,
+      me: { id: myId, name: myName },
+      player: player ? {
+        id: String(player.playerId),
+        name: String(player.name || player.playerId),
+        source: String(player.source || 'manual'),
+        rank: player.rank == null ? null : Number(player.rank)
+      } : null,
+      picking: !player || !!state.cmpPick,
+      busy: !!state.cmpBusy,
+      accounts,
+      lbReady: !!lb,
+      lbCount: lb ? (lb.rows || []).length : 0,
+      myLoading: !!app.benchLoading,
+      otherLoading: !!c.loading,
+      myError: app.benchError || '',
+      otherError: c.error || '',
+      summary: cmp ? cmp.summary : null,
+      rows,
+      filter,
+      counts,
+      totalRows: cmp ? cmp.rows.length : 0,
+      filterEmpty: !!(cmp && cmp.rows.length && !rows.length)
+    };
+    return { sig: JSON.stringify(data), data };
+  }
+
   function readTrainPlan(scr) {
     const targetBtns = Array.from(scr.querySelectorAll('#plan-target button')).map((b) => ({
       id: b.getAttribute('data-id') || '', label: clean(b.textContent), on: b.classList.contains('is-on')
@@ -1462,6 +1554,8 @@
     const activeView = scr.querySelector('.tv.is-on');
     const viewKey = activeView ? (activeView.getAttribute('data-view') || '') : '';
     const av = activeView ? clean(activeView.textContent) : '';
+    const appView = (appState().ui && appState().ui.train && appState().ui.train.view) || '';
+    if (viewKey === 'compare' || appView === 'compare' || /^玩家对比$/.test(av)) return readTrainCompare();
     if ((viewKey === 'skills' || /按技能领域/.test(av)) && state.drill && state.drill.active) {
       const dr = readTrainDrill(scr);
       if (dr) return dr;
@@ -1625,6 +1719,7 @@
     if (d && d.view === 'track') return renderTrainTrack(d);
     if (d && d.view === 'bench') return renderTrainBench(d);
     if (d && d.view === 'plan') return renderTrainPlan(d);
+    if (d && d.view === 'compare') return renderTrainCompare(d);
     if (d && d.queueOnly) return renderTrainQueueOnly(d);
     const qHas = !!(d.qNames && d.qNames.length);
     const qFlash = d.qFlash || '';
@@ -1704,6 +1799,280 @@
       </div>
 
       <div class="train-queue-wrap" id="train-queue">${queuePlateHtml(d.queue, d.receiptStamp, true)}</div>
+    </div>`;
+  }
+
+  /* ---------- v1.34.52 · 玩家对比（训练第 5 子页签） ---------- */
+  function cmpInk(color) {
+    try {
+      if (window.EVXL_BENCH && EVXL_BENCH.tierInk) return EVXL_BENCH.tierInk(color || '#93A7AE', 4.6);
+    } catch (e) {}
+    return color || '#93A7AE';
+  }
+  function cmpInitials(name) {
+    const s = clean(name || '?');
+    return esc((s.slice(0, 2) || '?').toUpperCase());
+  }
+  function cmpSourceLabel(p) {
+    if (!p) return '';
+    if (p.source === 'account') return '已添加账号';
+    if (p.source === 'rank' || /^rank/.test(String(p.source || ''))) return p.rank ? '排行榜 #' + p.rank : '排行榜';
+    return '手动添加';
+  }
+  function renderTrainCompareBench(d) {
+    if (!d.defsReady) return plate('dark train-dark cmp-bench', `<div class="cmp-state is-loading"><b>正在读取 Benchmark 定义…</b></div>`);
+    if (!d.bench) return '';
+    const opts = d.options.map((o) => `<option value="${esc(o.v)}"${o.sel || o.v === d.bench.name ? ' selected' : ''}>${esc(o.t)}</option>`).join('');
+    const pills = d.diffBtns.map((b) => `<button type="button" class="bm-dfilter${b.on ? ' is-on' : ''}" data-mv-cmp-diff="${esc(b.name)}" aria-pressed="${b.on ? 'true' : 'false'}">${esc(b.name)}</button>`).join('');
+    return plate('dark train-dark cmp-bench', `
+      <div class="panel-head cmp-bench-head">
+        <div>
+          <span class="p-kicker ink">BENCHMARK / 共同刻度</span>
+          <h2 class="panel-title">${esc(d.bench.name)} · ${esc(d.bench.diff || '—')}</h2>
+        </div>
+        <div class="cmp-bench-tools">
+          <label class="cmp-lab" for="mv-cmp-bm">切换基准</label>
+          <select class="bm-select is-sm cmp-bm-sel" id="mv-cmp-bm" data-mv-cmp-bm aria-label="切换 Benchmark">${opts}</select>
+          <button class="bm-btn is-sm" type="button" data-mv-cmp-retry>刷新</button>
+        </div>
+      </div>
+      <div class="cmp-bench-meta">
+        <div class="cmp-diffs" role="group" aria-label="切换难度">${pills}</div>
+        <span class="cmp-meta-txt">${esc(fmt(d.bench.scenes, 0))} 场景 · ${esc(String(d.bench.tiers || 0))} 档 · ID ${esc(d.bench.id || '—')}</span>
+      </div>
+    `);
+  }
+  function renderComparePicker(d) {
+    const accHtml = d.accounts.length
+      ? d.accounts.map((a) => `<button type="button" class="cmp-acc${d.busy ? ' is-busy' : ''}" data-mv-cmp-account="${esc(a.id)}" ${d.busy ? 'disabled' : ''}><b>${esc(a.name)}</b><small>${esc(a.id)}</small></button>`).join('')
+      : `<div class="cmp-inline-note">还没有其它账号。去「设置 → 账号」添加，或用右侧两种方式。</div>`;
+    let lbHtml = '';
+    const lb = (window.EVXL_LEADERBOARD && Array.isArray(window.EVXL_LEADERBOARD.rows) && window.EVXL_LEADERBOARD.rows.length) ? window.EVXL_LEADERBOARD : null;
+    if (lb) {
+      const rows = lb.rows.slice(0, 1000);
+      const opts = rows.map((r, i) => `<option value="${i}">#${esc(String(r.p))} · ${esc(r.n || '')} · ${esc(fmt(r.v, 0))}</option>`).join('');
+      lbHtml = `<div class="cmp-lb-row"><select class="bm-select cmp-lb-sel" data-mv-cmp-lb-select aria-label="从排行榜选择玩家"><option value="">选择排行榜玩家…</option>${opts}</select><button class="bm-btn is-primary" type="button" data-mv-cmp-lb-add ${d.busy ? 'disabled' : ''}>加入对比</button></div><small class="cmp-note">来源：Peak 榜快照前 ${esc(fmt(rows.length, 0))} 名（全榜 ${esc(fmt(lb.total || rows.length, 0))} 人）。</small>`;
+    } else {
+      lbHtml = `<div class="cmp-inline-note">${d.lbReady ? '排行榜快照里没有可选的玩家。' : '正在载入排行榜快照…'}</div>`;
+    }
+    return `<div class="cmp-pick">
+      <div class="cmp-pick-col">
+        <span class="cmp-pick-k">01 / 已添加账号</span>
+        <div class="cmp-acc-list">${accHtml}</div>
+      </div>
+      <div class="cmp-pick-col">
+        <span class="cmp-pick-k">02 / 排行榜</span>
+        ${lbHtml}
+      </div>
+      <div class="cmp-pick-col">
+        <span class="cmp-pick-k">03 / 手动添加</span>
+        <div class="cmp-manual-row">
+          <input class="bm-select cmp-manual-inp" data-mv-cmp-manual-input type="text" placeholder="SteamID64 / 昵称 / Steam 主页链接" autocomplete="off" aria-label="手动输入 SteamID64、昵称或 Steam 主页链接">
+          <button class="bm-btn is-primary" type="button" data-mv-cmp-manual-add ${d.busy ? 'disabled' : ''}>${d.busy ? '查询中…' : '加入对比'}</button>
+        </div>
+        <small class="cmp-note">昵称匹配到多人时会弹出候选列表让你挑；选完用当前 Benchmark 逐场景对比。</small>
+      </div>
+    </div>`;
+  }
+  function renderTrainComparePlayer(d) {
+    const p = d.player;
+    if (!p) {
+      return plate('dark train-dark cmp-player', `
+        <div class="panel-head">
+          <div><span class="p-kicker ink">PLAYER / 对比玩家</span><h2 class="panel-title">先选一名对比玩家</h2><p class="cmp-lead">先支持同时对比 1 名玩家；可从已添加账号、排行榜或手动输入添加。</p></div>
+          <span class="chip is-ink">未选择</span>
+        </div>
+        ${renderComparePicker(d)}
+      `);
+    }
+    const src = cmpSourceLabel(p);
+    if (!d.picking) {
+      return plate('dark train-dark cmp-player', `
+        <div class="cmp-slot">
+          <div class="cmp-slot-id">
+            <span class="cmp-ava" aria-hidden="true">${cmpInitials(p.name)}</span>
+            <div class="cmp-slot-txt">
+              <span class="cmp-pick-k">对比玩家 / OPPONENT</span>
+              <b title="${esc(p.name)}">${esc(p.name)}</b>
+              <small>${esc(p.id)}${src ? ' · ' + esc(src) : ''}</small>
+            </div>
+          </div>
+          <div class="cmp-slot-acts">
+            <button class="bm-btn is-sm" type="button" data-mv-cmp-change>更换玩家</button>
+            <button class="bm-btn is-sm" type="button" data-mv-cmp-remove>移除</button>
+          </div>
+        </div>
+      `);
+    }
+    return plate('dark train-dark cmp-player', `
+      <div class="panel-head">
+        <div><span class="p-kicker ink">PLAYER / 更换对比玩家</span><h2 class="panel-title">当前：${esc(p.name)}</h2></div>
+        <button class="bm-btn is-sm" type="button" data-mv-cmp-cancel-pick>取消更换</button>
+      </div>
+      ${renderComparePicker(d)}
+    `);
+  }
+  function renderTrainCompareResult(d) {
+    const p = d.player;
+    if (!p) return '';
+    const errs = [];
+    if (d.myError) errs.push('我方数据：' + d.myError);
+    if (d.otherError) errs.push('对方数据：' + d.otherError);
+    if ((d.myLoading || d.otherLoading) && !d.summary) {
+      return plate('dark train-dark cmp-result', `
+        <div class="cmp-state is-loading">
+          <b>正在读取 ${esc(p.name)} 的 Benchmark 进度…</b>
+          <small>${d.myLoading ? '同时同步我的 Benchmark 数据。' : '我的进度已就绪。'}</small>
+        </div>
+      `);
+    }
+    if (errs.length || !d.summary) {
+      return plate('dark train-dark cmp-result', `
+        <div class="panel-head">
+          <div><span class="p-kicker ink">COMPARE / 对比结果</span><h2 class="panel-title">暂时没法对比</h2></div>
+          <button class="bm-btn is-primary" type="button" data-mv-cmp-retry>重新读取</button>
+        </div>
+        <div class="cmp-state is-error">
+          ${(errs.length ? errs : ['暂无可用数据，稍后重试。']).map((e) => `<span class="cmp-err-line">${esc(e)}</span>`).join('')}
+          <small>如果对方没打过这个 Benchmark，或数据接口不可用，就读不到；不会用估算值代替。</small>
+        </div>
+      `);
+    }
+    const s = d.summary;
+    const mine = s.mine, oth = s.other;
+    const pct = (v) => Math.round(Math.max(0, Math.min(1, Number(v) || 0)) * 100) + '%';
+    const tierBadge = (side) => `<span class="cmp-tier" style="--tc:${esc(side.color || '#93A7AE')};color:${esc(cmpInk(side.color))}">${esc(side.name || '—')}</span>`;
+    const td = s.tierDiff || 0;
+    const deltaHead = td > 0 ? `对方高 ${td} 档` : (td < 0 ? `我高 ${-td} 档` : '整体同档位');
+    const deltaParts = [];
+    if (s.scoreDiff) deltaParts.push(`总进度差 ${s.scoreDiff > 0 ? '对方 +' : '我 +'}${fmt(Math.abs(s.scoreDiff), 2)}`);
+    else deltaParts.push('总进度相同');
+    if (s.otherUnplayed) deltaParts.push(`对方未打 ${s.otherUnplayed}`);
+    if (s.mineUnplayed) deltaParts.push(`我未打 ${s.mineUnplayed}`);
+    const deltaSubHtml = deltaParts.map((t) => `<span class="cmp-nowrap">${esc(t)}</span>`).join('<i>·</i>');
+
+    const outcomeChips = `
+      <div class="cmp-outcomes" aria-label="对比概览">
+        <span>对方领先 <b>${s.otherLead}</b></span>
+        <span>我领先 <b>${s.mineLead}</b></span>
+        <span>打平 <b>${s.tie}</b></span>
+        <span>对方未打 <b>${s.otherUnplayed}</b></span>
+        <span>我未打 <b>${s.mineUnplayed}</b></span>
+      </div>`;
+
+    const filters = [
+      ['all', '全部', d.counts.all],
+      ['otherLead', '对方领先', d.counts.otherLead],
+      ['mineLead', '我领先', d.counts.mineLead],
+      ['otherTodo', '对方未打', d.counts.otherTodo],
+      ['mineTodo', '我未打', d.counts.mineTodo]
+    ];
+    const filterHtml = `
+      <div class="cmp-filters">
+        <div class="bm-d-fbtns" role="group" aria-label="筛选场景">
+          ${filters.map(([k, label, n]) => `<button type="button" class="bm-dfilter${d.filter === k ? ' is-on' : ''}" data-mv-cmp-filter="${k}" aria-pressed="${d.filter === k ? 'true' : 'false'}">${label} <b>${n}</b></button>`).join('')}
+        </div>
+        <span class="cmp-filter-note">共 ${d.totalRows} 个场景 · 当前 ${d.rows.length} 条</span>
+      </div>`;
+
+    const sideCell = (side, tier, tiers) => {
+      if (!side.played) return `<span class="cmp-todo">未打</span>`;
+      const idx = tier ? (Number(tier.idx) || 0) : 0;
+      const on = Math.max(0, Math.min(9, Math.round(idx / Math.max(1, tiers || 9) * 9)));
+      const gap = tier && tier.isMax ? '已到顶' : (tier && tier.gap != null ? '距下一档 ' + fmt(tier.gap, 2) : '—');
+      return `<div class="cmp-side-top"><span class="cmp-score">${esc(fmt(side.score, 2))}</span><span class="cmp-tier" style="--tc:${esc((tier && tier.color) || '#93A7AE')};color:${esc(cmpInk(tier && tier.color))}">${esc((tier && tier.name) || '—')}</span></div>
+        <div class="cmp-side-mid">${seg9(on)}</div>
+        <small class="cmp-side-gap">${esc(gap)}</small>`;
+    };
+    const deltaCell = (r) => {
+      if (r.status === 'both') {
+        if (r.outcome === 'mineLead') {
+          const label = r.tierDiff ? `我 +${-r.tierDiff} 档` : '我领先';
+          const sf = r.scoreDiff > 0 ? '对方 +' : '我 +';
+          return `<b class="is-up">${esc(label)}</b><small>分差 ${esc(sf + fmt(Math.abs(r.scoreDiff), 2))}</small>`;
+        }
+        if (r.outcome === 'otherLead') {
+          const label = r.tierDiff ? `对方 +${r.tierDiff} 档` : '对方领先';
+          const sf = r.scoreDiff > 0 ? '对方 +' : '我 +';
+          return `<b class="is-down">${esc(label)}</b><small>分差 ${esc(sf + fmt(Math.abs(r.scoreDiff), 2))}</small>`;
+        }
+        return `<b class="is-even">同档持平</b><small>分数相同</small>`;
+      }
+      if (r.status === 'mineOnly') return `<b class="is-even">对方未打</b><small>仅我有成绩</small>`;
+      if (r.status === 'otherOnly') return `<b class="is-even">我未打</b><small>对方有成绩</small>`;
+      return `<b class="is-even">都未打</b><small>—</small>`;
+    };
+    const rowsHtml = d.rows.map((r) => {
+      const sub = [r.catName, r.subName].filter(Boolean).join(' · ');
+      const base = r.tiers
+        ? `<b>${r.tiers} 档</b><small>首档 ${esc(fmt(r.first, 2))} · 最高 ${esc(fmt(r.top, 2))}</small>`
+        : `<b>—</b><small>无档位阈值</small>`;
+      return `<div class="cmp-srow is-${esc(r.outcome)}">
+        <div class="cmp-sc">
+          <button type="button" class="cmp-scname" data-mv-inspect="scenario" data-mv-scen-name="${esc(r.name)}" title="查看 ${esc(r.name)} 的场景详情">${esc(r.name)}</button>
+          <small>${esc(sub || '—')}</small>
+        </div>
+        <div class="cmp-base">${base}</div>
+        <div class="cmp-side cmp-me"><span class="cmp-col-lab">我</span>${sideCell(r.mine, r.mine.tier, r.tiers)}</div>
+        <div class="cmp-side cmp-other"><span class="cmp-col-lab">对方</span>${sideCell(r.other, r.other.tier, r.tiers)}</div>
+        <div class="cmp-delta">${deltaCell(r)}</div>
+      </div>`;
+    }).join('');
+    const tableHtml = d.rows.length
+      ? `<div class="cmp-table">
+          <div class="cmp-srow is-head">
+            <span>场景 / SCENARIO</span><span>基准刻度</span><span>我 / ME</span><span>对方 / OTHER</span><span>差值 / Δ</span>
+          </div>
+          ${rowsHtml}
+        </div>`
+      : `<div class="mv-empty-note">${d.filterEmpty ? '当前筛选下没有场景，换一个筛选条件。' : '当前 Benchmark 没有可对比的场景。'}</div>`;
+
+    return plate('dark train-dark cmp-result', `
+      <div class="panel-head">
+        <div><span class="p-kicker ink">PLAYER COMPARE / 玩家对比</span><h2 class="panel-title">${esc(d.bench.name)} · ${esc(d.bench.diff)}</h2></div>
+        <div class="cmp-result-tools"><button class="bm-btn is-sm" type="button" data-mv-cmp-retry>刷新</button></div>
+      </div>
+      <div class="cmp-sum">
+        <div class="cmp-sum-card cmp-sum-base">
+          <span class="cmp-sum-role">基准 / BENCH</span>
+          <b title="${esc(d.bench.name)}">${esc(d.bench.name)}</b>
+          <span class="cmp-sum-rank"><span class="cmp-tier is-base">${esc(d.bench.diff || '—')}</span><strong>${esc(String(d.bench.scenes || 0))} 场景</strong></span>
+          <small>${esc(String(d.bench.tiers || 0))} 个档位 · 逐场景同一把尺子</small>
+        </div>
+        <div class="cmp-sum-card">
+          <span class="cmp-sum-role">我 / ME</span>
+          <b title="${esc(d.me.name)}">${esc(d.me.name)}</b>
+          <span class="cmp-sum-rank">${tierBadge(mine)}<strong>${esc(fmt(mine.score, 2))}</strong></span>
+          <small>已打 ${mine.played}/${mine.total} · 到顶 ${mine.maxed} · 档位进度 ${pct(mine.avgTierPct)}</small>
+        </div>
+        <div class="cmp-sum-card">
+          <span class="cmp-sum-role">对方 / OTHER</span>
+          <b title="${esc(p.name)}">${esc(p.name)}</b>
+          <span class="cmp-sum-rank">${tierBadge(oth)}<strong>${esc(fmt(oth.score, 2))}</strong></span>
+          <small>已打 ${oth.played}/${oth.total} · 到顶 ${oth.maxed} · 档位进度 ${pct(oth.avgTierPct)}</small>
+        </div>
+        <div class="cmp-sum-card cmp-sum-delta">
+          <span class="cmp-sum-role">差值 / Δ</span>
+          <b>${esc(deltaHead)}</b>
+          <small>${deltaSubHtml}</small>
+        </div>
+      </div>
+      ${outcomeChips}
+      ${filterHtml}
+      ${tableHtml}
+    `);
+  }
+  function renderTrainCompare(d) {
+    const chips = [];
+    if (d.bench) chips.push(`${d.bench.name} · ${d.bench.diff}`);
+    chips.push(d.player ? '1 名玩家' : '未选玩家');
+    const benchHtml = renderTrainCompareBench(d);
+    const playerHtml = renderTrainComparePlayer(d);
+    const resultHtml = renderTrainCompareResult(d);
+    return `<div class="mv-screen is-compareview">
+      ${head('EVXL // TRAINING · COMPARE', '训练', 'TRAINING', chips, '以当前 Benchmark 的档位为共同刻度，逐场景对比你与另一名玩家。')}
+      ${trainTabs('compare')}
+      <div class="cmp-body">${benchHtml}${playerHtml}${resultHtml}</div>
     </div>`;
   }
 
@@ -1804,10 +2173,19 @@
     const detail = d.detail
       ? renderBenchDetail(d)
       : plate('dark train-dark bm-detail', `<div class="bm-d-empty">${d.loading ? '正在同步 Benchmark 数据…' : esc(d.error || '暂无全档位数据。')}</div>`);
+    const cmpP = (appState().compare && appState().compare.player) || null;
+    const cmpEntry = `<div class="cmp-entry">
+      <div class="cmp-entry-txt">
+        <span class="p-kicker ink">PLAYER COMPARE / 玩家对比</span>
+        <p class="cmp-entry-lead">${cmpP ? `当前对比玩家：${esc(cmpP.name)} · 在同一档位刻度下逐场景看差距。` : '加入 1 名玩家，用同一套 Benchmark 档位逐场景对比。'}</p>
+      </div>
+      <button type="button" class="bm-btn is-primary" data-mv-cmp-open>${cmpP ? '查看玩家对比 →' : '加入对比 →'}</button>
+    </div>`;
     return `<div class="mv-screen is-trackview">
       ${head('EVXL // TRAINING · BENCHMARK', '训练', 'TRAINING', [], '按 Benchmark 全档位查看每个场景的分数、阈值与距下一档差距。')}
       ${trainTabs('track')}
       ${renderBenchOverview(d)}
+      ${cmpEntry}
       ${detail}
     </div>`;
   }
@@ -4339,6 +4717,10 @@
       if (tv) {
         const v = tv.getAttribute('data-mv-trainview');
         if (tv.classList.contains('is-on') && !(state.drill && state.drill.active)) return;
+        if (v === 'compare') {
+          state.cmpPick = false;
+          state.cmpFilter = state.cmpFilter || 'all';
+        }
         /* v1.34.39 · 记下从哪个训练子页签切过来，渲染后播局部擦入 + 滑块；去掉 60ms setTimeout 延迟 */
         const curOn = document.querySelector('#scr-train .mv-sub-tab.is-on');
         const curV = curOn ? (curOn.getAttribute('data-mv-trainview') || '') : '';
@@ -4395,6 +4777,14 @@
     });
     // 训练单右键菜单统一由 app.js 的站内菜单处理（新 DOM，无需再转发旧行）
     main.addEventListener('change', (e) => {
+      const cmpBm = e.target.closest('[data-mv-cmp-bm]');
+      if (cmpBm) {
+        state.cmpFilter = 'all';
+        state.sig.train = '';
+        if (window.EVXL_APP && EVXL_APP.compareSetBench) { try { EVXL_APP.compareSetBench(cmpBm.value, null); } catch (err) {} }
+        schedule();
+        return;
+      }
       const bm = e.target.closest('[data-mv-bm-select]');
       if (bm) {
         const old = document.querySelector('#scr-train #bm-select');
@@ -4496,6 +4886,102 @@
       if (copy) {
         const text = copy.getAttribute('data-p0-copy') || '';
         if (text) p0Copy(text, copy);
+        return;
+      }
+      /* v1.34.52 · 玩家对比事件 */
+      const cmpOpen = t('[data-mv-cmp-open]');
+      if (cmpOpen) {
+        const curOn = document.querySelector('#scr-train .mv-sub-tab.is-on');
+        const curV = curOn ? (curOn.getAttribute('data-mv-trainview') || '') : '';
+        state.trainTabFrom = (curV && curV !== 'compare') ? curV : '';
+        state.drill = null;
+        if (state.ctx && state.ctx.target === 'train') state.ctx = null;
+        state.cmpPick = !(appState().compare && appState().compare.player);
+        if (window.EVXL_APP && EVXL_APP.openTrainCompare) { try { EVXL_APP.openTrainCompare(); } catch (e) {} }
+        state.sig.train = '';
+        schedule();
+        return;
+      }
+      const cmpChange = t('[data-mv-cmp-change]');
+      if (cmpChange) { state.cmpPick = true; state.sig.train = ''; schedule(); return; }
+      if (t('[data-mv-cmp-cancel-pick]')) { state.cmpPick = false; state.sig.train = ''; schedule(); return; }
+      const cmpRemove = t('[data-mv-cmp-remove]');
+      if (cmpRemove) {
+        if (window.EVXL_APP && EVXL_APP.compareRemove) { try { EVXL_APP.compareRemove(); } catch (e) {} }
+        state.cmpPick = false; state.cmpFilter = 'all'; state.sig.train = ''; schedule();
+        return;
+      }
+      const cmpRetry = t('[data-mv-cmp-retry]');
+      if (cmpRetry) {
+        if (window.EVXL_APP && EVXL_APP.compareRetry) { try { EVXL_APP.compareRetry(); } catch (e) {} }
+        state.sig.train = ''; schedule();
+        return;
+      }
+      const cmpAcc = t('[data-mv-cmp-account]');
+      if (cmpAcc) {
+        if (state.cmpBusy) return;
+        const id = cmpAcc.getAttribute('data-mv-cmp-account') || '';
+        const acc = (appState().accounts || []).find((a) => String(a.playerId) === id);
+        if (acc && window.EVXL_APP && EVXL_APP.compareAddKnown) {
+          state.cmpBusy = true;
+          Promise.resolve(EVXL_APP.compareAddKnown({ playerId: acc.playerId, name: acc.name, source: 'account' }))
+            .catch((err) => mvToast('没加上：' + ((err && err.message) || err)))
+            .then(() => { state.cmpBusy = false; state.cmpPick = false; state.cmpFilter = 'all'; state.sig.train = ''; schedule(); });
+        }
+        return;
+      }
+      const cmpLbAdd = t('[data-mv-cmp-lb-add]');
+      if (cmpLbAdd) {
+        if (state.cmpBusy) return;
+        const sel = document.querySelector('#scr-train .mv-root [data-mv-cmp-lb-select]');
+        const rawIdx = sel ? sel.value : '';
+        const lb = window.EVXL_LEADERBOARD;
+        const lbRows = (lb && Array.isArray(lb.rows)) ? lb.rows : [];
+        const idx = rawIdx === '' ? -1 : Number(rawIdx);
+        if (!Number.isFinite(idx) || idx < 0 || !lbRows[idx]) { mvToast('先在列表里选一名玩家'); return; }
+        const r = lbRows[idx];
+        if (r && window.EVXL_APP && EVXL_APP.compareAddKnown) {
+          state.cmpBusy = true;
+          Promise.resolve(EVXL_APP.compareAddKnown({ playerId: r.id, name: r.n, source: 'rank', rank: r.p }))
+            .catch((err) => mvToast('没加上：' + ((err && err.message) || err)))
+            .then(() => { state.cmpBusy = false; state.cmpPick = false; state.cmpFilter = 'all'; state.sig.train = ''; schedule(); });
+        }
+        return;
+      }
+      const cmpManualAdd = t('[data-mv-cmp-manual-add]');
+      if (cmpManualAdd) {
+        if (state.cmpBusy) return;
+        const inp = document.querySelector('#scr-train .mv-root [data-mv-cmp-manual-input]');
+        const raw = inp ? String(inp.value || '').trim() : '';
+        if (!raw) { mvToast('先填 SteamID64、昵称或主页链接'); return; }
+        if (!window.EVXL_APP || !EVXL_APP.compareAddManual) return;
+        state.cmpBusy = true;
+        cmpManualAdd.disabled = true;
+        cmpManualAdd.textContent = '查询中…';
+        Promise.resolve(EVXL_APP.compareAddManual(raw))
+          .catch((err) => mvToast('没加上：' + ((err && err.message) || err)))
+          .then((res) => {
+            state.cmpBusy = false;
+            if (res && res.ok) { state.cmpPick = false; state.cmpFilter = 'all'; }
+            state.sig.train = '';
+            schedule();
+          });
+        return;
+      }
+      const cmpFilter = t('[data-mv-cmp-filter]');
+      if (cmpFilter) {
+        state.cmpFilter = cmpFilter.getAttribute('data-mv-cmp-filter') || 'all';
+        state.sig.train = '';
+        schedule();
+        return;
+      }
+      const cmpDiff = t('[data-mv-cmp-diff]');
+      if (cmpDiff) {
+        const name = cmpDiff.getAttribute('data-mv-cmp-diff') || '';
+        state.cmpFilter = 'all';
+        state.sig.train = '';
+        if (window.EVXL_APP && EVXL_APP.compareSetBench) { try { EVXL_APP.compareSetBench(null, name); } catch (e) {} }
+        schedule();
         return;
       }
       if (t('[data-p0-hist-retry]')) {
@@ -4659,6 +5145,15 @@
       if (!pr || t !== pr) return;
       e.preventDefault();
       pr.click();
+    });
+    /* v1.34.52 · 玩家对比：手动输入框里按 Enter 等同点「加入对比」 */
+    main.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      const t = e.target;
+      if (!t || !t.closest || !t.closest('#scr-train .mv-root [data-mv-cmp-manual-input]')) return;
+      e.preventDefault();
+      const btn = document.querySelector('#scr-train .mv-root [data-mv-cmp-manual-add]');
+      if (btn && !btn.disabled) btn.click();
     });
   }
 

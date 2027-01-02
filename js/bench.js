@@ -435,11 +435,117 @@
     return out;
   }
 
+  /* ------------------------------------------------------------ 玩家对比 */
+  /**
+   * 把两名玩家的同一 Benchmark 档位树按场景对齐，逐场景算差值。
+   * 输入都是 normalizeProgress(raw, diff) 的返回值；同一难度下场景集合与阈值应一致。
+   * 返回 { rankNames, rows:[...], summary:{...} }，纯函数，不读写状态。
+   */
+  function compareTrees(mine, other) {
+    if (!mine || !other) return null;
+    const norm = (s) => String(s == null ? '' : s).trim().toLowerCase();
+    const otherMap = new Map();
+    (other.scenarios || []).forEach((s) => { if (s && s.name) otherMap.set(norm(s.name), s); });
+    const seen = new Set();
+    const rows = [];
+    const pushRow = (m, o) => {
+      const mPlayed = !!(m && m.played);
+      const oPlayed = !!(o && o.played);
+      const maxes = (m && Array.isArray(m.maxes) && m.maxes.length ? m.maxes : (o && Array.isArray(o.maxes) ? o.maxes : [])) || [];
+      const mTier = mPlayed && m && m.tier ? m.tier : null;
+      const oTier = oPlayed && o && o.tier ? o.tier : null;
+      const mIdx = mTier ? Number(mTier.idx) || 0 : 0;
+      const oIdx = oTier ? Number(oTier.idx) || 0 : 0;
+      const mScore = mPlayed && m ? (Number(m.score) || 0) : null;
+      const oScore = oPlayed && o ? (Number(o.score) || 0) : null;
+      let status = 'none', outcome = 'none';
+      let tierDiff = null, scoreDiff = null;
+      if (mPlayed && oPlayed) {
+        status = 'both';
+        tierDiff = oIdx - mIdx;
+        scoreDiff = (oScore || 0) - (mScore || 0);
+        if (tierDiff > 0) outcome = 'otherLead';
+        else if (tierDiff < 0) outcome = 'mineLead';
+        else if (scoreDiff > 0) outcome = 'otherLead';
+        else if (scoreDiff < 0) outcome = 'mineLead';
+        else outcome = 'tie';
+      } else if (mPlayed) { status = 'mineOnly'; outcome = 'otherTodo'; }
+      else if (oPlayed) { status = 'otherOnly'; outcome = 'mineTodo'; }
+      const baseName = (m && m.name) || (o && o.name) || '';
+      rows.push({
+        name: baseName,
+        catName: (m && m.catName) || (o && o.catName) || '',
+        subName: (m && m.subName) || (o && o.subName) || '',
+        tiers: maxes.length,
+        first: maxes.length ? Number(maxes[0]) : null,
+        top: maxes.length ? Number(maxes[maxes.length - 1]) : null,
+        mine: { played: mPlayed, score: mScore, tier: mTier, idx: mIdx, playUrl: (m && m.playUrl) || scenarioUrl(baseName) || '' },
+        other: { played: oPlayed, score: oScore, tier: oTier, idx: oIdx },
+        status, outcome, tierDiff, scoreDiff
+      });
+    };
+    for (const m of (mine.scenarios || [])) {
+      if (!m || !m.name) continue;
+      const k = norm(m.name);
+      seen.add(k);
+      pushRow(m, otherMap.get(k) || null);
+    }
+    for (const s of (other.scenarios || [])) {
+      if (!s || !s.name) continue;
+      const k = norm(s.name);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      pushRow(null, s);
+    }
+
+    const sum = { total: rows.length, both: 0, otherLead: 0, mineLead: 0, tie: 0, otherUnplayed: 0, mineUnplayed: 0, bothUnplayed: 0 };
+    rows.forEach((r) => {
+      if (r.status === 'both') {
+        sum.both++;
+        if (r.outcome === 'otherLead') sum.otherLead++;
+        else if (r.outcome === 'mineLead') sum.mineLead++;
+        else sum.tie++;
+      } else if (r.status === 'mineOnly') sum.otherUnplayed++;
+      else if (r.status === 'otherOnly') sum.mineUnplayed++;
+      else sum.bothUnplayed++;
+    });
+    const side = (tree, isMine) => {
+      const played = rows.filter((r) => (isMine ? r.mine.played : r.other.played));
+      const ov = tree.overall || {};
+      const st = tree.stats || {};
+      const avgIdx = played.length
+        ? played.reduce((acc, r) => acc + (isMine ? r.mine.idx : r.other.idx), 0) / played.length
+        : 0;
+      const maxed = played.filter((r) => {
+        const t = isMine ? r.mine.tier : r.other.tier;
+        return !!(t && t.isMax);
+      }).length;
+      return {
+        idx: Number(ov.idx) || 0,
+        name: ov.name || 'No Rank',
+        color: ov.color || '#93A7AE',
+        score: Number(ov.score) || 0,
+        played: played.length,
+        total: rows.length,
+        maxed,
+        avgTierPct: Number(st.avgTierPct) || 0,
+        avgIdx
+      };
+    };
+    const summary = Object.assign(sum, {
+      mine: side(mine, true),
+      other: side(other, false)
+    });
+    summary.tierDiff = summary.other.idx - summary.mine.idx;
+    summary.scoreDiff = summary.other.score - summary.mine.score;
+    return { rankNames: mine.rankNames || other.rankNames || [], rows, summary };
+  }
+
   const API = {
     KVK_APP_ID, scenarioUrl, playlistUrl, evxlScenarioUrl,
     normalizeDefs, findBenchmark, findDifficulty,
     rankNames, rankColor, tierInk, tierOf, normalizeProgress,
-    subRanking, quickWins, unplayedList, trainingPlan
+    subRanking, quickWins, unplayedList, trainingPlan, compareTrees
   };
   return API;
 });

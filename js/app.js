@@ -18,6 +18,7 @@
   const HIST_KEY = 'evxl.history.v1';
   const PLAN_KEY = 'evxl.plan.v1';
   const BM_KEY = 'evxl.bm.v1';
+  const CMP_KEY = 'evxl.compare.v1';
   const ACCOUNTS_KEY = 'evxl.accounts.v1';
   const GOALS_KEY = 'evxl.goals.v1';
   const UI_KEY = 'evxl.ui.v1';
@@ -51,7 +52,7 @@ const LB_URL = 'data/leaderboard.js';
   /* 侧栏 7 个主页面池与固定推荐顺序（与 Marathon 默认一致）：不含 settings / method */
   const NAV_SORT_BASE = ['overview', 'skills', 'results', 'history', 'rankings', 'train', 'live'];
   const NAV_CLICKS_KEY = 'evxl.navClicks.v1';
-  const TRAIN_VIEW_IDS = ['track', 'bench', 'skills', 'plan'];
+  const TRAIN_VIEW_IDS = ['track', 'bench', 'skills', 'plan', 'compare'];
 
   const DEFAULT_CFG = {
     playerId: '',
@@ -221,6 +222,8 @@ const LB_URL = 'data/leaderboard.js';
     benchLoading: false,
     benchError: null,
     benchCache: {},
+    /* 玩家对比：先支持 1 名玩家，数据用 kvkProgress(diff.id, playerId) 单独拉，不覆盖我的 benchTree */
+    compare: { player: loadComparePlayer(), tree: null, key: '', loading: false, error: '', failedKey: '', gen: 0 },
     /* 本地 stats 只对齐「本人」那个号：localOwner 存 SteamID64。
        localOverlay 记录被本地分数盖掉的原值，切号/关开关时按它原路退回。 */
     localOwner: loadLocalOwner(),
@@ -755,6 +758,29 @@ const LB_URL = 'data/leaderboard.js';
     } catch (e) { return []; }
   }
   function saveAccounts() { try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(state.accounts)); } catch (e) {} }
+
+  /* 玩家对比：记住上次选的 1 名对比玩家（独立 key，不动其它本地存储） */
+  function loadComparePlayer() {
+    try {
+      const raw = localStorage.getItem(CMP_KEY);
+      if (!raw) return null;
+      const o = JSON.parse(raw);
+      const p = o && o.player ? o.player : o;
+      if (!p || !/^\d{5,20}$/.test(String(p.playerId || ''))) return null;
+      return {
+        playerId: String(p.playerId),
+        name: String(p.name || p.playerId),
+        source: String(p.source || 'manual'),
+        rank: (p.rank == null || !Number.isFinite(Number(p.rank))) ? null : Number(p.rank)
+      };
+    } catch (e) { return null; }
+  }
+  function saveComparePlayer() {
+    try {
+      if (state.compare && state.compare.player) localStorage.setItem(CMP_KEY, JSON.stringify({ v: 1, player: state.compare.player }));
+      else localStorage.removeItem(CMP_KEY);
+    } catch (e) {}
+  }
 
   /* 老账号存的时候没有 vanity：拿名字在 evxl 库里反查一次，命中就写回去，头像才有真图。
      只查没 vanity 的前 5 个，失败静默 —— 头像不是主功能，绝不能挡住启动。 */
@@ -2490,6 +2516,10 @@ const LB_URL = 'data/leaderboard.js';
     state.ranks = null; state.ranksRaw = null;
     state.details = null; state.detailsRaw = null;
     state.benchTree = null; state.benchCache = {};
+    if (state.compare) {
+      state.compare.gen = (state.compare.gen || 0) + 1;
+      state.compare.tree = null; state.compare.key = ''; state.compare.loading = false; state.compare.error = ''; state.compare.failedKey = '';
+    }
     state.scoresLoaded = false;
     state.scoresError = false;
     state.scoreById = new Map();
@@ -3416,6 +3446,229 @@ const LB_URL = 'data/leaderboard.js';
     }
   }
 
+  /* ---------------------------------------------------------- 玩家对比（训练页第 5 个子页签） */
+  function compareBenchNow() {
+    const defs = state.benchDefs || [];
+    if (!defs.length) return { bench: null, diff: null };
+    const bench = (B && B.findBenchmark && B.findBenchmark(defs, state.ui.bench.name)) || defs[0];
+    const diff = bench ? ((B && B.findDifficulty && B.findDifficulty(bench, state.ui.bench.diff)) || (bench.difficulties && bench.difficulties[0]) || null) : null;
+    return { bench, diff };
+  }
+
+  let cmpEnsureT = 0;
+  function kickCompareEnsure() {
+    if (state.ui.train.view !== 'compare') return;
+    if (cmpEnsureT) return;
+    cmpEnsureT = setTimeout(async () => {
+      cmpEnsureT = 0;
+      if (state.ui.train.view !== 'compare') return;
+      let defs = state.benchDefs;
+      if ((!defs || !defs.length) && !state.benchError) {
+        try { defs = await ensureBenchDefs(); } catch (e) {}
+      }
+      if (state.ui.train.view !== 'compare') return;
+      if (!defs || !defs.length) {
+        if (!state.benchError) state.benchError = '读取 benchmark 定义失败';
+        renderTrain();
+        return;
+      }
+      const now = compareBenchNow();
+      if (now.bench && now.diff) {
+        let changed = false;
+        if (state.ui.bench.name !== now.bench.name) { state.ui.bench.name = now.bench.name; changed = true; }
+        if (state.ui.bench.diff !== now.diff.name) { state.ui.bench.diff = now.diff.name; changed = true; }
+        if (changed) saveBenchPref();
+      }
+      if (!state.benchTree && !state.benchLoading && !state.benchError) loadBench(false);
+      const c = state.compare;
+      if (c && c.player && !c.tree && !c.loading && !c.error) loadCompareBench(false);
+      if (c && !c.player && (c.tree || c.error || c.loading || c.key)) {
+        c.gen = (c.gen || 0) + 1;
+        c.tree = null; c.key = ''; c.loading = false; c.error = ''; c.failedKey = '';
+        renderTrain();
+      }
+    }, 0);
+  }
+
+  /** 对比子页签的旧版壳：只提供 .tv[data-view="compare"] 桥与隐藏宿主；可见内容由 marathon.js 读 state 渲染 */
+  function renderTrainCompareShell() {
+    const host = $('scr-train');
+    if (!host) return;
+    host.innerHTML = `${trainHead('训练 · 玩家对比', 'TRAINING', '同一套 Benchmark 档位，逐场景对比你与另一名玩家')}
+      <div class="panel"><div class="empty">正在准备玩家对比…</div></div>`;
+    if (!window.EVXL_LEADERBOARD) {
+      loadLeaderboard().then((d) => {
+        if (d && state.ui.train.view === 'compare' && state.tab === 'train') renderTrain();
+      });
+    }
+    kickCompareEnsure();
+  }
+
+  async function loadCompareBench(force) {
+    const c = state.compare;
+    if (!c) return;
+    const p = c.player;
+    if (!p || !p.playerId) {
+      c.gen = (c.gen || 0) + 1;
+      c.tree = null; c.key = ''; c.loading = false; c.error = ''; c.failedKey = '';
+      if (state.ui.train.view === 'compare') renderTrain();
+      return;
+    }
+    let defs = state.benchDefs;
+    if ((!defs || !defs.length) && !state.benchError) {
+      try { defs = await ensureBenchDefs(); } catch (e) {}
+    }
+    if (state.ui.train.view !== 'compare') return;
+    const now = compareBenchNow();
+    const bench = now.bench, diff = now.diff;
+    if (!bench || !diff) {
+      c.loading = false; c.tree = null;
+      renderTrain();
+      return;
+    }
+    const key = `${diff.id}:${p.playerId}`;
+    if (!force && c.key === key && c.tree) return;
+    if (!force && c.key === key && c.loading) return;
+    if (!force && c.failedKey === key && c.error) return;
+    if (!force && state.benchCache[key]) {
+      c.tree = state.benchCache[key]; c.key = key; c.loading = false; c.error = ''; c.failedKey = '';
+      renderTrain();
+      return;
+    }
+    const seq = (c.gen = (c.gen || 0) + 1);
+    c.key = key; c.loading = true; c.error = ''; c.tree = null;
+    renderTrain();
+    try {
+      const raw = await kvkProgress(diff.id, p.playerId);
+      if (seq !== c.gen) return;
+      if (!raw) {
+        c.tree = null; c.failedKey = key;
+        if (state.api.mode === 'snapshot') {
+          c.error = `离线快照里只保存了你自己账号的进度，读不到「${p.name || p.playerId}」的 Benchmark 数据。连上在线接口，或在「设置 → 数据」里配置代理后再试。`;
+        } else {
+          c.error = `KovaaK 里查不到「${p.name || p.playerId}」在 ${bench.name} · ${diff.name} 的成绩。确认对方打过这个 Benchmark，或稍后重试。`;
+        }
+      } else {
+        c.tree = B.normalizeProgress(raw, diff);
+        state.benchCache[key] = c.tree;
+        c.failedKey = '';
+      }
+    } catch (e) {
+      if (seq !== c.gen) return;
+      c.tree = null; c.failedKey = key;
+      if ((e && e.snapshotMiss) || state.api.mode === 'snapshot') {
+        c.error = `离线快照里只保存了你自己账号的进度，读不到「${p.name || p.playerId}」的 Benchmark 数据。连上在线接口，或在「设置 → 数据」里配置代理后再试。`;
+      } else {
+        c.error = `读取对方 Benchmark 数据失败：${(e && e.message) ? e.message : e}`;
+      }
+    } finally {
+      if (seq === c.gen) {
+        c.loading = false;
+        if (state.ui.train.view === 'compare') renderTrain();
+      }
+    }
+  }
+
+  async function compareAddKnown(input) {
+    const p = input || {};
+    const id = String(p.playerId || p.id || '').trim();
+    if (!/^\d{5,20}$/.test(id)) throw new Error('不是有效的 SteamID64');
+    if (String(id) === String(state.cfg.playerId)) {
+      toast('这就是你当前账号，换一名玩家');
+      return { ok: false, error: 'self' };
+    }
+    const name = String(p.name || '').trim() || ('玩家 ' + id.slice(-6));
+    state.compare.gen = (state.compare.gen || 0) + 1;
+    state.compare.player = {
+      playerId: id, name,
+      source: String(p.source || 'manual'),
+      rank: (p.rank == null || !Number.isFinite(Number(p.rank))) ? null : Number(p.rank)
+    };
+    saveComparePlayer();
+    state.compare.tree = null; state.compare.key = ''; state.compare.loading = false; state.compare.error = ''; state.compare.failedKey = '';
+    if (state.ui.train.view !== 'compare') { state.ui.train.view = 'compare'; saveUi(); }
+    renderTrain();
+    loadCompareBench(false);
+    return { ok: true, player: state.compare.player };
+  }
+
+  async function compareAddManual(raw) {
+    const text = String(raw == null ? '' : raw).trim();
+    if (!text) { toast('先填 SteamID64、昵称或主页链接'); return { ok: false, error: 'empty' }; }
+    let id = '';
+    try { id = await resolvePlayerRef(text); }
+    catch (e) { toast('没查到：' + ((e && e.message) || e)); return { ok: false, error: (e && e.message) || String(e) }; }
+    if (!id) return { ok: false, canceled: true };
+    let nm = '';
+    const isId = /^\d{17}$/.test(text);
+    const isLink = /^https?:\/\//i.test(text) || text.indexOf('/') >= 0;
+    if (!isId && !isLink && !/^\d+$/.test(text)) nm = text;
+    if (state.api && state.api.base && state.api.mode !== 'snapshot') {
+      try {
+        const pr = await Promise.race([
+          apiGetSoft(`/ratings/${state.cfg.game}/player`, { playerId: id }).catch(() => null),
+          new Promise((r) => setTimeout(() => r(null), 1200))
+        ]);
+        const wrong = pr && pr.playerId && String(pr.playerId) !== String(id);
+        const found = !wrong && pr && (pr.name || (pr.player && pr.player.name));
+        if (found) nm = String(found);
+      } catch (e) {}
+    }
+    const res = await compareAddKnown({ playerId: id, name: nm || ('玩家 ' + String(id).slice(-6)), source: 'manual' });
+    if (res && res.ok) toast('已加入对比 · ' + state.compare.player.name);
+    return res;
+  }
+
+  function compareRemove() {
+    const c = state.compare;
+    if (!c) return;
+    c.gen = (c.gen || 0) + 1;
+    c.player = null; c.tree = null; c.key = ''; c.loading = false; c.error = ''; c.failedKey = '';
+    saveComparePlayer();
+    renderTrain();
+  }
+
+  function compareRetry() {
+    state.ui.train.view = 'compare'; saveUi();
+    state.benchTree = null; state.benchError = null; state.benchLoading = false;
+    const c = state.compare;
+    c.gen = (c.gen || 0) + 1;
+    c.tree = null; c.key = ''; c.error = ''; c.failedKey = ''; c.loading = false;
+    renderTrain();
+    loadBench(true);
+    loadCompareBench(true);
+  }
+
+  async function compareSetBench(name, diffName) {
+    let defs = state.benchDefs;
+    if ((!defs || !defs.length) && !state.benchError) {
+      try { defs = await ensureBenchDefs(); } catch (e) {}
+    }
+    const ui = state.ui.bench;
+    if (name) ui.name = name;
+    if (diffName) ui.diff = diffName;
+    const now = compareBenchNow();
+    if (now.bench) ui.name = now.bench.name;
+    if (now.diff) ui.diff = now.diff.name;
+    saveBenchPref();
+    state.benchTree = null; state.benchError = null; state.benchLoading = false;
+    const c = state.compare;
+    c.gen = (c.gen || 0) + 1;
+    c.tree = null; c.key = ''; c.error = ''; c.failedKey = ''; c.loading = false;
+    if (state.ui.train.view !== 'compare') { state.ui.train.view = 'compare'; saveUi(); }
+    renderTrain();
+    loadCompareBench(false);
+    loadBench(false);
+  }
+
+  function openTrainCompare() {
+    state.ui.train.view = 'compare';
+    saveUi();
+    if (!state.benchTree && !state.benchLoading && !state.benchError) loadBench(false);
+    renderTrain();
+    return true;
+  }
+
   const PLAY_SVG = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg>';
 
   function playBtn(url, label, large) {
@@ -3473,7 +3726,7 @@ const LB_URL = 'data/leaderboard.js';
   /* 训练页三种视图的切换：原来是右上角三个灰字小板，第一眼完全看不出这是页级切换。
      改成标题下的整条三栏标签，当前项实心冰蓝、深色字，一眼“我在这、能切”。 */
   function trainViewBar() {
-    const v = state.ui.train.view === 'bench' ? 'bench' : state.ui.train.view === 'track' ? 'track' : state.ui.train.view === 'plan' ? 'plan' : 'skills';
+    const v = state.ui.train.view === 'bench' ? 'bench' : state.ui.train.view === 'track' ? 'track' : state.ui.train.view === 'plan' ? 'plan' : state.ui.train.view === 'compare' ? 'compare' : 'skills';
     const tab = (id, k, s) => `<button data-act="train-view" data-view="${id}" class="tv${v === id ? ' is-on' : ''}" role="tab" aria-selected="${v === id}">
         <span class="tv-k">${k}</span><span class="tv-s">${s}</span>
       </button>`;
@@ -3482,6 +3735,7 @@ const LB_URL = 'data/leaderboard.js';
       ${tab('bench', '档位诊断', 'DIAG')}
       ${tab('skills', '按技能领域', 'AREA')}
       ${tab('plan', '按提升计划', 'PLAN')}
+      ${tab('compare', '玩家对比', 'COMPARE')}
     </div>`;
   }
 
@@ -3933,6 +4187,7 @@ const LB_URL = 'data/leaderboard.js';
     trayUpdate();
     const host = $('scr-train');
     if (!host) return;
+    if (state.ui.train.view === 'compare') { preserveScroll(() => renderTrainCompareShell()); return; }
     if (state.ui.train.view === 'bench' || state.ui.train.view === 'track') { preserveScroll(() => renderBenchView()); return; }
     if (state.ui.train.view === 'plan') { renderPlanner(); return; }
     preserveScroll(() => { host.innerHTML = skillsTrainHtml(); });
@@ -9328,8 +9583,9 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       if (act === 'open-settings') { toggleSettings(); return; }
       if (act === 'train-view') {
         const v = t.dataset.view;
-        state.ui.train.view = v === 'bench' ? 'bench' : v === 'track' ? 'track' : v === 'plan' ? 'plan' : 'skills';
+        state.ui.train.view = v === 'bench' ? 'bench' : v === 'track' ? 'track' : v === 'plan' ? 'plan' : v === 'compare' ? 'compare' : 'skills';
         saveUi();
+        if (state.ui.train.view === 'compare') { renderTrain(); return; }
         if ((state.ui.train.view === 'bench' || state.ui.train.view === 'track') && !state.benchTree && !state.benchLoading) loadBench(false);
         else if (state.ui.train.view === 'plan' && !state.scenarios) { ensureScenarios(); renderTrain(); }
         else renderTrain();
@@ -10545,6 +10801,10 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     state.ranks = null; state.ranksRaw = null;
     state.details = null; state.detailsRaw = null;
     state.benchTree = null; state.benchCache = {};
+    if (state.compare) {
+      state.compare.gen = (state.compare.gen || 0) + 1;
+      state.compare.tree = null; state.compare.key = ''; state.compare.loading = false; state.compare.error = ''; state.compare.failedKey = '';
+    }
     state.scoresLoaded = false; state.scoresError = false;
     state.scoreById = new Map();
     state.plan = [];
@@ -11208,5 +11468,9 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 
-  window.EVXL_APP = { state, sync, switchTab, shareCanvas };
+  window.EVXL_APP = {
+    state, sync, switchTab, shareCanvas,
+    openTrainCompare, compareAddKnown, compareAddManual, compareRemove, compareRetry, compareSetBench,
+    loadCompareBench
+  };
 })();
