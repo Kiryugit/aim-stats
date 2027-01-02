@@ -4284,3 +4284,49 @@ html[data-evxl-skin="marathon"] body #shot .sheet-card.is-shot {
   background-origin: border-box !important;
   background-clip: border-box !important;
 }
+
+/* =====================================================================
+   v1.34.55 · 实时页「最近 20 场」记分纸切角描边
+   - .rs-cell 是 6px 切角；is-near / hover / 选中 / 聚焦用 inset box-shadow 描边，
+     但此前没有接入斜线规则，左上 / 右下切边缺失
+   ===================================================================== */
+html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell {
+  position: relative !important;
+  --cut-line: transparent;
+}
+html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell::before,
+html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell::after {
+  content: "" !important; display: block !important; position: absolute !important;
+  width: 9px !important; height: 9px !important; pointer-events: none !important; z-index: 2 !important;
+}
+html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell::before {
+  left: 0 !important; top: 0 !important;
+  background: linear-gradient(135deg, transparent 0 4.14px, var(--cut-line) 4.14px 5.6px, transparent 5.6px) !important;
+}
+html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell::after {
+  right: 0 !important; bottom: 0 !important;
+  background: linear-gradient(315deg, transparent 0 4.14px, var(--cut-line) 4.14px 5.6px, transparent 5.6px) !important;
+}
+html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell.is-near { --cut-line: var(--cyan); }
+html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell:hover { --cut-line: var(--ice); }
+html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell.is-sel { --cut-line: var(--ice); }
+html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell:focus-visible { --cut-line: var(--cyan); }
+html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell.is-pb { --cut-line: transparent; }
+html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell.is-pb:hover { --cut-line: var(--ink); }
+html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell.is-pb.is-sel { --cut-line: var(--ink); }
+/* 全局媒体/皮肤 hover 规则会 box-shadow:none !important 掉普通按钮的阴影：
+   .rs-cell 的 inset 描边需要 !important 才能保留，选中/聚焦的 2px 描边另加粗斜线带 */
+html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell.is-near { box-shadow: inset 0 0 0 1px var(--cyan) !important; }
+html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell:hover { box-shadow: inset 0 0 0 1px var(--ice) !important; }
+html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell.is-pb:hover { box-shadow: inset 0 0 0 1px var(--ink) !important; }
+html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell.is-sel { box-shadow: inset 0 0 0 2px var(--ice) !important; }
+html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell.is-pb.is-sel { box-shadow: inset 0 0 0 2px var(--ink) !important; }
+html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell:focus-visible { box-shadow: inset 0 0 0 2px var(--cyan) !important; }
+html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell.is-sel::before,
+html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell:focus-visible::before {
+  background: linear-gradient(135deg, transparent 0 4.14px, var(--cut-line) 4.14px 6.24px, transparent 6.24px) !important;
+}
+html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell.is-sel::after,
+html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell:focus-visible::after {
+  background: linear-gradient(315deg, transparent 0 4.14px, var(--cut-line) 4.14px 6.24px, transparent 6.24px) !important;
+}
