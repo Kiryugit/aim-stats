@@ -24,7 +24,8 @@
     dim: '#768B92',
     cyan: '#24E6F0',
     cyanInk: '#032529',
-    paper: '#E7F0F1'
+    paper: '#E7F0F1',
+    other: '#FF8A5C'
   };
   /* 单一色相阶梯：点击→追踪→转火→移动 */
   const ACTION_COLOR = { clicking: C.cyan, tracking: C.ice, switching: C.ice2, movement: C.dim };
@@ -500,11 +501,354 @@
     return canvas;
   }
 
+  /* ============================================================
+   * 维度对比卡 1200×675（七项能力双人雷达）
+   * 复用站内玩家对比口径：EVXL 全站七项能力 Top%，对数刻度，
+   * 青实线实心点 = 我，暖橙虚线空心点 = 对方。
+   * ========================================================== */
+  function shortName(name, max) {
+    const s = String(name || '—').trim() || '—';
+    const lim = max || 18;
+    const arr = Array.from(s);
+    return arr.length > lim ? arr.slice(0, Math.max(1, lim - 1)).join('') + '…' : s;
+  }
+  function topTxt(v, played) {
+    return played === false || v == null || !isFinite(v) ? '—' : fPct(v);
+  }
+  function deltaTxt(v) {
+    if (v == null || !isFinite(v)) return '';
+    const d = Math.abs(Number(v));
+    return d < 0.01 ? d.toFixed(3) : d < 1 ? d.toFixed(2) : d < 10 ? d.toFixed(1) : d.toFixed(0);
+  }
+  function drawCompareTitle(ctx, x, y, maxW, meName, otherName) {
+    const me = shortName(meName || '我', 20);
+    const other = shortName(otherName || '对方', 20);
+    let px = 42;
+    let w1 = 0, w2 = 0, ws = 0;
+    for (; px > 22; px -= 1) {
+      ctx.font = `900 ${px}px ${FONT}`;
+      w1 = ctx.measureText(me).width;
+      w2 = ctx.measureText(other).width;
+      ctx.font = `700 ${Math.max(12, Math.round(px * 0.34))}px ${MONO}`;
+      ws = ctx.measureText('VS').width + 28;
+      if (w1 + ws + w2 <= maxW) break;
+    }
+    let cx = x;
+    ctx.textAlign = 'left';
+    ctx.font = `900 ${px}px ${FONT}`;
+    ctx.fillStyle = C.cyan;
+    ctx.fillText(me, cx, y);
+    cx += w1 + 14;
+    ctx.font = `700 ${Math.max(12, Math.round(px * 0.34))}px ${MONO}`;
+    ctx.fillStyle = C.mute;
+    ctx.fillText('VS', cx, y - 4);
+    cx += ctx.measureText('VS').width + 14;
+    ctx.font = `900 ${px}px ${FONT}`;
+    ctx.fillStyle = C.other;
+    ctx.fillText(other, cx, y);
+    ctx.textAlign = 'left';
+  }
+  function drawCompareSummary(ctx, x, y, sm, maxW) {
+    const s = sm || {};
+    const segs = [
+      ['我领先', s.mineLead || 0, C.cyan],
+      ['对方领先', s.otherLead || 0, C.other],
+      ['持平', s.tie || 0, C.ice2],
+      ['未涉及', s.missing || 0, C.dim]
+    ];
+    let px = 13;
+    const gap = 18;
+    const layout = () => {
+      ctx.font = `700 ${px}px ${FONT}`;
+      const parts = segs.map(([label, n, color]) => ({ label: label + ' ', n: String(n), color, lw: ctx.measureText(label + ' ').width, nw: ctx.measureText(String(n)).width }));
+      return { parts, total: parts.reduce((a, p) => a + p.lw + p.nw, 0) + gap * (parts.length - 1) };
+    };
+    let lay = layout();
+    while (px > 10 && lay.total > maxW) { px -= 0.5; lay = layout(); }
+    let cx = x;
+    lay.parts.forEach((p) => {
+      ctx.font = `700 ${px}px ${FONT}`;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = C.mute;
+      ctx.fillText(p.label, cx, y);
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.n, cx + p.lw, y);
+      cx += p.lw + p.nw + gap;
+    });
+    ctx.textAlign = 'left';
+  }
+  function drawCompareRadar(ctx, axes, cx, cy, R, o) {
+    const opt = o || {};
+    const n = axes.length;
+    if (!n) return;
+    const ang = (i) => -Math.PI / 2 + (2 * Math.PI * i) / n;
+    const pt = (i, r) => [cx + r * Math.cos(ang(i)), cy + r * Math.sin(ang(i))];
+    const ringPath = (rr) => {
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const p = pt(i, R * rr);
+        if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+      }
+      ctx.closePath();
+    };
+    // 外圈底盘轻填充
+    ringPath(1);
+    ctx.fillStyle = 'rgba(22,31,35,.5)';
+    ctx.fill();
+    // 外圈罗盘刻度（细，保持仪表感）
+    ctx.save();
+    for (let i = 0; i < 42; i++) {
+      const a = -Math.PI / 2 + (2 * Math.PI * i) / 42;
+      const major = i % 6 === 0;
+      const r1 = R + 5;
+      const r2 = r1 + (major ? 7 : 3);
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+      ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+      ctx.strokeStyle = major ? 'rgba(36,230,240,.48)' : 'rgba(147,167,174,.28)';
+      ctx.lineWidth = major ? 1.4 : 1;
+      ctx.stroke();
+    }
+    ctx.restore();
+    // 同心环
+    [1, 2 / 3, 1 / 3].forEach((rr, idx) => {
+      ringPath(rr);
+      ctx.strokeStyle = idx === 0 ? 'rgba(201,216,219,.30)' : 'rgba(201,216,219,.15)';
+      ctx.lineWidth = idx === 0 ? 1.5 : 1.1;
+      ctx.stroke();
+    });
+    // 辐条
+    for (let i = 0; i < n; i++) {
+      const p = pt(i, R);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(p[0], p[1]);
+      ctx.strokeStyle = 'rgba(201,216,219,.13)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    // 刻度（外→内：0.1% / 1% / 10%）
+    [[1, '0.1%'], [2 / 3, '1%'], [1 / 3, '10%']].forEach(([rr, label]) => {
+      text(ctx, label, cx + 8, cy - R * rr + 4, MONO, 12, 400, C.dim);
+    });
+    // 双人多边形
+    const drawPoly = (side, color, fill, dash, lw) => {
+      const has = axes.some((a) => a[side] && a[side].played);
+      if (!has) return;
+      ctx.save();
+      ctx.beginPath();
+      axes.forEach((a, i) => {
+        const v = a[side];
+        const rr = v && v.played ? Math.max(0, Math.min(1, v.r || 0)) : 0;
+        const p = pt(i, R * rr);
+        if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+      });
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw || 2.2;
+      ctx.lineJoin = 'miter';
+      ctx.lineCap = 'butt';
+      if (dash) ctx.setLineDash(dash);
+      ctx.stroke();
+      ctx.restore();
+    };
+    drawPoly('other', C.other, 'rgba(255,138,92,.14)', [8, 5], 2.2);
+    drawPoly('mine', C.cyan, 'rgba(36,230,240,.14)', null, 2.4);
+    // 顶点：对方空心，我在上实心
+    axes.forEach((a, i) => {
+      const v = a.other;
+      if (!v || !v.played) return;
+      const p = pt(i, R * Math.max(0, Math.min(1, v.r || 0)));
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], 4.6, 0, Math.PI * 2);
+      ctx.fillStyle = C.ink;
+      ctx.fill();
+      ctx.strokeStyle = C.other;
+      ctx.lineWidth = 2.1;
+      ctx.stroke();
+    });
+    axes.forEach((a, i) => {
+      const v = a.mine;
+      if (!v || !v.played) return;
+      const p = pt(i, R * Math.max(0, Math.min(1, v.r || 0)));
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], 4.4, 0, Math.PI * 2);
+      ctx.fillStyle = C.cyan;
+      ctx.fill();
+    });
+    // 轴标签
+    const labelPx = opt.labelPx || 15;
+    const labelDist = opt.labelDist || 42;
+    axes.forEach((a, i) => {
+      const [lx, ly] = pt(i, R + labelDist);
+      const cos = Math.cos(ang(i));
+      const sin = Math.sin(ang(i));
+      const align = Math.abs(cos) < 0.28 ? 'center' : cos > 0 ? 'left' : 'right';
+      const label = a.cn || '';
+      ctx.font = `700 ${labelPx}px ${FONT}`;
+      const w = ctx.measureText(label).width;
+      let tx = lx;
+      if (opt.bounds) {
+        const left = opt.bounds.x + (align === 'right' ? w : align === 'center' ? w / 2 : 0);
+        const right = opt.bounds.x + opt.bounds.w - (align === 'left' ? w : align === 'center' ? w / 2 : 0);
+        tx = Math.max(left, Math.min(right, tx));
+      }
+      const yOff = sin < -0.3 ? -labelPx * 0.55 : sin > 0.55 ? labelPx * 0.95 : labelPx * 0.32;
+      ctx.textAlign = align;
+      ctx.fillStyle = C.ice;
+      ctx.fillText(label, tx, ly + yOff);
+      ctx.textAlign = 'left';
+    });
+  }
+  function drawCompareLegend(ctx, x, y, maxW, meName, otherName) {
+    const items = [
+      { kind: 'me', label: '我 · ' + shortName(meName, 16), color: C.cyan },
+      { kind: 'other', label: '对方 · ' + shortName(otherName, 16), color: C.other }
+    ];
+    let px = 13;
+    const gap = 24, sample = 26;
+    let widths = [];
+    for (; px > 10; px -= 0.5) {
+      ctx.font = `700 ${px}px ${FONT}`;
+      widths = items.map((it) => ctx.measureText(it.label).width);
+      if (sample + 8 + widths[0] + gap + sample + 8 + widths[1] <= maxW) break;
+    }
+    let cx = x;
+    items.forEach((it, i) => {
+      const ly = y - 4;
+      ctx.save();
+      ctx.strokeStyle = it.color;
+      ctx.lineWidth = 2;
+      if (it.kind === 'other') ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(cx, ly);
+      ctx.lineTo(cx + sample, ly);
+      ctx.stroke();
+      ctx.restore();
+      // 端点示意：我在左端实心，对方左端空心
+      const dx = cx + 6;
+      ctx.beginPath();
+      ctx.arc(dx, ly, 3.5, 0, Math.PI * 2);
+      if (it.kind === 'other') {
+        ctx.fillStyle = C.ink; ctx.fill();
+        ctx.strokeStyle = it.color; ctx.lineWidth = 1.8; ctx.stroke();
+      } else {
+        ctx.fillStyle = it.color; ctx.fill();
+      }
+      ctx.font = `700 ${px}px ${FONT}`;
+      ctx.fillStyle = it.color;
+      ctx.textAlign = 'left';
+      ctx.fillText(it.label, cx + sample + 8, y);
+      cx += sample + 8 + widths[i] + gap;
+    });
+    ctx.textAlign = 'left';
+  }
+  function drawCompareRows(ctx, axes, x, y, w, rowH) {
+    const mineX = x + 296, otherX = x + 384, resX = x + w;
+    const outcomeMap = {
+      mineLead: { label: '我领先', color: C.cyan },
+      otherLead: { label: '对方领先', color: C.other },
+      tie: { label: '持平', color: C.ice2 },
+      missing: { label: '未涉及', color: C.dim }
+    };
+    axes.forEach((a, i) => {
+      const ry = y + i * rowH;
+      ctx.fillStyle = 'rgba(201,216,219,.11)';
+      ctx.fillRect(x, ry, w, 1);
+      const base = ry + 26;
+      // 维度
+      text(ctx, a.cn || '', x, base, FONT, 14, 700, C.ice);
+      ctx.font = `700 14px ${FONT}`;
+      const cw = ctx.measureText(a.cn || '').width;
+      ctx.font = `400 11px ${MONO}`;
+      ctx.fillStyle = C.dim;
+      ctx.textAlign = 'left';
+      ctx.fillText(String(a.en || ''), x + cw + 8, base);
+      // 我 / 对方 Top%
+      const mv = a.mine && a.mine.played ? topTxt(a.mine.top, true) : '—';
+      const ov = a.other && a.other.played ? topTxt(a.other.top, true) : '—';
+      text(ctx, mv, mineX, base, MONO, 14, 700, a.mine && a.mine.played ? C.cyan : C.dim, 'right');
+      text(ctx, ov, otherX, base, MONO, 14, 700, a.other && a.other.played ? C.other : C.dim, 'right');
+      // 结论 + Δ
+      const om = outcomeMap[a.outcome] || outcomeMap.missing;
+      text(ctx, om.label, resX, ry + 19, FONT, 13, 700, om.color, 'right');
+      const delta = (a.outcome === 'mineLead' || a.outcome === 'otherLead') ? deltaTxt(a.diff) : '';
+      if (delta) text(ctx, 'Δ ' + delta, resX, ry + 34, MONO, 11, 400, C.dim, 'right');
+    });
+    ctx.textAlign = 'left';
+  }
+  function renderCompare(data) {
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const d = data || {};
+    const me = d.me || {};
+    const other = d.other || {};
+    const axes = d.axes || [];
+    drawBackground(ctx, W, H, { inset: 14, cut: 22, barH: 4 });
+
+    // 头部
+    fillCut(ctx, 36, 28, 11, 11, 3, C.cyan);
+    text(ctx, 'EVXL // DIMENSION COMPARE', 54, 39, MONO, 13, 700, C.cyan);
+    text(ctx, 'SEVEN ABILITIES · TOP%', W - 36, 39, MONO, 12, 400, C.mute, 'right');
+    drawCompareTitle(ctx, 36, 92, W - 72, me.name, other.name);
+    text(ctx, '七项能力对比 · EVXL 全站 Top% 越低越强 · 与 Benchmark 逐场景对比独立统计', 36, 121, FONT, 13, 500, C.mute);
+    divider(ctx, 36, 136, W - 72);
+
+    // 左侧：七维双人雷达
+    const lx = 36, ly = 152, lw = 560, lh = 440;
+    plate(ctx, lx, ly, lw, lh, 16, C.panel2, { stroke: C.line2, lw: 1.6, shadow: 6 });
+    text(ctx, 'DIMENSION RADAR // 七维雷达', lx + 18, ly + 30, MONO, 12, 700, C.cyan);
+    text(ctx, 'TOP% LOG', lx + lw - 18, ly + 30, MONO, 12, 400, C.mute, 'right');
+    ctx.fillStyle = C.line;
+    ctx.fillRect(lx + 18, ly + 42, lw - 36, 1);
+    drawCompareRadar(ctx, axes, lx + lw / 2, ly + 234, 118, {
+      labelPx: 15, labelDist: 42, bounds: { x: lx + 18, y: ly + 46, w: lw - 36 }
+    });
+    drawCompareLegend(ctx, lx + 24, ly + lh - 20, lw - 48, me.name, other.name);
+
+    // 右侧：七项明细
+    const rx = 616, ry = 152, rw = 548, rh = 440;
+    plate(ctx, rx, ry, rw, rh, 16, C.panel2, { stroke: C.line2, lw: 1.6, shadow: 6 });
+    text(ctx, 'ABILITY BREAKDOWN // 七项明细', rx + 18, ry + 30, MONO, 12, 700, C.cyan);
+    text(ctx, 'TOP%', rx + rw - 18, ry + 30, MONO, 12, 400, C.mute, 'right');
+    ctx.fillStyle = C.line;
+    ctx.fillRect(rx + 18, ry + 42, rw - 36, 1);
+    drawCompareSummary(ctx, rx + 18, ry + 64, d.summary, rw - 36);
+    ctx.fillStyle = C.line;
+    ctx.fillRect(rx + 18, ry + 76, rw - 36, 1);
+    // 表头
+    const tx = rx + 18, tw = rw - 36;
+    text(ctx, '维度 / 能力', tx, ry + 94, MONO, 12, 700, C.mute);
+    text(ctx, '我', tx + 296, ry + 94, FONT, 12, 700, C.mute, 'right');
+    text(ctx, '对方', tx + 384, ry + 94, FONT, 12, 700, C.mute, 'right');
+    text(ctx, '对比', tx + tw, ry + 94, FONT, 12, 700, C.mute, 'right');
+    ctx.fillStyle = C.line;
+    ctx.fillRect(tx, ry + 102, tw, 1);
+    drawCompareRows(ctx, axes, tx, ry + 106, tw, 42);
+    text(ctx, 'Δ = Top% 差值（百分点） · 越低越强', tx, ry + 424, FONT, 11, 400, C.dim);
+
+    // 底部
+    ctx.fillStyle = C.line;
+    ctx.fillRect(36, 606, W - 72, 1);
+    text(ctx, '数据来源 · EVXL 全站七项能力 · Top% 越低越强 · 刻度：圆心 100% — 外圈 0.1%', 36, 632, MONO, 12, 400, C.mute);
+    text(ctx, d.stamp || new Date().toISOString().slice(0, 10), W - 36, 632, MONO, 12, 400, C.mute, 'right');
+    return canvas;
+  }
+
   function fileName(player) {
     const n = (player && player.name ? player.name : 'player').replace(/[^\w\u4e00-\u9fa5-]+/g, '_');
     const d = new Date();
     const ymd = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     return `evxl-${n}-${ymd}.png`;
+  }
+  function fileNameCompare(meName, otherName) {
+    const clean = (s) => String(s || 'player').replace(/[^\w\u4e00-\u9fa5-]+/g, '_');
+    const d = new Date();
+    const ymd = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    return `evxl-compare-${clean(meName)}-vs-${clean(otherName)}-${ymd}.png`;
   }
   function download(canvas, name) {
     return new Promise((resolve) => {
@@ -539,5 +883,5 @@
     } catch (e) { return false; }
   }
 
-  root.EVXL_SHARE = { W, H, PW, PH, render, renderPortrait, download, toUrl, copy, fileName };
+  root.EVXL_SHARE = { W, H, PW, PH, render, renderPortrait, renderCompare, download, toUrl, copy, fileName, fileNameCompare };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -8744,6 +8744,9 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
               <button class="exp" id="dbg-share-portrait" type="button" title="预览原图后保存">
                 <b>竖版卡</b><i>9:16 · 适合发群和动态</i>
               </button>
+              <button class="exp is-wide" id="dbg-share-compare" type="button" title="预览原图后保存">
+                <b>维度对比</b><i>16:9 · 你和当前对比玩家的七项能力雷达</i>
+              </button>
               <button class="exp" id="dbg-export" type="button">
                 <b>JSON</b><i>完整快照，备份与迁移</i>
               </button>
@@ -8751,7 +8754,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
                 <b>成绩 CSV</b><i>场景 × 分数，可直接进表格</i>
               </button>
             </div>
-            <p class="set-note">导出只包含当前账号的数据；分享图先在预览里确认，再决定保存。</p>
+            <p class="set-note">分享图、竖版卡只包含当前账号；维度对比包含你和当前对比玩家的七项能力。都在预览里确认后再保存。</p>
           </section>
 
           <section class="set-grp" id="set-look" data-sec="look">
@@ -10073,6 +10076,8 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     $('dbg-share').addEventListener('click', exportShare);
     const spBtn = $('dbg-share-portrait');
     if (spBtn) spBtn.addEventListener('click', exportSharePortrait);
+    const scBtn = $('dbg-share-compare');
+    if (scBtn) scBtn.addEventListener('click', exportCompareShare);
     const methodBtn = $('dbg-method');
     if (methodBtn) methodBtn.addEventListener('click', () => {
       switchTab('method');
@@ -10429,6 +10434,47 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     const canvas = sharePortraitCanvas();
     if (!canvas) { toast('暂无数据，请先点击同步', 'err'); return; }
     await showShot(canvas, SHARE.fileName(state.player).replace('.png', '-竖版.png'), '竖版卡');
+  }
+
+  /* 维度对比分享图：当前账号 vs 已选对比玩家的 EVXL 七项能力 Top%（与 Benchmark 逐场景对比独立）。
+     对方资料未就绪时先尝试按现有 compare 状态读取；仍失败就明确提示，不画半张假图。 */
+  async function exportCompareShare() {
+    try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
+    const c = state.compare;
+    if (!c || !c.player || !c.player.playerId) {
+      toast('还没有对比玩家。先去「训练 → 玩家对比」选一名对手', 'err');
+      return;
+    }
+    let prof = c.profile;
+    if (!prof || !Array.isArray(prof.kinds) || !prof.kinds.length) {
+      if (c.profileLoading) { toast('对方的七项能力还在读取，稍等再点', 'err'); return; }
+      try { await loadCompareProfile(false); } catch (e) {}
+      prof = c.profile;
+    }
+    if (!prof || !Array.isArray(prof.kinds) || !prof.kinds.length) {
+      toast(c.profileError || '对方的 EVXL 七项能力还没读到，先在玩家对比页刷新', 'err');
+      return;
+    }
+    const myKinds = (state.player && Array.isArray(state.player.kinds)) ? state.player.kinds : [];
+    if (!myKinds.length) { toast('当前账号的 EVXL 七项能力还没同步，稍后再试', 'err'); return; }
+    const B = window.EVXL_BENCH;
+    if (!B || typeof B.compareDimensions !== 'function') { toast('七维对比模块未就绪', 'err'); return; }
+    const radar = B.compareDimensions(myKinds, prof.kinds);
+    if (!radar || !Array.isArray(radar.axes) || !radar.axes.some((a) => (a.mine && a.mine.played) || (a.other && a.other.played))) {
+      toast('没有可用的七维能力数据', 'err');
+      return;
+    }
+    const meName = (state.player && state.player.name) || '我';
+    const otherName = (c.player && c.player.name) || prof.name || ('玩家 ' + String(c.player.playerId).slice(-6));
+    const canvas = SHARE.renderCompare({
+      me: { name: meName },
+      other: { name: otherName },
+      axes: radar.axes,
+      summary: radar.summary,
+      stamp: '生成于 ' + C.fmtDate(new Date().toISOString(), true)
+    });
+    if (!canvas) { toast('维度对比图生成失败', 'err'); return; }
+    await showShot(canvas, SHARE.fileNameCompare(meName, otherName), '维度对比图');
   }
 
   /* 头像缩写：优先取名字首两个字母，中文取首字，都没有就用 ID 末两位 */
@@ -11543,6 +11589,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
 
   window.EVXL_APP = {
     state, sync, switchTab, shareCanvas,
+    exportShare, exportSharePortrait, exportCompareShare,
     openTrainCompare, compareAddKnown, compareAddManual, compareRemove, compareRetry, compareSetBench,
     loadCompareBench, loadCompareProfile
   };

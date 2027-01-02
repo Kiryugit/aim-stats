@@ -1964,7 +1964,10 @@
     return `<section class="cmp-radar" aria-label="七项能力对比">
       <div class="cmp-radar-head">
         <div><span class="p-kicker ink">DIMENSION RADAR / 七维</span><h3 class="cmp-radar-title">七项能力对比</h3></div>
-        <div class="cmp-radar-sum">${sumHtml}</div>
+        <div class="cmp-radar-head-r">
+          <div class="cmp-radar-sum">${sumHtml}</div>
+          <button type="button" class="bm-btn cmp-rd-share" data-mv-cmp-share title="生成你和对方七项能力的分享图">分享对比图</button>
+        </div>
       </div>
       <div class="cmp-radar-main">
         <div class="cmp-radar-chart">${svg}</div>
@@ -5130,6 +5133,13 @@
       if (cmpRetry) {
         if (window.EVXL_APP && EVXL_APP.compareRetry) { try { EVXL_APP.compareRetry(); } catch (e) {} }
         state.sig.train = ''; schedule();
+        return;
+      }
+      const cmpShare = t('[data-mv-cmp-share]');
+      if (cmpShare) {
+        if (window.EVXL_APP && EVXL_APP.exportCompareShare) {
+          Promise.resolve(EVXL_APP.exportCompareShare()).catch((err) => mvToast('分享图生成失败：' + ((err && err.message) || err)));
+        }
         return;
       }
       const cmpAcc = t('[data-mv-cmp-account]');

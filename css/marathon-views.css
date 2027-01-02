@@ -4449,3 +4449,16 @@ html[data-evxl-skin="marathon"] body #main .mv-root .cmp-radar-note {
 @media (prefers-reduced-motion: reduce) {
   html[data-evxl-skin="marathon"] body #main .mv-root .cmp-drow { transition: none !important; }
 }
+
+/* =====================================================================
+   v1.34.57 · 维度对比分享图入口（复用既有按钮/去切角不新增描边控件）
+   ===================================================================== */
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-radar-head-r {
+  display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px 12px; min-width: 0;
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-radar-head-r .cmp-radar-sum { min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-share { flex: 0 0 auto; }
+@media (max-width: 520px) {
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-radar-head-r { justify-content: flex-start; }
+}
+html[data-evxl-skin="marathon"] body #main #scr-settings .exp-grid .exp.is-wide { grid-column: 1 / -1 !important; }
