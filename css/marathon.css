@@ -2778,7 +2778,7 @@ html[data-evxl-skin="marathon"] body #sidebar .side-foot #btn-settings::after,
 html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-ext::after,
 html[data-evxl-skin="marathon"] body #sidebar .side-foot .m-side-meta .ss-link::after {
   content: "" !important; position: absolute !important; width: 6px !important; height: 6px !important; pointer-events: none !important; z-index: 1 !important;
-  background: linear-gradient(135deg, transparent 2px, var(--m-line-2) 2px, var(--m-line-2) 4px, transparent 4px) !important;
+  background: linear-gradient(135deg, transparent 0 4px, var(--m-line-2) 4px 5.85px, transparent 5.85px) !important;
 }
 html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip:not(.is-launch)::before,
 html[data-evxl-skin="marathon"] body #sidebar .side-foot #btn-settings::before,
@@ -2792,12 +2792,12 @@ html[data-evxl-skin="marathon"] body #sidebar .side-foot .m-side-meta .ss-link::
 html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip:not(.is-launch)::before,
 html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip:not(.is-launch)::after {
   width: 5px !important; height: 5px !important;
-  background: linear-gradient(135deg, transparent 1.5px, var(--m-line-2) 1.5px, var(--m-line-2) 3.5px, transparent 3.5px) !important;
+  background: linear-gradient(135deg, transparent 0 3.3px, var(--m-line-2) 3.3px 5px, transparent 5px) !important;
 }
 /* 悬停：斜线跟着描边一起转青 */
 html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip:not(.is-launch):hover::before,
 html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip:not(.is-launch):hover::after {
-  background: linear-gradient(135deg, transparent 1.5px, var(--m-cyan) 1.5px, var(--m-cyan) 3.5px, transparent 3.5px) !important;
+  background: linear-gradient(135deg, transparent 0 3.3px, var(--m-cyan) 3.3px 5px, transparent 5px) !important;
 }
 html[data-evxl-skin="marathon"] body #sidebar .side-foot #btn-settings:hover::before,
 html[data-evxl-skin="marathon"] body #sidebar .side-foot #btn-settings:hover::after,
@@ -2805,7 +2805,7 @@ html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-ext:hover::before
 html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-ext:hover::after,
 html[data-evxl-skin="marathon"] body #sidebar .side-foot .m-side-meta .ss-link:hover::before,
 html[data-evxl-skin="marathon"] body #sidebar .side-foot .m-side-meta .ss-link:hover::after {
-  background: linear-gradient(135deg, transparent 2px, var(--m-cyan) 2px, var(--m-cyan) 4px, transparent 4px) !important;
+  background: linear-gradient(135deg, transparent 0 4px, var(--m-cyan) 4px 5.85px, transparent 5.85px) !important;
 }
 /* v1.34.45 · 侧栏状态摘要（今日 / 队列）：合并成一行，「今日 值 │ 队列 值」，组间距 16px */
 html[data-evxl-skin="marathon"] body .sidebar .m-side-brief {

@@ -3682,7 +3682,7 @@ html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-btn:not(.is-primary)
 html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-btn:not(.is-primary), .plan-clear:not(:disabled), .plan-more)::before,
 html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-btn:not(.is-primary), .plan-clear:not(:disabled), .plan-more)::after {
   content: "" !important; position: absolute !important; width: 6px !important; height: 6px !important; pointer-events: none !important; z-index: 1 !important;
-  background: linear-gradient(135deg, transparent 2px, var(--cut-line) 2px, var(--cut-line) 4px, transparent 4px) !important;
+  background: linear-gradient(135deg, transparent 0 4px, var(--cut-line) 4px 5.85px, transparent 5.85px) !important;
 }
 html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-btn:not(.is-primary), .plan-clear:not(:disabled), .plan-more)::before { left: 0 !important; top: 0 !important; }
 html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-btn:not(.is-primary), .plan-clear:not(:disabled), .plan-more)::after { right: 0 !important; bottom: 0 !important; }
@@ -3693,7 +3693,7 @@ html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-diffpill:not(.is-on)
 html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-diffpill:not(.is-on), .plan-tbtn:not(.is-on))::before,
 html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-diffpill:not(.is-on), .plan-tbtn:not(.is-on))::after {
   content: "" !important; position: absolute !important; width: 5px !important; height: 5px !important; pointer-events: none !important; z-index: 1 !important;
-  background: linear-gradient(135deg, transparent 1.5px, var(--cut-line) 1.5px, var(--cut-line) 3.5px, transparent 3.5px) !important;
+  background: linear-gradient(135deg, transparent 0 3.3px, var(--cut-line) 3.3px 5px, transparent 5px) !important;
 }
 html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-diffpill:not(.is-on), .plan-tbtn:not(.is-on))::before { left: 0 !important; top: 0 !important; }
 html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-diffpill:not(.is-on), .plan-tbtn:not(.is-on))::after { right: 0 !important; bottom: 0 !important; }
@@ -3704,7 +3704,7 @@ html[data-evxl-skin="marathon"] body #main .mv-root .bm-iact:hover:not(:disabled
 html[data-evxl-skin="marathon"] body #main .mv-root .bm-iact::before,
 html[data-evxl-skin="marathon"] body #main .mv-root .bm-iact::after {
   content: "" !important; position: absolute !important; width: 4px !important; height: 4px !important; pointer-events: none !important; z-index: 1 !important;
-  background: linear-gradient(135deg, transparent 1px, var(--cut-line) 1px, var(--cut-line) 3px, transparent 3px) !important;
+  background: linear-gradient(135deg, transparent 0 2.55px, var(--cut-line) 2.55px 4.15px, transparent 4.15px) !important;
 }
 html[data-evxl-skin="marathon"] body #main .mv-root .bm-iact::before { left: 0 !important; top: 0 !important; }
 html[data-evxl-skin="marathon"] body #main .mv-root .bm-iact::after { right: 0 !important; bottom: 0 !important; }
@@ -3713,7 +3713,7 @@ html[data-evxl-skin="marathon"] body #main .mv-root .bm-dfilter:hover { --cut-li
 html[data-evxl-skin="marathon"] body #main .mv-root .bm-dfilter::before,
 html[data-evxl-skin="marathon"] body #main .mv-root .bm-dfilter::after {
   content: "" !important; position: absolute !important; width: 4px !important; height: 4px !important; pointer-events: none !important; z-index: 1 !important;
-  background: linear-gradient(135deg, transparent 1px, var(--cut-line) 1px, var(--cut-line) 3px, transparent 3px) !important;
+  background: linear-gradient(135deg, transparent 0 2.55px, var(--cut-line) 2.55px 4.15px, transparent 4.15px) !important;
 }
 html[data-evxl-skin="marathon"] body #main .mv-root .bm-dfilter::before { left: 0 !important; top: 0 !important; }
 html[data-evxl-skin="marathon"] body #main .mv-root .bm-dfilter::after { right: 0 !important; bottom: 0 !important; }
@@ -3723,7 +3723,7 @@ html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on
 html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on))::before,
 html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on))::after {
   content: "" !important; position: absolute !important; width: 7px !important; height: 7px !important; pointer-events: none !important; z-index: 1 !important;
-  background: linear-gradient(135deg, transparent 2.5px, var(--cut-line) 2.5px, var(--cut-line) 4.5px, transparent 4.5px) !important;
+  background: linear-gradient(135deg, transparent 0 4.7px, var(--cut-line) 4.7px 6.5px, transparent 6.5px) !important;
 }
 html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on))::before { left: 0 !important; top: 0 !important; }
 html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on))::after { right: 0 !important; bottom: 0 !important; }
@@ -3736,7 +3736,7 @@ html[data-evxl-skin="marathon"] body #main #scr-settings .set-btn:not(.is-primar
 html[data-evxl-skin="marathon"] body #main #scr-settings .set-btn:not(.is-primary):not(#dbg-share):not(#dbg-share-portrait):not(#dbg-export):not(#dbg-export-csv):not(#dbg-clear-cache):not(#dbg-clear-history)::before,
 html[data-evxl-skin="marathon"] body #main #scr-settings .set-btn:not(.is-primary):not(#dbg-share):not(#dbg-share-portrait):not(#dbg-export):not(#dbg-export-csv):not(#dbg-clear-cache):not(#dbg-clear-history)::after {
   content: "" !important; position: absolute !important; width: 6px !important; height: 6px !important; pointer-events: none !important; z-index: 1 !important;
-  background: linear-gradient(135deg, transparent 2px, var(--cut-line) 2px, var(--cut-line) 4px, transparent 4px) !important;
+  background: linear-gradient(135deg, transparent 0 4px, var(--cut-line) 4px 5.85px, transparent 5.85px) !important;
 }
 html[data-evxl-skin="marathon"] body #main #scr-settings .set-btn:not(.is-primary):not(#dbg-share):not(#dbg-share-portrait):not(#dbg-export):not(#dbg-export-csv):not(#dbg-clear-cache):not(#dbg-clear-history)::before { left: 0 !important; top: 0 !important; }
 html[data-evxl-skin="marathon"] body #main #scr-settings .set-btn:not(.is-primary):not(#dbg-share):not(#dbg-share-portrait):not(#dbg-export):not(#dbg-export-csv):not(#dbg-clear-cache):not(#dbg-clear-history)::after { right: 0 !important; bottom: 0 !important; }
@@ -3745,7 +3745,7 @@ html[data-evxl-skin="marathon"] body #main #scr-settings :is(#dbg-clear-cache, #
 html[data-evxl-skin="marathon"] body #main #scr-settings :is(#dbg-clear-cache, #dbg-clear-history)::before,
 html[data-evxl-skin="marathon"] body #main #scr-settings :is(#dbg-clear-cache, #dbg-clear-history)::after {
   content: "" !important; position: absolute !important; width: 6px !important; height: 6px !important; pointer-events: none !important; z-index: 1 !important;
-  background: linear-gradient(135deg, transparent 2px, var(--cut-line) 2px, var(--cut-line) 4px, transparent 4px) !important;
+  background: linear-gradient(135deg, transparent 0 4px, var(--cut-line) 4px 5.85px, transparent 5.85px) !important;
 }
 html[data-evxl-skin="marathon"] body #main #scr-settings :is(#dbg-clear-cache, #dbg-clear-history)::before { left: 0 !important; top: 0 !important; }
 html[data-evxl-skin="marathon"] body #main #scr-settings :is(#dbg-clear-cache, #dbg-clear-history)::after { right: 0 !important; bottom: 0 !important; }
@@ -3781,6 +3781,6 @@ html[data-evxl-skin="marathon"] body #main #scr-settings :is(#dbg-clear-cache, #
   html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on))::before,
   html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on))::after {
     width: 5px !important; height: 5px !important;
-    background: linear-gradient(135deg, transparent 1.5px, var(--cut-line) 1.5px, var(--cut-line) 3.5px, transparent 3.5px) !important;
+    background: linear-gradient(135deg, transparent 0 3.3px, var(--cut-line) 3.3px 5px, transparent 5px) !important;
   }
 }
