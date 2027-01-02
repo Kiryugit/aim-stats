@@ -2695,7 +2695,7 @@ html[data-evxl-skin="marathon"] body #main .mv-root .btn.mv-plan-qall:disabled {
   background: var(--panel-2) !important; box-shadow: none !important;
 }
 html[data-evxl-skin="marathon"] body #main .mv-root .btn.mv-plan-qall:focus-visible {
-  outline: 2px solid var(--cyan) !important; outline-offset: 2px;
+  outline: 2px solid var(--cyan) !important; outline-offset: -3px !important;
 }
 
 html[data-evxl-skin="marathon"] body #main .mv-root .lq-row {
@@ -2822,7 +2822,7 @@ html[data-evxl-skin="marathon"] body :is(#main, .sheet, .welcome) :is(button, .c
   transform: translate(1px, 1px) !important;
 }
 html[data-evxl-skin="marathon"] body :is(#main, .sheet, .welcome, .sidebar) :is(button, a.chip, .chip, .win-btn):focus-visible {
-  outline: 2px solid var(--m-cyan) !important; outline-offset: 2px !important;
+  outline: 2px solid var(--m-cyan) !important; outline-offset: -3px !important;
 }
 html[data-evxl-skin="marathon"] body .chip.is-primary,
 html[data-evxl-skin="marathon"] body .chip.is-primary:hover,
@@ -3252,7 +3252,7 @@ html[data-evxl-skin="marathon"] body #main #scr-settings .nav-opt-grid button.is
   background: var(--m-cyan) !important; color: var(--m-ink) !important; border-color: var(--m-cyan) !important;
 }
 html[data-evxl-skin="marathon"] body #main #scr-settings .nav-opt-grid button:focus-visible {
-  outline: 1px solid var(--m-cyan) !important; outline-offset: 2px !important;
+  outline: 2px solid var(--m-cyan) !important; outline-offset: -3px !important;
 }
 @media (max-width: 760px) {
   html[data-evxl-skin="marathon"] body #main #scr-settings .nav-opt-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
@@ -3585,4 +3585,202 @@ html[data-evxl-skin="marathon"] body #main #scr-live .rs-row.is-lite:not(.is-sel
 }
 @media (prefers-reduced-motion: reduce) {
   html[data-evxl-skin="marathon"] body #main #scr-live .rs-row { transition: none !important; }
+}
+
+/* ==========================================================================
+   v1.34.47 · 按钮巡检修复（二）：焦点环内收 / 尺寸统一 / hover 克制 / 切角斜线 / 移动端
+   ========================================================================== */
+/* 1) 焦点环内收：clip-path 会裁掉外扩 outline；Marathon 全站可聚焦控件统一改画在内部（-3px） */
+html[data-evxl-skin="marathon"] body :is(#main, #sidebar, #mv-insp, .sheet, .welcome, .toast-wrap, .ctx, .topbar, header) :is(button, a, summary, [role="button"], [tabindex]):focus-visible,
+html[data-evxl-skin="marathon"] body :is(button, a, summary, [role="button"], .tab, .mv-sub-tab, .p0-tab, .p0-fbtn, .set-btn, .set-nav-i, .seg button, .chip, .ss-link, .side-set, .side-ext, .ord-tile, .exp, .train-row, .sum-btn, .sum-cell, .rating-tab, .btn):focus-visible {
+  outline: 2px solid var(--m-cyan) !important;
+  outline-offset: -3px !important;
+}
+
+/* 2) 训练 · Benchmark 工具栏尺寸统一（34px） */
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-select { height: 34px !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-btn {
+  height: 34px !important; min-height: 34px !important; padding: 0 12px !important;
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-btn.is-sm {
+  height: 34px !important; min-height: 34px !important; padding: 0 10px !important; font-size: var(--m-fs-data) !important;
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-diffpill,
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-dfilter,
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-detail .bm-dfilter {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  height: 34px !important; min-height: 34px !important; padding: 0 10px !important; font-size: var(--m-fs-data) !important;
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .plan-tbtn,
+html[data-evxl-skin="marathon"] body #main .mv-root .plan-clear,
+html[data-evxl-skin="marathon"] body #main .mv-root .plan-more {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  height: 34px !important; min-height: 34px !important; padding: 0 10px !important;
+}
+
+/* 3) 排行筛选行：左侧筛选与右侧范围统一 40px，同行中心对齐 */
+html[data-evxl-skin="marathon"] body #main #scr-rankings .p0-fbtn {
+  height: 40px !important; min-height: 40px !important; padding: 0 11px !important;
+  justify-content: center !important; gap: 2px !important;
+}
+html[data-evxl-skin="marathon"] body #main #scr-rankings .p0-fbtn b,
+html[data-evxl-skin="marathon"] body #main #scr-rankings .p0-fbtn span { line-height: 1.15 !important; }
+html[data-evxl-skin="marathon"] body #main #scr-rankings .p0-fbtn.is-scope {
+  height: 40px !important; min-height: 40px !important; padding: 0 12px !important;
+  flex-direction: row !important; align-items: center !important; justify-content: center !important; gap: 0 !important;
+}
+
+/* 4) Inspector 抽屉按钮统一 34px，关闭按钮 28×28 */
+html[data-evxl-skin="marathon"] body #mv-insp .insp-btn {
+  height: 34px !important; min-height: 34px !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+}
+html[data-evxl-skin="marathon"] body #mv-insp .m-insp-close { width: 28px !important; height: 28px !important; flex: 0 0 28px !important; }
+html[data-evxl-skin="marathon"] body #mv-insp .insp-tags i {
+  background: rgba(36, 230, 240, .12) !important; color: var(--i-cyan) !important;
+  box-shadow: inset 0 0 0 1px rgba(36, 230, 240, .42) !important;
+}
+
+/* 5) hover 克制：次级按钮不再整块跳成实心青，改深底 + 青描边；禁用不响应 hover */
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-btn:hover:not(:disabled),
+html[data-evxl-skin="marathon"] body #main .mv-root .plate.train-dark .bm-btn:hover:not(:disabled) {
+  background: var(--panel-3) !important; color: var(--m-ice) !important;
+  box-shadow: inset 0 0 0 1px var(--m-cyan) !important;
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-iact:hover:not(:disabled),
+html[data-evxl-skin="marathon"] body #main .mv-root .plate.train-dark .bm-iact:hover:not(:disabled) {
+  background: rgba(22, 31, 35, .72) !important; color: var(--m-cyan) !important;
+  box-shadow: inset 0 0 0 1px var(--m-cyan) !important;
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-play:hover {
+  background: var(--panel-3) !important; color: var(--m-cyan) !important;
+  box-shadow: inset 0 0 0 1px var(--m-cyan) !important;
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-diffpill:hover:not(.is-on),
+html[data-evxl-skin="marathon"] body #main .mv-root .plate.train-dark .bm-diffpill:hover:not(.is-on) {
+  background: var(--panel-3) !important; color: var(--m-ice) !important;
+  box-shadow: inset 0 0 0 1px var(--m-cyan) !important;
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .plan-tbtn:hover:not(.is-on),
+html[data-evxl-skin="marathon"] body #main .mv-root .plate.train-dark .plan-tbtn:hover:not(.is-on) {
+  background: var(--panel-3) !important; color: var(--m-ice) !important;
+  box-shadow: inset 0 0 0 1px var(--m-cyan) !important;
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .plan-clear:hover:not(:disabled),
+html[data-evxl-skin="marathon"] body #main .mv-root .plan-more:hover {
+  background: var(--panel-3) !important; color: var(--m-ice) !important;
+  box-shadow: inset 0 0 0 1px var(--m-cyan) !important;
+}
+html[data-evxl-skin="marathon"] body #main :is(button, .chip, .set-btn, .sum-btn):disabled:hover {
+  box-shadow: none !important; filter: none !important; transform: none !important;
+}
+
+/* 6) 切角斜线补描边：与侧栏同款（左上 + 右下各一条 1px 斜线），悬停随描边转青 */
+/* 6a · 6px 切角 · line-2：bm-btn / plan-clear / plan-more */
+html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-btn:not(.is-primary), .plan-clear:not(:disabled), .plan-more) { position: relative !important; --cut-line: var(--m-line-2); }
+html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-btn:not(.is-primary), .plan-clear:not(:disabled), .plan-more):hover { --cut-line: var(--m-cyan); }
+html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-btn:not(.is-primary), .plan-clear:not(:disabled), .plan-more)::before,
+html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-btn:not(.is-primary), .plan-clear:not(:disabled), .plan-more)::after {
+  content: "" !important; position: absolute !important; width: 6px !important; height: 6px !important; pointer-events: none !important; z-index: 1 !important;
+  background: linear-gradient(135deg, transparent 2px, var(--cut-line) 2px, var(--cut-line) 4px, transparent 4px) !important;
+}
+html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-btn:not(.is-primary), .plan-clear:not(:disabled), .plan-more)::before { left: 0 !important; top: 0 !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-btn:not(.is-primary), .plan-clear:not(:disabled), .plan-more)::after { right: 0 !important; bottom: 0 !important; }
+
+/* 6b · 5px 切角 · line-2：无（归入 6a）；5px 切角 · line：bm-diffpill / plan-tbtn */
+html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-diffpill:not(.is-on), .plan-tbtn:not(.is-on)) { position: relative !important; --cut-line: var(--line); }
+html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-diffpill:not(.is-on), .plan-tbtn:not(.is-on)):hover { --cut-line: var(--m-cyan); }
+html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-diffpill:not(.is-on), .plan-tbtn:not(.is-on))::before,
+html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-diffpill:not(.is-on), .plan-tbtn:not(.is-on))::after {
+  content: "" !important; position: absolute !important; width: 5px !important; height: 5px !important; pointer-events: none !important; z-index: 1 !important;
+  background: linear-gradient(135deg, transparent 1.5px, var(--cut-line) 1.5px, var(--cut-line) 3.5px, transparent 3.5px) !important;
+}
+html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-diffpill:not(.is-on), .plan-tbtn:not(.is-on))::before { left: 0 !important; top: 0 !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-diffpill:not(.is-on), .plan-tbtn:not(.is-on))::after { right: 0 !important; bottom: 0 !important; }
+
+/* 6c · 4px 切角：bm-iact（line-2）/ bm-dfilter（line） */
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-iact { position: relative !important; --cut-line: var(--m-line-2); }
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-iact:hover:not(:disabled) { --cut-line: var(--m-cyan); }
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-iact::before,
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-iact::after {
+  content: "" !important; position: absolute !important; width: 4px !important; height: 4px !important; pointer-events: none !important; z-index: 1 !important;
+  background: linear-gradient(135deg, transparent 1px, var(--cut-line) 1px, var(--cut-line) 3px, transparent 3px) !important;
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-iact::before { left: 0 !important; top: 0 !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-iact::after { right: 0 !important; bottom: 0 !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-dfilter { position: relative !important; --cut-line: var(--line); }
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-dfilter:hover { --cut-line: var(--m-cyan); }
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-dfilter::before,
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-dfilter::after {
+  content: "" !important; position: absolute !important; width: 4px !important; height: 4px !important; pointer-events: none !important; z-index: 1 !important;
+  background: linear-gradient(135deg, transparent 1px, var(--cut-line) 1px, var(--cut-line) 3px, transparent 3px) !important;
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-dfilter::before { left: 0 !important; top: 0 !important; }
+html[data-evxl-skin="marathon"] body #main .mv-root .bm-dfilter::after { right: 0 !important; bottom: 0 !important; }
+
+/* 6d · 排行筛选 / 页签 · 7px 切角 · line-2（选中实心青时由填充本身显示切角，无需斜线） */
+html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on)) { position: relative !important; --cut-line: var(--m-line-2); }
+html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on))::before,
+html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on))::after {
+  content: "" !important; position: absolute !important; width: 7px !important; height: 7px !important; pointer-events: none !important; z-index: 1 !important;
+  background: linear-gradient(135deg, transparent 2.5px, var(--cut-line) 2.5px, var(--cut-line) 4.5px, transparent 4.5px) !important;
+}
+html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on))::before { left: 0 !important; top: 0 !important; }
+html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on))::after { right: 0 !important; bottom: 0 !important; }
+
+/* 6e · 设置页 .set-btn · 6px 切角（大分享/导出瓦片是 8px，不套用） */
+html[data-evxl-skin="marathon"] body #main #scr-settings .set-btn:not(.is-primary):not(#dbg-share):not(#dbg-share-portrait):not(#dbg-export):not(#dbg-export-csv):not(#dbg-clear-cache):not(#dbg-clear-history) {
+  position: relative !important; --cut-line: var(--m-line);
+}
+html[data-evxl-skin="marathon"] body #main #scr-settings .set-btn:not(.is-primary):not(#dbg-share):not(#dbg-share-portrait):not(#dbg-export):not(#dbg-export-csv):not(#dbg-clear-cache):not(#dbg-clear-history):hover { --cut-line: var(--m-line-2); }
+html[data-evxl-skin="marathon"] body #main #scr-settings .set-btn:not(.is-primary):not(#dbg-share):not(#dbg-share-portrait):not(#dbg-export):not(#dbg-export-csv):not(#dbg-clear-cache):not(#dbg-clear-history)::before,
+html[data-evxl-skin="marathon"] body #main #scr-settings .set-btn:not(.is-primary):not(#dbg-share):not(#dbg-share-portrait):not(#dbg-export):not(#dbg-export-csv):not(#dbg-clear-cache):not(#dbg-clear-history)::after {
+  content: "" !important; position: absolute !important; width: 6px !important; height: 6px !important; pointer-events: none !important; z-index: 1 !important;
+  background: linear-gradient(135deg, transparent 2px, var(--cut-line) 2px, var(--cut-line) 4px, transparent 4px) !important;
+}
+html[data-evxl-skin="marathon"] body #main #scr-settings .set-btn:not(.is-primary):not(#dbg-share):not(#dbg-share-portrait):not(#dbg-export):not(#dbg-export-csv):not(#dbg-clear-cache):not(#dbg-clear-history)::before { left: 0 !important; top: 0 !important; }
+html[data-evxl-skin="marathon"] body #main #scr-settings .set-btn:not(.is-primary):not(#dbg-share):not(#dbg-share-portrait):not(#dbg-export):not(#dbg-export-csv):not(#dbg-clear-cache):not(#dbg-clear-history)::after { right: 0 !important; bottom: 0 !important; }
+/* 危险按钮（清空缓存 / 清除本地快照）：斜线用红描边色 */
+html[data-evxl-skin="marathon"] body #main #scr-settings :is(#dbg-clear-cache, #dbg-clear-history) { position: relative !important; --cut-line: rgba(196, 43, 28, .45); }
+html[data-evxl-skin="marathon"] body #main #scr-settings :is(#dbg-clear-cache, #dbg-clear-history)::before,
+html[data-evxl-skin="marathon"] body #main #scr-settings :is(#dbg-clear-cache, #dbg-clear-history)::after {
+  content: "" !important; position: absolute !important; width: 6px !important; height: 6px !important; pointer-events: none !important; z-index: 1 !important;
+  background: linear-gradient(135deg, transparent 2px, var(--cut-line) 2px, var(--cut-line) 4px, transparent 4px) !important;
+}
+html[data-evxl-skin="marathon"] body #main #scr-settings :is(#dbg-clear-cache, #dbg-clear-history)::before { left: 0 !important; top: 0 !important; }
+html[data-evxl-skin="marathon"] body #main #scr-settings :is(#dbg-clear-cache, #dbg-clear-history)::after { right: 0 !important; bottom: 0 !important; }
+
+/* 7) 移动端（≤760px）：行内文字不拆字、热区放大、页签加高 */
+@media (max-width: 760px) {
+  /* 今日训练单行：场景名超长省略号，技能标签整体不拆字 */
+  html[data-evxl-skin="marathon"] body #main .mv-root .plan-main b {
+    display: flex !important; align-items: baseline !important; flex-wrap: nowrap !important; min-width: 0 !important; gap: 0 !important;
+  }
+  html[data-evxl-skin="marathon"] body #main .mv-root .plan-sc-no {
+    flex: 0 0 auto !important; white-space: nowrap !important;
+  }
+  html[data-evxl-skin="marathon"] body #main .mv-root .plan-sc-name {
+    flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important;
+  }
+  html[data-evxl-skin="marathon"] body #main .mv-root .plan-main b em {
+    flex: 0 0 auto !important; white-space: nowrap !important; margin-left: 4px !important;
+  }
+  /* 今日训练单行尾 ▶ / ⋯ 热区 36×36 */
+  html[data-evxl-skin="marathon"] body #main .mv-root .plan-acts .bm-iact {
+    width: 36px !important; height: 36px !important; font-size: var(--m-fs-data) !important;
+  }
+  /* 提升计划勾选框 36×36，并给列宽让位 */
+  html[data-evxl-skin="marathon"] body #main .mv-root .plan-chk { width: 36px !important; height: 36px !important; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .plan-trow:not(.is-head) {
+    grid-template-columns: 36px minmax(0, 1fr) 96px 36px !important;
+  }
+  /* 顶部导航与训练子页签加高到 40px */
+  html[data-evxl-skin="marathon"] body #sidebar #tabs .tab { height: 40px !important; min-height: 40px !important; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .mv-sub-tab { height: 40px !important; min-height: 40px !important; }
+  /* 排行筛选按钮在窄屏是 5px 切角：斜线盒子同步缩到 5px */
+  html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on))::before,
+  html[data-evxl-skin="marathon"] body #main #scr-rankings :is(.p0-fbtn:not(.is-on))::after {
+    width: 5px !important; height: 5px !important;
+    background: linear-gradient(135deg, transparent 1.5px, var(--cut-line) 1.5px, var(--cut-line) 3.5px, transparent 3.5px) !important;
+  }
 }

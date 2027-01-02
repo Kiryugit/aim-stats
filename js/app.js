@@ -1042,9 +1042,9 @@ const LB_URL = 'data/leaderboard.js';
     if (ttl) box.insertAdjacentHTML('beforeend', `<div class="ctx-t">${esc(ttl)}</div>`);
     box.insertAdjacentHTML('beforeend', items.map((it, i) => {
       if (it.sep) return '<div class="ctx-sep" role="separator"></div>';
-      const cls = 'ctx-i' + (it.danger ? ' is-danger' : '');
+      const cls = 'ctx-i' + (it.danger ? ' is-danger' : '') + (it.checked ? ' is-checked' : '');
       const attr = `class="${cls}" role="menuitem" data-i="${i}"${it.disabled ? ' disabled' : ''}`;
-      const inner = `<span>${esc(it.label)}</span>${it.hint ? `<i>${esc(it.hint)}</i>` : ''}`;
+      const inner = `<span>${it.checked ? '✓ ' : ''}${esc(it.label)}</span>${it.hint ? `<i>${esc(it.hint)}</i>` : ''}`;
       return it.href
         ? `<a ${attr} href="${esc(it.href)}" target="_blank" rel="noopener">${inner}</a>`
         : `<button ${attr} type="button">${inner}</button>`;
@@ -1189,17 +1189,17 @@ const LB_URL = 'data/leaderboard.js';
       const planRow = t.closest('.plan-row[data-mv-plan-row]');
       if (planRow) {
         e.preventDefault();
-        const mainNm = (planRow.querySelector('.plan-main b')?.firstChild?.textContent || '').replace(/^\s*\d+\s*[·.]\s*/, '').trim();
+        const mainNm = (planRow.querySelector('.plan-main b .plan-sc-name')?.textContent || planRow.querySelector('.plan-main b')?.firstChild?.textContent || '').replace(/^\s*\d+\s*[·.]\s*/, '').trim();
         const done = planRow.classList.contains('is-done');
         const rd = planRoundsOf(mainNm);
         openCtx(e.clientX, e.clientY, 'plan', [
           { id: 'status', items: [{ id: 'done', label: done ? '取消「已完成」标记' : '标记今日已完成', run: () => planRow.click() }] },
           { id: 'roundTarget', items: [
             { id: 'roundsLabel', label: '目标轮数', hint: rd.target + ' 轮', disabled: true, fixed: true },
-            { id: 'r1', label: '1 轮', run: () => setPlanRounds(mainNm, 1) },
-            { id: 'r3', label: '3 轮', run: () => setPlanRounds(mainNm, 3) },
-            { id: 'r5', label: '5 轮', run: () => setPlanRounds(mainNm, 5) },
-            { id: 'r10', label: '10 轮', run: () => setPlanRounds(mainNm, 10) },
+            { id: 'r1', label: '1 轮', checked: rd.target === 1, run: () => setPlanRounds(mainNm, 1) },
+            { id: 'r3', label: '3 轮', checked: rd.target === 3, run: () => setPlanRounds(mainNm, 3) },
+            { id: 'r5', label: '5 轮', checked: rd.target === 5, run: () => setPlanRounds(mainNm, 5) },
+            { id: 'r10', label: '10 轮', checked: rd.target === 10, run: () => setPlanRounds(mainNm, 10) },
             { id: 'custom', label: '自定义轮数…', run: () => promptPlanRounds(mainNm) }
           ] },
           { id: 'roundNow', items: [
@@ -1316,10 +1316,10 @@ const LB_URL = 'data/leaderboard.js';
         ] },
         { id: 'roundTarget', items: [
           { id: 'roundsLabel', label: '目标轮数', hint: rd.target + ' 轮', disabled: true, fixed: true },
-          { id: 'r1', label: '1 轮', run: () => setPlanRounds(nm, 1) },
-          { id: 'r3', label: '3 轮', run: () => setPlanRounds(nm, 3) },
-          { id: 'r5', label: '5 轮', run: () => setPlanRounds(nm, 5) },
-          { id: 'r10', label: '10 轮', run: () => setPlanRounds(nm, 10) },
+          { id: 'r1', label: '1 轮', checked: rd.target === 1, run: () => setPlanRounds(nm, 1) },
+          { id: 'r3', label: '3 轮', checked: rd.target === 3, run: () => setPlanRounds(nm, 3) },
+          { id: 'r5', label: '5 轮', checked: rd.target === 5, run: () => setPlanRounds(nm, 5) },
+          { id: 'r10', label: '10 轮', checked: rd.target === 10, run: () => setPlanRounds(nm, 10) },
           { id: 'custom', label: '自定义轮数…', run: () => promptPlanRounds(nm) }
         ] },
         { id: 'roundNow', items: [

@@ -1640,7 +1640,7 @@
       const rTgt = Math.max(1, Number(r.target) || 3);
       return `<div class="plan-row ${r.done ? 'is-done' : ''}" data-mv-plan-row="${i}" data-mv-plan-name="${esc(r.name)}" role="button" tabindex="0" aria-pressed="${r.done ? 'true' : 'false'}">
         <span class="check-box" aria-hidden="true">${r.done ? '✓' : ''}</span>
-        <span class="plan-main"><b>${pad2(i + 1)} · ${esc(r.name)}<em>${esc(r.tag)}</em></b><small>当前 ${esc(r.cur || '—')} → 目标 ${esc(r.tgt || '—')}</small></span>
+        <span class="plan-main"><b><span class="plan-sc-no">${pad2(i + 1)} ·</span> <span class="plan-sc-name">${esc(r.name)}</span><em>${esc(r.tag)}</em></b><small>当前 ${esc(r.cur || '—')} → 目标 ${esc(r.tgt || '—')}</small></span>
         <span class="plan-rounds" title="目标 ${rTgt} 轮 · 今日已打 ${rDone} 局（本地 stats 自动计，满轮自动完成）"><b>${rDone}<small>/${rTgt}</small></b><em>轮</em>${planRoundSegs(rDone, rTgt)}</span>
         <span class="plan-gain">${esc(r.diffStr)}<small>目标差</small></span>
         <span class="plan-acts">

@@ -2685,7 +2685,7 @@ html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip {
   transition: background-color 120ms linear, color 120ms linear, box-shadow 120ms linear !important;
 }
 html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip:hover { background: rgba(22, 31, 35, .72) !important; color: var(--m-ice) !important; box-shadow: inset 0 0 0 1px var(--m-cyan) !important; }
-html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip:focus-visible { outline: 2px solid var(--m-cyan) !important; outline-offset: 2px; }
+html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip:focus-visible { outline: 2px solid var(--m-cyan) !important; outline-offset: -3px; }
 html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip .sa-ico { width: 14px !important; height: 14px !important; flex: 0 0 14px !important; display: grid !important; place-items: center !important; color: inherit !important; }
 html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip .sa-ico svg { width: 12px !important; height: 12px !important; display: block !important; }
 html[data-evxl-skin="marathon"] body #sidebar .side-acts #btn-launch {
@@ -2731,7 +2731,7 @@ html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-set {
 html[data-evxl-skin="marathon"] body #sidebar .side-foot #btn-settings:hover,
 html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-set:hover { background: rgba(22, 31, 35, .72) !important; color: var(--m-ice) !important; box-shadow: inset 0 0 0 1px var(--m-cyan) !important; }
 html[data-evxl-skin="marathon"] body #sidebar .side-foot #btn-settings:focus-visible,
-html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-set:focus-visible { outline: 2px solid var(--m-cyan) !important; outline-offset: 2px; }
+html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-set:focus-visible { outline: 2px solid var(--m-cyan) !important; outline-offset: -3px; }
 html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-set .ss-ico { width: 16px !important; height: 16px !important; flex: 0 0 16px !important; display: grid !important; place-items: center !important; margin: 0 !important; color: inherit !important; }
 html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-set .ss-ico svg { width: 16px !important; height: 16px !important; display: block !important; }
 html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-set .ss-txt { font-size: var(--m-fs-data) !important; font-weight: 700 !important; line-height: 1 !important; color: inherit !important; white-space: nowrap !important; overflow: visible !important; }
@@ -2744,7 +2744,7 @@ html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-ext {
   transition: background-color 120ms linear, color 120ms linear, box-shadow 120ms linear !important;
 }
 html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-ext:hover { background: rgba(22, 31, 35, .72) !important; color: var(--m-ice) !important; box-shadow: inset 0 0 0 1px var(--m-cyan) !important; }
-html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-ext:focus-visible { outline: 2px solid var(--m-cyan) !important; outline-offset: 2px; }
+html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-ext:focus-visible { outline: 2px solid var(--m-cyan) !important; outline-offset: -3px; }
 html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-ext svg { width: 16px !important; height: 16px !important; display: block !important; }
 /* v1.34.45 · 「评分方法」占满自己那一列（与「设置」等宽同高），padding 0 10px / 单行完整显示，不再被 44px 轨道裁掉 */
 html[data-evxl-skin="marathon"] body #sidebar .side-foot .m-side-meta {
@@ -2763,7 +2763,7 @@ html[data-evxl-skin="marathon"] body #sidebar .side-foot .m-side-meta .ss-link {
   transition: background-color 120ms linear, color 120ms linear, box-shadow 120ms linear !important;
 }
 html[data-evxl-skin="marathon"] body #sidebar .side-foot .m-side-meta .ss-link:hover { background: rgba(22, 31, 35, .72) !important; color: var(--m-ice) !important; box-shadow: inset 0 0 0 1px var(--m-cyan) !important; }
-html[data-evxl-skin="marathon"] body #sidebar .side-foot .m-side-meta .ss-link:focus-visible { outline: 2px solid var(--m-cyan) !important; outline-offset: 2px; }
+html[data-evxl-skin="marathon"] body #sidebar .side-foot .m-side-meta .ss-link:focus-visible { outline: 2px solid var(--m-cyan) !important; outline-offset: -3px; }
 /* v1.34.46 · 斜角描边：次级按钮被 clip-path 切掉的角没有描边（inset 阴影只画矩形边），深色底上看着像缺了斜角 —— 在左上 / 右下切角处各补一条 1px 斜线 */
 html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip:not(.is-launch),
 html[data-evxl-skin="marathon"] body #sidebar .side-foot #btn-settings,
@@ -2955,7 +2955,7 @@ html[data-evxl-skin="marathon"] body #main #scr-skills .mv-root .skill-train-btn
   clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px) !important;
 }
 html[data-evxl-skin="marathon"] body #main #scr-skills .mv-root .skill-train-btn:hover { background: var(--m-ice) !important; }
-html[data-evxl-skin="marathon"] body #main #scr-skills .mv-root .skill-train-btn:focus-visible { outline: 2px solid var(--m-cyan) !important; outline-offset: 2px !important; }
+html[data-evxl-skin="marathon"] body #main #scr-skills .mv-root .skill-train-btn:focus-visible { outline: 2px solid var(--m-cyan) !important; outline-offset: -3px !important; }
 html[data-evxl-skin="marathon"] body #main #scr-skills .mv-root .skill-train-btn i { font-style: normal !important; font-family: var(--m-mono) !important; font-size: var(--m-fs-body) !important; }
 
 /* v1.30.7 移动端收口：桌面左侧新样式不能压掉 ≤900px 的顶栏布局 */
@@ -3348,4 +3348,61 @@ html[data-evxl-skin="marathon"] body #main #scr-settings .nx-sw-l {
     grid-column: 1 / -1; margin: 4px 0 0 !important;
   }
   html[data-evxl-skin="marathon"] body #main #scr-settings .set-main { order: 1 !important; min-height: 0 !important; width: 100% !important; }
+}
+
+/* ==========================================================================
+   v1.34.47 · 按钮巡检修复（一）：设置分段控件 / 设置按钮 / 右键菜单 / 中文字距
+   ========================================================================== */
+/* 1) 设置页分段控件：外框 34px（1px 边 + 2px 内边距 + 28px 子项），与同排 34px 按钮齐平 */
+html[data-evxl-skin="marathon"] body #main #scr-settings .seg {
+  height: 34px !important; min-height: 34px !important; padding: 2px !important; box-sizing: border-box !important;
+}
+html[data-evxl-skin="marathon"] body #main #scr-settings .seg button {
+  height: 28px !important; min-height: 28px !important;
+}
+/* 2) 设置页常规按钮统一 34px */
+html[data-evxl-skin="marathon"] body #main #scr-settings .set-btn {
+  height: 34px !important; min-height: 34px !important;
+}
+html[data-evxl-skin="marathon"] body #main #scr-settings .set-btn.is-mini {
+  height: 32px !important; min-height: 32px !important;
+}
+/* 3) 右键菜单：闭合 1px 斜切外框（外层描边色 + 内层深底），去掉左侧装饰青条；硬边投影；行高 30px；禁用态 .6 */
+html[data-evxl-skin="marathon"] body .ctx {
+  padding: 8px 7px 7px !important;
+  background: var(--m-line-2) !important; background-image: none !important;
+  filter: drop-shadow(5px 5px 0 rgba(0, 0, 0, .45));
+}
+html[data-evxl-skin="marathon"] body .ctx::before {
+  content: "" !important; position: absolute !important; inset: 1px !important; z-index: -1 !important; pointer-events: none !important;
+  background: #0B1215 !important;
+  clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px) !important;
+}
+html[data-evxl-skin="marathon"] body .ctx .ctx-t { padding: 3px 8px 6px !important; margin: 0 0 4px !important; }
+html[data-evxl-skin="marathon"] body .ctx .ctx-i { min-height: 30px !important; padding: 0 8px !important; }
+html[data-evxl-skin="marathon"] body .ctx .ctx-i:disabled { opacity: .6 !important; color: var(--m-mute) !important; cursor: default !important; }
+html[data-evxl-skin="marathon"] body .ctx .ctx-i.is-checked { color: var(--m-cyan) !important; font-weight: 700 !important; }
+html[data-evxl-skin="marathon"] body .ctx .ctx-i.is-checked:hover { color: var(--m-ink) !important; }
+/* 4) 按钮 / 胶囊内中文不再带英文正字距（英文眉标自身规则保留）；高特异性覆盖 theme/fx 的 .04–.08em */
+html[data-evxl-skin="marathon"] body :where(button, a.chip, .chip, .ss-link) { letter-spacing: 0 !important; }
+html[data-evxl-skin="marathon"] body #sidebar .side-acts .chip,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-set,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-ext,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot .m-side-meta .ss-link,
+html[data-evxl-skin="marathon"] body #sidebar .side-foot .side-set .ss-txt,
+html[data-evxl-skin="marathon"] body #welcome #wl-go,
+html[data-evxl-skin="marathon"] body #welcome #wl-owner,
+html[data-evxl-skin="marathon"] body #welcome .wl-tools .wl-fmt,
+html[data-evxl-skin="marathon"] body #acctadd #acctadd-go,
+html[data-evxl-skin="marathon"] body #main .sort-btn,
+html[data-evxl-skin="marathon"] body #main .mv-root :is(button, a.chip, .chip),
+html[data-evxl-skin="marathon"] body #main .mv-root :is(.bm-btn, .bm-diffpill, .bm-iact, .plan-tbtn, .plan-clear, .plan-more),
+html[data-evxl-skin="marathon"] body #main #scr-method :is(button, a.chip, .chip),
+html[data-evxl-skin="marathon"] body .sheet .acctadd-go { letter-spacing: 0 !important; }
+/* 5) 弹层（#acctadd 等非 #shot 弹层）与分享图弹层统一切角外形与按钮切角 */
+html[data-evxl-skin="marathon"] body .sheet:not(#shot) .sheet-card {
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px) !important;
+}
+html[data-evxl-skin="marathon"] body .sheet:not(#shot) .sheet-card :is(button, a.chip, .chip) {
+  clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px) !important;
 }
