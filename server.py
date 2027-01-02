@@ -75,6 +75,8 @@ def hist_key(snap):
 def fetch(url, method='GET', body=None, accept='application/json'):
     req = Request(url, method=method, data=body)
     req.add_header('accept', accept)
+    if body is not None:
+        req.add_header('content-type', 'application/json')
     req.add_header('user-agent', UA)
     try:
         with urlopen(req, timeout=25) as r:
@@ -151,6 +153,15 @@ class Handler(BaseHTTPRequestHandler):
 
         if p.startswith('/api/'):
             target = UPSTREAM + p[4:] + (('?' + u.query) if u.query else '')
+            if method == 'POST':
+                try:
+                    n = int(self.headers.get('content-length') or 0)
+                except ValueError:
+                    n = 0
+                if n > 2_000_000:
+                    return self.send_json(413, {'error': 'body too large'})
+                body = self.rfile.read(n) if n > 0 else b''
+                return self.forward(target, 'POST', body)
             return self.forward(target, method)
 
         if p.startswith('/kvk/'):

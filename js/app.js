@@ -48,6 +48,10 @@ const LB_URL = 'data/leaderboard.js';
      实时取数只有两种正经通道：① 同源 /api 转发（Netlify、自建 Nginx）② 本地 server.js。 */
 
   const NAV_ORDER_DEFAULT = ['overview', 'skills', 'train', 'results', 'history', 'rankings', 'live'];
+  /* 侧栏 7 个主页面池与固定推荐顺序（与 Marathon 默认一致）：不含 settings / method */
+  const NAV_SORT_BASE = ['overview', 'skills', 'results', 'history', 'rankings', 'train', 'live'];
+  const NAV_CLICKS_KEY = 'evxl.navClicks.v1';
+  const TRAIN_VIEW_IDS = ['track', 'bench', 'skills', 'plan'];
 
   const DEFAULT_CFG = {
     playerId: '',
@@ -56,6 +60,15 @@ const LB_URL = 'data/leaderboard.js';
     accent: 'ice',
     hue: 199,
     density: 'compact',
+    /* 外观 → 启动与导航：
+         startupTab      启动首页（冷启动落地页，同时固定为侧栏第 1 位）
+         trainDefaultView 训练页冷启动首次打开的子视图（track/bench/skills/plan/last）
+         navAutoSort     非置顶页是否按点击频率在下次启动时自动排序（默认关）
+         pinnedTabs      额外置顶页（启动首页之后固定位置，不参与频率重排） */
+    startupTab: 'overview',
+    trainDefaultView: 'track',
+    navAutoSort: false,
+    pinnedTabs: [],
     /* 场景名的操作方式：
          both  —— 单击复制、长按搜 B 站，右键也有（默认，老用户不用改）
          press —— 只要单击/长按，右键不做拦截
@@ -185,7 +198,7 @@ const LB_URL = 'data/leaderboard.js';
     nextSyncAt: null,
     stale: false,
     ui: {
-      results: { q: '', skill: 'all', action: 'all', sort: 'careerPoints', dir: 'desc' },
+      results: { q: '', skill: 'all', action: 'all', sort: 'careerPoints', dir: 'desc', limit: 24 },
       labels: { q: '', sort: 'topPercent', dir: 'asc' },
       areas: { sort: 'topPercent', dir: 'asc' },
       hist: { sort: 't', dir: 'desc' },
@@ -459,7 +472,8 @@ const LB_URL = 'data/leaderboard.js';
     saveUi();
   }
 
-  /** 排序选择持久化：只存 sort / dir，搜索词和筛选不存（刷新后应该回到"全部"） */
+  /** 排序选择持久化：存 sort / dir，搜索词和筛选不存（刷新后应该回到"全部"）；
+      另外存 __trainView 供「训练页打开到 = 记住上次停留」跨会话恢复 */
   function saveUi() {
     try {
       const o = {};
@@ -467,6 +481,7 @@ const LB_URL = 'data/leaderboard.js';
         const ui = state.ui[k];
         if (ui) o[k] = { sort: ui.sort, dir: ui.dir };
       }
+      if (state.ui.train && TRAIN_VIEW_IDS.includes(state.ui.train.view)) o.__trainView = state.ui.train.view;
       o.__cols = state.ui.cols || {};
       localStorage.setItem(UI_KEY, JSON.stringify(o));
     } catch (e) {}
@@ -564,7 +579,7 @@ const LB_URL = 'data/leaderboard.js';
         if (/^\d{17}$/.test(String(id))) return String(id);
       } catch (e) { /* 换下一条通道 */ }
     }
-    throw new Error('未找到「' + name + '」—— evxl 榜单中无此名称，Steam 中亦无此自定义链接。可直接填写 17 位 SteamID64，或在 evxl 榜单点击名称复制 ID。');
+    throw new Error('没查到「' + name + '」：evxl 榜单和 Steam 自定义链接都没返回结果。可以直接填 17 位 SteamID64，或在「排行」里打开玩家卡片点「复制 ID」。');
   }
 
   /** 按昵称搜人：走 evxl 自己的 player-search（榜单里名字旁边那个搜索框用的就是它）。
@@ -1133,6 +1148,105 @@ const LB_URL = 'data/leaderboard.js';
     if (t.closest('input, textarea, [contenteditable="true"]')) return;
     if (window.getSelection && String(window.getSelection()) ) return;   // 划了字想复制，别抢
 
+    /* Marathon 视图：新 DOM 没有旧站的 data-act 标记，按行类型映射到同一套站内菜单 */
+    const mvRoot = t.closest('.mv-root');
+    if (mvRoot) {
+      const sceneBlocks = (nm) => ([
+        { id: 'copy', items: [
+          { id: 'copyName', label: '复制场景名', run: () => copyToast(nm, '场景名') },
+          { id: 'copyLink', label: '复制场景链接', run: () => copyToast(B.scenarioUrl(nm), '链接') }
+        ] },
+        { id: 'open', items: [
+          { id: 'bili', label: '在 B 站搜索此场景', href: biliSearchUrl(nm) },
+          { id: 'open', label: '在 KovaaK\'s 打开', href: B.scenarioUrl(nm) }
+        ] }
+      ]);
+      const topRow = t.closest('.p0-toprow');
+      const playerHit = t.closest('.p0-lrow') || (topRow && t.closest('.p0-player') ? topRow : null);
+      if (playerHit && playerHit.dataset.mvPlayer) {
+        e.preventDefault();
+        const nm = playerHit.dataset.mvName || '';
+        openCtx(e.clientX, e.clientY, 'player', playerCtxBlocks(playerHit.dataset.mvPlayer, nm), nm);
+        return;
+      }
+      let nm = '';
+      const scRow = t.closest('.p0-scrow');
+      const bmRow = t.closest('.bm-srow:not(.is-head)');
+      const nearRow = t.closest('.bm-near-row');
+      const trainRow = t.closest('.train-row');
+      if (scRow) nm = scRow.querySelector('.p0-scname b')?.getAttribute('title') || scRow.querySelector('.p0-scname b')?.textContent || '';
+      else if (topRow) nm = topRow.querySelector('.p0-scname b')?.getAttribute('title') || topRow.querySelector('.p0-scname b')?.textContent || '';
+      else if (bmRow) nm = bmRow.querySelector('.bm-snm')?.getAttribute('title') || bmRow.querySelector('.bm-snm')?.textContent || '';
+      else if (nearRow) nm = nearRow.querySelector('.bm-near-main b')?.getAttribute('title') || nearRow.querySelector('.bm-near-main b')?.textContent || '';
+      else if (trainRow) nm = (trainRow.querySelector('.tr-main b')?.firstChild?.textContent || '').trim();
+      nm = String(nm || '').replace(/\s+/g, ' ').trim();
+      if (nm) {
+        if ((state.cfg.press || 'both') === 'press') return;
+        e.preventDefault();
+        openCtx(e.clientX, e.clientY, 'scene', sceneBlocks(nm), nm);
+        return;
+      }
+      const planRow = t.closest('.plan-row[data-mv-plan-row]');
+      if (planRow) {
+        e.preventDefault();
+        const mainNm = (planRow.querySelector('.plan-main b')?.firstChild?.textContent || '').replace(/^\s*\d+\s*[·.]\s*/, '').trim();
+        const done = planRow.classList.contains('is-done');
+        const rd = planRoundsOf(mainNm);
+        openCtx(e.clientX, e.clientY, 'plan', [
+          { id: 'status', items: [{ id: 'done', label: done ? '取消「已完成」标记' : '标记今日已完成', run: () => planRow.click() }] },
+          { id: 'roundTarget', items: [
+            { id: 'roundsLabel', label: '目标轮数', hint: rd.target + ' 轮', disabled: true, fixed: true },
+            { id: 'r1', label: '1 轮', run: () => setPlanRounds(mainNm, 1) },
+            { id: 'r3', label: '3 轮', run: () => setPlanRounds(mainNm, 3) },
+            { id: 'r5', label: '5 轮', run: () => setPlanRounds(mainNm, 5) },
+            { id: 'r10', label: '10 轮', run: () => setPlanRounds(mainNm, 10) },
+            { id: 'custom', label: '自定义轮数…', run: () => promptPlanRounds(mainNm) }
+          ] },
+          { id: 'roundNow', items: [
+            { id: 'bump', label: '+1 轮（手动记一次）', hint: rd.done + '/' + rd.target, run: () => bumpPlanRound(mainNm) },
+            { id: 'reset', label: '重置本轮计数', danger: true, run: () => resetPlanRound(mainNm) }
+          ] },
+          { id: 'plan', items: [
+            { id: 'remove', label: '从今日清单移除', danger: true, run: () => removeFromDailyPlan(mainNm) },
+            { id: 'add', label: '添加项目…', run: () => openPlanPicker() },
+            { id: 'regen', label: '重新生成清单', hint: '按当前短板重挑', run: () => {
+              const d = planDay();
+              d.locked = false;
+              d.list = [];
+              d.rounds = {};
+              savePlanMeta();
+              renderTrain();
+              toast('已按当前短板重新生成今天这份清单', 'ok');
+            } }
+          ] },
+          { id: 'copy', items: [
+            { id: 'copyName', label: '复制场景名', run: () => copyToast(mainNm, '场景名') },
+            { id: 'copyLink', label: '复制场景链接', run: () => copyToast(B.scenarioUrl(mainNm), '链接') },
+            { id: 'open', label: '在 KovaaK\'s 打开', href: B.scenarioUrl(mainNm) }
+          ] }
+        ], mainNm);
+        return;
+      }
+      const ptRow = t.closest('.plan-trow:not(.is-head)');
+      if (ptRow) {
+        e.preventDefault();
+        const name = ptRow.querySelector('.pt-name b')?.getAttribute('title') || ptRow.querySelector('.pt-name b')?.textContent || '';
+        const picked = ptRow.classList.contains('is-picked');
+        openCtx(e.clientX, e.clientY, 'planItem', [
+          { id: 'manage', items: [{
+            id: 'pick', label: picked ? '从训练清单移除' : '加入训练清单', danger: picked,
+            run: () => { const chk = ptRow.querySelector('.plan-chk'); if (chk) chk.click(); toast(picked ? '已移出训练清单 · ' + name : '已加入训练清单 · ' + name, ''); }
+          }] },
+          { id: 'copy', items: [
+            { id: 'copyName', label: '复制场景名', run: () => copyToast(name, '场景名') },
+            { id: 'copyLink', label: '复制场景链接', run: () => copyToast(B.scenarioUrl(name), '链接') },
+            { id: 'open', label: '在 KovaaK\'s 打开', href: B.scenarioUrl(name) }
+          ] }
+        ], name);
+        return;
+      }
+    }
+
     const scenePlayer = t.closest('.rlb-i');
     if (scenePlayer && scenePlayer.dataset.id) {
       e.preventDefault();
@@ -1353,11 +1467,36 @@ const LB_URL = 'data/leaderboard.js';
 
   /** 选中片滑到当前页签上。宽屏侧栏是竖排（量 offsetHeight/offsetTop），窄屏转回横条（量 offsetWidth/offsetLeft）。
       方向不写死，按实测 flex-direction 判断 —— CSS 断点一改这里自动跟着走。 */
+  function syncNavGlide(wrap, active) {
+    if (!wrap) return;
+    if (!active) { wrap.style.setProperty('--mv-nav-o', '0'); return; }
+    const x = active.offsetLeft, y = active.offsetTop, w = active.offsetWidth, h = active.offsetHeight;
+    const apply = () => {
+      wrap.style.setProperty('--mv-nav-x', Math.round(x) + 'px');
+      wrap.style.setProperty('--mv-nav-y', Math.round(y) + 'px');
+      wrap.style.setProperty('--mv-nav-w', Math.round(w) + 'px');
+      wrap.style.setProperty('--mv-nav-h', Math.round(h) + 'px');
+      wrap.style.setProperty('--mv-nav-o', '1');
+    };
+    if (!wrap.classList.contains('mv-nav-init')) {
+      wrap.classList.add('mv-nav-init');
+      apply();
+      requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('mv-nav-anim')));
+      return;
+    }
+    apply();
+  }
   function syncTabInd() {
     const wrap = $('tabs');
+    if (!wrap) return;
+    /* v1.34.39 · 侧栏青色亮块（nav#tabs::before）位置：与 is-active 同帧计算，CSS transform 滑过去，
+       按钮自身 background 恒透明，旧页签不再残留 120ms 青底。 */
+    const activeTabBtn = wrap.querySelector('.tab.is-active');
+    syncNavGlide(wrap, activeTabBtn);
     const ind = $('tab-ind');
-    if (!wrap || !ind) return;
-    const active = wrap.querySelector('.tab.is-active');
+    if (!ind) return;
+    try { if (getComputedStyle(ind).display === 'none') return; } catch (e) {}
+    const active = activeTabBtn;
     if (!active) { ind.style.opacity = '0'; return; }
     const vertical = getComputedStyle(wrap).flexDirection === 'column';
     wrap.setAttribute('aria-orientation', vertical ? 'vertical' : 'horizontal');
@@ -1419,7 +1558,105 @@ const LB_URL = 'data/leaderboard.js';
     state.cfg.navOrder = next.map(navTabId);
   }
 
+  /* ======================= 启动首页 / 训练默认视图 / 频率排序 ======================= */
+  function validStartupTab(v) { return NAV_SORT_BASE.includes(v) ? v : 'overview'; }
+  function validTrainView(v) { return TRAIN_VIEW_IDS.includes(v) ? v : 'track'; }
+
+  function loadNavClicks() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(NAV_CLICKS_KEY) || '{}') || {};
+      const src = raw && typeof raw.counts === 'object' && raw.counts ? raw.counts : raw;
+      const out = {};
+      NAV_SORT_BASE.forEach((id) => {
+        const n = Number(src && src[id]);
+        if (Number.isFinite(n) && n > 0) out[id] = Math.min(Math.floor(n), 1000000);
+      });
+      return out;
+    } catch (e) { return {}; }
+  }
+  function saveNavClicks(counts) {
+    try {
+      const clean = {};
+      NAV_SORT_BASE.forEach((id) => { if (counts && counts[id] > 0) clean[id] = counts[id]; });
+      localStorage.setItem(NAV_CLICKS_KEY, JSON.stringify({ v: 1, counts: clean }));
+    } catch (e) {}
+  }
+  /* 只在 switchTab 真正换页时记一次数；绝不在这里重排侧栏 DOM（防止鼠标下按钮移位） */
+  function bumpNavClick(tab) {
+    if (!NAV_SORT_BASE.includes(tab)) return;
+    const c = loadNavClicks();
+    c[tab] = (c[tab] || 0) + 1;
+    saveNavClicks(c);
+  }
+
+  /** 纯函数：给定配置、点击计数与当前 DOM 顺序，算出侧栏顺序与是否自定义模式。
+      - 首位永远是 startupTab，随后是 pinnedTabs（按给定顺序固定，不受频率影响）；
+      - 其余页签：navAutoSort 开启且未冻结时按点击次数降序，次数相同回退 NAV_SORT_BASE 稳定顺序；
+        冻结时（用户在设置里改开关 / 改启动页）保持当前相对顺序，不在会话中途乱搬家。 */
+  function computeNavOrder(cfg, counts, currentOrder, opts) {
+    const c = cfg || {};
+    const start = validStartupTab(c.startupTab);
+    const pins = [];
+    (Array.isArray(c.pinnedTabs) ? c.pinnedTabs : []).forEach((id) => {
+      if (NAV_SORT_BASE.includes(id) && id !== start && !pins.includes(id)) pins.push(id);
+    });
+    const custom = start !== 'overview' || !!c.navAutoSort || pins.length > 0;
+    if (!custom) return { order: NAV_SORT_BASE.slice(), custom: false };
+    const head = [start].concat(pins);
+    const pool = NAV_SORT_BASE.filter((id) => !head.includes(id));
+    const cur = Array.isArray(currentOrder) ? currentOrder : [];
+    const rankInCur = (id) => {
+      const i = cur.indexOf(id);
+      return i >= 0 ? i : (cur.length + NAV_SORT_BASE.indexOf(id));
+    };
+    const useFreq = !!c.navAutoSort && !(opts && opts.freezeRest);
+    if (useFreq) {
+      const cnt = counts || {};
+      pool.sort((a, b) => ((cnt[b] || 0) - (cnt[a] || 0)) || (NAV_SORT_BASE.indexOf(a) - NAV_SORT_BASE.indexOf(b)));
+    } else if (opts && opts.resetRest) {
+      /* pool 本来就按 NAV_SORT_BASE 顺序 */
+    } else {
+      pool.sort((a, b) => rankInCur(a) - rankInCur(b));
+    }
+    return { order: head.concat(pool), custom: true };
+  }
+
+  function applyStartupNav(opts) {
+    const o = opts || {};
+    const wrap = $('tabs');
+    const cur = wrap ? Array.from(wrap.querySelectorAll('.tab')).map(navTabId) : NAV_SORT_BASE.slice();
+    const r = computeNavOrder(state.cfg, loadNavClicks(), cur, o);
+    if (wrap) {
+      if (r.custom) {
+        wrap.dataset.mvUserOrder = '1';
+        wrap.querySelectorAll('.m-nav-cap').forEach((e) => e.remove());
+      } else {
+        delete wrap.dataset.mvUserOrder;
+      }
+    }
+    applyNavOrder(r.order);
+    /* Marathon 的 enhanceSidebar 负责把 .en 刷成 01–07 并维护分组标题；立即同步一次避免闪旧编号 */
+    if (!o.boot && window.EVXLMarathon && typeof window.EVXLMarathon.refreshNow === 'function') {
+      try { window.EVXLMarathon.refreshNow(); } catch (e) {}
+    }
+    syncTabInd();
+  }
+
+  function resolveInitialTrainView() {
+    const m = state.cfg.trainDefaultView;
+    if (TRAIN_VIEW_IDS.includes(m)) return m;
+    if (m === 'last') {
+      try {
+        const o = JSON.parse(localStorage.getItem(UI_KEY) || '{}') || {};
+        if (TRAIN_VIEW_IDS.includes(o.__trainView)) return o.__trainView;
+      } catch (e) {}
+    }
+    return 'track';
+  }
+
   function bindNavDrag() {
+    /* v1.30.7：页签排序固定为推荐顺序，取消拖动排序 */
+    return;
     const wrap = $('tabs');
     if (!wrap) return;
     let drag = null;
@@ -1931,7 +2168,7 @@ const LB_URL = 'data/leaderboard.js';
       const s = snapGet(path);
       if (s) return s;
       if (!state.api.base) {
-        throw new Error('实时接口连接失败，该账号亦不在快照中。请更换网络或填写自建代理后重试。');
+        throw new Error('实时接口连不上，快照里也没找到这个账号。换个网络重试，或去「设置 → 数据 → 高级排查」检查自定义代理。');
       }
     }
     try {
@@ -1953,7 +2190,7 @@ const LB_URL = 'data/leaderboard.js';
         !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
       if (onStaticHost) {
         state.api = { base: null, mode: 'snapshot', note: '实时接口不可用，快照中亦无该账号' };
-        throw new Error('实时接口连接失败，该账号亦不在快照中。请更换网络或填写自建代理后重试。');
+        throw new Error('实时接口连不上，快照里也没找到这个账号。换个网络重试，或去「设置 → 数据 → 高级排查」检查自定义代理。');
       }
       throw e;
     }
@@ -2184,12 +2421,15 @@ const LB_URL = 'data/leaderboard.js';
     } catch (e) {
       state.error = e;
       try { console.warn('[sync] ' + ((e && e.stack) || e)); } catch (e0) {}
-      setStatus('error', '同步失败');
+      /* 原因挂到状态灯 title：toast 几秒就没了，悬停状态灯还能看到为什么失败；
+         去掉 `HTTP 403 · /ratings/...` 这类内部路径，只留人能看懂的那半句 */
+      const why = String((e && e.message) || e).replace(/\s*·\s*\/.*$/, '');
+      setStatus('error', '同步失败', '同步失败：' + why);
       trayUpdate();
       /* 只有手动同步、或者首屏一个字都没有的时候才弹错误条。
          后台同步（切号 / 定时 / 点排行榜行触发的）失败上百次也只该安静地改状态灯 ——
          否则点一下行会收到「已加入列表·数据没拉到」+「同步失败」两条，定时重试还要再弹一遍。 */
-      if (!quiet || !state.player) toast('同步失败：' + (e && e.message ? e.message : e), 'err');
+      if (!quiet || !state.player) toast('同步失败 · ' + why, 'err');
       if (!state.player) renderAll();
       /* 在线挂了更该用本地兜底：把 stats 目录扫一遍，至少设置页和分数覆盖有东西可用 */
       loadLocalScores();
@@ -3166,7 +3406,7 @@ const LB_URL = 'data/leaderboard.js';
       if (e && e.snapshotMiss) {
         state.benchError = `离线快照中无「${bench.name} · ${diff.name}」的档位数据。`
           + 'KovaaK 的接口只允许它自己的网站调用，浏览器直接访问会被拦。'
-          + '想看全部 153 个 benchmark：双击 start.bat 用本地服务打开，或在「设置 → 自定义代理」里填一个 Cloudflare Worker（见 README）。';
+          + '想看全部 153 个 benchmark：双击 start.bat 用本地服务打开，或在「设置 → 数据 → 高级排查」里填一个 Cloudflare Worker（见 README）。';
       } else {
         state.benchError = '拉取 KovaaK 数据失败：' + (e && e.message ? e.message : e);
       }
@@ -3233,13 +3473,14 @@ const LB_URL = 'data/leaderboard.js';
   /* 训练页三种视图的切换：原来是右上角三个灰字小板，第一眼完全看不出这是页级切换。
      改成标题下的整条三栏标签，当前项实心冰蓝、深色字，一眼“我在这、能切”。 */
   function trainViewBar() {
-    const v = state.ui.train.view === 'bench' ? 'bench' : state.ui.train.view === 'plan' ? 'plan' : 'skills';
+    const v = state.ui.train.view === 'bench' ? 'bench' : state.ui.train.view === 'track' ? 'track' : state.ui.train.view === 'plan' ? 'plan' : 'skills';
     const tab = (id, k, s) => `<button data-act="train-view" data-view="${id}" class="tv${v === id ? ' is-on' : ''}" role="tab" aria-selected="${v === id}">
         <span class="tv-k">${k}</span><span class="tv-s">${s}</span>
       </button>`;
     return `<div class="train-views" role="tablist" aria-label="训练视图">
+      ${tab('track', 'Benchmark', 'BENCH')}
+      ${tab('bench', '档位诊断', 'DIAG')}
       ${tab('skills', '按技能领域', 'AREA')}
-      ${tab('bench', '按 Benchmark 档位', 'BENCH')}
       ${tab('plan', '按提升计划', 'PLAN')}
     </div>`;
   }
@@ -3692,7 +3933,7 @@ const LB_URL = 'data/leaderboard.js';
     trayUpdate();
     const host = $('scr-train');
     if (!host) return;
-    if (state.ui.train.view === 'bench') { renderBenchView(); return; }
+    if (state.ui.train.view === 'bench' || state.ui.train.view === 'track') { preserveScroll(() => renderBenchView()); return; }
     if (state.ui.train.view === 'plan') { renderPlanner(); return; }
     preserveScroll(() => { host.innerHTML = skillsTrainHtml(); });
     trayUpdate();
@@ -4072,11 +4313,13 @@ const LB_URL = 'data/leaderboard.js';
     const ui = state.ui.bench;
     const defs = state.benchDefs;
     const tree = state.benchTree;
+    const trackOnly = state.ui.train.view === 'track';
+    const viewTitle = trackOnly ? '训练 · Benchmark' : '训练 · 档位诊断';
 
     // 空数组同样走兜底页：`!defs` 只挡 null，挡不住 []，
     // 而 [] 时 defs[0] 是 undefined，下面读 bench.difficulties 会整块崩掉。
     if (!defs || !defs.length) {
-      host.innerHTML = `${trainHead('训练 · Benchmark 档位', 'TRAINING')}
+      host.innerHTML = `${trainHead(viewTitle, 'TRAINING')}
         <div class="panel">${state.benchError
           ? `<div class="empty">${esc(state.benchError)}</div>`
           : '<div class="empty">没有取到 benchmark 定义表。请用「启动.bat」以本地服务打开，或在设置里配置代理。</div>'}</div>`;
@@ -4105,7 +4348,7 @@ const LB_URL = 'data/leaderboard.js';
     const diffBtns = bench.difficulties.map((d) => `<button data-act="bm-diff" data-name="${esc(d.name)}" class="${d.name === diff.name ? 'is-on' : ''}">${esc(d.name)}</button>`).join('');
 
     const head = `
-      ${trainHead('训练 · Benchmark 档位', 'TRAINING', 'KovaaK 官方分类 · 每档位线来自 benchmark 自身')}
+      ${trainHead(viewTitle, 'TRAINING', 'KovaaK 官方分类 · 每档位线来自 benchmark 自身')}
 
       <div class="panel" style="margin-bottom:var(--sp-3)">
         <div class="panel-head">
@@ -4299,7 +4542,8 @@ const LB_URL = 'data/leaderboard.js';
         ${treeHtml ? '<div class="cat-grid">' + treeHtml + '</div>' : '<div class="empty is-slim">没有匹配的场景 · 请更换关键词或切换筛选</div>'}
       </div>`;
 
-    host.innerHTML = head + focusHtml + overall + goalsPanelHtml(tree, diff, bench) + modeBar + quickPanel + treePanel;
+    // 全档位追踪是独立视图：只看完整场景阈值表；原 Benchmark 视图只留最弱分类与优先打。
+    host.innerHTML = head + focusHtml + overall + (trackOnly ? treePanel : goalsPanelHtml(tree, diff, bench) + modeBar + quickPanel);
   }
 
   /* ---------------------------------------------------------- 目标档位 */
@@ -4453,38 +4697,89 @@ const LB_URL = 'data/leaderboard.js';
     side.classList.toggle('is-hscroll', max > 1 && wrap.scrollLeft < max - 1);
   }
 
+  let renderAllDepth = 0;
+
+  /* Marathon 的 .mv-root 要跨旧版整屏重写存活：否则旧 renderOverview 会冲掉正在播的
+     POWER-ON，旧 renderSkills/renderTrain/renderHistory 也会把已挂载视图一起删掉。
+     只替换旧版节点，保留根节点原位，动画不中断。 */
+  function setScreenHtml(host, html) {
+    if (!host) return;
+    const root = host.querySelector(':scope > .mv-root');
+    if (!root) { host.innerHTML = html; return; }
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html;
+    let n = host.firstChild;
+    while (n) {
+      const next = n.nextSibling;
+      if (n !== root) host.removeChild(n);
+      n = next;
+    }
+    host.appendChild(tpl.content);
+  }
+
   function preserveScroll(fn) {
     const snap = {};
     document.querySelectorAll('[data-scroll]').forEach((n) => { snap[n.dataset.scroll] = n.scrollTop; });
-    const mainTop = $('main').scrollTop;
+    const main = $('main');
+    const mainTop = main ? main.scrollTop : 0;
+    const keepTab = state.tab;
     fn();
+    // 旧版渲染会重写屏内容，Marathon 的 .mv-root 也会被冲掉；先同步重挂，
+    // 再按完整内容高度恢复主滚动位置，否则定时同步或异步补数后页面会弹回顶部。
+    if (!renderAllDepth && window.EVXLMarathon && typeof window.EVXLMarathon.refreshNow === 'function') {
+      try { window.EVXLMarathon.refreshNow(); } catch (e) {}
+    }
     document.querySelectorAll('[data-scroll]').forEach((n) => {
       const v = snap[n.dataset.scroll];
       if (v != null) n.scrollTop = v;
     });
-    $('main').scrollTop = mainTop;
+    if (main && state.tab === keepTab) main.scrollTop = mainTop;
     // 重新渲染后名称区是全新节点，必须重新同步遮罩，否则首字母会被左侧渐隐吃掉
     syncAllHscroll();
     // 字体/图标晚一点就绪会改变宽度，再补一次
-    requestAnimationFrame(syncAllHscroll);
+    requestAnimationFrame(() => {
+      if (main && state.tab === keepTab && Math.abs(main.scrollTop - mainTop) > 1) main.scrollTop = mainTop;
+      syncAllHscroll();
+    });
   }
 
   function renderAll() {
-    applyFx();
-    updateChrome();
-    renderOverview();
-    renderSkills();
-    renderResults();
-    renderTrain();
-    // 提升计划现在是训练页的第三个视图，不在这页就别白画
-    if (state.ui.train.view === 'plan') renderPlanner();
-    renderHistory();
-    renderRankings();
-    renderMethod();
-    updateFoot();
-    hydrateAvatars();
-    watchAvatars();
-    syncAllHscroll();
+    const mainEl = $('main');
+    const keepTop = state.player && mainEl ? mainEl.scrollTop : 0;
+    const keepTab = state.tab;
+    renderAllDepth++;
+    try {
+      applyFx();
+      updateChrome();
+      renderOverview();
+      renderSkills();
+      renderResults();
+      renderTrain();
+      // 提升计划现在是训练页的第三个视图，不在这页就别白画
+      if (state.ui.train.view === 'plan') renderPlanner();
+      renderHistory();
+      // Marathon 视图自己接管 #scr-rankings；旧版 renderRankings 会把 .mv-root 整块冲掉，
+      // 定时同步时页面高度瞬间塌缩，把滚动位置夹回顶部。已有挂载点时不再重写。
+      const keepMarathonRankings = document.documentElement.getAttribute('data-evxl-skin') === 'marathon'
+        && !!document.querySelector('#scr-rankings > .mv-root');
+      if (!keepMarathonRankings) renderRankings();
+      renderMethod();
+      updateFoot();
+      hydrateAvatars();
+      watchAvatars();
+      syncAllHscroll();
+    } finally {
+      renderAllDepth--;
+    }
+    if (window.EVXLMarathon && typeof window.EVXLMarathon.refreshNow === 'function') {
+      try { window.EVXLMarathon.refreshNow(); } catch (e) {}
+    }
+    if (mainEl && keepTop > 0 && state.player && state.tab === keepTab) {
+      mainEl.scrollTop = keepTop;
+      requestAnimationFrame(() => {
+        if (state.player && state.tab === keepTab && Math.abs(mainEl.scrollTop - keepTop) > 1) mainEl.scrollTop = keepTop;
+      });
+    }
   }
 
   /* 头像块散落在好几处 innerHTML 里（侧栏账号、账号菜单、挑人弹层、身份条），
@@ -4733,7 +5028,7 @@ const LB_URL = 'data/leaderboard.js';
     // 记下本次用的是雷达还是横条，resize 跨断点时才有可比对的基准
     state.uiBars = narrowRadar();
     const p = state.player, meta = state.meta;
-    if (!p) { host.innerHTML = emptyState(); return; }
+    if (!p) { setScreenHtml(host, emptyState()); return; }
 
     const cards = C.ratingCards(p, meta);
     // 四张总评卡视觉权重原本完全一样，看不出"该先关注哪个"。
@@ -5138,7 +5433,8 @@ const LB_URL = 'data/leaderboard.js';
         </div>
       </div>`;
 
-    host.innerHTML = `
+    preserveScroll(() => {
+      setScreenHtml(host, `
       <div class="ov-top">
         ${identity}
         ${hero}
@@ -5153,7 +5449,8 @@ const LB_URL = 'data/leaderboard.js';
         <div class="ov-col">${ladderPanel}${concPanel}</div>
       </div>
       <div class="ov-bottom">${specPanel}${topPanel}</div>
-    `;
+    `);
+    });
     playIntro(host);
     /* 总览单独重画（目标/趋势范围/数据刷新）时，横向表格遮罩也要跟着重算 */
     requestAnimationFrame(syncAllHscroll);
@@ -5703,6 +6000,9 @@ const LB_URL = 'data/leaderboard.js';
   function playIntro(root) {
     if (introDone || !root) return;
     introDone = true;
+    /* Marathon 已有 POWER-ON 首屏动效；旧版数字补间会每帧改旧 DOM 文本，
+       导致 marathon 的 readOverview 签名每帧变化并整块重写 .mv-root。 */
+    if (document.documentElement.getAttribute('data-evxl-skin') === 'marathon') return;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     root.querySelectorAll('.hero-value .num[data-count-to]').forEach((el) => {
       const to = Number(el.dataset.countTo);
@@ -6040,6 +6340,15 @@ const LB_URL = 'data/leaderboard.js';
     });
     list = sortRows(list, ui.sort, ui.dir);
 
+    const RES_PAGE = 24;
+    const resLimit = phone ? Math.max(RES_PAGE, Number(ui.limit) || RES_PAGE) : list.length;
+    const shownList = phone ? list.slice(0, resLimit) : list;
+    const moreHtml = phone && list.length > RES_PAGE
+      ? (list.length > shownList.length
+        ? `<button type="button" class="res-more" data-act="res-more"><span>加载更多</span><small>还有 ${C.fmtInt(list.length - shownList.length)} 条</small></button>`
+        : `<div class="res-done">已显示全部 ${C.fmtInt(list.length)} 条</div>`)
+      : '';
+
     const sumCareer = list.reduce((s, r) => s + r.careerPoints, 0);
     // 分数是后台补齐的一步：一条都还没到就不显示这一列，避免整列 —
     const hasScore = rows.some((r) => r.score != null);
@@ -6102,7 +6411,7 @@ const LB_URL = 'data/leaderboard.js';
               : ''}
           </div>
         </div>
-        ${!list.length ? resEmptyHtml(rows, ui) : phone ? resCardsHtml(list, hasScore) : `<div class="table-wrap is-fill" data-scroll="res-table">
+        ${!list.length ? resEmptyHtml(rows, ui) : phone ? `${resCardsHtml(shownList, hasScore)}${moreHtml}` : `<div class="table-wrap is-fill" data-scroll="res-table">
           <table class="tbl">
             <colgroup><col style="width:46px">${rcols.map((k) => '<col>').join('')}</colgroup>
             <thead><tr>
@@ -7463,7 +7772,8 @@ const LB_URL = 'data/leaderboard.js';
         </div>`;
     }).join('');
 
-    host.innerHTML = `
+    preserveScroll(() => {
+      host.innerHTML = `
       <div class="section-head">
         <div class="section-title"><h2>历史趋势</h2><span class="en">TRENDS · ${hs.count}</span></div>
         <div class="section-note">每次同步自动记一个快照（数值变了或超过 6 小时）· ${state.api.mode === 'proxy' ? '存在本地 data/history.json' : '存在浏览器本地（localStorage）'}</div>
@@ -7556,6 +7866,7 @@ const LB_URL = 'data/leaderboard.js';
           <div class="hint" style="margin-top:var(--sp-1)"><b>▲ / ▼</b> = 比上一行的名次变化（▲ 变好）· 站点每天只发一次版，曲线呈阶梯状，不是你练得慢。</div>
         </div>
       </div>`;
+    });
     /* 历史页单独重画（清空快照/矩阵展开）时，侧栏快照表遮罩也要重算 */
     requestAnimationFrame(syncAllHscroll);
   }
@@ -7683,6 +7994,33 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     if (t && t !== state.tab) switchTab(t, { fromHash: true });
   }
 
+  /* SLATE 主页面切页：只给白名单屏配一条 2px 切边线（#main 顶 → 100vh），
+     序号 token 防旧定时器提前摘线；训练/总览/趋势不配，避免与各自动效抢屏；
+     v1.34.8 起 #scr-live 实测无可见 fixed/sticky 后代，加入白名单。 */
+  const SLATE_TABS = { skills: 1, results: 1, rankings: 1, history: 1, train: 1, settings: 1, method: 1, live: 1 };
+  let slateSeq = 0;
+  function slateCut(tab) {
+    const main = $('main');
+    if (!main) return;
+    slateSeq += 1;
+    const seq = slateSeq;
+    const old = document.getElementById('mv-slate-rule');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    if (!SLATE_TABS[tab]) return;
+    try {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    } catch (e) {}
+    const rule = document.createElement('i');
+    rule.id = 'mv-slate-rule';
+    rule.setAttribute('aria-hidden', 'true');
+    main.appendChild(rule);
+    setTimeout(() => {
+      if (seq !== slateSeq) return;
+      const cur = document.getElementById('mv-slate-rule');
+      if (cur && cur.parentNode) cur.parentNode.removeChild(cur);
+    }, 180);
+  }
+
   function switchTab(tab, opts) {
     /* 兜底：历史上页签有两套命名（DOM 上是 tab-overview + data-tab="overview"），
        任何调用方误传 id、或在 <span> 上取值取错，都在这里收敛，别整页静默不动。 */
@@ -7697,6 +8035,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       if (m && m.scrollTop > 8) { m.scrollTop = 0; return; }
     }
     state.tab = tab;
+    if (changed) bumpNavClick(tab);
     document.querySelectorAll('#tabs .tab').forEach((b) => {
       const on = b.dataset.tab === tab;
       b.classList.toggle('is-active', on);
@@ -7705,6 +8044,10 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     });
     syncTabInd();
     document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('is-active', s.id === 'scr-' + tab));
+    /* v1.34.39 · 标记跨页切换窗口：marathon.js 据此抑制页内子页签的二次入场（防 SLATE 叠播） */
+    if (changed) {
+      try { window.__evxlPageSwitch = { tab: tab, at: performance.now() }; } catch (e) {}
+    }
     /* 场记的 3D/定时器只在本页激活时运行；切走就暂停，不在后台空转。 */
     if (window.EVXLLive) {
       try {
@@ -7734,12 +8077,18 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       if (window.scrollY > 0) { try { window.scrollTo(0, 0); } catch (e) {} }
     }
     if (!(opts && opts.fromHash)) writeHash(tab, changed);
+    if (changed) slateCut(tab);
+    /* v1.34.39 · 首帧绘制前同步完成目标页 DOM 与入场起点态（总览直接同步上 POWER-ON 幕布），
+       杜绝「先把完整终态画出来，下一帧再补幕布/动画」的闪帧。 */
+    if (changed && typeof window.EVXLBeforeTabPaint === 'function') {
+      try { window.EVXLBeforeTabPaint(tab); } catch (e) {}
+    }
     /* 懒加载失败不能让页签停在「高亮切了、内容空着」的半路，兜住异常给个提示 */
     try {
       if (tab === 'results') ensureScores();
       if (tab === 'train') {
         if (!state.scenarios && (state.ui.train.view === 'skills' || state.ui.train.view === 'plan')) ensureScenarios();
-        if (state.ui.train.view === 'bench' && !state.benchTree && !state.benchLoading) loadBench(false);
+        if ((state.ui.train.view === 'bench' || state.ui.train.view === 'track') && !state.benchTree && !state.benchLoading) loadBench(false);
       }
     } catch (e) {
       if (typeof toast === 'function') toast('此页数据未能加载：' + ((e && e.message) || '未知错误'), 'err');
@@ -8047,7 +8396,6 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
           <button type="button" class="set-nav-i" data-goto="bg">后台与托盘</button>
           <button type="button" class="set-nav-i" data-goto="data">数据</button>
           <button type="button" class="set-nav-i" data-goto="plugin">插件<i id="set-nav-plugin"></i></button>
-          <button type="button" class="set-nav-i" data-goto="more">更多</button>
         </nav>
 
         <div class="set-cols">
@@ -8113,11 +8461,44 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
               </select>
             </div>
             <p class="set-note">场景名的右键菜单：复制场景名 / 复制链接 / 在 B 站搜索 / 在 KovaaK's 打开</p>
-            <div class="set-row">
-              <span class="set-lb">导航顺序</span>
-              <button type="button" class="set-btn is-mini" id="dbg-nav-reset">恢复默认</button>
+
+            <div class="set-card" id="startup-nav-card">
+              <div class="set-card-h"><b>启动与导航</b><span>启动首页固定第 1 位</span></div>
+              <p class="set-line"><span>启动首页</span></p>
+              <div class="nav-opt-grid" id="dbg-startup-seg" role="group" aria-label="启动首页">
+                <button type="button" data-startup-tab="overview">总览</button>
+                <button type="button" data-startup-tab="skills">能力</button>
+                <button type="button" data-startup-tab="results">成绩</button>
+                <button type="button" data-startup-tab="history">趋势</button>
+                <button type="button" data-startup-tab="rankings">排行</button>
+                <button type="button" data-startup-tab="train">训练</button>
+                <button type="button" data-startup-tab="live">实时</button>
+              </div>
+              <p class="set-note">冷启动时打开此页，并固定在侧栏第一位，不参与频率排序。显式带页签地址（如 #/train）打开时尊重链接。</p>
+
+              <p class="set-line"><span>训练页打开到</span></p>
+              <div class="nav-opt-grid" id="dbg-train-view-seg" role="group" aria-label="训练页默认视图">
+                <button type="button" data-train-view="track">Benchmark</button>
+                <button type="button" data-train-view="bench">档位诊断</button>
+                <button type="button" data-train-view="skills">按技能领域</button>
+                <button type="button" data-train-view="plan">按提升计划</button>
+                <button type="button" data-train-view="last">记住上次</button>
+              </div>
+              <p class="set-note">控制重启后第一次进入训练页的子页签（默认 Benchmark）。同一次运行内切走再切回保留你看的视图；从总览/能力带目标跳转时以目标为准。</p>
+
+              <div class="set-row">
+                <span class="set-lb">按频率排序</span>
+                <div class="seg" id="dbg-nav-auto-seg" role="group" aria-label="按频率自动排序">
+                  <button type="button" data-nav-auto="on">开</button>
+                  <button type="button" data-nav-auto="off">关</button>
+                </div>
+              </div>
+              <p class="set-note">开启后，除第 1 位启动首页外，其余页签在下次启动时按点击次数从多到少排列（同次数按默认顺序），当前会话中不突然移位。关闭立即恢复推荐顺序。</p>
+              <p class="set-note">默认推荐顺序：总览 → 能力 → 成绩 → 趋势 → 排行 → 训练 → 实时。</p>
+              <div class="set-tools">
+                <button type="button" class="set-btn" id="dbg-nav-reset">恢复默认顺序</button>
+              </div>
             </div>
-            <p class="set-note">直接拖动左侧页签排序，自动保存。默认：总览 → 能力 → 训练 → 成绩 → 趋势 → 排行。</p>
           </section>
 
           <section class="set-grp" id="set-ctx" data-sec="ctx">
@@ -8185,9 +8566,8 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
             <p class="set-note is-warn" id="dbg-note" hidden></p>
             <div class="set-tools is-pair">
               <button class="set-btn" id="dbg-sync" type="button">立即同步</button>
-              <button class="set-btn" id="dbg-snapshot" type="button">记录快照</button>
             </div>
-            <p class="set-note">通常无需手动操作：打开页面即自动同步，此后每 5 分钟一次。仅在需要立即刷新或手动保存快照时使用。</p>
+            <p class="set-note">通常无需手动操作：打开页面即自动同步，此后每 5 分钟一次；每天第一次同步会留下一条当日快照，当天再同步只更新这一条。</p>
             <details class="set-fold">
               <summary>数据明细</summary>
               <dl class="kv">
@@ -8196,6 +8576,19 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
                 <div><dt>历史</dt><dd id="kv-hist">—</dd></div>
                 <div><dt>目标</dt><dd id="kv-goals">—</dd></div>
               </dl>
+            </details>
+            <details class="set-fold">
+              <summary>高级排查</summary>
+              <div class="set-field">
+                <span class="set-lb">自定义代理</span>
+                <input class="set-inp" type="text" id="dbg-proxy" placeholder="留空即可，通常无需修改" spellcheck="false" autocomplete="off">
+              </div>
+              <p class="set-note">只有你自己部署了转发服务（Cloudflare Worker 或 Netlify 镜像）才需要填它的地址。默认留空，走内置通道。</p>
+              <div class="set-danger">
+                <button class="set-dbtn" id="dbg-clear-cache" type="button">清空缓存</button>
+                <button class="set-dbtn" id="dbg-clear-history" type="button">清除本地快照</button>
+              </div>
+              <p class="set-note">清空缓存只删上次同步的本地副本，重开页面会自动再同步。清除本地快照会删掉本机每日快照（今日训练清单的平台期判断与导出会用到它），删后无法恢复；不影响「历史轨迹」。</p>
             </details>
           </section>
 
@@ -8210,20 +8603,6 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
                 <button class="set-btn" id="pl-open" type="button" hidden>打开扩展页</button>
               </div>
             </div>
-          </section>
-
-          <section class="set-grp" id="set-more" data-sec="more">
-            <h3 class="set-grp-t">更多</h3>
-            <div class="set-field">
-              <span class="set-lb">自定义代理</span>
-              <input class="set-inp" type="text" id="dbg-proxy" placeholder="留空即可，通常无需修改" spellcheck="false" autocomplete="off">
-            </div>
-            <p class="set-note">只有你自己部署了转发服务（Cloudflare Worker 或 Netlify 镜像）才需要填它的地址。默认留空，走内置通道。</p>
-            <div class="set-danger">
-              <button class="set-dbtn" id="dbg-clear-cache" type="button">清空缓存</button>
-              <button class="set-dbtn" id="dbg-clear-history" type="button">清空历史</button>
-            </div>
-            <p class="set-note">清空缓存仅删除本地快照，重新打开页面将自动同步；清空历史会删除趋势曲线的全部快照，且无法恢复。</p>
           </section>
 
           <footer class="set-ft">
@@ -8375,6 +8754,8 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       show(next.dataset.goto);
     });
 
+    /* 立即回填分段按钮选中态（含新增启动首页 / 训练默认视图 / 频率开关），不等异步快照 */
+    syncDebugPanel();
     /* 回到设置页时停在上次看的那一组，而不是永远弹回"账号" */
     show(state.ui.setSec && secs.some((s) => s.dataset.sec === state.ui.setSec) ? state.ui.setSec : 'acct', true);
   }
@@ -8426,6 +8807,18 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     [$('acctadd-help'), $('wl-fmt')].forEach((b) => {
       if (b) b.addEventListener('click', (e) => { e.preventDefault(); open(); });
     });
+    // 在线查 SteamID64：放在 #wl-hint 外不会被 wlHint 覆盖；输入框已有内容时带进 steamid.io
+    const wlInp = $('wl-input'), wlLookup = $('wl-lookup');
+    if (wlLookup) {
+      const syncLookup = () => {
+        const q = wlInp ? String(wlInp.value || '').trim() : '';
+        wlLookup.href = q && q.length <= 200
+          ? 'https://steamid.io/lookup/' + encodeURIComponent(q)
+          : 'https://steamid.io/lookup';
+      };
+      if (wlInp) wlInp.addEventListener('input', syncLookup);
+      wlLookup.addEventListener('click', syncLookup);
+    }
     if (mask) mask.addEventListener('click', close);
     if (x) x.addEventListener('click', close);
     // 捕获阶段先关弹层，别让 Esc 顺手把引导页也关了
@@ -8831,6 +9224,12 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         state.ui.results.q = '';
         state.ui.results.skill = 'all';
         state.ui.results.action = 'all';
+        state.ui.results.limit = 24;
+        renderResults();
+        return;
+      }
+      if (act === 'res-more') {
+        state.ui.results.limit = Math.max(24, Number(state.ui.results.limit) || 24) + 24;
         renderResults();
         return;
       }
@@ -8929,8 +9328,9 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       if (act === 'open-settings') { toggleSettings(); return; }
       if (act === 'train-view') {
         const v = t.dataset.view;
-        state.ui.train.view = v === 'bench' ? 'bench' : v === 'plan' ? 'plan' : 'skills';
-        if (state.ui.train.view === 'bench' && !state.benchTree && !state.benchLoading) loadBench(false);
+        state.ui.train.view = v === 'bench' ? 'bench' : v === 'track' ? 'track' : v === 'plan' ? 'plan' : 'skills';
+        saveUi();
+        if ((state.ui.train.view === 'bench' || state.ui.train.view === 'track') && !state.benchTree && !state.benchLoading) loadBench(false);
         else if (state.ui.train.view === 'plan' && !state.scenarios) { ensureScenarios(); renderTrain(); }
         else renderTrain();
         return;
@@ -8978,6 +9378,7 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       if (!f) return;
       if (f === 'results-q') {
         state.ui.results.q = e.target.value;
+        state.ui.results.limit = 24;
         const pos = e.target.selectionStart;
         renderResults();
         const inp = $('res-q');
@@ -9016,9 +9417,9 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         toast(e.target.value === '0' ? '已取消目标' : '目标已设定 · 进度会写进趋势历史', 'ok');
         return;
       }
-      if (f === 'results-skill') { state.ui.results.skill = e.target.value; renderResults(); }
-      if (f === 'results-action') { state.ui.results.action = e.target.value; renderResults(); }
-      if (f === 'results-sort') { state.ui.results.sort = e.target.value; state.ui.results.dir = defaultDir('results', e.target.value); saveUi(); renderResults(); }
+      if (f === 'results-skill') { state.ui.results.skill = e.target.value; state.ui.results.limit = 24; renderResults(); }
+      if (f === 'results-action') { state.ui.results.action = e.target.value; state.ui.results.limit = 24; renderResults(); }
+      if (f === 'results-sort') { state.ui.results.sort = e.target.value; state.ui.results.limit = 24; state.ui.results.dir = defaultDir('results', e.target.value); saveUi(); renderResults(); }
       if (f === 'train-sort') { state.ui.train.sort = e.target.value; state.ui.train.dir = defaultDir('train', e.target.value); saveUi(); renderTrain(); }
       if (f === 'labels-sort') { state.ui.labels.sort = e.target.value; state.ui.labels.dir = defaultDir('labels', e.target.value); saveUi(); renderSkills(); }
       if (f === 'plan-played-sort') { state.ui.planPlayed.sort = e.target.value; state.ui.planPlayed.dir = defaultDir('planPlayed', e.target.value); saveUi(); renderPlanner(); }
@@ -9062,10 +9463,16 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       });
       const setSwOpen = (on) => {
         if (!swWrap) return;
-        if (on) placeSwMenu();
+        if (on) {
+          /* 再次打开时先摘掉「点关后的悬停/焦点抑制」，否则快速连点
+             开了又关、再点开时 is-open 已置上，但 is-suppress 还留着，
+             CSS 的 :hover/:focus-within 规则会把浮层继续压成不可见。 */
+          swWrap.classList.remove('is-suppress');
+          placeSwMenu();
+        }
         swWrap.classList.toggle('is-open', on);
         /* 鼠标还停在按钮上时 :hover 会把浮层撑住，点了关不掉。
-           关闭时挂一个抑制标记，等鼠标移开再摘掉，下次悬停照常展开。 */
+           关闭时挂一个抑制标记，等鼠标移开或下次点击打开时再摘掉。 */
         if (!on) swWrap.classList.add('is-suppress');
         if (swBtn) swBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
       };
@@ -9332,7 +9739,6 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
         toast('本地成绩读取已关闭 · 分数已退回在线值', 'ok');
       }
     });
-    $('dbg-snapshot').addEventListener('click', () => recordNow());
     $('dbg-export').addEventListener('click', exportJson);
     $('dbg-export-csv').addEventListener('click', exportCsv);
     $('dbg-share').addEventListener('click', exportShare);
@@ -9349,11 +9755,11 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       toast('缓存已清空');
     });
     $('dbg-clear-history').addEventListener('click', async () => {
-      if (!armDanger($('dbg-clear-history'), '清空历史')) return;
+      if (!armDanger($('dbg-clear-history'), '清除本地快照')) return;
       state.history = [];
       try { localStorage.removeItem(HIST_KEY); } catch (e) {}
       if (state.api.mode === 'proxy') { try { await fetch(historyUrl(), { method: 'DELETE' }); } catch (e) {} }
-      renderHistory(); toast('历史已清空');
+      renderHistory(); toast('本地快照已清除');
     });
 
     // 密度分段控件：点一下写回隐藏的 select 再派 change，老的分支逻辑不用动
@@ -9391,15 +9797,61 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       savedPing();
     });
 
-    // 导航顺序恢复默认
+    // 启动首页：立即移到侧栏第 1 位（其余页签保持当前相对顺序，不在会话中途按频率重洗）
+    const startSeg = $('dbg-startup-seg');
+    if (startSeg) startSeg.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-startup-tab]');
+      if (!b) return;
+      const v = validStartupTab(b.dataset.startupTab);
+      if (state.cfg.startupTab === v) return;
+      state.cfg.startupTab = v;
+      saveCfg();
+      applyStartupNav({ freezeRest: true });
+      syncDebugPanel();
+      savedPing();
+    });
+    // 训练页冷启动默认子视图
+    const tvSeg = $('dbg-train-view-seg');
+    if (tvSeg) tvSeg.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-train-view]');
+      if (!b) return;
+      const v = b.dataset.trainView === 'last' ? 'last' : validTrainView(b.dataset.trainView);
+      if (state.cfg.trainDefaultView === v) return;
+      state.cfg.trainDefaultView = v;
+      saveCfg();
+      saveUi();
+      syncDebugPanel();
+      savedPing();
+    });
+    // 频率自动排序：开启时下次冷启动才重排其余页签；关闭时立即恢复推荐顺序
+    const naSeg = $('dbg-nav-auto-seg');
+    if (naSeg) naSeg.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-nav-auto]');
+      if (!b) return;
+      const on = b.dataset.navAuto === 'on';
+      if (!!state.cfg.navAutoSort === on) return;
+      state.cfg.navAutoSort = on;
+      saveCfg();
+      applyStartupNav(on ? { freezeRest: true } : { resetRest: true });
+      syncDebugPanel();
+      savedPing();
+    });
+
+    // 恢复默认导航顺序、频率计数与训练默认视图
     const navReset = $('dbg-nav-reset');
     if (navReset) navReset.addEventListener('click', () => {
-      const order = NAV_ORDER_DEFAULT.slice();
-      applyNavOrder(order);
-      state.cfg.navOrder = order.slice();
+      state.cfg.startupTab = 'overview';
+      state.cfg.trainDefaultView = 'track';
+      state.cfg.navAutoSort = false;
+      state.cfg.pinnedTabs = [];
+      saveNavClicks({});
+      state.ui.train.view = 'track';
+      saveUi();
+      applyStartupNav({ resetRest: true });
       saveCfg();
       syncTabInd();
-      toast('导航顺序已恢复默认');
+      syncDebugPanel();
+      toast('已恢复默认导航与训练视图');
     });
 
 
@@ -9443,7 +9895,8 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     if (!state.player) { toast('暂无数据，请先点击同步', 'err'); return; }
     if (Object.keys(goalsForPlayer()).length && !state.benchTree) { try { await loadBench(false); } catch (e) {} }
     const snap = buildSnapshot();
-    await pushHistory(snap, true);
+    /* 同日只覆盖最后一条，不再 force 追加：旧版这里会硬塞重复点，把一天凑成多个点 */
+    await pushHistory(snap);
     renderHistory();
     toast('已记录快照 · ' + C.fmtDate(snap.t, true), 'ok');
   }
@@ -9921,6 +10374,27 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     if (prSel) prSel.value = prCur;
     const prSeg = $('dbg-press-seg');
     if (prSeg) prSeg.querySelectorAll('button[data-press]').forEach((b) => b.classList.toggle('is-on', b.dataset.press === prCur));
+    const stCur = validStartupTab(state.cfg.startupTab);
+    const stSeg = $('dbg-startup-seg');
+    if (stSeg) stSeg.querySelectorAll('button[data-startup-tab]').forEach((b) => {
+      const on = b.dataset.startupTab === stCur;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const tvCur = state.cfg.trainDefaultView === 'last' ? 'last' : validTrainView(state.cfg.trainDefaultView);
+    const tvSeg = $('dbg-train-view-seg');
+    if (tvSeg) tvSeg.querySelectorAll('button[data-train-view]').forEach((b) => {
+      const on = b.dataset.trainView === tvCur;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const naOn = !!state.cfg.navAutoSort;
+    const naSeg = $('dbg-nav-auto-seg');
+    if (naSeg) naSeg.querySelectorAll('button[data-nav-auto]').forEach((b) => {
+      const on = (b.dataset.navAuto === 'on') === naOn;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
     const note = $('dbg-api-note'); if (note) note.textContent = '当前：' + (state.api.note || '未连接');
 
     /* 主色切换已移除：主题锁死单色霓虹，cfg.accent 只作为旧存储兼容字段保留 */
@@ -9988,7 +10462,9 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       source: `https://beta.evxl.app/u/${state.player.name || ''}`,
       player: state.playerRaw, meta: state.metaRaw, results: state.resultsRaw, history: state.history, goals: goalsForPlayer()
     }, null, 2);
-    const name = `evxl-${state.player.name || 'player'}-${new Date().toISOString().slice(0, 10)}.json`;
+    const dNow = new Date();
+    const ymdLocal = dNow.getFullYear() + '-' + String(dNow.getMonth() + 1).padStart(2, '0') + '-' + String(dNow.getDate()).padStart(2, '0');
+    const name = `evxl-${state.player.name || 'player'}-${ymdLocal}.json`;
     showTextShot(text, name, 'JSON', 'application/json', false);
   }
 
@@ -10005,7 +10481,9 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     }
     // 开头的 \uFEFF 是给 Excel 认 UTF-8 用的，预览表格时会先剥掉
     const text = '\uFEFF' + lines.join('\n');
-    const name = `evxl-results-${new Date().toISOString().slice(0, 10)}.csv`;
+    const dNow = new Date();
+    const ymdLocal = dNow.getFullYear() + '-' + String(dNow.getMonth() + 1).padStart(2, '0') + '-' + String(dNow.getDate()).padStart(2, '0');
+    const name = `evxl-results-${ymdLocal}.csv`;
     showTextShot(text, name, '成绩 CSV', 'text/csv;charset=utf-8', true);
   }
 
@@ -10022,6 +10500,36 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     const w = $('welcome');
     if (w) w.hidden = true;
     document.body.classList.remove('is-welcome');
+  }
+  function firstScreenReady() {
+    const scr = document.querySelector('.screen.is-active') || $('scr-overview');
+    if (!scr) return false;
+    /* 成绩页由 app.js 直接渲染（不挂 .mv-root），其余主页在 Marathon 下挂 .mv-root */
+    if (scr.id === 'scr-results' && !scr.querySelector(':scope > .mv-root')) {
+      return !!(scr.childElementCount > 0 && scr.textContent && scr.textContent.trim().length > 10);
+    }
+    if (document.documentElement.getAttribute('data-evxl-skin') === 'marathon') {
+      const root = scr.querySelector(':scope > .mv-root');
+      return !!(root && root.childElementCount > 0);
+    }
+    return !!scr.querySelector('.identity, .hero-card, .empty') || scr.childElementCount > 0;
+  }
+  /* 首次进页：数据落地 + 首屏挂载期间先让欢迎层盖住，避免用户直接看到空屏和同步渲染卡顿。 */
+  function waitFirstScreen(maxMs) {
+    return new Promise((resolve) => {
+      const t0 = performance.now();
+      const tick = () => {
+        if (firstScreenReady()) { resolve(true); return; }
+        if (performance.now() - t0 >= maxMs) { resolve(false); return; }
+        requestAnimationFrame(tick);
+      };
+      tick();
+    });
+  }
+  function nextPaint() {
+    return new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    });
   }
 
   /** 账号被删空：当前账号和它派生出来的一切都清掉，离开设置页、退回引导页。
@@ -10068,13 +10576,24 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     else state.accounts.push({ playerId: pid, name: name || '', game: state.cfg.game || 'kovaaks', vanity: pendingVanity || '' });
     pendingVanity = '';
     saveAccounts();
-    hideWelcome();
+    const welcomeUp = document.body.classList.contains('is-welcome');
     state.cfg.game = state.cfg.game || 'kovaaks';
     await switchAccount(pid);
     // 备注名留空 → 用 evxl 上的显示名回填，账号列表和标题才不会是一片数字
     const cur = state.accounts.find((a) => a.playerId === pid);
-    if (cur && !cur.name && state.player) { cur.name = state.player.name || ''; saveAccounts(); renderAccountsPanel(); }
-    renderAll();
+    if (cur && !cur.name && state.player) {
+      cur.name = state.player.name || '';
+      saveAccounts();
+      renderAccountsPanel();
+      updateChrome();
+    }
+    /* switchAccount → sync 已经 renderAll 并让 Marathon 挂好首屏；这里只兜底无数据场景，
+       不再重复整站 renderAll（首次启动 6 次 renderAll 是冷启动长任务的主要来源之一）。 */
+    if (!state.player) renderAll();
+    if (welcomeUp) {
+      try { await waitFirstScreen(2500); await nextPaint(); } catch (e) {}
+      hideWelcome();
+    }
     return true;
   }
 
@@ -10106,7 +10625,21 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       }
     });
     const owner = $('wl-owner');
-    if (owner) owner.addEventListener('click', () => addAndOpen(OWNER_ID, OWNER_NAME).then(() => toast('已载入预览数据', 'ok')));
+    if (owner) owner.addEventListener('click', async () => {
+      if (owner.disabled) return;
+      const label = owner.textContent;
+      owner.disabled = true;
+      owner.textContent = '载入预览数据…';
+      try {
+        await addAndOpen(OWNER_ID, OWNER_NAME);
+        toast('已载入预览数据', 'ok');
+      } catch (err) {
+        toast('预览数据载入失败：' + ((err && err.message) || err || '请重试'), 'err');
+      } finally {
+        owner.disabled = false;
+        owner.textContent = label;
+      }
+    });
   }
 
   /* ------------------------------------------------------------- 启动 */
@@ -10213,8 +10746,76 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     const sheet = $('close-ask');
     const rem = $('close-remember');
     const restartSheet = $('restart-ask');
-    const hide = () => invoke('win_hide');
-    const quit = () => invoke('win_quit');
+    /* 关闭窗口收束断电：Marathon 下先在 200ms 内合上上下闸门、九格反序熄灭，
+       再调用 win_hide / win_quit；reduced-motion 或非 Marathon 直接执行。
+       busy 标志防连点重复 invoke；窗口重新获得焦点时清理残留遮罩。 */
+    let closeFxBusy = false;
+    let closeFxTimer = 0;
+    let closeFxCleanup = 0;
+    let closeFxCmd = '';
+    let closeFxPendingQuit = false;
+    let closeFxHadFocus = false;
+    let closeFxLostFocus = false;
+    const removeShutter = () => {
+      const el = document.getElementById('mv-close-shutter');
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+    };
+    const resetCloseFxState = () => {
+      closeFxCmd = '';
+      closeFxPendingQuit = false;
+      closeFxHadFocus = false;
+      closeFxLostFocus = false;
+      closeFxBusy = false;
+    };
+    const closeFx = (cmd) => {
+      if (closeFxBusy) {
+        if (cmd === 'win_quit' && closeFxCmd !== 'win_quit') closeFxPendingQuit = true;
+        return;
+      }
+      let reduce = false;
+      try { reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
+      const marathon = document.documentElement.getAttribute('data-evxl-skin') === 'marathon';
+      if (reduce || !marathon || !document.body) { invoke(cmd); return; }
+      closeFxBusy = true;
+      closeFxCmd = cmd;
+      closeFxPendingQuit = false;
+      closeFxHadFocus = !!document.hasFocus();
+      closeFxLostFocus = false;
+      try {
+        removeShutter();
+        const el = document.createElement('div');
+        el.id = 'mv-close-shutter';
+        el.setAttribute('aria-hidden', 'true');
+        el.innerHTML = '<i class="mc-half mc-top"></i><i class="mc-half mc-bot"></i><span class="mc-seam"></span>'
+          + '<div class="mc-core"><span class="mc-mark">EVXL</span>'
+          + '<div class="mc-cells" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>';
+        document.body.appendChild(el);
+        closeFxTimer = setTimeout(() => {
+          invoke(cmd);
+          clearTimeout(closeFxCleanup);
+          closeFxCleanup = setTimeout(() => {
+            removeShutter();
+            const pending = closeFxPendingQuit && closeFxCmd !== 'win_quit';
+            resetCloseFxState();
+            if (pending) invoke('win_quit');
+          }, 320);
+        }, 200);
+      } catch (e) { resetCloseFxState(); removeShutter(); invoke(cmd); }
+    };
+    const hide = () => closeFx('win_hide');
+    const quit = () => closeFx('win_quit');
+    window.addEventListener('blur', () => {
+      if (closeFxBusy) closeFxLostFocus = true;
+    });
+    window.addEventListener('focus', () => {
+      if (!closeFxBusy) return;
+      /* 只有关闭期间先真正失焦、再重新获焦才取消；托盘菜单开合等瞬时 focus 不打断关闭。 */
+      if (!closeFxHadFocus || !closeFxLostFocus || !document.hasFocus()) return;
+      clearTimeout(closeFxTimer);
+      clearTimeout(closeFxCleanup);
+      removeShutter();
+      resetCloseFxState();
+    });
     const dismiss = () => { if (sheet) sheet.hidden = true; };
     const dismissRestart = () => { if (restartSheet) restartSheet.hidden = true; };
 
@@ -10286,6 +10887,14 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
       ev.listen('evxl:goto', (e) => { const tab = e && e.payload; if (tab) switchTab(tab); }).catch(() => {});
       ev.listen('evxl:tray-monitor', (e) => {
         try { localStorage.setItem(TRAY_MON_KEY, e && e.payload ? '1' : '0'); } catch (e0) {}
+      }).catch(() => {});
+      /* 窗口从托盘 / 最小化被叫回前台，或桌面端启动时第一次 ui_ready → show：
+         若停在总览就重播一次上电点检（启动时这是唯一一次，不会先空播再重播）。 */
+      ev.listen('evxl:shown', () => {
+        try {
+          window.__EVXL_UI_SHOWN__ = true;
+          if (window.EVXLMarathon && typeof window.EVXLMarathon.replayOverviewPowerOn === 'function') window.EVXLMarathon.replayOverviewPowerOn();
+        } catch (e0) {}
       }).catch(() => {});
     }
 
@@ -10417,13 +11026,63 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     if (bot && bot.offsetHeight) root.style.setProperty('--bar-h-bot', bot.offsetHeight + 'px');
   }
 
+  /* 首次启动定位页签：直接设置 state 与 DOM 激活态，不走 switchTab 的 SLATE 切边线动画、不播页面跳变 */
+  function setInitialTabDom(tab) {
+    if (TAB_IDS.indexOf(tab) < 0) tab = 'overview';
+    state.tab = tab;
+    document.querySelectorAll('#tabs .tab').forEach((b) => {
+      const on = b.dataset.tab === tab;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('is-active', s.id === 'scr-' + tab));
+    try {
+      if (window.EVXLLive) {
+        if (tab === 'live') EVXLLive.enter();
+        else EVXLLive.leave();
+      }
+    } catch (e) {}
+    const setBtn = $('btn-settings');
+    if (setBtn) {
+      setBtn.classList.toggle('is-on', tab === 'settings');
+      setBtn.setAttribute('aria-pressed', tab === 'settings' ? 'true' : 'false');
+    }
+    const m = $('main');
+    if (m) {
+      m.classList.toggle('is-tight', ['train', 'skills', 'results', 'history', 'live'].includes(tab));
+      m.scrollTop = 0;
+    }
+    syncTabInd();
+  }
+  function ensureInitialTabData() {
+    try {
+      if (state.tab === 'results') ensureScores();
+      if (state.tab === 'train') {
+        if (!state.scenarios && (state.ui.train.view === 'skills' || state.ui.train.view === 'plan')) ensureScenarios();
+        if ((state.ui.train.view === 'bench' || state.ui.train.view === 'track') && !state.benchTree && !state.benchLoading) loadBench(false);
+      }
+    } catch (e) {}
+  }
+  /* 是否属于“用户显式带链接打开”：网页端非刷新导航且 URL 自带 #/xxx 算显式链接；
+     桌面版冷启动 / 普通刷新一律视为冷启动，落在用户配置的启动首页。 */
+  function isExplicitLinkOpen() {
+    if (window.__EVXL_DESKTOP__) return false;
+    try {
+      const navs = performance.getEntriesByType && performance.getEntriesByType('navigation');
+      if (navs && navs.length && navs[0].type !== 'navigate') return false;
+    } catch (e) {}
+    return true;
+  }
+
   async function boot() {
     /* 桌面端不需要「下载桌面版」这颗按钮，标记一下让 CSS 摘掉 */
     if (window.__EVXL_DESKTOP__) document.body.classList.add('is-desktop');
     else document.body.classList.add('is-web');
     applyFx();
-    applyNavOrder(state.cfg.navOrder);
+    applyStartupNav({ boot: true });
     loadUi();
+    state.ui.train.view = resolveInitialTrainView();
     loadBenchPref();
     // 保证当前账号在账号列表里（老版本 localStorage 只存了 playerId 的情况）
     if (state.cfg.playerId && !state.accounts.some((a) => a.playerId === state.cfg.playerId)) {
@@ -10465,15 +11124,48 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     }
     // 没账号时不读缓存（缓存里是别人的数据，先闪一下再被引导页盖住很难看）
     const cached = hasAcct ? loadCache() : false;
-    renderAll();
-    // 深链：#/train 直接打开对应页签；没带 hash 就把默认页签补进地址栏
+    /* 启动页在首次 renderAll 前就定好：不闪总览、不触发 SLATE 切页线，POWER-ON 只在总览真正激活时播一次。
+       tabFromHash() 同时负责 #/planner 旧链接映射到训练页 plan 视图（覆盖默认子视图）。 */
     const t0 = tabFromHash();
-    if (t0 && t0 !== state.tab) switchTab(t0, { fromHash: true });
-    else writeHash(state.tab, false);
+    const startTab = validStartupTab(state.cfg.startupTab);
+    const initTab = (t0 && isExplicitLinkOpen()) ? t0 : startTab;
+    setInitialTabDom(initTab);
+    renderAll();
+    ensureInitialTabData();
+    writeHash(state.tab, false);
     // 选中片要等字体落地才量得准（首屏字体未就绪时中文宽度会偏窄）
     syncTabInd();
     try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncTabInd); } catch (e) {}
     startTimers();
+
+    /* v1.34.27 · 桌面端窗口是 visible(false) 创建、底色黑青：首屏（renderAll 之后）已经画好，
+       这里通知后端把窗口亮出来；show() 之后总览的 POWER-ON 从幕布第一帧重播。
+       v1.34.30 修复：不再依赖 evxl:shown 事件来置位__EVXL_UI_SHOWN__ —— event.listen 是异步注册，
+       启动时 ui_ready 可能先到、事件丢失，导致桌面端 never 播过 POWER-ON（切回总览也没动画）。
+       现在以 invoke 的 Promise resolve 为准：若事件已抢先置位就跳过，避免重播两次。 */
+    if (window.__EVXL_DESKTOP__) {
+      try {
+        const readyP = trayInvoke('ui_ready');
+        if (readyP && readyP.then) {
+          readyP.then(() => {
+            try {
+              if (window.__EVXL_UI_SHOWN__) return;
+              window.__EVXL_UI_SHOWN__ = true;
+              if (window.EVXLMarathon && typeof window.EVXLMarathon.replayOverviewPowerOn === 'function') window.EVXLMarathon.replayOverviewPowerOn();
+            } catch (e0) {}
+          }).catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    /* v1.34.30 · 底栏「上次同步」点一下 = 立即同步（跟侧栏「同步」同一入口） */
+    try {
+      const fs = $('foot-sync');
+      if (fs && !fs._mvSync) {
+        fs._mvSync = true;
+        fs.addEventListener('click', () => { sync({ manual: true }).catch(() => {}); });
+      }
+    } catch (e) {}
 
     if (!hasAcct) { showWelcome(); setStatus('', '待添加账号'); syncDebugPanel(); return; }
 
@@ -10484,9 +11176,29 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
     await resolveApi();
     await loadHistory();
     attachScenarioScores();
-    // 历史是 await 之后才到的，上面那次 renderAll 画的还是空的趋势页 → 这里补画一次
-    renderHistory();
-    if (cached) { setStatus('loading', '更新中'); renderAll(); }
+    // 历史是 await 之后才到的，上面那次 renderAll 画的还是空的趋势页。
+    // cached 路径先让 POWER-ON 播完再补历史，避免 80ms 级重画卡在首屏动画中段；
+    // 若同步已完成并渲染过更新数据，就跳过这次补画。
+    if (cached) {
+      const syncMark = state.lastSync;
+      setStatus('loading', '更新中');
+      const applyHistory = () => {
+        if (state.lastSync !== syncMark) return;
+        renderOverview();
+        renderHistory();
+        if (window.EVXLMarathon && typeof window.EVXLMarathon.refreshNow === 'function') {
+          try { window.EVXLMarathon.refreshNow(); } catch (e) {}
+        }
+      };
+      const waitBoot = (tries) => {
+        const booting = !!document.querySelector('#scr-overview.mv-boot, #scr-overview > .mv-root.mv-boot');
+        if (booting && tries < 15) { setTimeout(() => waitBoot(tries + 1), 100); return; }
+        requestAnimationFrame(() => setTimeout(applyHistory, 80));
+      };
+      waitBoot(0);
+    } else {
+      renderHistory();
+    }
     await sync({});
     // 预热 benchmark 分类定义（很小，218KB），切到训练页时就不用等
     ensureBenchDefs();

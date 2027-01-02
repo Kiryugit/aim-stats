@@ -338,8 +338,8 @@
   <header class="lv-head">
     <div>
       <div class="lv-brandline">EVXL / CORE SYSTEM</div>
-      <div class="lv-title"><h1>场记</h1><span>LIVE / TELEMETRY</span></div>
-      <p class="lv-sub">今日游玩 · 最近一局 · 项目维度</p>
+      <div class="lv-title"><h1>实时</h1><span>LIVE / TELEMETRY</span></div>
+      <p class="lv-sub">今日游玩 · 最近一局 · 项目维度 · 只有出分了才会记一局</p>
     </div>
     <div class="lv-status">
       <div class="lv-status-block">
@@ -378,7 +378,7 @@
         <div class="lv-labels" id="lv-labels" aria-hidden="true"></div>
         <div class="lv-empty" id="lv-empty" hidden>
           <strong id="lv-empty-title">还没有今日记录</strong>
-          <span id="lv-empty-body">先在本机 Kovaak stats 里打一局，<br>或在设置里选择 stats 文件夹。</span>
+          <span id="lv-empty-body">先在本机 Kovaak stats 里打一局，出分后才会记一局，<br>或在设置里选择 stats 文件夹。</span>
           <a href="#/settings" data-lv="settings">打开设置</a>
         </div>
         <div class="lv-demo-flag" id="lv-demo-flag" hidden>DEMO DATA</div>
@@ -458,7 +458,7 @@
     }
     state.active = true;
     refresh();
-    if (state.view === 'core') {
+    if (state.view === 'core' && document.documentElement.getAttribute('data-evxl-skin') !== 'marathon') {
       ensureThree().then((ok) => {
         /* 等待 three.js 加载期间用户可能已经切走：别再给隐藏页面初始化 WebGL 场景 */
         if (!state.active || state.view !== 'core') return;
@@ -744,7 +744,7 @@
     }
     if (!data.localOk) {
       title.textContent = '还没有连接本地 stats';
-      body.innerHTML = '先在本机 Kovaak 的 stats 文件夹里打一局，<br>或在设置里选择 stats 文件夹。';
+      body.innerHTML = '先在本机 Kovaak 的 stats 文件夹里打一局，出分后才会记一局，<br>或在设置里选择 stats 文件夹。';
       return;
     }
     if (!data.localProjects) {
@@ -753,7 +753,7 @@
       return;
     }
     title.textContent = 'stats 已读取，今天还没有记录';
-    body.innerHTML = `已读取 ${data.localProjects} 个项目${data.newest ? `，本机最近一局 ${prettyTime(data.newest)}` : ''}。<br>今天打一局后，这里会自动出现节点；最近一局仍保留在下方逐局表。`;
+    body.innerHTML = `已读取 ${data.localProjects} 个项目${data.newest ? `，本机最近一局 ${prettyTime(data.newest)}` : ''}。<br>今天打一局、出分后这里才会出现节点（只有出分了才会记一局）；最近一局仍保留在下方逐局表。`;
   }
 
   function fmtNum(n) {

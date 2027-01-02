@@ -116,14 +116,14 @@ body[data-skin="next"] :is(#scr-overview, .screen) .hero-label .cn {
 /* 数值：300 字重 + 负字距 + 去光晕。Bahnschrift 有 Light 轴，能真正细下来 */
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-value {
   font-weight: 300;
-  font-size: clamp(32px, 3.1vw, 40px);
+  font-size: var(--m-fs-screen-title);
   letter-spacing: -.035em;
   line-height: 1;
   text-shadow: none;
   color: var(--ink);
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-value {
-  font-size: clamp(56px, 5.6vw, 78px);
+  font-size: var(--m-fs-kpi);
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .hero-value small {
   font-weight: 400; font-size: var(--fs-2xs); letter-spacing: .18em; color: var(--nx-label);
@@ -189,7 +189,7 @@ body[data-skin="next"] :is(#scr-overview, .screen) .hero-focus {
 /* 名次光环：轨道压细，弧线保留（它本来就是"单点发光"的一部分） */
 body[data-skin="next"] :is(#scr-overview, .screen) .ring-track { stroke: rgba(255, 255, 255, .06); stroke-width: 2; }
 body[data-skin="next"] :is(#scr-overview, .screen) .ring-arc { stroke-width: 2; }
-body[data-skin="next"] :is(#scr-overview, .screen) .ring-v { font-weight: 300; font-size: 20px; letter-spacing: -.02em; }
+body[data-skin="next"] :is(#scr-overview, .screen) .ring-v { font-weight: 300; font-size: var(--m-fs-section); letter-spacing: -.02em; }
 body[data-skin="next"] :is(#scr-overview, .screen) .ring-k,
 body[data-skin="next"] :is(#scr-overview, .screen) .ring-r { letter-spacing: .2em; color: var(--nx-label); }
 
@@ -202,7 +202,7 @@ body[data-skin="next"] :is(#scr-overview, .screen) .section-head {
   align-items: baseline;
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .section-title h2 {
-  font-weight: 300; font-size: 24px; letter-spacing: .16em; color: var(--ink);
+  font-weight: 300; font-size: var(--m-fs-num-2); letter-spacing: .16em; color: var(--ink);
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .section-title .en::before {
   content: "// "; opacity: .65;
@@ -258,7 +258,7 @@ body[data-skin="next"] :is(#scr-overview, .screen) .fact .v small {
 }
 body[data-skin="next"] :is(#scr-overview, .screen) .identity .fact { border-left-color: var(--nx-line); }
 body[data-skin="next"] :is(#scr-overview, .screen) .identity .name {
-  font-weight: 400; font-size: 19px; letter-spacing: .14em;
+  font-weight: 400; font-size: var(--m-fs-section); letter-spacing: .14em;
 }
 
 /* 训练清单的三行：改成一条一条的列表行（名字 | 档位尺 | 分数→目标 | 分差），
@@ -358,7 +358,7 @@ body[data-skin="next"] :is(#scr-overview, .screen) .delta {
 /* ---------------------------------------------------------------- 7. 窄屏 */
 @media (max-width: 900px) {
   body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead { padding-top: 13px !important; }
-  body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-value { font-size: clamp(44px, 11vw, 64px); }
+  body[data-skin="next"] :is(#scr-overview, .screen) .hero-card.is-lead .hero-value { font-size: var(--m-fs-num-6); }
   body[data-skin="next"] :is(#scr-overview, .screen) .section-head { margin-top: 20px; }
   body[data-skin="next"] :is(#scr-overview, .screen) .hero-subs { gap: 14px; }
   /* 单列时卡不再等高，底部说明别再被 margin-top:auto 推到卡底留出空洞 */
@@ -982,7 +982,7 @@ body[data-skin="next"] #scr-history .hist-card .panel-head { margin-bottom: 4px;
 body[data-skin="next"] #scr-history .hc-row { margin: 0 0 10px; align-items: flex-end; }
 body[data-skin="next"] #scr-history .hc-val {
   font-family: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif !important;
-  font-size: 32px !important;
+  font-size: var(--m-fs-num-4) !important;
   font-weight: 200 !important;
   letter-spacing: -.028em;
   line-height: 1;

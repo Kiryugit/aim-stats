@@ -165,14 +165,15 @@ node tools/portable.mjs             # 拷进 dist-portable/，只留当前版，
 
 GitHub Pages 只能托管静态文件，没法做服务端转发；Cloudflare Worker 又被掐。想在这种网络里也能查任意账号：
 
-**线上地址：<https://evxl-ratings.netlify.app/>**（2026-12-08 部署，公开、无需登录，`/api` 实测 200）
+**线上地址：<https://aimsis.netlify.app/>**（2027-01-02 迁到新 Netlify 账号，当前 v1.34.27，公开、无需登录；含 `p0-relay` 跳板）
+旧站 `evxl-ratings.netlify.app` 留在旧账号（v1.34.16，免费额度用尽后生产部署被 Netlify 暂停），可当备份，不再更新。
 
-更新流程：
+更新流程（CLI，带函数）：
 
 1. `node tools/netlify-pack.mjs` → 生成 `dist-netlify/`（带 `_redirects`）
-2. 压缩成 zip：`Compress-Archive -Path dist-netlify\* -DestinationPath dist-netlify.zip -Force`
-3. 拖进 <https://app.netlify.com/drop>（支持 zip，也支持文件夹）→ 生成新版本；也可以进已有 app 用右上角 `Drop new files` 覆盖
-4. 首次部署务必检查 **Manage → Who can see it → Edit visibility → Public**（新版 Apps 界面默认 Private，不改的话整站返回 401）
+2. 在项目目录执行 `npx netlify-cli deploy --prod`（`netlify.toml` 已配 `publish = "dist-netlify"` 与 `functions = "deploy/netlify/functions"`；等价于 `--dir=dist-netlify --functions=deploy/netlify/functions`）
+3. 新账号/新机器第一次：`npx netlify-cli login` → `npx netlify-cli link --name aimsis`
+4. 新项目默认 Private（`sso_login: true`，整站 401）：到 **Project configuration → 访问控制 → Who can see it 改 Public**（或 API `PATCH /api/v1/sites/<id>` 传 `{"sso_login":false}`），改完匿名访问应为 200
 
 `/api/*` 在服务端转到 `api.evxl.app`，`/api/steam/id/*` 转到 Steam 的资料页 XML（`netlify.app` 实测可直连，不像 `workers.dev` / `vercel.app` / `pages.dev`）。
 
@@ -180,6 +181,19 @@ GitHub Pages 只能托管静态文件，没法做服务端转发；Cloudflare Wo
 
 > 注意：Netlify 转发时会带上浏览器的 `Referer`，但同源 GET 不带 `Origin`。
 > `api.evxl.app` 对带外部 `Origin` 的请求会 403，所以不要在前端用跨域 `fetch` 直打，只走同源 `/api`。
+
+> **例外：`POST /ratings/kovaaks/player/history`（总览「峰值构成」/ 趋势页历史轨迹）**
+> 浏览器对 POST 请求总会自动附带 `Origin: https://aimsis.netlify.app`，经 `_redirects` 转发到 `api.evxl.app` 会被 403 `Origin not allowed`（GET 不带 Origin 所以没事）。
+> 网页版靠 Netlify Function 跳板 `deploy/netlify/functions/p0-relay.mjs` 兜底：服务端重发请求、不带 Origin，把上游结果原样回给前端；前端 `p0Post` 遇 403 自动改走 `/.netlify/functions/p0-relay`。
+> **Netlify Drop 拖拽不会部署 Functions**，所以网页版必须用 Netlify CLI 部署（登录一次，之后一条命令）：
+>
+> ```
+> npx netlify-cli login
+> npx netlify-cli link --name aimsis
+> npx netlify-cli deploy --prod --dir=dist-netlify --functions=deploy/netlify/functions
+> ```
+>
+> 以后更新网页版都用这一条 CLI 命令（别再用 Drop：Drop 部署会生成不含函数的新部署，把已部署的跳板顶掉）。
 
 ---
 

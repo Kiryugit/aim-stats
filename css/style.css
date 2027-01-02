@@ -118,27 +118,19 @@
   --pad-cell-y: 9px;
   --pad-cell-x: 10px;
   --pad-row-y: 4px;
-  --fs-hero: clamp(34px, 3.4vw, 50px);
+  --fs-hero: var(--m-fs-screen-title);
   --fs-hero-sub: var(--fs-sm);
 
-  /* 字号体系：全站只用这 8 档（B1 收敛，2026-12-12）
-     --fs-2xs    角标 / SVG 刻度 / 装饰英文（可读性下限，不承载正文）
-     --fs-micro  微标 / 单位后缀 / 大写等宽标签
-     --fs-xs     辅助说明 / 次要元信息
-     --fs-sm     正文 / 表格主体 / 场景名
-     --fs-md     小标题 / 强调数值
-     --fs-lg     区块标题 / 主要数值
-     --fs-xl     大数值
-     --fs-2xl    英雄数值 */
-  --fs-2xs: 12px;
-  --fs-nano: 12px;
-  --fs-micro: 12px;
-  --fs-xs: 12px;
-  --fs-sm: 13px;
-  --fs-md: 14.5px;
-  --fs-lg: 17px;
-  --fs-xl: 22px;
-  --fs-2xl: 26px;
+  /* 字号体系：旧别名统一指向 M4 令牌（v1.34.0），不再保留硬编码 px */
+  --fs-2xs: var(--m-fs-data);
+  --fs-nano: var(--m-fs-data);
+  --fs-micro: var(--m-fs-data);
+  --fs-xs: var(--m-fs-data);
+  --fs-sm: var(--m-fs-secondary);
+  --fs-md: var(--m-fs-body);
+  --fs-lg: var(--m-fs-panel);
+  --fs-xl: var(--m-fs-num-1);
+  --fs-2xl: var(--m-fs-num-2);
   --gap-grid: 14px;
 
   /* 层级体系：全站只用这套名字，别再写光秃秃的 80 / 85 / 90
@@ -185,7 +177,7 @@ body[data-density="compact"] {
   --pad-cell-y: 5px;
   --pad-cell-x: 7px;
   --pad-row-y: 2px;
-  --fs-hero: clamp(22px, 2vw, 30px);
+  --fs-hero: var(--m-fs-title-fluid);
   --fs-hero-sub: var(--fs-xs);
   --gap-grid: 10px;
 }
@@ -601,7 +593,7 @@ body.no-letterbox .main { bottom: 0; }
 .hero-card.is-lead .hero-ring { grid-column: 1; grid-row: 1; }
 .hero-card.is-lead .hero-main { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .hero-card.is-lead .hero-foot { grid-column: 1 / -1; grid-row: 2; }
-.hero-card.is-lead .hero-value { font-size: clamp(40px, 4.6vw, 58px); line-height: 1; }
+.hero-card.is-lead .hero-value { font-size: var(--m-fs-num-6); line-height: 1; }
 .hero-subs { margin-bottom: var(--sp-3); }
 /* 三列硬塞不下去时，先压标签字距而不是砍成一列 —— 两列会留一个空位，比挤更难砍 */
 @media (max-width: 1100px) {
@@ -2377,7 +2369,7 @@ tr.prof-row:focus-visible { outline-offset: -2px; }
 }
 .wl-title {
   margin: 0 0 12px; font-family: var(--mono); font-weight: 800;
-  font-size: clamp(26px, 3.4vw, 40px); letter-spacing: -.01em; line-height: 1.12; color: var(--ink);
+  font-size: var(--m-fs-screen-title); letter-spacing: -.01em; line-height: 1.12; color: var(--ink);
 }
 .wl-title span {
   display: block; margin-top: 10px; font-family: inherit; font-weight: 400;
@@ -2669,7 +2661,7 @@ tr.prof-row:focus-visible { outline-offset: -2px; }
   padding: 9px 12px; border-bottom: 1px solid var(--line);
   font-size: var(--fs-sm); color: var(--ink);
 }
-.pp-x { appearance: none; border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; line-height: 1; }
+.pp-x { appearance: none; border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: var(--m-fs-data); line-height: 1; }
 .pp-x:hover { color: var(--ink); }
 .pp-in {
   appearance: none; border: 0; border-bottom: 1px solid var(--line);
@@ -2833,6 +2825,9 @@ tr.prof-row:focus-visible { outline-offset: -2px; }
 .id-help-row .ih-tx { flex: 1 1 auto; min-width: 0; color: #6f8b98; font-size: var(--fs-xs); line-height: 1.5; }
 
 /* 引导页里的文字入口 */
+.wl-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 4px 0 0; grid-column: 1; }
+.wl-tools .wl-fmt { display: inline-flex; align-items: center; line-height: 1.5; }
+.wl-nowrap { white-space: nowrap; }
 .wl-fmt {
   margin-left: 2px; padding: 0; border: 0; background: none; cursor: pointer;
   font: inherit; color: var(--accent); text-decoration: underline; text-underline-offset: 3px;
@@ -4631,10 +4626,10 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
    辉光用硬编码青色 rgba(91,242,220,·) 与 --accent 冰蓝并存。此处收敛为四档尺寸 + 单一描边语言：
    直径严格等于 token、圆角一律 50%、边框一律走 inset 内环（不走真 border，避免 border-box 吃内容区）。 */
 :root {
-  --ava-xs: 20px; --ava-fs-xs: 9px;
-  --ava-sm: 26px; --ava-fs-sm: 10px;
-  --ava-md: 30px; --ava-fs-md: 11px;
-  --ava-lg: 40px; --ava-fs-lg: 14px;
+  --ava-xs: 20px;
+  --ava-sm: 26px;
+  --ava-md: 30px;
+  --ava-lg: 40px;
   --ava-dot: 6px; --ava-dot-lg: 8px; --ava-dot-ring: 2px;
   --ava-dur: .14s; --ava-scale: 1.03;
 }
@@ -4644,11 +4639,11 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
   border: 0; border-radius: 50%; overflow: visible;
   transition: box-shadow var(--ava-dur) ease, transform var(--ava-dur) ease;
 }
-.sw-ava { width: var(--ava-xs); height: var(--ava-xs); flex: 0 0 var(--ava-xs); font-size: var(--ava-fs-xs); }
-.identity .avatar { width: var(--ava-lg); height: var(--ava-lg); flex: 0 0 var(--ava-lg); font-size: var(--ava-fs-lg); }
-.am-row .ava { width: var(--ava-md); height: var(--ava-md); font-size: var(--ava-fs-md); }
-.acct .ava { width: var(--ava-sm); height: var(--ava-sm); font-size: var(--ava-fs-sm); }
-.pick-ava { width: var(--ava-lg); height: var(--ava-lg); font-size: var(--ava-fs-lg); }
+.sw-ava { width: var(--ava-xs); height: var(--ava-xs); flex: 0 0 var(--ava-xs); font-size: var(--m-fs-data); }
+.identity .avatar { width: var(--ava-lg); height: var(--ava-lg); flex: 0 0 var(--ava-lg); font-size: var(--m-fs-body); }
+.am-row .ava { width: var(--ava-md); height: var(--ava-md); font-size: var(--m-fs-data); }
+.acct .ava { width: var(--ava-sm); height: var(--ava-sm); font-size: var(--m-fs-data); }
+.pick-ava { width: var(--ava-lg); height: var(--ava-lg); font-size: var(--m-fs-body); }
 
 /* 2) 圆形裁切交给图片自己负责：容器要让开 overflow，右下角状态点才露得出来 */
 [data-ava] img { border-radius: 50%; }
@@ -4732,7 +4727,7 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
 }
 .set-hd-l { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .set-kicker { font: 600 var(--fs-micro)/1 var(--mono); letter-spacing: .24em; color: var(--faint); opacity: .8; }
-.set-hd-t { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: .02em; color: var(--ink); line-height: 1.1; }
+.set-hd-t { margin: 0; font-size: var(--m-fs-num-2); font-weight: 800; letter-spacing: .02em; color: var(--ink); line-height: 1.1; }
 .set-sub { margin: 0; font-size: var(--fs-xs); color: var(--faint); }
 .set-sub b { font-weight: 600; color: var(--dim); }
 .set-back {
@@ -4942,8 +4937,8 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
       点了能开、点外面能关、Esc 能关，键盘 Enter 也走同一条路。
    2. 桌面端向右展开那版用 top:-7px，浮层顶边顶到窗口最上沿：标题条被切掉一截、
       还整块压住顶栏。改成从按钮下沿往下 6px 展开，宽度不动。 */
-/* 点击关闭后鼠标还压着按钮，:hover 会把浮层顶回来 —— 抑制到鼠标离开为止 */
-.acct-switch.is-suppress:hover .acct-menu { opacity: 0; visibility: hidden; transform: translateY(-4px); }
+/* 点击关闭后鼠标还压着按钮，:hover 会把浮层顶回来 —— 抑制到鼠标离开为止；is-open 显式打开时始终优先 */
+.acct-switch.is-suppress:not(.is-open):hover .acct-menu { opacity: 0; visibility: hidden; transform: translateY(-4px); }
 
 /* ------------------------------------------------------------ 顶栏操作组归位
    3209 行那套三列 grid 是为「品牌 | 页签 | 操作」写的，但页签后来搬进侧栏，
@@ -5018,7 +5013,7 @@ td.name.is-glow:hover { color: var(--accent); text-shadow: none; }
 }
 
 /* 添加卡片关掉时焦点回到顶栏按钮，但别借着 :focus-within 又把浮层弹开 */
-.acct-switch.is-suppress:focus-within .acct-menu {
+.acct-switch.is-suppress:not(.is-open):focus-within .acct-menu {
   opacity: 0; visibility: hidden; transform: translateY(-4px);
 }
 

@@ -52,7 +52,7 @@ pub fn serve(listener: TcpListener) {
 fn cors_headers() -> Vec<tiny_http::Header> {
     vec![
         tiny_http::Header::from_bytes(&b"Access-Control-Allow-Origin"[..], &b"*"[..]).unwrap(),
-        tiny_http::Header::from_bytes(&b"Access-Control-Allow-Methods"[..], &b"GET, OPTIONS"[..])
+        tiny_http::Header::from_bytes(&b"Access-Control-Allow-Methods"[..], &b"GET, POST, OPTIONS"[..])
             .unwrap(),
         tiny_http::Header::from_bytes(&b"Access-Control-Allow-Headers"[..], &b"*"[..]).unwrap(),
         tiny_http::Header::from_bytes(&b"Access-Control-Max-Age"[..], &b"600"[..]).unwrap(),
@@ -73,18 +73,52 @@ fn reply(request: tiny_http::Request, code: u16, body: Vec<u8>, ctype: &str) {
     let _ = request.respond(response);
 }
 
-fn handle(request: tiny_http::Request) {
+fn handle(mut request: tiny_http::Request) {
     let method = request.method().as_str().to_ascii_uppercase();
     if method == "OPTIONS" {
         reply(request, 204, Vec::new(), "text/plain");
+        return;
+    }
+    let path = request.url().to_string();
+
+    /* P0 玩家历史接口只接受 POST + JSON body。只放行这一条写请求，其余仍只读。 */
+    if method == "POST" {
+        if !path.starts_with("/api/ratings/kovaaks/player/history") {
+            reply(request, 405, b"method not allowed".to_vec(), "text/plain");
+            return;
+        }
+        let mut body = String::new();
+        let _ = request.as_reader().take(MAX_BODY).read_to_string(&mut body);
+        let target = format!("{UPSTREAM}{}", path.trim_start_matches("/api"));
+        let result = ureq::post(&target)
+            .set("Referer", REFERER)
+            .set("Accept", "application/json, text/plain, */*")
+            .set("Content-Type", "application/json")
+            .set("User-Agent", "EVXL-Desktop/2.0 (+tauri)")
+            .timeout(std::time::Duration::from_secs(20))
+            .send_string(&body);
+        match result {
+            Ok(resp) | Err(ureq::Error::Status(_, resp)) => {
+                let code = resp.status();
+                let ctype = resp
+                    .header("content-type")
+                    .unwrap_or("application/json")
+                    .to_string();
+                let mut out = Vec::new();
+                let _ = resp.into_reader().take(MAX_BODY).read_to_end(&mut out);
+                reply(request, code, out, &ctype);
+            }
+            Err(e) => {
+                eprintln!("[proxy] 上游 POST 失败 {target}: {e}");
+                reply(request, 502, b"{\"error\":\"upstream\"}".to_vec(), "application/json");
+            }
+        }
         return;
     }
     if method != "GET" {
         reply(request, 405, b"method not allowed".to_vec(), "text/plain");
         return;
     }
-
-    let path = request.url().to_string();
 
     // 本地成绩：主进程直接读 FPSAimTrainer\stats，不经过网络。
     // 桌面端页面 origin 是 tauri.localhost，浏览器读不到硬盘，只能由这里代劳。

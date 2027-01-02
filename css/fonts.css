@@ -1,0 +1,49 @@
+/* ============================================================================
+ * EVXL · 本地字体（v1.34.0 / M4）
+ * 资源：assets/fonts/*.woff2（均由 OFL 字体子集化而来，随站点 / Tauri / Netlify 包发布）
+ * 覆盖：Anton / Space Mono 400,700 / Archivo Black / Noto Sans SC 可变字重 100–900
+ * 兜底：中文优先走系统黑体；size-adjust 按 Noto Sans SC 与微软雅黑的 x-height 比例校准
+ * ========================================================================== */
+@font-face {
+  font-family: 'Anton';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/anton-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Space Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/space-mono-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Space Mono';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/space-mono-700.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Archivo Black';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/archivo-black-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Noto Sans SC';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../assets/fonts/noto-sans-sc-subset.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'EVXL ZH Fallback';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  size-adjust: 100.5%;
+  src: local('Microsoft YaHei'), local('Microsoft YaHei UI'), local('PingFang SC'), local('Noto Sans CJK SC'), local('Source Han Sans SC');
+}

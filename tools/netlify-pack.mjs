@@ -15,7 +15,7 @@ const ZIP = path.join(ROOT, 'dist-netlify.zip');
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
-for (const item of ['index.html', 'css', 'js', 'data']) {
+for (const item of ['index.html', 'css', 'js', 'data', 'assets']) {
   const src = path.join(ROOT, item);
   if (!fs.existsSync(src)) continue;
   fs.cpSync(src, path.join(OUT, item), { recursive: true });
@@ -62,3 +62,5 @@ const z = zipDir(OUT, ZIP);
 console.log('打包完成：' + path.relative(ROOT, OUT) + '  ·  ' + (bytes / 1024).toFixed(0) + ' KB');
 console.log('压缩包：' + path.relative(ROOT, ZIP) + '  ·  ' + z.files + ' 个文件  ·  ' + (z.packed / 1024).toFixed(0) + ' KB');
 console.log('把这个 zip 拖进 https://app.netlify.com/drop 即可，线上会自动带 /api 转发。');
+console.log('如果需要部署 POST 跳板函数（p0-relay），请改用 Netlify CLI 带函数部署：');
+console.log('  npx netlify-cli deploy --prod --dir=dist-netlify --functions=deploy/netlify/functions');

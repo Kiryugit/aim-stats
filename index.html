@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-evxl-skin="marathon">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -7,12 +7,14 @@
 <title>KiryuZ · EVXL 评分看板</title>
 <!-- 版本号与更新时间：底栏正中显示的那一串。
      改完代码跑 node tools/version.mjs 会自动 bump 并刷新时间，别手写别的格式。 -->
-<meta name="evxl-version" content="1.29.13">
-<meta name="evxl-built" content="2026-12-30T17:09+08:00">
+<meta name="evxl-version" content="1.34.45">
+<meta name="evxl-built" content="2027-01-02T21:04+08:00">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+CiAgPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNy41IiBmaWxsPSIjMDgwQjEwIi8+CiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxjaXJjbGUgY3g9IjE2IiBjeT0iMTYiIHI9IjguNCIgc3Ryb2tlPSIjNERFM0ZGIiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLWRhc2hhcnJheT0iNTggMzIiIHBhdGhMZW5ndGg9IjM2MCIvPgogICAgPHBhdGggZD0iTTE2IDIuNHYyLjZNMTYgMjd2Mi42TTIuNCAxNmgyLjZNMjcgMTZoMi42IiBzdHJva2U9IiNEREY2RkYiIHN0cm9rZS13aWR0aD0iMS40NSIgb3BhY2l0eT0iLjgyIi8+CiAgPC9nPgogIDxjaXJjbGUgY3g9IjE2IiBjeT0iMTYiIHI9IjEuNjUiIGZpbGw9IiM0REUzRkYiLz4KPC9zdmc+Cg==">
 <meta name="description" content="把 evxl 的 KovaaK's 评分整理成可直接用于训练的参考：峰值实力、四项总评、名次门槛、场景强弱与技术短板，一屏阅毕。">
 <meta name="author" content="KiryuZ">
 <meta name="color-scheme" content="dark">
+<!-- v1.34.26 · 首帧底色：外链 CSS 还没解析到时，画布先按黑青底刷好，避免 WebView2 默认白底闪一下 -->
+<style id="boot-paint">html,body{background:#050708;color:#E7F0F1}body{margin:0}</style>
 
 <!-- 分享预览：Discord / 推特 / QQ / 微信 抓的是这几行，不涉及任何账号数据 -->
 <meta property="og:type" content="website">
@@ -30,19 +32,28 @@
 <meta name="twitter:description" content="峰值实力、四项总评、名次门槛、场景强弱与技术短板，一屏看完。">
 <meta name="twitter:image" content="https://kiryugit.github.io/aim-stats/assets/og-cover.jpg">
 
-<link rel="stylesheet" href="css/style.css?v=1.29.13">
+<link rel="preload" href="assets/fonts/anton-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-mono-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/archivo-black-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/noto-sans-sc-subset.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css?v=1.34.45">
+<link rel="stylesheet" href="css/style.css?v=1.34.45">
 <!-- 新视觉方向（Halo 5 语言）：只作用于 body[data-skin="next"] 下的总览页。
      逐页接管期间与旧样式并存；全部接管完再删掉这一行和 body 上的 data-skin。 -->
-<link rel="stylesheet" href="css/next.css?v=1.29.13">
+<link rel="stylesheet" href="css/next.css?v=1.34.45">
 <!-- THEME v2（深空 HUD）：最后加载，负责把底色/字体/明暗分层全部换掉。
      删掉这一行 + body 上的 data-theme 即可完整回滚到 v1.20.0 的观感。 -->
-<link rel="stylesheet" href="css/theme.css?v=1.29.13">
+<link rel="stylesheet" href="css/theme.css?v=1.34.45">
 <!-- unslop 覆盖层（2026-12-12）：最后加载，全站视觉纠偏。
      只在 body[data-theme="v2"] 内生效；删掉这一行即可回滚到 1.21.76 的观感。 -->
-<link rel="stylesheet" href="css/unslop.css?v=1.29.13">
-<link rel="stylesheet" href="css/live.css?v=1.29.13">
-<link rel="stylesheet" href="css/segbar.css?v=1.29.13">
-<link rel="stylesheet" href="css/fx.css?v=1.29.13">
+<link rel="stylesheet" href="css/unslop.css?v=1.34.45">
+<link rel="stylesheet" href="css/live.css?v=1.34.45">
+<link rel="stylesheet" href="css/segbar.css?v=1.34.45">
+<link rel="stylesheet" href="css/fx.css?v=1.34.45">
+<link rel="stylesheet" href="css/tokens.css?v=1.34.45">
+<link rel="stylesheet" href="css/marathon.css?v=1.34.45">
+<link rel="stylesheet" href="css/marathon-views.css?v=1.34.45">
 </head>
 <body data-accent="ice" data-density="compact" data-skin="next" data-theme="v2">
 
@@ -66,13 +77,17 @@
   <div class="wl-card">
     <p class="wl-kicker">EVXL · KOVAAK'S · PLAYER RATINGS</p>
     <h1 class="wl-title">评分看板<span>把 evxl 评分整理成训练参考</span></h1>
-    <p class="wl-lead"><span>填写 SteamID64 或 Steam / evxl 链接 ——</span><span>自动转换为 ID。无需注册、无需授权，只读。</span></p>
+    <p class="wl-lead"><span>填 SteamID64，或贴 Steam / evxl 链接 ——</span><span>自动转成 SteamID64。无需注册、无需授权，只读。</span></p>
 
     <form class="wl-form" id="wl-form" autocomplete="off">
       <input type="text" id="wl-input" placeholder="SteamID64 或 Steam 主页链接" spellcheck="false" aria-label="SteamID64 或个人资料链接">
       <button type="submit" id="wl-go">开始</button>
     </form>
-    <p class="wl-hint" id="wl-hint" role="status" aria-live="polite">尚无 SteamID64？登录 Steam 后打开「个人资料」，地址栏中的 17 位数字即为 ID。 <button type="button" class="wl-fmt" id="wl-fmt">支持哪些写法？</button></p>
+    <p class="wl-hint" id="wl-hint" role="status" aria-live="polite">没有 SteamID64？登录 Steam 打开「个人资料」，地址栏里 /profiles/ 后面的 <span class="wl-nowrap">17 位数字</span>就是。</p>
+    <div class="wl-tools" id="wl-tools">
+      <button type="button" class="wl-fmt" id="wl-fmt">支持哪些写法？</button>
+      <a class="wl-fmt wl-lookup" id="wl-lookup" href="https://steamid.io/lookup" target="_blank" rel="noopener noreferrer" title="在 steamid.io 粘贴 Steam 主页链接即可查询，输入框里已填的内容会自动带入">在线查 SteamID64 ↗</a>
+    </div>
 
     <ol class="wl-steps">
       <li><b>01</b><span>拿到 ID</span><i>支持 SteamID64、Steam 资料链接与 evxl 链接</i></li>
@@ -104,14 +119,29 @@
      尺寸 0×0，命中不了任何一点。这里给出一块真实存在、只占内容上方那条空带的透明区域。 -->
 <div class="drag-strip" id="drag-strip" aria-hidden="true"></div>
 <div class="win-ctrl" id="win-ctrl" role="group" aria-label="窗口控制">
-  <button class="win-btn" type="button" data-win="min" title="最小化" aria-label="最小化"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 5h6" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg></button>
-  <button class="win-btn" type="button" data-win="max" title="最大化 / 还原" aria-label="最大化或还原"><svg viewBox="0 0 10 10" aria-hidden="true"><rect x="2.2" y="2.2" width="5.6" height="5.6" rx=".6" fill="none" stroke="currentColor" stroke-width="1.1"/></svg></button>
-  <button class="win-btn is-close" type="button" data-win="close" title="关闭" aria-label="关闭"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.6 2.6l4.8 4.8M7.4 2.6l-4.8 4.8" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg></button>
+  <button class="win-btn" type="button" data-win="min" title="最小化" aria-label="最小化"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7h9" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
+  <button class="win-btn" type="button" data-win="max" title="最大化 / 还原" aria-label="最大化或还原"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="2.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+  <button class="win-btn is-close" type="button" data-win="close" title="关闭" aria-label="关闭"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.8 2.8l8.4 8.4M11.2 2.8l-8.4 8.4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
 </div>
 
 <!-- 侧栏：页签从顶栏搬到这里竖排，顶栏只留账号 / 操作 / 窗口三键，高度压到 40px。
      窄屏由 CSS 把这条侧栏转回顶部横条（同一份 DOM，不另做一套导航）。 -->
 <aside class="sidebar" id="sidebar">
+  <div class="m-brand">
+    <a class="m-brand-link" href="https://evxl.app/" target="_blank" rel="noopener noreferrer" title="打开 EVXL 官网 evxl.app ↗" aria-label="打开 EVXL 官网">
+      <span class="m-brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="8.3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-dasharray="58 32" pathLength="360"/>
+          <path d="M12 1.2v3.2M12 19.6v3.2M1.2 12h3.2M19.6 12h3.2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+          <circle cx="12" cy="12" r="1.8" fill="currentColor"/>
+        </svg>
+      </span>
+      <div class="m-brand-text">
+        <div class="m-brand-name">EVXL<sup>®</sup></div>
+        <div class="m-brand-sub">KOVAAK'S RATING BOARD</div>
+      </div>
+    </a>
+  </div>
   <!-- 品牌与账号从顶栏搬下来：原来横带里放一次、侧栏里又是 logo，读着像两套导航 -->
   <div class="side-brand">
     <span class="brand-mark" aria-hidden="true">
@@ -143,7 +173,7 @@
     <button class="tab" id="tab-train" data-tab="train" role="tab" aria-selected="false" aria-controls="scr-train" tabindex="-1" title="训练 Training"><span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="9" cy="9" r="6.4"/><circle cx="9" cy="9" r="2.5" opacity=".55"/><path d="M9 1.2v2.4M9 14.4v2.4M1.2 9h2.4M14.4 9h2.4"/></svg></span><span class="cn">训练</span><span class="en">Training</span></button>
     <button class="tab" id="tab-history" data-tab="history" role="tab" aria-selected="false" aria-controls="scr-history" tabindex="-1" title="趋势 Trends"><span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2.4 12.6l3.9-4.3 3.1 2.6 5.2-6" /><path d="M11.5 4.9h3.6v3.6" opacity=".55"/><path d="M2.4 15.6h13.2" opacity=".35"/></svg></span><span class="cn">趋势</span><span class="en">Trends</span></button>
     <button class="tab" id="tab-rankings" data-tab="rankings" role="tab" aria-selected="false" aria-controls="scr-rankings" tabindex="-1" title="排行 Rankings"><span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M3.1 15.2h11.8" opacity=".4"/><path d="M5.2 15.2V9.3M9 15.2V4.1M12.8 15.2v-3.5"/></svg></span><span class="cn">排行</span><span class="en">Rankings</span></button>
-    <button class="tab" id="tab-live" data-tab="live" role="tab" aria-selected="false" aria-controls="scr-live" tabindex="-1" title="场记 Live"><span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="9" cy="9" r="6.2" opacity=".45"/><path d="M9 4.8v4.4l2.8 1.9"/><path d="M2.2 9h1.4M14.4 9h1.4M9 2.2v1.4M9 14.4v1.4" opacity=".7"/></svg></span><span class="cn">场记</span><span class="en">Live</span></button>
+    <button class="tab" id="tab-live" data-tab="live" role="tab" aria-selected="false" aria-controls="scr-live" tabindex="-1" title="KovaaK's 实时数据"><span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="9" cy="9" r="6.2" opacity=".45"/><path d="M9 4.8v4.4l2.8 1.9"/><path d="M2.2 9h1.4M14.4 9h1.4M9 2.2v1.4M9 14.4v1.4" opacity=".7"/></svg></span><span class="cn">实时</span><span class="en">Live</span></button>
   </nav>
   <!-- 原本在顶栏右侧的四个动作，沉到侧栏底部把空白填掉 -->
   <div class="side-acts" id="side-acts">
@@ -188,16 +218,19 @@
   <section class="screen" id="scr-settings" role="tabpanel" aria-label="设置"></section>
 </main>
 
+<!-- v1.34.30 · 底栏合并成一条 36px 状态栏（取消 marquee ticker）：
+     左：状态灯 + 上次同步（点一下立即同步）｜中：下次同步倒计时｜右：版本 · SOURCE -->
 <footer class="bottombar">
-  <div class="grp">
+  <div class="grp grp-st">
+    <i class="bb-dot" aria-hidden="true"></i>
+    <span id="foot-sync" title="点一下立即同步">上次同步 —</span>
+  </div>
+  <span id="foot-next">下次同步 —</span>
+  <div class="grp grp-end">
+    <span class="ver" id="foot-ver" title="站点版本 · 部署时间">v—</span>
+    <span class="bb-sep" aria-hidden="true">·</span>
     <span><span class="lbl">SOURCE </span><a id="foot-src" href="https://beta.evxl.app/u/kiryuz" target="_blank" rel="noopener">beta.evxl.app</a></span>
   </div>
-  <div class="grp">
-    <span id="foot-sync">SYNC —</span>
-    <span id="foot-next">NEXT —</span>
-  </div>
-  <!-- 版本号：置底正中，绝对定位（两侧文字长短变化时不会把它挤偏） -->
-  <span class="ver" id="foot-ver" title="站点版本 · 部署时间">v— · —</span>
 </footer>
 
 <div class="toast-wrap" id="toasts" role="status" aria-live="polite"></div>
@@ -352,15 +385,16 @@
   </div>
 </div>
 
-<script src="js/core.js?v=1.29.13"></script>
-<script src="js/bench.js?v=1.29.13"></script>
-<script src="js/skills.js?v=1.29.13"></script>
-<script src="js/goals.js?v=1.29.13"></script>
-<script src="js/charts.js?v=1.29.13"></script>
-<script src="js/share.js?v=1.29.13"></script>
-<script src="js/local-web.js?v=1.29.13"></script>
-<script src="js/app.js?v=1.29.13"></script>
-<script src="js/live.js?v=1.29.13"></script>
-<script src="js/effects.js?v=1.29.13"></script>
+<script src="js/core.js?v=1.34.45"></script>
+<script src="js/bench.js?v=1.34.45"></script>
+<script src="js/skills.js?v=1.34.45"></script>
+<script src="js/goals.js?v=1.34.45"></script>
+<script src="js/charts.js?v=1.34.45"></script>
+<script src="js/share.js?v=1.34.45"></script>
+<script src="js/local-web.js?v=1.34.45"></script>
+<script src="js/app.js?v=1.34.45"></script>
+<script src="js/live.js?v=1.34.45"></script>
+<script src="js/effects.js?v=1.34.45"></script>
+<script src="js/marathon.js?v=1.34.45"></script>
 </body>
 </html>

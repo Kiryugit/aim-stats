@@ -1,0 +1,7 @@
+# Netlify 部署配置（仅用于 Netlify CLI 部署网页版时带函数；Netlify Drop 拖拽 dist-netlify.zip 时不读这份文件）
+# 说明见 deploy/netlify/functions/p0-relay.mjs 顶部注释。
+# 部署：npx netlify-cli deploy --prod --dir=dist-netlify --functions=deploy/netlify/functions
+
+[build]
+  publish = "dist-netlify"
+  functions = "deploy/netlify/functions"

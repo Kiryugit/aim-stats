@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-/* 一条命令收尾 —— 把「升版 / 单测 / 桌面端编译 / 便携版 / 网页包 / 提交 / 推远程 / 线上核对」
- * 串成固定流水线，省得每轮手动敲 5 条命令、漏掉 exe。
+/* 一条命令收尾 —— 把「升版 / 单测 / 桌面端编译 / 便携版 / 提交 / 推远程」串成固定流水线。
+ * 更新（2027-01-02）：不再做网页版 —— 已移除 Netlify 静态包与 GitHub Pages 线上核对；只交付桌面端。
+ * 下载源：GitHub Releases（推完远程后跑 node tools/release.mjs 上传 exe / MSI）。
  *
  *   node tools/ship.mjs                 # 自动判定：改了前端资源就全链路，只改文档就只提交文档
  *   node tools/ship.mjs --minor         # 次版本 +1（透传给 version.mjs）
@@ -113,7 +114,7 @@ log('  工作区    ' + (changed.length ? changed.length + ' 个文件' : '干�
 if (srcChanged.length) log('  前端资源  ' + srcChanged.length + ' 个 → 需要重打 exe');
 if (codeChanged.length) log('  代码/工具 ' + codeChanged.length + ' 个');
 if (docsChanged.length) log('  文档      ' + docsChanged.length + ' 个（单独一条 commit）');
-log('  模式      ' + { full: 'full（全链路：exe + 网页包 + 推送）', web: 'web（不编译 exe）', docs: 'docs（只提交文档，不升版）', none: 'none（没有可提交的东西）' }[mode]);
+log('  模式      ' + { full: 'full（全链路：exe + 推送）', web: 'web（不编译 exe）', docs: 'docs（只提交文档，不升版）', none: 'none（没有可提交的东西）' }[mode]);
 if (DRY) log('  dry-run   只打印计划，不执行任何写操作');
 
 if (mode === 'none') {
@@ -199,12 +200,6 @@ if (mode === 'docs') {
   else nodeRun(['tools/portable.mjs']);
 }
 
-/* ── 5. 网页包 ───────────────────────────────────────────── */
-step('网页包 → node tools/netlify-pack.mjs');
-if (DRY) log('   (dry-run) 跳过');
-else if (mode === 'docs') skip('docs 模式不重打 zip');
-else nodeRun(['tools/netlify-pack.mjs']);
-
 /* ── 6. 提交代码 ─────────────────────────────────────────── */
 step('提交代码');
 const subj = MSG || '迭代';
@@ -249,47 +244,10 @@ else {
   }
 }
 
-/* ── 8. 线上核对 ─────────────────────────────────────────── */
-/* docs 模式页面本身没变（版本号、index.html 都没动），白等 65s 没意义；
-   想强制核对就加 --verify */
-const wantsVerify = !NO_VERIFY && (mode !== 'docs' || has('--verify'));
-if (!wantsVerify) {
-  step('线上核对');
-  skip(mode === 'docs' ? 'docs 模式页面未变，不等 Pages（--verify 可强制）' : '--no-verify / --no-push');
-} else {
-  step('线上核对（等 65s 让 Pages 构建）');
-  await new Promise((r) => setTimeout(r, 65000));
-  let ok = false;
-  for (let i = 1; i <= 3 && !ok; i++) {
-    try {
-      const res = await fetch(`${PAGES}/index.html?cb=${Date.now()}`, { cache: 'no-store' });
-      const html = await res.text();
-      const got = (html.match(/<meta name="evxl-version" content="([^"]*)">/) || [])[1];
-      if (res.ok && got === version) {
-        log(`   ✓ Pages 已是 v${got}（第 ${i} 次探测）`);
-        ok = true;
-        break;
-      }
-      log(`   … 第 ${i} 次：HTTP ${res.status} · 线上 v${got || '?'}（等下一轮）`);
-    } catch (e) {
-      log(`   … 第 ${i} 次抓取失败：${e.message}`);
-    }
-    if (i < 3) await new Promise((r) => setTimeout(r, 30000));
-  }
-  if (!ok) {
-    log('\n   ! 三次都没对上。Pages 慢的时候要 2 分钟以上，稍后用浏览器手动确认一次：');
-    log('     ' + PAGES + '/');
-  }
-  if (mode !== 'docs') {
-    log('   · Netlify 镜像不会自动更新：把 dist-netlify.zip 拖进 app.netlify.com/drop');
-  }
-}
-
 /* ── 收尾 ───────────────────────────────────────────────── */
 const secs = ((Date.now() - t0) / 1000).toFixed(0);
 log(`\n完成 · ${mode} 模式 · v${mode === 'docs' ? currentVersion() : version} · ${secs}s`);
 if (mode !== 'docs') {
   log('  便携版  dist-portable/EVXL-Dashboard.exe');
-  log('  网页包  dist-netlify.zip');
-  log('  线上    ' + PAGES + '/');
+  log('  发布    node tools/release.mjs  （上传 exe / MSI 到 GitHub Releases）');
 }

@@ -22,6 +22,28 @@ const PORT_TO: u16 = 18340;
    真正退出时把这一位立起来，CloseRequested 才会放行。 */
 static REAL_EXIT: AtomicBool = AtomicBool::new(false);
 
+/* v1.34.27：窗口先以 visible(false) 创建，等前端首屏 DOM 画好 invoke ui_ready 才第一次 show。
+   这一位只允许亮一次（ui_ready 与 6 秒兜底线程谁先到谁亮）。 */
+static UI_SHOWN: AtomicBool = AtomicBool::new(false);
+
+fn reveal_main(app: &tauri::AppHandle) {
+    if UI_SHOWN.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.show();
+        let _ = w.set_focus();
+        /* 窗口真正可见的这一刻，让前端把总览的 POWER-ON 从第一帧重播一遍 */
+        let _ = w.emit("evxl:shown", ());
+    }
+}
+
+/// 前端首屏渲染完毕（DOMContentLoaded → renderAll 之后）调用：把窗口亮出来。
+#[tauri::command]
+fn ui_ready(app: tauri::AppHandle) {
+    reveal_main(&app);
+}
+
 fn show_main(app: &tauri::AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
@@ -29,6 +51,8 @@ fn show_main(app: &tauri::AppHandle) {
         let _ = w.set_focus();
         // 回到前台：前端据此恢复正常刷新频率
         let _ = w.emit("evxl:bg", false);
+        // 窗口从托盘 / 最小化被叫回来 → 前端在总览时重播一次上电点检
+        let _ = w.emit("evxl:shown", ());
     }
 }
 
@@ -385,9 +409,19 @@ fn main() {
                 let _ = w.unminimize();
                 let _ = w.show();
                 let _ = w.set_focus();
+                let _ = w.emit("evxl:shown", ());
             }
         }))
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(
+            /* v1.34.27：不保存/恢复「可见性」——窗口要等前端 ui_ready 才亮，
+               否则插件会在窗口创建时按上次的 visible=true 直接 show()，又变回先出空窗。 */
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(
+                    tauri_plugin_window_state::StateFlags::all()
+                        & !tauri_plugin_window_state::StateFlags::VISIBLE,
+                )
+                .build(),
+        )
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init());
 
@@ -405,6 +439,7 @@ fn main() {
             win_quit,
             app_restart,
             win_drag,
+            ui_ready,
             pick_stats_dir,
             tray_update,
             tray_monitor_set,
@@ -426,6 +461,7 @@ fn main() {
         win_quit,
         app_restart,
         win_drag,
+        ui_ready,
         pick_stats_dir,
         tray_update,
         tray_monitor_set,
@@ -456,6 +492,11 @@ fn main() {
                 // 去掉系统标题栏，让应用自己的顶栏充当标题栏；shadow 保留边缘阴影与拉伸热区
                 .decorations(false)
                 .shadow(true)
+                // v1.34.26：窗口与 WebView2 的默认底色都设成黑青底（--m-ink #050708）。
+                // 不设的话 WebView2 在首帧之前默认刷白，启动会看到一大块白屏。
+                .background_color(tauri::window::Color(5, 7, 8, 255))
+                // v1.34.27：先藏着，等前端首屏画好调 ui_ready 再 show（不闪白也不亮黑窗）
+                .visible(false)
                 .initialization_script(script);
             // 诊断用：设 EVXL_DEBUG_PORT 才开 WebView2 远程调试，正常启动不受影响
             if let Ok(p) = std::env::var("EVXL_DEBUG_PORT") {
@@ -560,6 +601,12 @@ fn main() {
             let win = builder.build()?;
             // builder 上的 decorations(false) 在本机 Windows 上没被采纳，创建完再落一次才真正去掉标题栏
             let _ = win.set_decorations(false);
+            /* 兜底：前端 6 秒内没来得及调 ui_ready（脚本异常等）也要把窗口亮出来，不能一直藏着 */
+            let fallback_handle = win.app_handle().clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(6000));
+                reveal_main(&fallback_handle);
+            });
             Ok(())
         })
         .run(tauri::generate_context!())

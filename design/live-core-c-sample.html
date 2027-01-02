@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EVXL 场记 · 准星核心样板 C</title>
+<style>
+  :root{
+    --bg:#050a0d;
+    --bg-2:#070e12;
+    --panel:rgba(12,20,25,.82);
+    --panel-2:rgba(16,26,32,.72);
+    --line:rgba(255,255,255,.08);
+    --line-strong:rgba(255,255,255,.15);
+    --ink:#e9f2f5;
+    --muted:#8fa3ab;
+    --dim:#60747c;
+    --accent:#4DE3FF;
+    --accent-rgb:77,227,255;
+    --radius:16px;
+    --mono:"Cascadia Mono","JetBrains Mono","Consolas","SFMono-Regular",monospace;
+    --sans:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink)}
+  body{
+    font-family:var(--sans);font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased;
+    background:
+      radial-gradient(900px 520px at 52% -8%,rgba(var(--accent-rgb),.08),transparent 62%),
+      linear-gradient(180deg,#070d11 0%,#050a0d 55%,#04080b 100%);
+    background-attachment:fixed;
+  }
+  button{font:inherit;color:inherit}
+  button:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
+  .app{width:min(1460px,100%);margin:0 auto;padding:22px clamp(16px,2.5vw,34px) 20px;min-height:100vh;display:flex;flex-direction:column}
+
+  /* 顶部 */
+  .head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+  .brandline{font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--dim)}
+  .title-row{display:flex;align-items:baseline;gap:12px;margin-top:4px;flex-wrap:wrap}
+  .title-row h1{margin:0;font-size:28px;font-weight:700;letter-spacing:.08em;line-height:1.1}
+  .title-row .en{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--muted)}
+  .sub{margin:6px 0 0;color:var(--dim);font-size:12.5px}
+  .sub b{color:var(--accent);font-weight:500}
+  .status{display:flex;gap:22px;flex-wrap:wrap}
+  .status-item{min-width:96px}
+  .status-k{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--dim)}
+  .status-v{font-family:var(--mono);font-size:13px;color:var(--muted);margin-top:3px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .status-v.is-accent{color:var(--accent)}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block}
+
+  /* 主区 */
+  .layout{display:grid;grid-template-columns:142px minmax(0,1fr) 318px;gap:14px;margin-top:16px;flex:1 1 auto;min-height:600px}
+  .rail{display:flex;flex-direction:column;justify-content:center;gap:18px;padding:0 4px 0 2px}
+  .rail-item{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .rail-k{font-family:var(--mono);font-size:12px;letter-spacing:.07em;color:var(--dim);white-space:nowrap}
+  .rail-v{font-family:var(--mono);font-size:13.5px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .rail-b{height:2px;background:rgba(255,255,255,.08);margin-top:-11px;overflow:hidden;border-radius:2px}
+  .rail-b i{display:block;height:100%;width:var(--w,0%);background:var(--accent);border-radius:2px}
+
+  /* 核心舞台 */
+  .stage{
+    position:relative;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
+    background:
+      radial-gradient(560px 500px at 50% 46%,rgba(var(--accent-rgb),.10),transparent 62%),
+      radial-gradient(900px 420px at 50% 118%,rgba(255,255,255,.035),transparent 65%),
+      linear-gradient(180deg,rgba(10,18,23,.9),rgba(5,10,13,.96));
+    display:flex;flex-direction:column;padding:14px 18px 12px;min-height:600px;min-width:0;
+  }
+  .stage::before{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .2s ease;
+    background-image:radial-gradient(rgba(255,255,255,.09) 1px,transparent 1.3px);
+    background-size:22px 22px;
+    -webkit-mask-image:radial-gradient(circle at 50% 47%,#000 0,#000 38%,transparent 82%);
+    mask-image:radial-gradient(circle at 50% 47%,#000 0,#000 38%,transparent 82%);
+  }
+  .stage.is-grid::before{opacity:.75}
+  .stage-top{display:flex;justify-content:space-between;align-items:center;gap:12px;position:relative;z-index:2;flex-wrap:wrap}
+  .stage-tag{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .stage-tag b{color:var(--accent);font-weight:500;letter-spacing:.08em}
+  .stage-sync{font-family:var(--mono);font-size:12px;color:var(--dim);display:flex;align-items:center;gap:8px}
+  .stage-sync b{color:var(--accent);font-weight:500;font-size:13px}
+  .stage-main{flex:1 1 auto;display:grid;place-items:center;position:relative;z-index:1;padding:6px 0;min-height:0}
+
+  /* 准星核心 */
+  .reticle-wrap{position:relative;width:min(100%,580px);aspect-ratio:1;margin:auto;--local-accent:var(--accent)}
+  .reticle-svg{display:block;width:100%;height:100%;overflow:visible}
+  .reticle-svg .bg-ring{fill:none;stroke:rgba(255,255,255,.055);stroke-width:1}
+  .reticle-svg .bg-ring.is-dash{stroke-dasharray:2 7;stroke:rgba(255,255,255,.08)}
+  .reticle-svg .ring-main{fill:none;stroke:rgba(233,242,245,.28);stroke-width:1.2}
+  .reticle-svg .ring-inner{fill:none;stroke:rgba(233,242,245,.2);stroke-width:1}
+  .reticle-svg .ring-prog-bg{fill:none;stroke:rgba(255,255,255,.09);stroke-width:1.4}
+  .reticle-svg .ring-prog{fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;transition:stroke-dashoffset .5s ease}
+  .reticle-svg .tick{stroke:rgba(233,242,245,.34);stroke-width:.9}
+  .reticle-svg .tick.is-mid{stroke:rgba(233,242,245,.5);stroke-width:1}
+  .reticle-svg .tick.is-major{stroke:rgba(233,242,245,.72);stroke-width:1.2}
+  .reticle-svg .reticle-mark{stroke:rgba(233,242,245,.7);stroke-width:1.2}
+  .reticle-svg .reticle-arm{stroke:rgba(233,242,245,.58);stroke-width:1.1}
+  .reticle-svg .reticle-dot{fill:var(--accent)}
+  .reticle-svg .reticle-halo{fill:none;stroke:var(--accent);stroke-opacity:.38;stroke-width:1}
+  .reticle-svg .sel-arc{fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round}
+  .reticle-svg .sel-link{stroke:var(--accent);stroke-opacity:.28;stroke-width:1;stroke-dasharray:2 5}
+  .reticle-svg .node-dot{fill:#0a1116;stroke:rgba(233,242,245,.74);stroke-width:1.5;cursor:pointer;transition:r .14s ease,stroke .14s ease}
+  .reticle-svg .node-dot.is-latest{fill:var(--accent);stroke:var(--accent)}
+  .reticle-svg .node-dot.is-sel{stroke:var(--accent);stroke-width:2}
+  .reticle-svg .node-tick{stroke:rgba(233,242,245,.4);stroke-width:1}
+  .reticle-svg .node-hit{fill:transparent;cursor:pointer}
+  .reticle-svg .sel-bracket{fill:none;stroke:var(--accent);stroke-width:1.7;stroke-linecap:square}
+  .reticle-svg .sweep{transform-box:view-box;transform-origin:300px 300px;opacity:0;pointer-events:none}
+  .reticle-svg .sweep-arc{fill:none;stroke:var(--accent);stroke-width:5;stroke-linecap:round;opacity:.72}
+  .reticle-svg .sweep-arc-soft{fill:none;stroke:var(--accent);stroke-width:12;stroke-linecap:round;opacity:.14}
+
+  .center-readout{position:absolute;left:50%;top:50%;transform:translate(-50%,16px);text-align:center;pointer-events:none;z-index:2}
+  .center-readout .v{font-family:var(--mono);font-size:22px;font-weight:600;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+  .center-readout .v small{font-size:12px;font-weight:400;color:var(--muted);margin-left:2px}
+  .center-readout .k{font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:var(--dim);margin-top:6px}
+
+  /* 节点标签 */
+  .node-tags{position:absolute;inset:0;pointer-events:none;z-index:3}
+  .node-tag{
+    position:absolute;pointer-events:auto;display:flex;flex-direction:column;gap:1px;align-items:flex-start;
+    padding:4px 8px;border:1px solid transparent;border-radius:8px;background:rgba(5,11,15,.62);
+    color:var(--muted);cursor:pointer;text-align:left;backdrop-filter:blur(4px);
+    transition:border-color .14s ease,background .14s ease,color .14s ease;
+  }
+  .node-tag:hover{border-color:rgba(var(--accent-rgb),.32);color:var(--ink);background:rgba(8,17,22,.88)}
+  .node-tag .code{font-family:var(--mono);font-size:12px;line-height:1.15;color:var(--dim)}
+  .node-tag .pct{font-family:var(--mono);font-size:13px;font-weight:600;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .node-tag.is-latest .pct{color:var(--accent)}
+  .node-tag.is-sel{border-color:rgba(var(--accent-rgb),.55);background:rgba(10,24,29,.92);color:var(--ink)}
+  .node-tag.is-sel .code{color:var(--accent)}
+
+  .stage-foot{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--dim);font-size:12px}
+  .stage-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .mini-btn{
+    height:30px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.025);
+    color:var(--muted);font-size:12.5px;cursor:pointer;transition:border-color .14s ease,background .14s ease,color .14s ease;white-space:nowrap;
+  }
+  .mini-btn:hover{border-color:rgba(var(--accent-rgb),.42);background:rgba(var(--accent-rgb),.07);color:var(--ink)}
+  .mini-btn.is-on{border-color:rgba(var(--accent-rgb),.4);background:rgba(var(--accent-rgb),.12);color:var(--ink)}
+
+  /* 右侧面板 */
+  .side{border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(180deg,var(--panel-2),var(--panel));padding:15px 15px 13px;display:flex;flex-direction:column;min-width:0}
+  .side-kicker{display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
+  .side-kicker b{color:var(--accent);font-weight:500}
+  .sel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-top:10px}
+  .sel-head h2{margin:0;font-size:17px;font-weight:600;line-height:1.3;letter-spacing:.01em;overflow-wrap:anywhere}
+  .sel-head small{display:block;margin-top:4px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .gauge{--p:0;position:relative;width:72px;height:72px;flex:0 0 72px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) calc(var(--p)*1%),rgba(255,255,255,.09) 0)}
+  .gauge::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#091116}
+  .gauge-in{position:relative;z-index:1;text-align:center;line-height:1.05}
+  .gauge-in b{display:block;font-family:var(--mono);font-size:13.5px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+  .gauge-in small{display:block;font-family:var(--mono);font-size:12px;color:var(--dim);margin-top:2px}
+  .big-score{display:flex;align-items:baseline;gap:6px;margin-top:14px;flex-wrap:wrap}
+  .big-score strong{font-family:var(--mono);font-size:40px;line-height:.95;font-weight:600;letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums}
+  .big-score em{font-style:normal;font-size:12px;color:var(--dim)}
+  .big-score .delta{margin-left:auto;font-family:var(--mono);font-size:12.5px;color:var(--accent);white-space:nowrap}
+  .meta-line{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);color:var(--dim);font-size:12px}
+  .meta-line b{font-family:var(--mono);font-weight:500;color:var(--muted);margin-left:4px;font-variant-numeric:tabular-nums}
+  .node-list{margin-top:12px;border-top:1px solid var(--line);padding-top:6px;display:flex;flex-direction:column;gap:2px}
+  .node-row{
+    display:grid;grid-template-columns:34px minmax(0,1fr) 52px 28px;gap:8px;align-items:center;
+    width:100%;min-height:34px;padding:0 6px;border:0;border-radius:8px;background:transparent;color:var(--muted);
+    font-size:12.5px;text-align:left;cursor:pointer;transition:background .14s ease,color .14s ease;
+  }
+  .node-row:hover{background:rgba(255,255,255,.04);color:var(--ink)}
+  .node-row.is-active{background:rgba(var(--accent-rgb),.09);color:var(--ink);box-shadow:inset 2px 0 0 var(--accent)}
+  .node-row .code{font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .node-row.is-active .code{color:var(--accent)}
+  .node-row .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .node-row .pct{font-family:var(--mono);font-size:12.5px;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .node-row .runs{font-family:var(--mono);font-size:12px;text-align:right;color:var(--dim)}
+  .side-note{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:12px;line-height:1.65;color:var(--dim)}
+
+  /* 个性化调节栏 */
+  .tune{margin-top:12px;border:1px solid var(--line);border-radius:14px;background:rgba(9,15,19,.8);padding:10px 14px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px}
+  .tune-g{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .tune-k{font-size:12px;color:var(--dim);white-space:nowrap}
+  .seg{display:flex;height:32px;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:rgba(255,255,255,.02)}
+  .seg button{height:100%;padding:0 10px;border:0;border-radius:0;background:transparent;color:var(--muted);font-size:12.5px;cursor:pointer;white-space:nowrap;transition:background .14s ease,color .14s ease}
+  .seg button:hover{color:var(--ink);background:rgba(255,255,255,.045)}
+  .seg button.is-on{background:rgba(var(--accent-rgb),.14);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.26);border-radius:8px}
+  .swatches{display:flex;align-items:center;gap:8px}
+  .sw{width:18px;height:18px;padding:0;border-radius:50%;border:2px solid transparent;background:var(--c);cursor:pointer;position:relative}
+  .sw.is-on{box-shadow:0 0 0 2px #091015,0 0 0 3.5px var(--c)}
+  .sw:focus-visible{outline:1px solid var(--c);outline-offset:3px}
+  .tune-hint{margin-left:auto;font-size:12px;color:var(--dim);line-height:1.5}
+
+  /* 动效 */
+  .motion-breath .reticle-svg .ring-prog{filter:drop-shadow(0 0 5px rgba(var(--accent-rgb),.32))}
+  .motion-breath .reticle-svg .reticle-core{animation:breathe 5s ease-in-out infinite}
+  .motion-breath .reticle-svg .reticle-halo{filter:drop-shadow(0 0 4px rgba(var(--accent-rgb),.32))}
+  .motion-scan .reticle-svg .sweep{opacity:1;animation:sweep 8s linear infinite}
+  .motion-scan .reticle-svg .ring-prog{filter:drop-shadow(0 0 4px rgba(var(--accent-rgb),.25))}
+  @keyframes breathe{0%,100%{opacity:.72}50%{opacity:1}}
+  @keyframes sweep{to{transform:rotate(360deg)}}
+  .reticle-wrap.is-pulse{animation:wrapPulse .48s ease}
+  @keyframes wrapPulse{0%{transform:scale(.985);filter:brightness(1.35)}100%{transform:scale(1);filter:brightness(1)}}
+
+  @media (max-width:1100px){
+    .layout{grid-template-columns:124px minmax(0,1fr)}
+    .side{grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 22px;align-items:start}
+    .side > .side-kicker{grid-column:1 / -1}
+    .side .sel-head{grid-column:1}
+    .side .big-score{grid-column:1;margin-top:8px}
+    .side .meta-line{grid-column:1;align-self:start}
+    .side .node-list{grid-column:2;grid-row:2 / span 3;margin-top:10px;border-top:0;padding-top:0;border-left:1px solid var(--line);padding-left:14px}
+    .side .side-note{grid-column:1 / -1}
+  }
+  @media (max-width:760px){
+    .app{padding:16px 14px 18px}
+    .head{align-items:flex-start}
+    .status{gap:12px 18px}
+    .layout{grid-template-columns:minmax(0,1fr);min-height:0;gap:12px;margin-top:12px}
+    .rail{flex-direction:row;flex-wrap:wrap;gap:8px 18px;justify-content:flex-start;padding:0 2px}
+    .rail-item{flex-direction:column;align-items:flex-start;gap:2px}
+    .rail-b{display:none}
+    .stage{min-height:0;padding:12px 12px 10px}
+    .stage-main{padding:2px 0}
+    .reticle-wrap{width:min(100%,360px)}
+    .node-tag:not(.is-sel){display:none}
+    .side{display:flex;padding:14px}
+    .side .node-list{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:6px;margin-top:10px}
+    .tune{padding:10px 12px;gap:10px 14px}
+    .tune-hint{margin-left:0;flex-basis:100%}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none !important;transition:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="head">
+    <div>
+      <div class="brandline">EVXL / 场记 · CORE SAMPLE</div>
+      <div class="title-row"><h1>场记</h1><span class="en">方案 C · 准星核心</span></div>
+      <p class="sub">今日游玩 · 最近一局 · 项目维度 <b>· 概念样板，不改动正式站</b></p>
+    </div>
+    <div class="status" aria-label="状态">
+      <div class="status-item"><div class="status-k">KOVAAK</div><div class="status-v is-accent"><i class="dot"></i>DEMO</div></div>
+      <div class="status-item"><div class="status-k">LOCAL STATS</div><div class="status-v" id="st-last">2026-12-14 21:08</div></div>
+      <div class="status-item"><div class="status-k">CORE SYNC</div><div class="status-v is-accent" id="st-sync">86.7%</div></div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="rail" aria-label="核心指标">
+      <div>
+        <div class="rail-item"><span class="rail-k">SELECT PB</span><b class="rail-v" id="rail-pb">92.4%</b></div>
+        <div class="rail-b"><i id="rail-pb-bar" style="--w:92.4%"></i></div>
+      </div>
+      <div>
+        <div class="rail-item"><span class="rail-k">RUNS</span><b class="rail-v" id="rail-runs">11</b></div>
+        <div class="rail-b"><i id="rail-runs-bar" style="--w:55%"></i></div>
+      </div>
+      <div>
+        <div class="rail-item"><span class="rail-k">NODES</span><b class="rail-v" id="rail-nodes">06 / 06</b></div>
+        <div class="rail-b"><i style="--w:100%"></i></div>
+      </div>
+      <div class="rail-item"><span class="rail-k">STATE</span><b class="rail-v">DEMO</b></div>
+    </aside>
+
+    <section class="stage motion-breath" id="stage" aria-label="准星核心舞台">
+      <div class="stage-top">
+        <div class="stage-tag"><b>CORE // LIVE</b><span>今日核心 · 准星</span></div>
+        <div class="stage-sync"><span>CORE SYNC</span><b id="stage-sync">86.7%</b></div>
+      </div>
+      <div class="stage-main">
+        <div class="reticle-wrap" id="reticleWrap">
+          <svg class="reticle-svg" id="reticleSvg" viewBox="0 0 600 600" role="img" aria-label="准星核心可视化，外圈刻度点代表今日项目"></svg>
+          <div class="node-tags" id="nodeTags"></div>
+          <div class="center-readout"><div class="v"><span id="center-sync">86.7</span><small>%</small></div><div class="k">CORE SYNC</div></div>
+        </div>
+      </div>
+      <div class="stage-foot">
+        <span>点选节点查看右侧详情 · 外圈刻度 = 今日项目</span>
+        <div class="stage-actions">
+          <button class="mini-btn" type="button" id="btnSim">模拟新一局</button>
+          <button class="mini-btn" type="button" id="btnReset">重置数据</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side" aria-label="选中节点">
+      <div class="side-kicker"><span>SELECTED NODE</span><b id="side-code">N01</b></div>
+      <div class="sel-head">
+        <div style="min-width:0">
+          <h2 id="side-name">Popcorn MV Medium</h2>
+          <small id="side-time">LAST SYNC 2026-12-14 21:08</small>
+        </div>
+        <div class="gauge" id="side-gauge" style="--p:92.4"><div class="gauge-in"><b id="side-pct">92.4%</b><small>PB</small></div></div>
+      </div>
+      <div class="big-score"><strong id="side-score">462</strong><em>分</em><span class="delta" id="side-delta">5 局</span></div>
+      <div class="meta-line">
+        <span>ACC <b id="side-acc">64.3%</b></span>
+        <span>TTK <b id="side-ttk">0.420s</b></span>
+        <span>SENS <b id="side-sens">0.32</b></span>
+        <span>DPI <b id="side-dpi">1600</b></span>
+      </div>
+      <div class="node-list" id="nodeList" role="list"></div>
+      <p class="side-note">圆环进度 = 今日最佳 / 本地最佳 · 外圈节点 = 今日项目 · 强调色节点 = 最近一局。点任意节点可切换右侧详情。</p>
+    </aside>
+  </div>
+
+  <section class="tune" aria-label="样板个性化">
+    <div class="tune-g">
+      <span class="tune-k">准星形态</span>
+      <div class="seg" id="segShape" role="group" aria-label="准星形态">
+        <button type="button" data-shape="ring" class="is-on">圆环</button>
+        <button type="button" data-shape="hybrid">混合</button>
+        <button type="button" data-shape="cross">十字</button>
+      </div>
+    </div>
+    <div class="tune-g">
+      <span class="tune-k">强调色</span>
+      <div class="swatches" id="swatches" role="group" aria-label="强调色">
+        <button type="button" class="sw is-on" data-accent="ice" style="--c:#4DE3FF" title="冰青" aria-label="冰青"></button>
+        <button type="button" class="sw" data-accent="gold" style="--c:#E6B566" title="琥珀金" aria-label="琥珀金"></button>
+        <button type="button" class="sw" data-accent="green" style="--c:#66E3A4" title="终端绿" aria-label="终端绿"></button>
+        <button type="button" class="sw" data-accent="white" style="--c:#E6EEF2" title="冷白" aria-label="冷白"></button>
+      </div>
+    </div>
+    <div class="tune-g">
+      <span class="tune-k">动效</span>
+      <div class="seg" id="segMotion" role="group" aria-label="动效">
+        <button type="button" data-motion="static">静态</button>
+        <button type="button" data-motion="breath" class="is-on">呼吸</button>
+        <button type="button" data-motion="scan">扫描</button>
+      </div>
+    </div>
+    <div class="tune-g">
+      <span class="tune-k">背景</span>
+      <div class="seg" id="segBg" role="group" aria-label="背景">
+        <button type="button" data-bg="plain" class="is-on">纯黑</button>
+        <button type="button" data-bg="grid">微网格</button>
+      </div>
+    </div>
+    <span class="tune-hint">点节点切换 · 设置会记住；正式版将按账号记忆</span>
+  </section>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const ACCENTS = {
+    ice:   { name:'冰青',   hex:'#4DE3FF', rgb:'77,227,255' },
+    gold:  { name:'琥珀金', hex:'#E6B566', rgb:'230,181,102' },
+    green: { name:'终端绿', hex:'#66E3A4', rgb:'102,227,164' },
+    white: { name:'冷白',   hex:'#E6EEF2', rgb:'230,238,242' }
+  };
+  const BASE_NODES = [
+    { id:'popcorn', code:'N01', name:'Popcorn MV Medium',       ratio:92.4, todayRuns:5, score:462,  acc:'64.3%', ttk:'0.420s', sens:'0.32', dpi:'1600', lastAt:'2026-12-14 21:08' },
+    { id:'aether',  code:'N02', name:'VT Aether Advanced S5',   ratio:92.1, todayRuns:2, score:2947, acc:'50.5%', ttk:'—',      sens:'0.2334', dpi:'1600', lastAt:'2026-12-14 20:54' },
+    { id:'close',   code:'N03', name:'Close Long Strafes 5s',   ratio:91.1, todayRuns:1, score:1284, acc:'66.1%', ttk:'—',      sens:'0.32', dpi:'1600', lastAt:'2026-12-14 20:41' },
+    { id:'wall',    code:'N04', name:'1wall 6targets small',    ratio:86.8, todayRuns:1, score:1320, acc:'58.2%', ttk:'—',      sens:'0.30', dpi:'1600', lastAt:'2026-12-14 20:33' },
+    { id:'smooth',  code:'N05', name:'Smoothbot Voltaic',       ratio:71.9, todayRuns:1, score:1150, acc:'61.0%', ttk:'—',      sens:'0.30', dpi:'1600', lastAt:'2026-12-14 20:22' },
+    { id:'ground',  code:'N06', name:'VT Ground Plaza Novice',  ratio:86.0, todayRuns:1, score:860,  acc:'57.4%', ttk:'—',      sens:'0.30', dpi:'1600', lastAt:'2026-12-14 20:11' }
+  ];
+  const STORE = 'evxl.liveCoreC.sample.v1';
+  const UI_DEFAULT = { shape:'ring', accent:'ice', motion:'breath', bg:'plain' };
+  let ui = { ...UI_DEFAULT };
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE) || '{}');
+    if (saved && typeof saved === 'object') {
+      if (['ring','hybrid','cross'].includes(saved.shape)) ui.shape = saved.shape;
+      if (ACCENTS[saved.accent]) ui.accent = saved.accent;
+      if (['static','breath','scan'].includes(saved.motion)) ui.motion = saved.motion;
+      if (['plain','grid'].includes(saved.bg)) ui.bg = saved.bg;
+    }
+  } catch (e) {}
+
+  let nodes = BASE_NODES.map((n) => ({ ...n }));
+  let selectedId = 'popcorn';
+  let latestId = 'popcorn';
+
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const nodeById = (id) => nodes.find((n) => n.id === id) || nodes[0];
+  const syncOf = () => nodes.reduce((a, n) => a + Number(n.ratio || 0), 0) / nodes.length;
+  const fmtPct = (v) => `${Number(v).toFixed(1).replace(/\.0$/, '')}%`;
+  const polar = (r, deg) => {
+    const a = (deg - 90) * Math.PI / 180;
+    return [300 + r * Math.cos(a), 300 + r * Math.sin(a)];
+  };
+  const arcPath = (r, a0, a1) => {
+    const [x0, y0] = polar(r, a0), [x1, y1] = polar(r, a1);
+    const large = Math.abs(a1 - a0) > 180 ? 1 : 0;
+    return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  };
+
+  function applyTheme() {
+    const a = ACCENTS[ui.accent] || ACCENTS.ice;
+    const root = document.documentElement.style;
+    root.setProperty('--accent', a.hex);
+    root.setProperty('--accent-rgb', a.rgb);
+    const stage = $('#stage');
+    stage.classList.toggle('is-grid', ui.bg === 'grid');
+    stage.classList.remove('motion-static', 'motion-breath', 'motion-scan');
+    stage.classList.add('motion-' + ui.motion);
+    // controls
+    document.querySelectorAll('#segShape button').forEach((b) => {
+      const on = b.dataset.shape === ui.shape;
+      b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on);
+    });
+    document.querySelectorAll('#segMotion button').forEach((b) => {
+      const on = b.dataset.motion === ui.motion;
+      b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on);
+    });
+    document.querySelectorAll('#segBg button').forEach((b) => {
+      const on = b.dataset.bg === ui.bg;
+      b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on);
+    });
+    document.querySelectorAll('#swatches .sw').forEach((b) => {
+      const on = b.dataset.accent === ui.accent;
+      b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on);
+    });
+  }
+
+  function renderSvg() {
+    const sync = syncOf();
+    const shape = ui.shape;
+    const R_OUT = 230, R_PROG = 196, R_INNER = 92, R_BG = 284;
+    let s = '';
+    // 背景同心圆
+    s += `<circle class="bg-ring" cx="300" cy="300" r="${R_BG}"/>`;
+    s += `<circle class="bg-ring is-dash" cx="300" cy="300" r="150"/>`;
+    // 外圈刻度（每 3° 一根，30° 长刻度，15° 中刻度）
+    for (let deg = 0; deg < 360; deg += 3) {
+      const major = deg % 30 === 0, mid = !major && deg % 15 === 0;
+      const len = major ? 13 : mid ? 8 : 4;
+      const [x0, y0] = polar(R_OUT, deg), [x1, y1] = polar(R_OUT + len, deg);
+      s += `<line class="tick${major ? ' is-major' : mid ? ' is-mid' : ''}" x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}"/>`;
+    }
+    // 主环：十字形态在四个正方向留缺口
+    if (shape === 'cross') {
+      [[4,86],[94,176],[184,266],[274,356]].forEach(([a0,a1]) => { s += `<path class="ring-main" d="${arcPath(R_OUT, a0, a1)}"/>`; });
+    } else {
+      s += `<circle class="ring-main" cx="300" cy="300" r="${R_OUT}"/>`;
+    }
+    // 内环与进度环
+    s += `<circle class="ring-inner" cx="300" cy="300" r="${R_INNER}"/>`;
+    s += `<circle class="ring-prog-bg" cx="300" cy="300" r="${R_PROG}"/>`;
+    s += `<circle class="ring-prog" cx="300" cy="300" r="${R_PROG}" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="${(100 - sync).toFixed(2)}" transform="rotate(-90 300 300)"/>`;
+    // 十字/混合：长准星臂
+    if (shape !== 'ring') {
+      [0,90,180,270].forEach((deg) => {
+        const [x0, y0] = polar(44, deg), [x1, y1] = polar(R_OUT - 8, deg);
+        s += `<line class="reticle-arm" x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}"/>`;
+      });
+    }
+    // 中心短准星 + 中心点
+    [0,90,180,270].forEach((deg) => {
+      const [x0, y0] = polar(13, deg), [x1, y1] = polar(31, deg);
+      s += `<line class="reticle-mark" x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}"/>`;
+    });
+    s += `<g class="reticle-core"><circle class="reticle-halo" cx="300" cy="300" r="10"/><circle class="reticle-dot" cx="300" cy="300" r="3.2"/></g>`;
+
+    // 选中节点：高亮弧 + 虚线连接
+    const selIdx = Math.max(0, nodes.findIndex((n) => n.id === selectedId));
+    const selDeg = selIdx * 60;
+    const [sx, sy] = polar(R_OUT, selDeg);
+    s += `<path class="sel-arc" d="${arcPath(R_OUT, selDeg - 9, selDeg + 9)}"/>`;
+    const [l0x, l0y] = polar(108, selDeg), [l1x, l1y] = polar(188, selDeg);
+    s += `<line class="sel-link" x1="${l0x.toFixed(2)}" y1="${l0y.toFixed(2)}" x2="${l1x.toFixed(2)}" y2="${l1y.toFixed(2)}"/>`;
+
+    // 节点
+    nodes.forEach((n, i) => {
+      const deg = i * 60;
+      const [x, y] = polar(R_OUT, deg);
+      const isSel = n.id === selectedId;
+      const isLatest = n.id === latestId;
+      s += `<g data-node="${esc(n.id)}">`;
+      const [t0x, t0y] = polar(R_OUT, deg), [t1x, t1y] = polar(R_OUT + 12, deg);
+      s += `<line class="node-tick" x1="${t0x.toFixed(2)}" y1="${t0y.toFixed(2)}" x2="${t1x.toFixed(2)}" y2="${t1y.toFixed(2)}"/>`;
+      s += `<circle class="node-dot${isLatest ? ' is-latest' : ''}${isSel ? ' is-sel' : ''}" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${isSel ? 6.2 : 4.8}"/>`;
+      if (isSel) {
+        s += `<path class="sel-bracket" d="M-12 -7 V-12 H-7 M7 -12 H12 V-7 M12 7 V12 H7 M-7 12 H-12 V7" transform="translate(${x.toFixed(2)} ${y.toFixed(2)})"/>`;
+      }
+      s += `<circle class="node-hit" data-node="${esc(n.id)}" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="20"/>`;
+      s += `</g>`;
+    });
+
+    // 扫描弧
+    const sweepLen = 36;
+    s += `<g class="sweep"><path class="sweep-arc-soft" d="${arcPath(R_OUT, 0, sweepLen)}"/><path class="sweep-arc" d="${arcPath(R_OUT, 0, sweepLen)}"/></g>`;
+    $('#reticleSvg').innerHTML = s;
+  }
+
+  function renderTags() {
+    const host = $('#nodeTags');
+    let html = '';
+    nodes.forEach((n, i) => {
+      const deg = i * 60;
+      const a = (deg - 90) * Math.PI / 180;
+      const cos = Math.cos(a), sin = Math.sin(a);
+      const x = 50 + cos * 44.5, y = 50 + sin * 44.5;
+      let tf = 'translate(-50%,-50%)';
+      if (cos > 0.25) tf = 'translate(8px,-50%)';
+      else if (cos < -0.25) tf = 'translate(calc(-100% - 8px),-50%)';
+      const cls = ['node-tag', n.id === selectedId ? 'is-sel' : '', n.id === latestId ? 'is-latest' : ''].filter(Boolean).join(' ');
+      html += `<button type="button" class="${cls}" data-node="${esc(n.id)}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;transform:${tf}" title="${esc(n.name)}">
+        <span class="code">${esc(n.code)}</span><span class="pct">${fmtPct(n.ratio)}</span>
+      </button>`;
+    });
+    host.innerHTML = html;
+  }
+
+  function renderSide() {
+    const n = nodeById(selectedId);
+    $('#side-code').textContent = n.code;
+    $('#side-name').textContent = n.name;
+    $('#side-time').textContent = 'LAST SYNC ' + n.lastAt;
+    $('#side-gauge').style.setProperty('--p', n.ratio);
+    $('#side-pct').textContent = fmtPct(n.ratio);
+    $('#side-score').textContent = String(n.score);
+    $('#side-delta').textContent = `${n.todayRuns} 局`;
+    $('#side-acc').textContent = n.acc || '—';
+    $('#side-ttk').textContent = n.ttk || '—';
+    $('#side-sens').textContent = n.sens || '—';
+    $('#side-dpi').textContent = n.dpi || '—';
+    $('#nodeList').innerHTML = nodes.map((x) => `<button type="button" class="node-row${x.id === selectedId ? ' is-active' : ''}" data-node="${esc(x.id)}" role="listitem">
+      <span class="code">${esc(x.code)}</span><span class="name">${esc(x.name)}</span><span class="pct">${fmtPct(x.ratio)}</span><span class="runs">${x.todayRuns}</span>
+    </button>`).join('');
+  }
+
+  function renderRail() {
+    const sync = syncOf();
+    const totalRuns = nodes.reduce((a, n) => a + n.todayRuns, 0);
+    const pb = Math.max(...nodes.map((n) => n.ratio), 0);
+    $('#st-sync').textContent = fmtPct(sync);
+    $('#stage-sync').textContent = fmtPct(sync);
+    $('#center-sync').textContent = sync.toFixed(1);
+    $('#rail-pb').textContent = fmtPct(pb);
+    $('#rail-pb-bar').style.setProperty('--w', pb + '%');
+    $('#rail-runs').textContent = String(totalRuns);
+    $('#rail-runs-bar').style.setProperty('--w', Math.min(100, totalRuns / 20 * 100) + '%');
+    $('#rail-nodes').textContent = `${String(nodes.length).padStart(2,'0')} / ${String(nodes.length).padStart(2,'0')}`;
+    const n = nodeById(selectedId);
+    $('#st-last').textContent = n.lastAt;
+  }
+
+  function saveUi() {
+    try { localStorage.setItem(STORE, JSON.stringify(ui)); } catch (e) {}
+  }
+  function render() {
+    applyTheme();
+    renderSvg();
+    renderTags();
+    renderSide();
+    renderRail();
+  }
+  function selectNode(id) {
+    if (!nodes.some((n) => n.id === id)) return;
+    selectedId = id;
+    render();
+  }
+  function pulse() {
+    const wrap = $('#reticleWrap');
+    wrap.classList.remove('is-pulse');
+    void wrap.offsetWidth;
+    wrap.classList.add('is-pulse');
+  }
+  function simRun() {
+    const n = nodeById(selectedId);
+    n.todayRuns += 1;
+    n.ratio = Math.min(100, Math.round((n.ratio + 1.2) * 10) / 10);
+    n.score = Math.round(n.score * 1.04);
+    const d = new Date();
+    const p = (x) => String(x).padStart(2, '0');
+    n.lastAt = `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    latestId = n.id;
+    render();
+    pulse();
+  }
+  function resetData() {
+    nodes = BASE_NODES.map((n) => ({ ...n }));
+    selectedId = 'popcorn';
+    latestId = 'popcorn';
+    render();
+    pulse();
+  }
+
+  // 事件
+  $('#reticleSvg').addEventListener('click', (e) => {
+    const g = e.target.closest('[data-node]');
+    if (g) selectNode(g.dataset.node);
+  });
+  $('#nodeTags').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-node]');
+    if (b) selectNode(b.dataset.node);
+  });
+  $('#nodeList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-node]');
+    if (b) selectNode(b.dataset.node);
+  });
+  $('#btnSim').addEventListener('click', simRun);
+  $('#btnReset').addEventListener('click', resetData);
+  $('#segShape').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-shape]'); if (!b) return;
+    ui.shape = b.dataset.shape; saveUi(); applyTheme(); renderSvg();
+  });
+  $('#segMotion').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-motion]'); if (!b) return;
+    ui.motion = b.dataset.motion; saveUi(); applyTheme();
+  });
+  $('#segBg').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-bg]'); if (!b) return;
+    ui.bg = b.dataset.bg; saveUi(); applyTheme();
+  });
+  $('#swatches').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-accent]'); if (!b) return;
+    ui.accent = b.dataset.accent; saveUi(); applyTheme();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

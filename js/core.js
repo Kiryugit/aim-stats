@@ -834,8 +834,25 @@
     };
   }
 
+  /** 同一天只留最后一条（v1.34.20）：旧版「记录快照」会在同一天 force 追加多条重复点，
+      能把 1 天数据凑成 3 个点误判成平台期，也让曲线在同一天抖动。读取侧统一按 day 去重，
+      已经被写脏的 localStorage 也就自动修回来了。返回按时间升序。 */
+  function byDayLast(history) {
+    const sorted = (history || []).slice().sort((a, b) => new Date(a.t).getTime() - new Date(b.t).getTime());
+    const out = [];
+    const idx = Object.create(null);
+    for (const h of sorted) {
+      if (!h) continue;
+      const day = h.day || String(h.t || '').slice(0, 10);
+      if (!day) continue;
+      if (idx[day] == null) { idx[day] = out.length; out.push(h); }
+      else out[idx[day]] = h;
+    }
+    return out;
+  }
+
   function historySeries(history) {
-    const list = (history || []).slice().sort((a, b) => new Date(a.t).getTime() - new Date(b.t).getTime());
+    const list = byDayLast(history);
     const kinds = ['skill', 'versatility', 'career', 'consistency'];
     const series = {};
     for (const k of kinds) {
@@ -850,7 +867,7 @@
 
   /** 相邻快照的变化（用于"上次同步以来"） */
   function historyDelta(history) {
-    const list = (history || []).slice().sort((a, b) => new Date(a.t).getTime() - new Date(b.t).getTime());
+    const list = byDayLast(history);
     if (list.length < 2) return null;
     const a = list[list.length - 2], b = list[list.length - 1];
     const out = {};
@@ -867,10 +884,8 @@
    * 只认带 perScenario 的快照 —— 老记录没这个字段，硬算会得出"所有场景都是 0"的假象。
    */
   function scenarioTrend(history) {
-    const list = (history || [])
-      .filter((h) => h && h.perScenario && Object.keys(h.perScenario).length)
-      .slice()
-      .sort((a, b) => new Date(a.t).getTime() - new Date(b.t).getTime());
+    const list = byDayLast((history || [])
+      .filter((h) => h && h.perScenario && Object.keys(h.perScenario).length));
     const days = list.map((h) => h.day || String(h.t || '').slice(0, 10));
     const names = new Set();
     for (const h of list) for (const n in h.perScenario) names.add(n);

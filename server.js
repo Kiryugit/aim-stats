@@ -82,9 +82,17 @@ function bodyOf(req) {
 async function proxy(req, res, url) {
   const target = UPSTREAM + url.pathname.replace(/^\/api/, '') + url.search;
   try {
+    const chunks = [];
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      for await (const c of req) chunks.push(c);
+    }
+    const body = Buffer.concat(chunks);
+    const headers = { accept: 'application/json', 'user-agent': 'evxl-dashboard-local' };
+    if (body.length) headers['content-type'] = req.headers['content-type'] || 'application/json';
     const upstream = await fetch(target, {
       method: req.method,
-      headers: { accept: 'application/json', 'user-agent': 'evxl-dashboard-local' },
+      headers,
+      body: body.length ? body : undefined,
       cache: 'no-store'
     });
     const buf = Buffer.from(await upstream.arrayBuffer());
