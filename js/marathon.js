@@ -1450,6 +1450,9 @@
       const idx = rankNamesCmp.indexOf(nm);
       return (B && B.rankColor) ? B.rankColor(diffCmp, rankNamesCmp, idx) : '';
     });
+    const myKinds = (app.player && Array.isArray(app.player.kinds)) ? app.player.kinds : [];
+    const otherKinds = (c.profile && Array.isArray(c.profile.kinds)) ? c.profile.kinds : [];
+    const radar = (B && B.compareDimensions) ? B.compareDimensions(myKinds, otherKinds) : null;
     const data = {
       view: 'compare',
       defsReady: defs.length > 0,
@@ -1473,6 +1476,11 @@
       busy: !!state.cmpBusy,
       accounts,
       tierColors,
+      myKindsReady: myKinds.length > 0,
+      otherKindsReady: otherKinds.length > 0,
+      profileLoading: !!c.profileLoading,
+      profileError: c.profileError || '',
+      radar,
       lbReady: !!lb,
       lbCount: lb ? (lb.rows || []).length : 0,
       myLoading: !!app.benchLoading,
@@ -1858,6 +1866,123 @@
     if (p.source === 'rank' || /^rank/.test(String(p.source || ''))) return p.rank ? '排行榜 #' + p.rank : '排行榜';
     return '手动添加';
   }
+  /* v1.34.56 · 玩家对比 · 七项能力雷达（一个七边形叠两个玩家；刻度 Top% 越低越外扩） */
+  function cmpTopTxt(v) {
+    const n = Number(v);
+    if (v == null || !Number.isFinite(n) || n <= 0) return '—';
+    return (n < 1 ? n.toFixed(2) : n.toFixed(1)) + '%';
+  }
+  function cmpDeltaTxt(v) {
+    const n = Math.abs(Number(v));
+    if (!Number.isFinite(n)) return '';
+    return n < 0.01 ? n.toFixed(3) : (n < 1 ? n.toFixed(2) : n.toFixed(1));
+  }
+  function cmpRadarSvg(r, hasMine, hasOther) {
+    const W = 380, H = 336, cx = 190, cy = 168, R = 108;
+    const pt = (i, rr) => {
+      const a = (-90 + i * 360 / 7) * Math.PI / 180;
+      return [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr];
+    };
+    const f1 = (n) => (Math.round(n * 10) / 10).toString();
+    const rings = [1 / 3, 2 / 3, 1].map((f, k) => {
+      const pts = r.axes.map((_, i) => { const [x, y] = pt(i, R * f); return f1(x) + ',' + f1(y); }).join(' ');
+      return `<polygon class="cmp-rd-ring${k === 2 ? ' is-outer' : ''}" points="${pts}"></polygon>`;
+    }).join('');
+    const spokes = r.axes.map((_, i) => {
+      const [x, y] = pt(i, R);
+      return `<line class="cmp-rd-axis" data-cmp-daxis="${i}" x1="${cx}" y1="${cy}" x2="${f1(x)}" y2="${f1(y)}"></line>`;
+    }).join('');
+    const ticks = [[1, '0.1%'], [2 / 3, '1%'], [1 / 3, '10%']].map(([f, t]) =>
+      `<text class="cmp-rd-tick" x="${cx + 6}" y="${f1(cy - R * f + 4)}" text-anchor="start">${t}</text>`
+    ).join('');
+    const labels = r.axes.map((a, i) => {
+      const [x, y] = pt(i, R + 22);
+      const deg = -90 + i * 360 / 7;
+      const c = Math.cos(deg * Math.PI / 180);
+      const anchor = c > 0.25 ? 'start' : (c < -0.25 ? 'end' : 'middle');
+      return `<text class="cmp-rd-lab" data-cmp-daxis="${i}" x="${f1(x)}" y="${f1(y + 4)}" text-anchor="${anchor}">${esc(a.cn)}</text>`;
+    }).join('');
+    const polyPts = (side) => r.axes.map((a, i) => {
+      const v = a[side];
+      const [x, y] = pt(i, v.played ? R * v.r : 0);
+      return f1(x) + ',' + f1(y);
+    }).join(' ');
+    const anyPlayed = (side) => r.axes.some((a) => a[side].played);
+    const dots = (side, cls) => r.axes.map((a, i) => {
+      const v = a[side];
+      if (!v.played) return '';
+      const [x, y] = pt(i, R * v.r);
+      return `<circle class="cmp-rd-dot ${cls}" data-cmp-daxis="${i}" cx="${f1(x)}" cy="${f1(y)}" r="${cls === 'is-me' ? 3.5 : 3.2}"></circle>`;
+    }).join('');
+    const otherPoly = (hasOther && anyPlayed('other')) ? `<polygon class="cmp-rd-poly is-other" points="${polyPts('other')}"></polygon>` : '';
+    const minePoly = (hasMine && anyPlayed('mine')) ? `<polygon class="cmp-rd-poly is-me" points="${polyPts('mine')}"></polygon>` : '';
+    const otherDots = hasOther ? dots('other', 'is-other') : '';
+    const mineDots = hasMine ? dots('mine', 'is-me') : '';
+    const aria = '七项能力雷达图：' + r.axes.map((a) =>
+      `${a.cn} 我 ${a.mine.played ? cmpTopTxt(a.mine.top) : '未涉及'}，对方 ${a.other.played ? cmpTopTxt(a.other.top) : '未涉及'}`
+    ).join('；');
+    return `<svg class="cmp-radar-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(aria)}">
+      ${rings}${spokes}${ticks}${otherPoly}${minePoly}${otherDots}${mineDots}${labels}
+      <circle class="cmp-rd-center" cx="${cx}" cy="${cy}" r="2.5"></circle>
+    </svg>`;
+  }
+  function renderCompareRadar(d) {
+    const r = d.radar;
+    const hasMine = !!d.myKindsReady;
+    const hasOther = !!d.otherKindsReady;
+    if (!r || (!hasMine && !hasOther && !d.profileLoading && !d.profileError)) return '';
+    const p = d.player || {};
+    const sm = r.summary || { mineLead: 0, otherLead: 0, tie: 0, missing: 0 };
+    let sumHtml = '';
+    if (hasMine && hasOther) {
+      sumHtml = `<span class="cmp-rd-sum is-me">我领先 <b>${sm.mineLead}</b></span><span class="cmp-rd-sum is-other">对方领先 <b>${sm.otherLead}</b></span><span class="cmp-rd-sum is-tie">持平 <b>${sm.tie}</b></span><span class="cmp-rd-sum is-miss">未涉及 <b>${sm.missing}</b></span>`;
+    } else if (!hasMine) {
+      sumHtml = `<span class="cmp-rd-sum is-miss">我的 EVXL 资料尚未同步</span>`;
+    } else {
+      sumHtml = `<span class="cmp-rd-sum is-miss">${esc(p.name || '对方')} 的维度数据暂缺</span>`;
+    }
+    const states = [];
+    if (d.profileLoading && !hasOther) states.push(`<div class="cmp-rd-state is-loading">正在读取 ${esc(p.name || '对方')} 的 EVXL 七项能力…</div>`);
+    if (d.profileError && !hasOther) states.push(`<div class="cmp-rd-state is-error">${esc(d.profileError)}</div>`);
+    if (!hasMine) states.push(`<div class="cmp-rd-state">我的 EVXL 七项能力还没同步；同步完成后会显示我的轮廓。</div>`);
+    const rows = r.axes.map((a) => {
+      const mTxt = a.mine.played ? cmpTopTxt(a.mine.top) : '—';
+      const oTxt = a.other.played ? cmpTopTxt(a.other.top) : '—';
+      let label = '未涉及', delta = '';
+      if (a.outcome === 'mineLead') { label = '我领先'; delta = 'Δ ' + cmpDeltaTxt(a.diff); }
+      else if (a.outcome === 'otherLead') { label = '对方领先'; delta = 'Δ ' + cmpDeltaTxt(a.diff); }
+      else if (a.outcome === 'tie') { label = '持平'; delta = 'Δ 0'; }
+      const aria = `${a.cn} ${a.en}：我 ${mTxt}，对方 ${oTxt}，${label}${delta ? ' ' + delta : ''}`;
+      return `<div class="cmp-drow is-${esc(a.outcome)}" role="listitem" tabindex="0" data-cmp-drow="${a.index}" aria-label="${esc(aria)}">
+        <span class="cmp-dname"><b>${esc(a.cn)}</b><small>${esc(a.en)}</small></span>
+        <span class="cmp-dval is-me${a.mine.played ? '' : ' is-blank'}">${esc(mTxt)}</span>
+        <span class="cmp-dval is-other${a.other.played ? '' : ' is-blank'}">${esc(oTxt)}</span>
+        <span class="cmp-dres"><b>${esc(label)}</b>${delta ? `<small>${esc(delta)}</small>` : ''}</span>
+      </div>`;
+    }).join('');
+    const svg = cmpRadarSvg(r, hasMine, hasOther);
+    return `<section class="cmp-radar" aria-label="七项能力对比">
+      <div class="cmp-radar-head">
+        <div><span class="p-kicker ink">DIMENSION RADAR / 七维</span><h3 class="cmp-radar-title">七项能力对比</h3></div>
+        <div class="cmp-radar-sum">${sumHtml}</div>
+      </div>
+      <div class="cmp-radar-main">
+        <div class="cmp-radar-chart">${svg}</div>
+        <div class="cmp-radar-side">
+          <div class="cmp-radar-legend">
+            <span class="cmp-rleg is-me"><i></i>我 · ${esc(d.me.name)}</span>
+            <span class="cmp-rleg is-other"><i></i>对方 · ${esc(p.name || '—')}</span>
+          </div>
+          ${states.join('')}
+          <div class="cmp-dtable" role="list" aria-label="七项能力数值对比">
+            <div class="cmp-drow is-head" aria-hidden="true"><span class="cmp-dh is-name">维度 / 能力</span><span class="cmp-dh is-v">我 Top%</span><span class="cmp-dh is-v">对方 Top%</span><span class="cmp-dh is-res">对比</span></div>
+            ${rows}
+          </div>
+          <p class="cmp-radar-note">EVXL 全站七项能力 Top%，越低越强；刻度：外圈 Top 0.1% · 1% · 10% · 中心 100%。Δ 为 Top% 差值（百分点）；与上方 Benchmark 逐场景对比是两套口径。</p>
+        </div>
+      </div>
+    </section>`;
+  }
   function renderTrainCompareBench(d) {
     if (!d.defsReady) return plate('dark train-dark cmp-bench', `<div class="cmp-state is-loading"><b>正在读取 Benchmark 定义…</b></div>`);
     if (!d.bench) return '';
@@ -1954,6 +2079,7 @@
   function renderTrainCompareResult(d) {
     const p = d.player;
     if (!p) return '';
+    const radarHtml = renderCompareRadar(d);
     const errs = [];
     if (d.myError) errs.push('我方数据：' + d.myError);
     if (d.otherError) errs.push('对方数据：' + d.otherError);
@@ -1963,6 +2089,7 @@
           <b>正在读取 ${esc(p.name)} 的 Benchmark 进度…</b>
           <small>${d.myLoading ? '同时同步我的 Benchmark 数据。' : '我的进度已就绪。'}</small>
         </div>
+        ${radarHtml}
       `);
     }
     if (errs.length || !d.summary) {
@@ -1975,6 +2102,7 @@
           ${(errs.length ? errs : ['暂无可用数据，稍后重试。']).map((e) => `<span class="cmp-err-line">${esc(e)}</span>`).join('')}
           <small>如果对方没打过这个 Benchmark，或数据接口不可用，就读不到；不会用估算值代替。</small>
         </div>
+        ${radarHtml}
       `);
     }
     const s = d.summary;
@@ -2101,6 +2229,7 @@
           <small>${deltaSubHtml}</small>
         </div>
       </div>
+      ${radarHtml}
       ${outcomeChips}
       ${filterHtml}
       ${tableHtml}
@@ -4439,6 +4568,7 @@
     /* 指针离开主区（如回到侧栏/顶栏/底栏）时 mouseover 不再触发，单独用 mouseleave 兜底复位 */
     main.addEventListener('mouseleave', () => {
       rsLiteRow(null);
+      cmpRadarHot(null);
       const strip = document.querySelector('#scr-live .rs-strip-txt');
       if (!strip) return;
       const def = strip.getAttribute('data-rs-def') || '';
@@ -4456,6 +4586,29 @@
     main.addEventListener('focusout', (e) => {
       const to = e.relatedTarget;
       if (!to || !to.closest || !to.closest('.rs-cell')) rsLiteRow(null);
+    });
+    /* v1.34.56 · 玩家对比 · 七维雷达：悬停/聚焦明细行 → 同步高亮对应轴与两个玩家顶点 */
+    const cmpRadarHot = (idx) => {
+      const card = document.querySelector('#scr-train .cmp-radar');
+      if (!card) return;
+      card.querySelectorAll('.is-hot').forEach((el) => el.classList.remove('is-hot'));
+      if (idx == null || idx === '') return;
+      const k = String(idx);
+      const row = card.querySelector('.cmp-drow[data-cmp-drow="' + k + '"]');
+      if (row) row.classList.add('is-hot');
+      card.querySelectorAll('[data-cmp-daxis="' + k + '"]').forEach((el) => el.classList.add('is-hot'));
+    };
+    main.addEventListener('mouseover', (e) => {
+      const row = e.target.closest ? e.target.closest('[data-cmp-drow]') : null;
+      cmpRadarHot(row ? row.getAttribute('data-cmp-drow') : null);
+    });
+    main.addEventListener('focusin', (e) => {
+      const row = e.target.closest ? e.target.closest('[data-cmp-drow]') : null;
+      cmpRadarHot(row ? row.getAttribute('data-cmp-drow') : null);
+    });
+    main.addEventListener('focusout', (e) => {
+      const to = e.relatedTarget;
+      if (!to || !to.closest || !to.closest('[data-cmp-drow]')) cmpRadarHot(null);
     });
     main.addEventListener('click', (e) => {
       const root = e.target.closest('.mv-root');

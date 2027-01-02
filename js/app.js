@@ -222,8 +222,12 @@ const LB_URL = 'data/leaderboard.js';
     benchLoading: false,
     benchError: null,
     benchCache: {},
-    /* 玩家对比：先支持 1 名玩家，数据用 kvkProgress(diff.id, playerId) 单独拉，不覆盖我的 benchTree */
-    compare: { player: loadComparePlayer(), tree: null, key: '', loading: false, error: '', failedKey: '', gen: 0 },
+    /* 玩家对比：先支持 1 名玩家，数据用 kvkProgress(diff.id, playerId) 单独拉，不覆盖我的 benchTree；
+       profile 是该玩家的 EVXL 全站资料（七项能力 kinds），只用于七维雷达，与当前 Benchmark 无关 */
+    compare: {
+      player: loadComparePlayer(), tree: null, key: '', loading: false, error: '', failedKey: '', gen: 0,
+      profile: null, profileKey: '', profileLoading: false, profileError: '', profileFailedKey: '', profileGen: 0
+    },
     /* 本地 stats 只对齐「本人」那个号：localOwner 存 SteamID64。
        localOverlay 记录被本地分数盖掉的原值，切号/关开关时按它原路退回。 */
     localOwner: loadLocalOwner(),
@@ -3482,9 +3486,11 @@ const LB_URL = 'data/leaderboard.js';
       if (!state.benchTree && !state.benchLoading && !state.benchError) loadBench(false);
       const c = state.compare;
       if (c && c.player && !c.tree && !c.loading && !c.error) loadCompareBench(false);
+      if (c && c.player && !c.profile && !c.profileLoading && !c.profileError) loadCompareProfile(false);
       if (c && !c.player && (c.tree || c.error || c.loading || c.key)) {
         c.gen = (c.gen || 0) + 1;
         c.tree = null; c.key = ''; c.loading = false; c.error = ''; c.failedKey = '';
+        resetCompareProfileState(c);
         renderTrain();
       }
     }, 0);
@@ -3569,6 +3575,67 @@ const LB_URL = 'data/leaderboard.js';
     }
   }
 
+  function resetCompareProfileState(c) {
+    if (!c) return;
+    c.profileGen = (c.profileGen || 0) + 1;
+    c.profile = null; c.profileKey = ''; c.profileLoading = false; c.profileError = ''; c.profileFailedKey = '';
+  }
+
+  /** 读取对比玩家的 EVXL 全站资料（7 项能力 kinds）；与 Benchmark 独立，失败不伪造数据。
+      注意：apiGetSoft 在快照模式会按当前账号的 playerId 取值，不能用来读对方，必须先挡掉 snapshot。 */
+  async function loadCompareProfile(force) {
+    const c = state.compare;
+    if (!c) return;
+    const p = c.player;
+    if (!p || !p.playerId) {
+      resetCompareProfileState(c);
+      if (state.ui.train.view === 'compare') renderTrain();
+      return;
+    }
+    const key = String(p.playerId);
+    if (!force && c.profileKey === key && c.profile) return;
+    if (!force && c.profileKey === key && c.profileLoading) return;
+    if (!force && c.profileFailedKey === key && c.profileError) return;
+    const seq = (c.profileGen = (c.profileGen || 0) + 1);
+    c.profileKey = key; c.profileLoading = true; c.profileError = ''; c.profile = null; c.profileFailedKey = '';
+    if (state.ui.train.view === 'compare') renderTrain();
+    try {
+      if (!state.api || !state.api.base || state.api.mode === 'snapshot') {
+        c.profileFailedKey = key;
+        c.profileError = '离线快照里只有你自己的 EVXL 资料，读不到对方的七项能力。连上在线接口，或在「设置 → 数据」里配置代理后再试。';
+      } else {
+        const raw = await Promise.race([
+          apiGetSoft(`/ratings/${state.cfg.game || 'kovaaks'}/player`, { playerId: key }),
+          new Promise((resolve) => setTimeout(() => resolve(null), 5000))
+        ]);
+        if (seq !== c.profileGen) return;
+        if (!raw) {
+          c.profileFailedKey = key;
+          c.profileError = '没读到对方的 EVXL 玩家资料（可能还没被 EVXL 评分收录，或接口暂时不可用）。';
+        } else {
+          const np = C.normalizePlayer(raw);
+          const kinds = (np && Array.isArray(np.kinds)) ? np.kinds.filter((k) => k && k.name) : [];
+          if (!kinds.length) {
+            c.profileFailedKey = key;
+            c.profileError = '对方的 EVXL 资料里还没有七项能力数据（可能还没被评分收录）。';
+          } else {
+            c.profile = { playerId: key, name: (np && np.name) || p.name || '', kinds };
+            c.profileFailedKey = ''; c.profileError = '';
+          }
+        }
+      }
+    } catch (e) {
+      if (seq !== c.profileGen) return;
+      c.profileFailedKey = key;
+      c.profileError = '读取对方 EVXL 七项能力失败：' + ((e && e.message) ? e.message : e);
+    } finally {
+      if (seq === c.profileGen) {
+        c.profileLoading = false;
+        if (state.ui.train.view === 'compare') renderTrain();
+      }
+    }
+  }
+
   async function compareAddKnown(input) {
     const p = input || {};
     const id = String(p.playerId || p.id || '').trim();
@@ -3586,9 +3653,11 @@ const LB_URL = 'data/leaderboard.js';
     };
     saveComparePlayer();
     state.compare.tree = null; state.compare.key = ''; state.compare.loading = false; state.compare.error = ''; state.compare.failedKey = '';
+    resetCompareProfileState(state.compare);
     if (state.ui.train.view !== 'compare') { state.ui.train.view = 'compare'; saveUi(); }
     renderTrain();
     loadCompareBench(false);
+    loadCompareProfile(false);
     return { ok: true, player: state.compare.player };
   }
 
@@ -3624,6 +3693,7 @@ const LB_URL = 'data/leaderboard.js';
     if (!c) return;
     c.gen = (c.gen || 0) + 1;
     c.player = null; c.tree = null; c.key = ''; c.loading = false; c.error = ''; c.failedKey = '';
+    resetCompareProfileState(c);
     saveComparePlayer();
     renderTrain();
   }
@@ -3634,9 +3704,11 @@ const LB_URL = 'data/leaderboard.js';
     const c = state.compare;
     c.gen = (c.gen || 0) + 1;
     c.tree = null; c.key = ''; c.error = ''; c.failedKey = ''; c.loading = false;
+    resetCompareProfileState(c);
     renderTrain();
     loadBench(true);
     loadCompareBench(true);
+    loadCompareProfile(true);
   }
 
   async function compareSetBench(name, diffName) {
@@ -3665,6 +3737,7 @@ const LB_URL = 'data/leaderboard.js';
     state.ui.train.view = 'compare';
     saveUi();
     if (!state.benchTree && !state.benchLoading && !state.benchError) loadBench(false);
+    if (state.compare && state.compare.player && !state.compare.profile && !state.compare.profileLoading && !state.compare.profileError) loadCompareProfile(false);
     renderTrain();
     return true;
   }
@@ -11471,6 +11544,6 @@ Versatility    = 六领域 Top% 的平均                        ← Top% 越低
   window.EVXL_APP = {
     state, sync, switchTab, shareCanvas,
     openTrainCompare, compareAddKnown, compareAddManual, compareRemove, compareRetry, compareSetBench,
-    loadCompareBench
+    loadCompareBench, loadCompareProfile
   };
 })();

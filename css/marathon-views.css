@@ -4330,3 +4330,122 @@ html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell.is-sel::after,
 html[data-evxl-skin="marathon"] body #main #scr-live .rs-cell:focus-visible::after {
   background: linear-gradient(315deg, transparent 0 4.14px, var(--cut-line) 4.14px 6.24px, transparent 6.24px) !important;
 }
+
+/* =====================================================================
+   v1.34.56 · 训练 · 玩家对比 · 七项能力雷达（一个七边形叠两名玩家）
+   - 内嵌在已有 .cmp-result plate 内；本块不用 clip-path / inset 描边，避免新的切角缺线
+   - 青 = 我（实线实心点），暖橙 #FF8A5C = 对方（虚线空心点）；颜色外再加线型区分
+   ===================================================================== */
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-radar {
+  --cmp-me: var(--cyan);
+  --cmp-other: #FF8A5C;
+  display: flex; flex-direction: column; gap: 10px;
+  background: rgba(5, 7, 8, .38);
+  border-top: 1px solid var(--line-2);
+  padding: 12px 12px 11px;
+  min-width: 0;
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-radar-head {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 6px 14px; flex-wrap: wrap; min-width: 0;
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-radar-title {
+  margin: 2px 0 0; font-family: var(--zh); font-size: var(--m-fs-subsection); font-weight: 900; line-height: 1.25; color: var(--ice);
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-radar-sum {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px;
+  font-family: var(--mono); font-size: var(--m-fs-data); line-height: 1.4; color: var(--mute); min-width: 0;
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-sum { white-space: nowrap; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-sum b { font-weight: 700; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-sum.is-me b { color: var(--cmp-me); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-sum.is-other b { color: var(--cmp-other); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-sum.is-tie b { color: var(--ice-2); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-sum.is-miss b { color: var(--dim); }
+
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-radar-main {
+  display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 12px 22px; align-items: start; min-width: 0;
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-radar-chart { width: 100%; max-width: 420px; margin: 0 auto; min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-radar-svg { display: block; width: 100%; height: auto; overflow: visible; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-radar-svg text { font-family: var(--mono); font-size: var(--m-fs-data); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-ring { fill: none; stroke: var(--line); stroke-width: 1; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-ring.is-outer { stroke: var(--line-2); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-axis { stroke: var(--line); stroke-width: 1; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-axis.is-hot { stroke: var(--ice); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-tick { fill: var(--dim); text-anchor: start; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-lab { fill: var(--ice-2); font-family: var(--zh); font-weight: 700; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-lab.is-hot { fill: var(--ice); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-poly { stroke-linejoin: miter; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-poly.is-me { fill: rgba(36, 230, 240, .14); stroke: var(--cmp-me); stroke-width: 1.75; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-poly.is-other { fill: rgba(255, 138, 92, .12); stroke: var(--cmp-other); stroke-width: 1.75; stroke-dasharray: 6 4; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-dot { stroke-width: 1.75; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-dot.is-me { fill: var(--cmp-me); stroke: var(--cmp-me); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-dot.is-other { fill: var(--ink); stroke: var(--cmp-other); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-dot.is-hot { stroke-width: 2.8; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-center { fill: var(--line-2); }
+
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-radar-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-radar-legend {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px;
+  font-family: var(--mono); font-size: var(--m-fs-data); line-height: 1.4; color: var(--ice-2); min-width: 0;
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rleg { display: inline-flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rleg.is-me { color: var(--cmp-me); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rleg.is-other { color: var(--cmp-other); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rleg i { display: block; flex: 0 0 18px; width: 18px; height: 0; border-top: 2px solid currentColor; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rleg.is-other i { border-top-style: dashed; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-state {
+  font-family: var(--zh); font-size: var(--m-fs-data); line-height: 1.55; color: var(--mute);
+  background: var(--ink); padding: 7px 9px; overflow-wrap: anywhere;
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-state.is-loading { color: var(--ice-2); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-rd-state.is-error { color: var(--ice-2); border-left: 2px solid var(--cmp-other); }
+
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-dtable { display: flex; flex-direction: column; min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-drow {
+  display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, .72fr) minmax(0, .72fr) minmax(0, 1.02fr);
+  gap: 8px; align-items: center; min-width: 0;
+  padding: 6px 6px; border-top: 1px solid var(--line);
+  transition: background-color 120ms linear;
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-drow.is-head {
+  border-top: 0; padding: 0 6px 4px; font-family: var(--mono); font-weight: 700; font-size: var(--m-fs-data); line-height: 1.3; color: var(--mute);
+}
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-dh.is-v, html[data-evxl-skin="marathon"] body #main .mv-root .cmp-dh.is-res { text-align: right; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-drow[data-cmp-drow] { cursor: default; outline: none; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-drow[data-cmp-drow]:hover,
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-drow[data-cmp-drow].is-hot { background: var(--panel-3); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-drow[data-cmp-drow]:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-dname { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-dname b { font-family: var(--zh); font-size: var(--m-fs-data); font-weight: 700; line-height: 1.25; color: var(--ice); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-dname small { font-family: var(--mono); font-size: var(--m-fs-data); line-height: 1.2; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-dval { font-family: var(--mono); font-size: var(--m-fs-data); font-weight: 700; line-height: 1.3; text-align: right; white-space: nowrap; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-dval.is-me { color: var(--cmp-me); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-dval.is-other { color: var(--cmp-other); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-dval.is-blank { color: var(--dim); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-dres { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; min-width: 0; text-align: right; white-space: nowrap; }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-dres b { font-family: var(--zh); font-size: var(--m-fs-data); font-weight: 700; line-height: 1.25; color: var(--mute); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-dres small { font-family: var(--mono); font-size: var(--m-fs-data); line-height: 1.2; color: var(--dim); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-drow.is-mineLead .cmp-dres b { color: var(--cmp-me); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-drow.is-otherLead .cmp-dres b { color: var(--cmp-other); }
+html[data-evxl-skin="marathon"] body #main .mv-root .cmp-radar-note {
+  margin: 0; font-family: var(--zh); font-size: var(--m-fs-data); line-height: 1.55; color: var(--mute); overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-radar-main { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-radar-chart { max-width: 360px; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-radar-svg .cmp-rd-lab { font-size: var(--m-fs-panel); }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-radar-svg .cmp-rd-tick { font-size: var(--m-fs-body); }
+}
+@media (max-width: 520px) {
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-radar { padding: 10px 10px 9px; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-radar-title { font-size: var(--m-fs-panel); }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-drow { grid-template-columns: minmax(0, 1.05fr) minmax(0, .64fr) minmax(0, .64fr) minmax(0, .95fr); gap: 5px; padding: 6px 4px; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-dname small { display: none; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-drow.is-head { padding: 0 4px 4px; }
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-dres b, html[data-evxl-skin="marathon"] body #main .mv-root .cmp-dres small { font-size: var(--m-fs-data); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-evxl-skin="marathon"] body #main .mv-root .cmp-drow { transition: none !important; }
+}

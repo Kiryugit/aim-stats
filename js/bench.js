@@ -436,6 +436,61 @@
   }
 
   /* ------------------------------------------------------------ 玩家对比 */
+  /** 七项能力对比（EVXL 全站资料 kinds，不是 Benchmark 分类） */
+  const COMPARE_DIMENSIONS = [
+    { key: 'Static clicking', cn: '静态点击', en: 'Static clicking' },
+    { key: 'Dynamic clicking', cn: '动态点击', en: 'Dynamic clicking' },
+    { key: 'Precise tracking', cn: '精准追踪', en: 'Precise tracking' },
+    { key: 'Reactive tracking', cn: '反应追踪', en: 'Reactive tracking' },
+    { key: 'Speed switching', cn: '速度转火', en: 'Speed switching' },
+    { key: 'Evasive switching', cn: '精确转火', en: 'Precise switching' },
+    { key: 'Movement', cn: '移动', en: 'Movement' }
+  ];
+  /**
+   * 把两名玩家的 EVXL kinds 对齐成固定 7 轴雷达数据。
+   * 轴刻度：Top 100% = 0（圆心），每好一个数量级 +1/3：Top 10% = 1/3、Top 1% = 2/3、Top 0.1% = 1（外圈）；
+   * 比 0.1% 更好 clamp 在外圈。两个玩家共用同一绝对刻度，不按任一方最大值拉伸。
+   * 输入是 normalizePlayer 的 kinds（包含 7 项能力 + Clicking/Tracking/Switching 汇总项，汇总项忽略）。
+   * 只有双方都有该维度 Top% 时才判领先；任一方未涉及都记 missing，不伪造。
+   */
+  function compareDimensions(mineKinds, otherKinds) {
+    const pick = (kinds) => {
+      const out = {};
+      (Array.isArray(kinds) ? kinds : []).forEach((k) => {
+        if (!k || !k.name) return;
+        const name = String(k.name).trim();
+        const top = Number(k.topPercent);
+        out[name] = Number.isFinite(top) && top > 0 ? top : null;
+      });
+      return out;
+    };
+    const norm = (top) => {
+      if (top == null) return { top: null, r: 0, played: false };
+      const r = Math.min(1, Math.max(0, Math.log10(100 / Math.max(top, 1e-6)) / 3));
+      return { top, r, played: true };
+    };
+    const mMap = pick(mineKinds);
+    const oMap = pick(otherKinds);
+    const axes = COMPARE_DIMENSIONS.map((d, i) => {
+      const m = norm(mMap[d.key]);
+      const o = norm(oMap[d.key]);
+      let outcome = 'missing';
+      if (m.played && o.played) {
+        if (m.top < o.top) outcome = 'mineLead';
+        else if (m.top > o.top) outcome = 'otherLead';
+        else outcome = 'tie';
+      }
+      return {
+        index: i, key: d.key, cn: d.cn, en: d.en,
+        mine: m, other: o, outcome,
+        diff: (m.played && o.played) ? (m.top - o.top) : null
+      };
+    });
+    const summary = { total: axes.length, mineLead: 0, otherLead: 0, tie: 0, missing: 0 };
+    axes.forEach((a) => { summary[a.outcome]++; });
+    return { axes, summary, maxTop: 0.1 };
+  }
+
   /**
    * 把两名玩家的同一 Benchmark 档位树按场景对齐，逐场景算差值。
    * 输入都是 normalizeProgress(raw, diff) 的返回值；同一难度下场景集合与阈值应一致。
@@ -545,7 +600,8 @@
     KVK_APP_ID, scenarioUrl, playlistUrl, evxlScenarioUrl,
     normalizeDefs, findBenchmark, findDifficulty,
     rankNames, rankColor, tierInk, tierOf, normalizeProgress,
-    subRanking, quickWins, unplayedList, trainingPlan, compareTrees
+    subRanking, quickWins, unplayedList, trainingPlan, compareTrees,
+    COMPARE_DIMENSIONS, compareDimensions
   };
   return API;
 });
